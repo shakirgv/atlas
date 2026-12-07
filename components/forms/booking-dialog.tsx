@@ -7,6 +7,8 @@ import { saveBooking } from "@/actions/bookings";
 import { bookingSchema, type z } from "@/lib/validation";
 import { BOOKING_STATUSES, BOOKING_TYPES, type Booking } from "@/lib/types";
 import { BOOKING_TYPE_META } from "@/lib/icons";
+import { bookingFields, nightsBetween } from "@/lib/booking-fields";
+import { pluralize } from "@/lib/utils";
 import { CURRENCIES } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
@@ -57,11 +59,20 @@ export function BookingDialog({
   const { register, handleSubmit, control, watch, setValue, formState } = form;
   const tripId = watch("trip_id");
   const countryId = watch("trip_country_id");
+  const type = watch("type");
+  const f = bookingFields(type);
+  const nights = f.layout === "stay" ? nightsBetween(watch("start_at"), watch("end_at")) : null;
 
   const onSubmit = handleSubmit((values) =>
     start(async () => {
       // datetime-local values are local wall-clock times; keep them as-is (no timezone shift).
-      const res = await saveBooking(booking?.id ?? null, values);
+      // A field this type doesn't ask for is cleared, so a type switch leaves nothing stale behind.
+      const shown = bookingFields(values.type);
+      const res = await saveBooking(booking?.id ?? null, {
+        ...values,
+        from_label: shown.from ? values.from_label : null,
+        to_label: shown.to ? values.to_label : null,
+      });
       if (!res.ok) return void toast.error(res.error);
       toast.success(booking ? "Booking updated" : values.add_expense ? "Booking and expense saved" : "Booking saved");
       onOpenChange(false);
@@ -96,25 +107,30 @@ export function BookingDialog({
               <ChoiceChips name="Booking type" value={field.value} onChange={field.onChange} options={BOOKING_TYPES.map((t) => ({ value: t, label: BOOKING_TYPE_META[t].label, icon: BOOKING_TYPE_META[t].icon }))} />
             )}
           />
-          <Field label="Title" htmlFor="bk-title" error={formState.errors.title?.message}>
-            <Input id="bk-title" placeholder="TK 1861 Istanbul → Rome" autoFocus {...register("title")} />
+          <Field label={f.title.label} htmlFor="bk-title" error={formState.errors.title?.message}>
+            <Input id="bk-title" placeholder={f.title.placeholder} autoFocus {...register("title")} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From" htmlFor="bk-from">
-              <Input id="bk-from" placeholder="IST" {...register("from_label")} />
-            </Field>
-            <Field label="To" htmlFor="bk-to">
-              <Input id="bk-to" placeholder="FCO" {...register("to_label")} />
-            </Field>
-            <Field label="Starts" htmlFor="bk-start">
+            {f.from && (
+              <Field label={f.from.label} htmlFor="bk-from" className={f.to ? undefined : "col-span-2"}>
+                <Input id="bk-from" placeholder={f.from.placeholder} className={f.codes ? "uppercase placeholder:normal-case" : undefined} maxLength={f.codes ? 40 : undefined} {...register("from_label")} />
+              </Field>
+            )}
+            {f.to && (
+              <Field label={f.to.label} htmlFor="bk-to" className={f.from ? undefined : "col-span-2"}>
+                <Input id="bk-to" placeholder={f.to.placeholder} className={f.codes ? "uppercase placeholder:normal-case" : undefined} maxLength={f.codes ? 40 : undefined} {...register("to_label")} />
+              </Field>
+            )}
+            <Field label={f.start.label} htmlFor="bk-start">
               <Input id="bk-start" type="datetime-local" {...register("start_at")} />
             </Field>
-            <Field label="Ends" htmlFor="bk-end">
+            <Field label={f.end.label} htmlFor="bk-end">
               <Input id="bk-end" type="datetime-local" {...register("end_at")} />
             </Field>
+            {nights ? <p className="col-span-2 -mt-1 text-xs text-muted">{pluralize(nights, "night")}</p> : null}
           </div>
-          <Field label="Confirmation number" htmlFor="bk-conf">
-            <Input id="bk-conf" className="font-mono" {...register("confirmation_no")} />
+          <Field label={f.confirmation.label} htmlFor="bk-conf">
+            <Input id="bk-conf" className="font-mono" placeholder={f.confirmation.placeholder} {...register("confirmation_no")} />
           </Field>
           <MoreDetails defaultOpen={Boolean(booking)}>
             <div className="grid grid-cols-[1fr_110px] gap-3">
