@@ -19,7 +19,8 @@ import { useDefaultTripId, useWorkspace } from "@/components/shell/workspace";
 import { transportMeta } from "@/lib/transport";
 import type { PhotoBadge } from "@/lib/photo-pins";
 import type { ExportTrip } from "./export-dialog";
-import { DEFAULT_LAYERS, MapLegend, modesInUse, WorldMap, type Layers, type MapCity, type MapCountryState, type RoutePoint } from "./world-map";
+import { GlobeMap } from "./globe-map";
+import { DEFAULT_LAYERS, MapLegend, modesInUse, type Layers, type MapCity, type MapCountryState, type RoutePoint } from "./world-map";
 
 // The export code only loads when the dialog opens.
 const ExportDialog = dynamic(() => import("./export-dialog").then((m) => m.ExportDialog), { ssr: false });
@@ -151,7 +152,7 @@ export function MapExplorer({
   return (
     <div data-full-bleed className="-mx-4 -mb-32 -mt-6 grid h-[calc(100dvh-3.5rem-1px-64px-env(safe-area-inset-bottom))] grid-rows-[minmax(0,1fr)] md:-mx-8 md:-mb-16 md:-mt-8 md:h-[calc(100dvh-4rem-1px)] lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="relative min-h-0 overflow-hidden bg-ocean">
-        <WorldMap states={states} routes={routes} cities={cities} photoBadges={photoBadges} layers={layers} onCountryClick={onClick} highlight={hl ?? popover?.code} className="size-full" controlsClassName="max-lg:bottom-[84px]" />
+        <GlobeMap states={states} routes={routes} cities={cities} photoBadges={photoBadges} layers={layers} onCountryClick={onClick} highlight={hl ?? popover?.code} className="size-full" controlsClassName="max-lg:bottom-[84px]" />
         <Button variant="secondary" size="sm" onClick={() => setExporting(true)} className="absolute right-3 top-3 z-10 md:right-5 md:top-5">
           <ImageDown /> Export
         </Button>
