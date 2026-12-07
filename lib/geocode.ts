@@ -26,7 +26,7 @@ export type GeoQuery = {
 
 export type GeoProvider = "tomtom" | "photon" | "nominatim";
 
-type Fetcher = (url: URL, init: RequestInit) => Promise<Response>;
+export type Fetcher = (url: URL, init: RequestInit) => Promise<Response>;
 
 export class ProviderError extends Error {
   constructor(
@@ -170,7 +170,7 @@ export function fromPhoton(f: PhotonFeature): GeoResult | null {
   };
 }
 
-async function photon(input: GeoQuery, fetcher: Fetcher): Promise<GeoResult[]> {
+export async function photon(input: GeoQuery, fetcher: Fetcher): Promise<GeoResult[]> {
   const url = new URL("https://photon.komoot.io/api/");
   url.searchParams.set("q", input.q);
   url.searchParams.set("limit", input.country ? "15" : "6");
@@ -190,7 +190,7 @@ async function photon(input: GeoQuery, fetcher: Fetcher): Promise<GeoResult[]> {
 
 let lastNominatim = 0;
 
-async function nominatim(input: GeoQuery, fetcher: Fetcher): Promise<GeoResult[]> {
+export async function nominatim(input: GeoQuery, fetcher: Fetcher): Promise<GeoResult[]> {
   // Respect the 1 request / second policy.
   const wait = 1000 - (Date.now() - lastNominatim);
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));

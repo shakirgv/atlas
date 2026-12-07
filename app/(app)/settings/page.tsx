@@ -6,6 +6,9 @@ import { SettingsView } from "@/components/settings/settings-view";
 
 export const metadata: Metadata = { title: "Settings" };
 
+/** "Run a batch now" (a server action on this page) can take up to ~2 minutes. */
+export const maxDuration = 120;
+
 export default async function SettingsPage() {
   const { supabase, scope } = await getScope();
   const [{ data: factors }, vault] = await Promise.all([supabase.auth.mfa.listFactors(), getVaultState()]);

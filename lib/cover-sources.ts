@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { USER_AGENT } from "@/lib/config";
 
 /**
@@ -86,10 +87,17 @@ export function isUnsplashDownloadLocation(url: string) {
   }
 }
 
+/**
+ * Background enrichment runs the normal lookups inside `coverFetch.run(meteredFetch, …)`, so its calls are
+ * counted and capped without a second way of fetching covers. Outside that, plain fetch.
+ */
+export const coverFetch = new AsyncLocalStorage<(input: string, init?: RequestInit) => Promise<Response>>();
+
 /** fetch, but only to the allowlisted hosts. */
 export async function safeFetch(url: string, init: { headers?: Record<string, string>; timeoutMs?: number; revalidate?: number } = {}) {
   if (!isAllowedFetchUrl(url)) throw new Error("Blocked host");
-  return fetch(url, {
+  const run = coverFetch.getStore() ?? fetch;
+  return run(url, {
     headers: { "User-Agent": USER_AGENT, ...init.headers },
     ...(init.revalidate ? { next: { revalidate: init.revalidate } } : { cache: "no-store" as const }),
     signal: AbortSignal.timeout(init.timeoutMs ?? 8000),

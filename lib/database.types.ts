@@ -149,14 +149,14 @@ isOneToOne: false
                   ]
                 },"cities": {
                   Row: {
-                    "arrive_date": string | null,"cover_path": string | null,"created_at": string,"depart_date": string | null,"id": string,"lat": number | null,"lng": number | null,"name": string,"notes": string | null,"order_index": number,"status": string,"timezone": string | null,"transport_mode": string | null,"transport_note": string | null,"trip_country_id": string,"user_id": string
+                    "arrive_date": string | null,"cover_path": string | null,"created_at": string,"depart_date": string | null,"id": string,"lat": number | null,"lng": number | null,"name": string,"notes": string | null,"order_index": number,"status": string,"timezone": string | null,"transport_mode": string | null,"transport_note": string | null,"trip_country_id": string,"user_id": string,"cover_attempts": number,"cover_checked_at": string | null,"cover_error": string | null,"cover_status": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "arrive_date"?: string | null,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"notes"?: string | null,"order_index"?: number,"status"?: string,"timezone"?: string | null,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_country_id": string,"user_id"?: string
+                    "arrive_date"?: string | null,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"notes"?: string | null,"order_index"?: number,"status"?: string,"timezone"?: string | null,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_country_id": string,"user_id"?: string,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
                   Update: {
-                    "arrive_date"?: string | null,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"timezone"?: string | null,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_country_id"?: string,"user_id"?: string
+                    "arrive_date"?: string | null,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"timezone"?: string | null,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_country_id"?: string,"user_id"?: string,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
                   Relationships: [
                     {
@@ -401,6 +401,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"enrichment_usage": {
+                  Row: {
+                    "calls": number,"hour": string,"provider": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "calls"?: number,"hour": string,"provider": string
+                  }
+                  Update: {
+                    "calls"?: number,"hour"?: string,"provider"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"photos": {
                   Row: {
                     "attribution": string | null,"caption": string | null,"created_at": string,"entity_id": string,"entity_type": string,"height": number | null,"id": string,"lat": number | null,"lng": number | null,"order_index": number,"path": string,"source": string,"taken_at": string | null,"thumb_path": string | null,"user_id": string,"width": number | null
@@ -417,14 +431,14 @@ isOneToOne: false
                   ]
                 },"places": {
                   Row: {
-                    "address": string | null,"category": string,"city_id": string,"cost_currency": string | null,"cost_estimate": number | null,"cover_path": string | null,"created_at": string,"id": string,"lat": number | null,"lng": number | null,"name": string,"notes": string | null,"opening_hours": string | null,"rating": number | null,"status": string,"url": string | null,"user_id": string
+                    "address": string | null,"category": string,"city_id": string,"cost_currency": string | null,"cost_estimate": number | null,"cover_path": string | null,"created_at": string,"id": string,"lat": number | null,"lng": number | null,"name": string,"notes": string | null,"opening_hours": string | null,"rating": number | null,"status": string,"url": string | null,"user_id": string,"geocode_attempts": number,"geocode_error": string | null,"geocode_status": string | null,"geocoded_at": string | null,"cover_attempts": number,"cover_checked_at": string | null,"cover_error": string | null,"cover_status": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"category"?: string,"city_id": string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string
+                    "address"?: string | null,"category"?: string,"city_id": string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string,"geocode_attempts"?: number,"geocode_error"?: string | null,"geocode_status"?: string | null,"geocoded_at"?: string | null,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"category"?: string,"city_id"?: string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string
+                    "address"?: string | null,"category"?: string,"city_id"?: string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string,"geocode_attempts"?: number,"geocode_error"?: string | null,"geocode_status"?: string | null,"geocoded_at"?: string | null,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
                   Relationships: [
                     {
@@ -465,14 +479,14 @@ isOneToOne: false
                   ]
                 },"trip_countries": {
                   Row: {
-                    "arrive_date": string | null,"budget": number | null,"country_code": string,"cover_path": string | null,"created_at": string,"depart_date": string | null,"id": string,"notes": string | null,"order_index": number,"status": string,"transport_mode": string | null,"transport_note": string | null,"trip_id": string,"user_id": string
+                    "arrive_date": string | null,"budget": number | null,"country_code": string,"cover_path": string | null,"created_at": string,"depart_date": string | null,"id": string,"notes": string | null,"order_index": number,"status": string,"transport_mode": string | null,"transport_note": string | null,"trip_id": string,"user_id": string,"cover_attempts": number,"cover_checked_at": string | null,"cover_error": string | null,"cover_status": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "arrive_date"?: string | null,"budget"?: number | null,"country_code": string,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_id": string,"user_id"?: string
+                    "arrive_date"?: string | null,"budget"?: number | null,"country_code": string,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_id": string,"user_id"?: string,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
                   Update: {
-                    "arrive_date"?: string | null,"budget"?: number | null,"country_code"?: string,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_id"?: string,"user_id"?: string
+                    "arrive_date"?: string | null,"budget"?: number | null,"country_code"?: string,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_id"?: string,"user_id"?: string,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
                   Relationships: [
                     {
@@ -519,6 +533,9 @@ isOneToOne: false
           Functions: {
             "atlas_apply_date_shift":
 { Args: { "p_changes": Json,"p_days": number,"p_label": string,"p_trip_id": string }; Returns: string
+                           },
+"enrichment_bump":
+{ Args: { "p_calls": number,"p_hour": string,"p_provider": string }; Returns: number
                            },
 "atlas_undo_date_shift":
 { Args: { "p_id": string }; Returns: Json

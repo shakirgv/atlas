@@ -55,6 +55,7 @@ export async function storeCover(
   kind: CoverKind,
   entityId: string,
   candidate: CoverCandidate,
+  opts: { onlyIfEmpty?: boolean } = {},
 ) {
   const res = await safeFetch(candidate.url, { headers: { Accept: "image/*" }, timeoutMs: 20000 });
   if (!res.ok) throw new Error(`Image download failed (${res.status})`);
@@ -86,7 +87,9 @@ export async function storeCover(
     attribution: candidate.attribution,
     caption: candidate.title,
   });
-  await supabase.from(TABLE[kind]).update({ cover_path: path }).eq("id", entityId);
+  // onlyIfEmpty: the background job never replaces a cover set in the meantime.
+  const update = supabase.from(TABLE[kind]).update({ cover_path: path }).eq("id", entityId);
+  await (opts.onlyIfEmpty ? update.is("cover_path", null) : update);
   if (candidate.downloadLocation) await trackUnsplashDownload(candidate.downloadLocation);
   return { path };
 }
