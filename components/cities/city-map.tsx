@@ -34,7 +34,7 @@ export function CityMap({ places, pins }: { places: PlaceVM[]; pins: PhotoPin[] 
             popup: (
               <div className="flex min-w-36 flex-col gap-2.5">
                 <span className="break-words text-sm font-semibold">{p.name}</span>
-                {/* Leaflet colours every link in the map, so the button's text colour has to insist. */}
+                {/* The map's popup styles colour links, so the button's text colour has to insist. */}
                 <Button asChild size="sm" className="!text-primary-fg">
                   <Link href={`/places?open=${p.id}`}>
                     Open place <ArrowRight />

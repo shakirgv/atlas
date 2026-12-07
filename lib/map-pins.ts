@@ -1,0 +1,102 @@
+/**
+ * Pure helpers for the MapLibre + TomTom maps: style URLs, zoom levels, clustering and spiderfying.
+ * Nothing here touches the DOM, so it runs in tests.
+ */
+import Supercluster from "supercluster";
+
+export type MapTheme = "light" | "dark";
+
+/** TomTom Orbis vector style (Assets API). The map key is a browser key, whitelisted to Atlas's domains. */
+export function tomtomStyleUrl(theme: MapTheme, key: string): string {
+  const url = new URL("https://api.tomtom.com/maps/orbis/assets/styles/0.*/style");
+  url.searchParams.set("key", key);
+  url.searchParams.set("apiVersion", "1");
+  url.searchParams.set("map", theme === "dark" ? "basic_street-dark" : "basic_street-light");
+  return url.toString().replace("0.%2A", "0.*");
+}
+
+/**
+ * Callers speak in Leaflet zoom levels (256px tiles); MapLibre counts 512px tiles, one level lower for the same view.
+ */
+export const toMapZoom = (leafletZoom: number) => Math.max(0, leafletZoom - 1);
+
+/** The closest MapLibre zoom the maps allow (Leaflet's 19). */
+export const MAX_MAP_ZOOM = toMapZoom(19);
+
+export type Pin = { id: string; lat: number; lng: number };
+
+export type ClusterItem =
+  | { kind: "point"; id: string; lat: number; lng: number }
+  | { kind: "cluster"; clusterId: number; count: number; lat: number; lng: number; ids: string[]; expansionZoom: number };
+
+/** A supercluster index over the pins. Clusters form up to the closest zoom, so pins on one spot stay together there. */
+export function clusterIndex(pins: Pin[], radius: number) {
+  const index = new Supercluster<{ id: string }>({ radius, maxZoom: MAX_MAP_ZOOM, minZoom: 0 });
+  index.load(pins.map((p) => ({ type: "Feature", properties: { id: p.id }, geometry: { type: "Point", coordinates: [p.lng, p.lat] } })));
+  return index;
+}
+
+/** Points and clusters at one zoom. A cluster whose expansion zoom is past MAX_MAP_ZOOM can only be spiderfied. */
+export function clusterItems(index: Supercluster<{ id: string }>, zoom: number): ClusterItem[] {
+  const z = Math.max(0, Math.min(MAX_MAP_ZOOM, Math.floor(zoom)));
+  return index.getClusters([-180, -85, 180, 85], z).map((f) => {
+    const [lng, lat] = f.geometry.coordinates as [number, number];
+    const p = f.properties as { cluster?: boolean; cluster_id?: number; point_count?: number; id?: string };
+    if (!p.cluster) return { kind: "point", id: p.id!, lat, lng };
+    const clusterId = p.cluster_id!;
+    return {
+      kind: "cluster",
+      clusterId,
+      count: p.point_count!,
+      lat,
+      lng,
+      ids: index.getLeaves(clusterId, Infinity).map((l) => l.properties.id),
+      expansionZoom: index.getClusterExpansionZoom(clusterId),
+    };
+  });
+}
+
+/** True when zooming in can't split the cluster any further. */
+export const mustSpiderfy = (item: Extract<ClusterItem, { kind: "cluster" }>) => item.expansionZoom > MAX_MAP_ZOOM;
+
+/**
+ * Pixel offsets that fan `n` markers out around their shared spot: a circle for a few, a spiral for many,
+ * like Leaflet.markercluster's spiderfy.
+ */
+export function spiderOffsets(n: number, size = 44): [number, number][] {
+  if (n <= 0) return [];
+  if (n <= 9) {
+    const r = Math.max(size, (n * (size + 6)) / (2 * Math.PI));
+    return Array.from({ length: n }, (_, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+      return [Math.round(r * Math.cos(a)), Math.round(r * Math.sin(a))];
+    });
+  }
+  // Leaflet.markercluster's spiral, scaled from its 28px foot separation to these markers.
+  const sep = size + 6;
+  const out: [number, number][] = [];
+  let angle = 0;
+  let leg = size * 0.9;
+  for (let i = 0; i < n; i++) {
+    angle += sep / leg + i * 0.0005;
+    out.push([Math.round(leg * Math.cos(angle)), Math.round(leg * Math.sin(angle))]);
+    leg += (sep * 1.12) / angle;
+  }
+  return out;
+}
+
+/** Bounds of the pins as MapLibre's [[west, south], [east, north]]. */
+export function pinBounds(pins: { lat: number; lng: number }[]): [[number, number], [number, number]] | null {
+  if (!pins.length) return null;
+  let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of pins) {
+    w = Math.min(w, p.lng);
+    e = Math.max(e, p.lng);
+    s = Math.min(s, p.lat);
+    n = Math.max(n, p.lat);
+  }
+  return [
+    [w, s],
+    [e, n],
+  ];
+}

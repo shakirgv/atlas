@@ -14,7 +14,7 @@ for (const p of ["/", "/map", "/stats", "/trips", "/countries", "/cities", "/pla
   await page.waitForTimeout(500);
   const r = await page.evaluate(() => {
     const w = document.documentElement.clientWidth;
-    const wide = [...document.querySelectorAll("main *")].filter((el) => el.getBoundingClientRect().right > w + 1 && getComputedStyle(el).position !== "fixed").filter((el) => !el.closest(".overflow-x-auto, .scrollbar-none, .leaflet-container, [role=tablist]"));
+    const wide = [...document.querySelectorAll("main *")].filter((el) => el.getBoundingClientRect().right > w + 1 && getComputedStyle(el).position !== "fixed").filter((el) => !el.closest(".overflow-x-auto, .scrollbar-none, .maplibregl-map, [role=tablist]"));
     return { sw: document.documentElement.scrollWidth, w, first: wide.slice(0, 2).map((el) => el.tagName + "." + String(el.className).slice(0, 80)) };
   });
   console.log(r.sw > r.w ? "OVERFLOW" : "ok      ", p, r.sw, r.first.join(" | "));

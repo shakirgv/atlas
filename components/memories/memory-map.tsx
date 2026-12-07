@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
-import type { Map as LeafletMapInstance } from "leaflet";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { Crosshair, ImageOff, MapPinned } from "lucide-react";
 import { toast } from "sonner";
 import { setPhotoLocation } from "@/actions/photos";
@@ -29,7 +29,7 @@ export function MemoryMap({ memories, places, cities, onOpen }: { memories: Memo
   // Placed photos move to the map straight away; a failed save moves them back.
   const [placed, setPlaced] = useState<Placed>({});
   const [, start] = useTransition();
-  const mapRef = useRef<LeafletMapInstance | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const { located, unlocated } = useMemo(() => {
@@ -97,7 +97,7 @@ export function MemoryMap({ memories, places, cities, onOpen }: { memories: Memo
       <div
         ref={wrapRef}
         data-testid="memory-map"
-        className={cn("relative isolate h-[62vh] min-h-96 overflow-hidden rounded-[16px] border border-border bg-surface-2", over && "ring-2 ring-accent", placing && "[&_.leaflet-container]:!cursor-crosshair")}
+        className={cn("relative isolate h-[62vh] min-h-96 overflow-hidden rounded-[16px] border border-border bg-surface-2", over && "ring-2 ring-accent", placing && "[&_.maplibregl-canvas-container]:!cursor-crosshair")}
         onDragOver={(e) => {
           e.preventDefault();
           setOver(true);
@@ -110,7 +110,7 @@ export function MemoryMap({ memories, places, cities, onOpen }: { memories: Memo
           const map = mapRef.current;
           const box = wrapRef.current?.getBoundingClientRect();
           if (!id || !map || !box) return;
-          const at = map.containerPointToLatLng([e.clientX - box.left, e.clientY - box.top]);
+          const at = map.unproject([e.clientX - box.left, e.clientY - box.top]);
           place(id, at.lat, at.lng);
         }}
       >

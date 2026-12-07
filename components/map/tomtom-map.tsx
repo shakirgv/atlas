@@ -1,0 +1,166 @@
+"use client";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { pinBounds, toMapZoom } from "@/lib/map-pins";
+import { PinLayer, useBaseMap, type MapLibreMap } from "./maplibre";
+
+export type MapMarker = {
+  id: string;
+  lat: number;
+  lng: number;
+  label: string;
+  color?: string;
+  /** Number shown inside the marker (day map). */
+  number?: number;
+  /** Emoji or short glyph shown inside the marker. */
+  glyph?: string;
+  /** Optional photo thumbnail marker (memories map). */
+  image?: string | null;
+  active?: boolean;
+  /** Opens above the marker when it is clicked. */
+  popup?: ReactNode;
+};
+
+export type MapProps = {
+  markers: MapMarker[];
+  polyline?: boolean;
+  onMarkerClick?: (id: string) => void;
+  onMapClick?: (lat: number, lng: number) => void;
+  center?: [number, number];
+  /** Leaflet-style zoom level (OSM tile zoom); converted for MapLibre. */
+  zoom?: number;
+  className?: string;
+  fitKey?: string;
+  /** Pans to this marker and opens its label. A new `nonce` does it again for the same marker. */
+  focus?: { id: string; nonce: number } | null;
+  /** Nearby markers merge into one with a count. Clicking it zooms in until they split, then fans them out. */
+  cluster?: boolean;
+};
+
+const ROUTE = "atlas-route";
+
+function PinFace({ m }: { m: MapMarker }) {
+  const color = m.color ?? "var(--accent)";
+  if (m.image) {
+    return (
+      <span className="block size-11 overflow-hidden rounded-[12px] border-2 border-white shadow-[0_4px_12px_rgb(0_0_0/.3)]" style={{ background: color }}>
+        <img src={m.image} alt="" className="size-full object-cover" draggable={false} />
+      </span>
+    );
+  }
+  const size = m.active ? 34 : 28;
+  return (
+    <span
+      className="num grid place-items-center rounded-full border-2 border-white text-[12px] font-semibold leading-none text-white"
+      style={{ width: size, height: size, background: color, boxShadow: m.active ? "0 0 0 3px var(--accent),0 4px 14px rgb(0 0 0/.35)" : "0 3px 10px rgb(0 0 0/.28)" }}
+    >
+      {m.number !== undefined ? m.number : (m.glyph ?? "")}
+    </span>
+  );
+}
+
+function ClusterFace({ count }: { count: number }) {
+  const size = count >= 100 ? 48 : count >= 10 ? 42 : 36;
+  return (
+    <span data-testid="map-cluster" className="num grid place-items-center rounded-full border-[3px] border-white bg-ink text-[13px] font-bold leading-none text-bg shadow-[0_4px_14px_rgb(0_0_0/.32)]" style={{ width: size, height: size }}>
+      {count}
+    </span>
+  );
+}
+
+/** The itinerary's dashed line between stops, drawn under the markers. Added again whenever the style is replaced. */
+function drawRoute(map: MapLibreMap, markers: MapMarker[], on: boolean) {
+  const data: GeoJSON.Feature<GeoJSON.LineString> = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: markers.map((m) => [m.lng, m.lat]) } };
+  const src = map.getSource(ROUTE) as { setData?: (d: GeoJSON.Feature) => void } | undefined;
+  if (!on || markers.length < 2) {
+    if (map.getLayer(ROUTE)) map.removeLayer(ROUTE);
+    if (src) map.removeSource(ROUTE);
+    return;
+  }
+  if (src?.setData) src.setData(data);
+  else map.addSource(ROUTE, { type: "geojson", data });
+  if (!map.getLayer(ROUTE)) {
+    map.addLayer({
+      id: ROUTE,
+      type: "line",
+      source: ROUTE,
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#E8532F", "line-width": 3, "line-opacity": 0.85, "line-dasharray": [2, 2.7] },
+    });
+  }
+}
+
+/** MapLibre on TomTom's vector map, light or dark with the app. Load via next/dynamic with ssr:false. */
+export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick, center, zoom = 12, className, fitKey, focus, cluster }: MapProps) {
+  const [initial] = useState(() => ({
+    center: center ?? (markers[0] ? ([markers[0].lat, markers[0].lng] as [number, number]) : ([20, 10] as [number, number])),
+    zoom: toMapZoom(markers.length || center ? zoom : 2),
+  }));
+  // A focused marker keeps its label open until the map is clicked.
+  const [dismissed, setDismissed] = useState<number | null>(null);
+  const tip = focus && focus.nonce !== dismissed ? focus.id : null;
+  const route = useRef({ markers, polyline: Boolean(polyline) });
+  const focusNonce = useRef<number | null>(null);
+  useEffect(() => {
+    route.current = { markers, polyline: Boolean(polyline) };
+    focusNonce.current = focus?.nonce ?? null;
+  });
+  const { container, map } = useBaseMap({
+    center: initial.center,
+    zoom: initial.zoom,
+    onClick: (lat, lng) => {
+      setDismissed(focusNonce.current);
+      onMapClick?.(lat, lng);
+    },
+    onStyle: (m) => drawRoute(m, route.current.markers, route.current.polyline),
+  });
+
+  const routeKey = polyline ? markers.map((m) => `${m.lng},${m.lat}`).join("|") : "";
+  useEffect(() => {
+    if (!map) return;
+    const run = () => drawRoute(map, route.current.markers, route.current.polyline);
+    if (map.isStyleLoaded()) run();
+    else map.once("style.load", run);
+  }, [map, routeKey]);
+
+  // Frame all markers whenever the set changes (or fitKey says so); jump the first time, glide after.
+  const key = fitKey ?? markers.map((m) => `${m.id}:${m.lat.toFixed(4)},${m.lng.toFixed(4)}`).join("|");
+  const framed = useRef(false);
+  useEffect(() => {
+    if (!map || !markers.length) return;
+    const animate = framed.current;
+    framed.current = true;
+    if (markers.length === 1) {
+      map.easeTo({ center: [markers[0]!.lng, markers[0]!.lat], zoom: Math.max(map.getZoom(), toMapZoom(13)), animate });
+    } else {
+      map.fitBounds(pinBounds(markers)!, { padding: 36, maxZoom: toMapZoom(15), animate });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, map]);
+
+  // After the framing above, so a marker focused as its day opens isn't zoomed back out.
+  useEffect(() => {
+    const m = focus && markers.find((x) => x.id === focus.id);
+    if (!map || !m) return;
+    map.easeTo({ center: [m.lng, m.lat], zoom: Math.max(map.getZoom(), toMapZoom(15)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.id, focus?.nonce, map]);
+
+  return (
+    <div ref={container} className={className} style={{ height: "100%", width: "100%" }}>
+      {map && (
+        <PinLayer
+          map={map}
+          pins={markers}
+          renderPin={(m) => <PinFace m={m} />}
+          pinLabel={(m) => m.label}
+          // A photo pin can share its spot with a place, so the smaller marker stays on top and both can be clicked.
+          pinZ={(m) => (m.image ? 0 : m.active ? 2000 : 1000)}
+          onPinClick={(m) => onMarkerClick?.(m.id)}
+          popupFor={(m) => m.popup}
+          openTip={tip}
+          cluster={cluster ? { radius: 48, renderCluster: (n) => <ClusterFace count={n} />, onClick: "zoom" } : undefined}
+        />
+      )}
+    </div>
+  );
+}

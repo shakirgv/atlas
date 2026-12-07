@@ -1,10 +1,11 @@
 "use client";
 import { useMemo, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
-import type { Map as LeafletMapInstance } from "leaflet";
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { Crosshair, ImageOff, MapPinned, X, ZoomIn } from "lucide-react";
 import { toast } from "sonner";
 import { setPhotoLocation } from "@/actions/photos";
+import { pinBounds, toMapZoom } from "@/lib/map-pins";
 import { filterPins, pinYears, type PhotoPin, type UnlocatedPhoto } from "@/lib/photo-pins";
 import type { ActionResult } from "@/lib/types";
 import { cn, pluralize } from "@/lib/utils";
@@ -14,7 +15,7 @@ import { Skeleton } from "@/components/ui/misc";
 import { PhotoLightbox } from "./photo-grid";
 import type { PhotoMarker } from "./photo-map-inner";
 
-// Leaflet and the cluster plugin load only when a map is actually shown.
+// MapLibre loads only when a map is actually shown.
 const PhotoMapInner = dynamic(() => import("./photo-map-inner"), { ssr: false, loading: () => <Skeleton className="size-full rounded-none" /> });
 
 export type MemoryPin = { id: string; lat: number; lng: number; label: string; glyph: string };
@@ -47,7 +48,7 @@ export function PhotoMap({
   // Placed photos move to the map straight away; a failed save moves them back.
   const [placed, setPlaced] = useState<Record<string, { lat: number; lng: number }>>({});
   const [, start] = useTransition();
-  const mapRef = useRef<LeafletMapInstance | null>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   const allPins = useMemo<PhotoPin[]>(() => {
@@ -95,7 +96,7 @@ export function PhotoMap({
     const map = mapRef.current;
     const list = visible.filter((p) => strip?.includes(p.photo.id));
     if (!map || !list.length) return;
-    map.fitBounds(list.map((p) => [p.lat, p.lng] as [number, number]), { padding: [64, 64], maxZoom: 18 });
+    map.fitBounds(pinBounds(list)!, { padding: 64, maxZoom: toMapZoom(18) });
     setStrip(null);
   };
 
@@ -146,7 +147,7 @@ export function PhotoMap({
       <div
         ref={wrapRef}
         data-testid="photo-map"
-        className={cn("relative isolate h-[62vh] min-h-96 overflow-hidden rounded-[16px] border border-border bg-surface-2", over && "ring-2 ring-accent", placing && "[&_.leaflet-container]:!cursor-crosshair")}
+        className={cn("relative isolate h-[62vh] min-h-96 overflow-hidden rounded-[16px] border border-border bg-surface-2", over && "ring-2 ring-accent", placing && "[&_.maplibregl-canvas-container]:!cursor-crosshair")}
         onDragOver={(e) => {
           e.preventDefault();
           setOver(true);
@@ -159,7 +160,7 @@ export function PhotoMap({
           const map = mapRef.current;
           const box = wrapRef.current?.getBoundingClientRect();
           if (!id || !map || !box) return;
-          const at = map.containerPointToLatLng([e.clientX - box.left, e.clientY - box.top]);
+          const at = map.unproject([e.clientX - box.left, e.clientY - box.top]);
           place(id, at.lat, at.lng);
         }}
       >

@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, pinBounds, spiderOffsets, tomtomStyleUrl, toMapZoom } from "@/lib/map-pins";
+
+describe("TomTom style", () => {
+  it("follows the app theme", () => {
+    const light = new URL(tomtomStyleUrl("light", "KEY"));
+    const dark = new URL(tomtomStyleUrl("dark", "KEY"));
+    expect(light.searchParams.get("map")).toBe("basic_street-light");
+    expect(dark.searchParams.get("map")).toBe("basic_street-dark");
+    expect(light.searchParams.get("key")).toBe("KEY");
+    expect(light.searchParams.get("apiVersion")).toBe("1");
+  });
+  it("asks for the latest 0.x style version, with the wildcard unescaped", () => {
+    expect(tomtomStyleUrl("light", "KEY")).toMatch(/^https:\/\/api\.tomtom\.com\/maps\/orbis\/assets\/styles\/0\.\*\/style\?/);
+  });
+});
+
+describe("zoom levels", () => {
+  it("turns a Leaflet zoom into the same view in MapLibre", () => {
+    expect(toMapZoom(13)).toBe(12);
+    expect(toMapZoom(0)).toBe(0);
+    expect(MAX_MAP_ZOOM).toBe(18);
+  });
+});
+
+const pins = [
+  { id: "a", lat: 41.0, lng: 29.0 },
+  { id: "b", lat: 41.0001, lng: 29.0001 },
+  { id: "c", lat: 35.0, lng: 139.0 },
+];
+
+describe("clustering", () => {
+  it("merges nearby pins when zoomed out and splits them when zoomed in", () => {
+    const index = clusterIndex(pins, 48);
+    const far = clusterItems(index, 2);
+    const cluster = far.find((i) => i.kind === "cluster");
+    expect(cluster).toMatchObject({ kind: "cluster", count: 2 });
+    expect(cluster && cluster.kind === "cluster" ? [...cluster.ids].sort() : []).toEqual(["a", "b"]);
+    expect(far.filter((i) => i.kind === "point").map((i) => (i.kind === "point" ? i.id : ""))).toEqual(["c"]);
+    expect(clusterItems(index, MAX_MAP_ZOOM).every((i) => i.kind === "point")).toBe(true);
+  });
+
+  it("keeps pins on the very same spot together at the closest zoom, to be fanned out", () => {
+    const same = [
+      { id: "x", lat: 48.8584, lng: 2.2945 },
+      { id: "y", lat: 48.8584, lng: 2.2945 },
+      { id: "z", lat: 48.8584, lng: 2.2945 },
+    ];
+    const items = clusterItems(clusterIndex(same, 48), MAX_MAP_ZOOM);
+    expect(items).toHaveLength(1);
+    const only = items[0]!;
+    expect(only.kind).toBe("cluster");
+    if (only.kind === "cluster") {
+      expect(only.count).toBe(3);
+      expect(mustSpiderfy(only)).toBe(true);
+    }
+  });
+
+  it("zooms rather than fans out a cluster that can still split", () => {
+    const only = clusterItems(clusterIndex(pins, 48), 2).find((i) => i.kind === "cluster");
+    expect(only && only.kind === "cluster" && mustSpiderfy(only)).toBe(false);
+  });
+
+  it("clamps zooms outside the range", () => {
+    const index = clusterIndex(pins, 48);
+    expect(clusterItems(index, -3)).toEqual(clusterItems(index, 0));
+    expect(clusterItems(index, 30)).toEqual(clusterItems(index, MAX_MAP_ZOOM));
+  });
+});
+
+describe("spiderfy", () => {
+  it("fans a few markers out on a circle with no two on top of each other", () => {
+    const o = spiderOffsets(5);
+    expect(o).toHaveLength(5);
+    expect(new Set(o.map(([x, y]) => `${x},${y}`)).size).toBe(5);
+    const r = o.map(([x, y]) => Math.round(Math.hypot(x, y)));
+    expect(Math.max(...r) - Math.min(...r)).toBeLessThanOrEqual(1);
+  });
+
+  it("uses a growing spiral for many, keeping neighbours a marker apart", () => {
+    const o = spiderOffsets(20);
+    expect(o).toHaveLength(20);
+    for (let i = 1; i < o.length; i++) {
+      expect(Math.hypot(o[i]![0] - o[i - 1]![0], o[i]![1] - o[i - 1]![1])).toBeGreaterThan(30);
+    }
+    expect(Math.hypot(...o[19]!)).toBeGreaterThan(Math.hypot(...o[0]!));
+  });
+
+  it("returns nothing for no markers", () => {
+    expect(spiderOffsets(0)).toEqual([]);
+  });
+});
+
+describe("bounds", () => {
+  it("is west-south to east-north", () => {
+    expect(pinBounds(pins)).toEqual([
+      [29.0, 35.0],
+      [139.0, 41.0001],
+    ]);
+    expect(pinBounds([])).toBeNull();
+  });
+});

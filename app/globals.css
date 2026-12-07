@@ -249,41 +249,99 @@
   animation: pulse-ring 2s ease-out infinite;
 }
 
-/* Leaflet theming */
-.leaflet-container {
-  font-family: var(--font-sans) !important;
-  background: var(--ocean) !important;
+/* MapLibre theming. The TomTom style itself switches light/dark, so the tiles need no filter. */
+.maplibregl-map {
+  font-family: var(--font-sans);
+  background: var(--ocean);
   border-radius: inherit;
 }
-.leaflet-control-attribution {
-  font-size: 10px !important;
-  background: color-mix(in srgb, var(--surface) 85%, transparent) !important;
-  color: var(--muted) !important;
+.maplibregl-ctrl.maplibregl-ctrl-attrib {
+  font-size: 10px;
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  color: var(--muted);
 }
-.leaflet-control-attribution a {
-  color: var(--muted) !important;
+.maplibregl-ctrl-attrib a {
+  color: var(--muted);
 }
-.leaflet-bar a {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  border-color: var(--border) !important;
+.maplibregl-ctrl-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
 }
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: var(--surface) !important;
-  color: var(--ink) !important;
-  border-radius: 12px !important;
+.maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
 }
-/* OpenStreetMap tiles, softened to the warm palette (light) and inverted to a calm night map (dark). */
-.atlas-tiles {
-  filter: grayscale(0.6) sepia(0.12) saturate(0.85) brightness(1.04) contrast(0.92);
+.dark .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  filter: invert(1);
 }
-.dark .atlas-tiles {
-  filter: invert(1) hue-rotate(180deg) grayscale(0.55) brightness(0.82) contrast(0.88);
+.atlas-popup .maplibregl-popup-content {
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
 }
-.atlas-marker {
-  background: transparent;
-  border: none;
+.atlas-popup .maplibregl-popup-close-button {
+  color: var(--muted);
+  font-size: 18px;
+  padding: 0 6px;
+}
+.atlas-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: var(--surface);
+}
+.atlas-popup.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+  border-bottom-color: var(--surface);
+}
+.atlas-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip {
+  border-right-color: var(--surface);
+}
+.atlas-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip {
+  border-left-color: var(--surface);
+}
+/* Marker z-order is set inline (photos under places, active on top); a popup and the marker being
+   pointed at or focused go above all of them, so their label isn't hidden by a neighbour. */
+.atlas-popup {
+  z-index: 10000;
+}
+.atlas-pin:hover,
+.atlas-pin:focus-within {
+  z-index: 9000 !important;
+}
+/* Markers are buttons, so they take focus and Enter/Space. Their label shows on hover and focus. */
+.atlas-pin-btn {
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 999px;
+}
+.atlas-pin-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.atlas-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 220px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 12px/1.3 var(--font-sans);
+  box-shadow: 0 3px 12px rgb(0 0 0 / 0.2);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.atlas-pin-btn:hover .atlas-tip,
+.atlas-pin-btn:focus-visible .atlas-tip,
+.atlas-tip[data-open] {
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
