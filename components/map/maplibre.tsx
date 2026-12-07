@@ -3,8 +3,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
-import { getVersion, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl, type MapMouseEvent, type StyleSpecification } from "maplibre-gl";
-import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, spiderOffsets, tomtomStyleUrl, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
+import { AttributionControl, getVersion, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl, type MapMouseEvent, type StyleSpecification } from "maplibre-gl";
+import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
 
 export type { MapLibreMap };
 
@@ -22,6 +22,19 @@ function ensureWorker() {
 const BLANK_STYLE: StyleSpecification = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe7ea" } }] };
 
 const styleFor = (theme: MapTheme) => (MAP_KEY ? tomtomStyleUrl(theme, MAP_KEY) : BLANK_STYLE);
+
+const FALLBACK_CAPTION = "©TomTom";
+let caption: Promise<string> | null = null;
+/** TomTom's terms ask for the Copyright API's caption on the map; fetched once per page, "©TomTom" if it fails. */
+function tomtomCaption(): Promise<string> {
+  if (!MAP_KEY) return Promise.resolve(FALLBACK_CAPTION);
+  caption ??= fetch(tomtomCaptionUrl(MAP_KEY))
+    .then((r): Promise<{ copyrightsCaption?: string }> | object => (r.ok ? r.json() : {}))
+    .then((j) => (j as { copyrightsCaption?: string }).copyrightsCaption?.trim() || FALLBACK_CAPTION)
+    .catch(() => FALLBACK_CAPTION);
+  return caption;
+}
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** Clicks on a marker or popup belong to it, not to the map underneath. */
 export const isOnOverlay = (e: MapMouseEvent) => Boolean((e.originalEvent.target as Element | null)?.closest?.(".maplibregl-marker, .maplibregl-popup"));
@@ -52,7 +65,8 @@ export function useBaseMap(opts: { center: [number, number]; zoom: number; onCli
       center: [center[1], center[0]],
       zoom,
       maxZoom: MAX_MAP_ZOOM,
-      attributionControl: { compact: false },
+      // Added below once TomTom's caption is in.
+      attributionControl: false,
       // Keeps the drawn frame, so printing a page with a map shows the map instead of a blank box.
       canvasContextAttributes: { preserveDrawingBuffer: true },
       dragRotate: false,
@@ -61,6 +75,11 @@ export function useBaseMap(opts: { center: [number, number]; zoom: number; onCli
     m.touchZoomRotate.disableRotation();
     m.keyboard.disableRotation();
     m.addControl(new NavigationControl({ showCompass: false }), "top-left");
+    let removed = false;
+    void tomtomCaption().then((text) => {
+      if (removed) return;
+      m.addControl(new AttributionControl({ compact: false, customAttribution: `<a href="https://www.tomtom.com/" target="_blank" rel="noopener">${escapeHtml(text)}</a>` }), "bottom-right");
+    });
     m.on("click", (e) => {
       if (isOnOverlay(e)) return;
       latest.current.onClick?.(e.lngLat.lat, e.lngLat.lng);
@@ -68,6 +87,7 @@ export function useBaseMap(opts: { center: [number, number]; zoom: number; onCli
     m.on("style.load", () => latest.current.onStyle?.(m));
     setMap(m);
     return () => {
+      removed = true;
       setMap(null);
       m.remove();
     };

@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, pinBounds, spiderOffsets, tomtomStyleUrl, toMapZoom } from "@/lib/map-pins";
+import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, pinBounds, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, toMapZoom } from "@/lib/map-pins";
 
 describe("TomTom style", () => {
-  it("follows the app theme", () => {
+  it("follows the app theme, for the map and its points of interest", () => {
     const light = new URL(tomtomStyleUrl("light", "KEY"));
     const dark = new URL(tomtomStyleUrl("dark", "KEY"));
-    expect(light.searchParams.get("map")).toBe("basic_street-light");
-    expect(dark.searchParams.get("map")).toBe("basic_street-dark");
+    expect(light.searchParams.get("map")).toBe("2/basic_street-light");
+    expect(light.searchParams.get("poi")).toBe("2/poi_light");
+    expect(dark.searchParams.get("map")).toBe("2/basic_street-dark");
+    expect(dark.searchParams.get("poi")).toBe("2/poi_dark");
     expect(light.searchParams.get("key")).toBe("KEY");
-    expect(light.searchParams.get("apiVersion")).toBe("1");
   });
-  it("asks for the latest 0.x style version, with the wildcard unescaped", () => {
-    expect(tomtomStyleUrl("light", "KEY")).toMatch(/^https:\/\/api\.tomtom\.com\/maps\/orbis\/assets\/styles\/0\.\*\/style\?/);
+  it("asks for the latest 22.2.1 style, with the wildcard unescaped", () => {
+    expect(tomtomStyleUrl("light", "KEY")).toMatch(/^https:\/\/api\.tomtom\.com\/style\/1\/style\/22\.2\.1-\*\?/);
+  });
+  it("gets the attribution from TomTom's Copyright API", () => {
+    expect(tomtomCaptionUrl("a b")).toBe("https://api.tomtom.com/map/2/copyrights/caption.json?key=a%20b");
   });
 });
 

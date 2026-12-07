@@ -6,14 +6,17 @@ import Supercluster from "supercluster";
 
 export type MapTheme = "light" | "dark";
 
-/** TomTom Orbis vector style (Assets API). The map key is a browser key, whitelisted to Atlas's domains. */
+/**
+ * TomTom vector style (Map Display + Maps Assets APIs). The style's own tile, glyph and sprite URLs carry the key.
+ * The map key is a browser key, whitelisted to Atlas's domains. Orbis styles need another product on the key.
+ */
 export function tomtomStyleUrl(theme: MapTheme, key: string): string {
-  const url = new URL("https://api.tomtom.com/maps/orbis/assets/styles/0.*/style");
-  url.searchParams.set("key", key);
-  url.searchParams.set("apiVersion", "1");
-  url.searchParams.set("map", theme === "dark" ? "basic_street-dark" : "basic_street-light");
-  return url.toString().replace("0.%2A", "0.*");
+  const t = theme === "dark" ? "dark" : "light";
+  return `https://api.tomtom.com/style/1/style/22.2.1-*?map=2/basic_street-${t}&poi=2/poi_${t}&key=${encodeURIComponent(key)}`;
 }
+
+/** TomTom Copyright API caption for the map ("©TomTom"), required on the map by TomTom's terms. */
+export const tomtomCaptionUrl = (key: string) => `https://api.tomtom.com/map/2/copyrights/caption.json?key=${encodeURIComponent(key)}`;
 
 /**
  * Callers speak in Leaflet zoom levels (256px tiles); MapLibre counts 512px tiles, one level lower for the same view.
