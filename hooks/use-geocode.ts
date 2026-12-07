@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { GeoResult } from "@/app/api/geocode/route";
+import type { GeoResult } from "@/lib/geocode";
 
 export type { GeoResult };
 
