@@ -1,4 +1,5 @@
 "use server";
+import { selectInBatches } from "@/lib/in-batches";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -39,7 +40,7 @@ export async function generateDays(tripCountryId: string, blankCount?: number): 
     const cities = must(await supabase.from("cities").select("*").eq("trip_country_id", tcid).order("order_index"));
     const days = must(await supabase.from("itinerary_days").select("*").eq("trip_country_id", tcid).order("day_number"));
     const dayIds = days.map((d) => d.id);
-    const items = dayIds.length ? must(await supabase.from("itinerary_items").select("day_id").in("day_id", dayIds)) : [];
+    const items = dayIds.length ? must(await selectInBatches<{ day_id: string }>(dayIds, (ids) => supabase.from("itinerary_items").select("day_id").in("day_id", ids))) : [];
     const withItems = new Set(items.map((i) => i.day_id));
     const hasContent = (d: ItineraryDay) => Boolean(d.title || d.notes || withItems.has(d.id));
 

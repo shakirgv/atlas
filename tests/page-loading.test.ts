@@ -39,7 +39,7 @@ function fakeClient(token: string | null) {
   };
   const query = (table: string) => {
     const chain: Record<string, unknown> = {};
-    for (const method of ["select", "in", "eq", "neq", "order", "limit"]) chain[method] = () => chain;
+    for (const method of ["select", "in", "eq", "neq", "order", "limit", "range"]) chain[method] = () => chain;
     chain.then = (done: (r: unknown) => unknown, failed: (e: unknown) => unknown) => track(() => ({ data: ROWS[table] ?? [], error: null, count: 0 })).then(done, failed);
     return chain;
   };

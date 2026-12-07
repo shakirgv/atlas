@@ -5,6 +5,7 @@ import { displayStatus } from "@/lib/status";
 import { signPhotoPaths, withPhotoUrls } from "@/lib/storage";
 import { getVaultState } from "@/lib/vault";
 import { maskDocument } from "@/lib/vault-mask";
+import { byNumber, byText, selectInBatches } from "@/lib/in-batches";
 import type {
   Booking,
   City,
@@ -86,8 +87,8 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
   const none = tripIds.length === 0;
 
   const tcsQuery = none ? Promise.resolve([] as TripCountry[]) : safe(supabase.from("trip_countries").select("*").in("trip_id", tripIds).order("order_index"), [] as TripCountry[]);
-  const citiesQuery = tcsQuery.then((rows) => (rows.length ? safe(supabase.from("cities").select("*").in("trip_country_id", rows.map((t) => t.id)).order("order_index"), [] as City[]) : ([] as City[])));
-  const daysQuery = tcsQuery.then((rows) => (opts.days && rows.length ? safe(supabase.from("itinerary_days").select("*").in("trip_country_id", rows.map((t) => t.id)).order("day_number"), [] as ItineraryDay[]) : ([] as ItineraryDay[])));
+  const citiesQuery = tcsQuery.then((rows) => (rows.length ? safe(selectInBatches<City>(rows.map((t) => t.id), (ids) => supabase.from("cities").select("*").in("trip_country_id", ids).order("order_index"), byNumber((c) => c.order_index)), [] as City[]) : ([] as City[])));
+  const daysQuery = tcsQuery.then((rows) => (opts.days && rows.length ? safe(selectInBatches<ItineraryDay>(rows.map((t) => t.id), (ids) => supabase.from("itinerary_days").select("*").in("trip_country_id", ids).order("day_number"), byNumber((d) => d.day_number)), [] as ItineraryDay[]) : ([] as ItineraryDay[])));
   const memoriesQuery =
     opts.memories && !none
       ? safe(
@@ -104,10 +105,10 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
     citiesQuery,
     daysQuery,
     memoriesQuery,
-    citiesQuery.then((rows) => (opts.places && rows.length ? safe(supabase.from("places").select("*").in("city_id", rows.map((c) => c.id)).order("created_at"), [] as Place[]) : ([] as Place[]))),
-    daysQuery.then((rows) => (rows.length ? safe(supabase.from("itinerary_items").select("*").in("day_id", rows.map((d) => d.id)).order("order_index"), [] as ItineraryItem[]) : ([] as ItineraryItem[]))),
+    citiesQuery.then((rows) => (opts.places && rows.length ? safe(selectInBatches<Place>(rows.map((c) => c.id), (ids) => supabase.from("places").select("*").in("city_id", ids).order("created_at"), byText((p) => p.created_at)), [] as Place[]) : ([] as Place[]))),
+    daysQuery.then((rows) => (rows.length ? safe(selectInBatches<ItineraryItem>(rows.map((d) => d.id), (ids) => supabase.from("itinerary_items").select("*").in("day_id", ids).order("order_index"), byNumber((i) => i.order_index)), [] as ItineraryItem[]) : ([] as ItineraryItem[]))),
     memoriesQuery.then((rows) => (rows.length ? safe(supabase.from("photos").select("*").eq("entity_type", "memory").in("entity_id", rows.map((m) => m.id)).order("order_index"), [] as Photo[]) : ([] as Photo[]))),
-    tcsQuery.then((rows) => (opts.entries && rows.length ? safe(supabase.from("entry_requirements").select("*").in("trip_country_id", rows.map((t) => t.id)), [] as EntryRequirement[]) : ([] as EntryRequirement[]))),
+    tcsQuery.then((rows) => (opts.entries && rows.length ? safe(selectInBatches<EntryRequirement>(rows.map((t) => t.id), (ids) => supabase.from("entry_requirements").select("*").in("trip_country_id", ids)), [] as EntryRequirement[]) : ([] as EntryRequirement[]))),
     opts.expenses && !none ? safe(supabase.from("expenses").select("*").in("trip_id", tripIds).order("date", { ascending: false }), [] as Expense[]) : Promise.resolve([] as Expense[]),
     // Done here so every page gets it: a locked document's secrets never leave the server.
     opts.documents

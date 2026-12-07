@@ -1,4 +1,5 @@
 "use server";
+import { byNumber, selectInBatches } from "@/lib/in-batches";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { countryFlag, countryName } from "@/lib/countries";
@@ -23,12 +24,12 @@ async function readShiftData(supabase: ServerSupabase, tripId: string): Promise<
   const tcs = must(await supabase.from("trip_countries").select("id, country_code, order_index, status, arrive_date, depart_date").eq("trip_id", tripId).order("order_index"));
   const ids = tcs.map((c) => c.id);
   const [cities, days, bookings] = await Promise.all([
-    ids.length ? supabase.from("cities").select("id, trip_country_id, name, order_index, arrive_date, depart_date").in("trip_country_id", ids).order("order_index").then(must) : [],
-    ids.length ? supabase.from("itinerary_days").select("id, trip_country_id, city_id, day_number, date, title").in("trip_country_id", ids).order("day_number").then(must) : [],
+    ids.length ? selectInBatches<{ id: string; trip_country_id: string; name: string; order_index: number; arrive_date: string | null; depart_date: string | null }>(ids, (chunk) => supabase.from("cities").select("id, trip_country_id, name, order_index, arrive_date, depart_date").in("trip_country_id", chunk).order("order_index"), byNumber((c) => c.order_index)).then(must) : [],
+    ids.length ? selectInBatches<{ id: string; trip_country_id: string; city_id: string | null; day_number: number; date: string | null; title: string | null }>(ids, (chunk) => supabase.from("itinerary_days").select("id, trip_country_id, city_id, day_number, date, title").in("trip_country_id", chunk).order("day_number"), byNumber((d) => d.day_number)).then(must) : [],
     supabase.from("bookings").select("id, type, title, status, trip_country_id, city_id, start_at, end_at").eq("trip_id", tripId).order("start_at").then((r) => r.data ?? []),
   ]);
   const dayIds = days.map((d) => d.id);
-  const items = dayIds.length ? must(await supabase.from("itinerary_items").select("day_id").in("day_id", dayIds)) : [];
+  const items = dayIds.length ? must(await selectInBatches<{ day_id: string }>(dayIds, (chunk) => supabase.from("itinerary_items").select("day_id").in("day_id", chunk))) : [];
   const stops = new Map<string, number>();
   for (const i of items) stops.set(i.day_id, (stops.get(i.day_id) ?? 0) + 1);
   return {

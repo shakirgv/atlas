@@ -1,4 +1,5 @@
 "use server";
+import { byText, selectInBatches } from "@/lib/in-batches";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { countryFlag, countryName } from "@/lib/countries";
@@ -35,8 +36,8 @@ export async function loadCoverRows(tripIds: string[]): Promise<ActionResult<Cov
       supabase.from("trips").select("id, title").in("id", ids).then(must),
       supabase.from("trip_countries").select("id, trip_id, country_code, cover_path").in("trip_id", ids).order("order_index").then(must),
     ]);
-    const cities = tcs.length ? must(await supabase.from("cities").select("id, name, trip_country_id, cover_path").in("trip_country_id", tcs.map((c) => c.id)).order("order_index")) : [];
-    const places = cities.length ? must(await supabase.from("places").select("id, name, city_id, cover_path").in("city_id", cities.map((c) => c.id)).order("name")) : [];
+    const cities = tcs.length ? must(await selectInBatches<{ id: string; name: string; trip_country_id: string; cover_path: string | null }>(tcs.map((c) => c.id), (chunk) => supabase.from("cities").select("id, name, trip_country_id, cover_path").in("trip_country_id", chunk).order("order_index"))) : [];
+    const places = cities.length ? must(await selectInBatches<{ id: string; name: string; city_id: string; cover_path: string | null }>(cities.map((c) => c.id), (chunk) => supabase.from("places").select("id, name, city_id, cover_path").in("city_id", chunk).order("name"), byText((p) => p.name))) : [];
     const paths = [...tcs, ...cities, ...places].map((r) => r.cover_path).filter((p): p is string => Boolean(p));
     const urls = await signPhotoPaths(supabase, [...paths, ...paths.map(thumbOf)]);
     const urlOf = (path: string | null) => (path ? (urls[path] ?? null) : null);

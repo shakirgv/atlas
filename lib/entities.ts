@@ -1,4 +1,5 @@
 import "server-only";
+import { selectInBatches } from "@/lib/in-batches";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { cleanupEntityPhotos } from "@/lib/storage";
 
@@ -14,7 +15,7 @@ export async function collectTripTree(supabase: ServerSupabase, tripIds: string[
 
 export async function collectCountryTree(supabase: ServerSupabase, countryIds: string[]) {
   if (!countryIds.length) return { cityIds: [] as string[], placeIds: [] as string[] };
-  const { data: cities } = await supabase.from("cities").select("id").in("trip_country_id", countryIds);
+  const { data: cities } = await selectInBatches<{ id: string }>(countryIds, (ids) => supabase.from("cities").select("id").in("trip_country_id", ids));
   const cityIds = (cities ?? []).map((c) => c.id);
   const placeIds = await collectCityPlaces(supabase, cityIds);
   return { cityIds, placeIds };
@@ -22,7 +23,7 @@ export async function collectCountryTree(supabase: ServerSupabase, countryIds: s
 
 export async function collectCityPlaces(supabase: ServerSupabase, cityIds: string[]) {
   if (!cityIds.length) return [] as string[];
-  const { data: places } = await supabase.from("places").select("id").in("city_id", cityIds);
+  const { data: places } = await selectInBatches<{ id: string }>(cityIds, (ids) => supabase.from("places").select("id").in("city_id", ids));
   return (places ?? []).map((p) => p.id);
 }
 

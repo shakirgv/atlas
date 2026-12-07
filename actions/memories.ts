@@ -1,4 +1,5 @@
 "use server";
+import { byNumber, byText, selectInBatches } from "@/lib/in-batches";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { memorySchema, type MemoryInput } from "@/lib/validation";
@@ -55,11 +56,11 @@ export async function memoryLinkOptions(tripId: string): Promise<ActionResult<Me
     const countryIds = tcs.map((t) => t.id);
     if (!countryIds.length) return ok({ places: [], days: [] });
     const [cities, days] = await Promise.all([
-      supabase.from("cities").select("id").in("trip_country_id", countryIds),
-      supabase.from("itinerary_days").select("id, trip_country_id, day_number, date, city_id, title").in("trip_country_id", countryIds).order("day_number"),
+      selectInBatches<{ id: string }>(countryIds, (chunk) => supabase.from("cities").select("id").in("trip_country_id", chunk)),
+      selectInBatches<{ id: string; trip_country_id: string; day_number: number; date: string | null; city_id: string | null; title: string | null }>(countryIds, (chunk) => supabase.from("itinerary_days").select("id, trip_country_id, day_number, date, city_id, title").in("trip_country_id", chunk).order("day_number"), byNumber((d) => d.day_number)),
     ]);
     const cityIds = must(cities).map((c) => c.id);
-    const places = cityIds.length ? must(await supabase.from("places").select("id, name, city_id, lat, lng").in("city_id", cityIds).order("name")) : [];
+    const places = cityIds.length ? must(await selectInBatches<{ id: string; name: string; city_id: string; lat: number | null; lng: number | null }>(cityIds, (chunk) => supabase.from("places").select("id, name, city_id, lat, lng").in("city_id", chunk).order("name"), byText((p) => p.name))) : [];
     return ok({ places, days: must(days) });
   } catch (e) {
     return fail(e);
