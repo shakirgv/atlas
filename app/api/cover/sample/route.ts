@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiUser } from "@/lib/server/api";
-import { coverQueries, findWikiImage, storeCover, type CoverKind } from "@/lib/cover";
+import { coverQueries, findCover, storeCover, type CoverKind } from "@/lib/cover";
 
 /** POST /api/cover/sample — fill covers for the sample trip's countries, cities and places (best effort). */
 export async function POST() {
@@ -25,7 +25,7 @@ export async function POST() {
     try {
       const q = await coverQueries(supabase, kind, id);
       if (!q) continue;
-      const hit = await findWikiImage(q.queries);
+      const hit = await findCover(q);
       if (!hit) continue;
       await storeCover(supabase, user.id, kind, id, hit);
       stored++;

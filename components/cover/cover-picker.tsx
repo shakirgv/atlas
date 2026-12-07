@@ -10,9 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
-type Candidate = { url: string; thumb: string; title: string; attribution: string };
+type Candidate = { url: string; thumb: string; title: string; attribution: string; downloadLocation?: string };
 
-/** Phase 2: choose among up to 8 Wikimedia Commons candidates. */
+/** Phase 2: choose among up to 12 candidates from Unsplash, Foursquare (places) and Wikimedia. */
 export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; onOpenChange: (o: boolean) => void; kind: CoverKind; id: string }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -39,7 +39,7 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
         setItems(json.candidates ?? []);
         if (json.query && !submitted) setQuery(json.query);
       })
-      .catch(() => alive && (setItems([]), setError("Wikimedia is unreachable right now. Try again later or upload your own photo.")));
+      .catch(() => alive && (setItems([]), setError("Photo search is unavailable right now. Try again later or upload your own photo.")));
     return () => {
       alive = false;
       clearTimeout(t);
@@ -66,7 +66,7 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
       open={open}
       onOpenChange={onOpenChange}
       title="Choose a cover"
-      description="Free photos from Wikimedia Commons. Credit is saved with the photo."
+      description="Photos from Unsplash, Foursquare and Wikimedia Commons. The photographer's credit is saved with the photo."
       className="max-w-2xl"
       footer={
         <>
@@ -87,11 +87,11 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
         }}
       >
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" placeholder="Search Wikimedia Commons" aria-label="Search photos" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" placeholder="Search photos" aria-label="Search photos" />
       </form>
       {!items ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 12 }).map((_, i) => (
             <Skeleton key={i} className="aspect-[4/3]" />
           ))}
         </div>

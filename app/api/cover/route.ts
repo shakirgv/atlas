@@ -1,16 +1,23 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, apiUser } from "@/lib/server/api";
-import { coverQueries, findWikiImage, isAllowedImageUrl, storeCover } from "@/lib/cover";
+import { coverQueries, findCover, isAllowedImageUrl, isUnsplashDownloadLocation, storeCover } from "@/lib/cover";
 
 const body = z.object({
   kind: z.enum(["trip", "country", "city", "place"]),
   id: z.uuid(),
   /** Optional explicit query (otherwise derived from the entity). */
   query: z.string().trim().min(1).max(200).optional(),
-  /** Phase 2 picker: a specific upload.wikimedia.org image. */
+  /** Phase 2 picker: a specific image from an allowed host (Wikimedia, Unsplash, Foursquare). */
   candidate: z
-    .object({ url: z.url(), thumb: z.string().optional(), title: z.string().max(300), attribution: z.string().max(600) })
+    .object({
+      url: z.url(),
+      thumb: z.string().optional(),
+      title: z.string().max(300),
+      attribution: z.string().max(600),
+      /** Unsplash's download-tracking URL; only api.unsplash.com/photos/{id}/download is accepted. */
+      downloadLocation: z.url().optional(),
+    })
     .optional(),
   /** Skip when the entity already has a cover (auto-fetch on create). */
   onlyIfEmpty: z.boolean().optional(),
@@ -18,7 +25,7 @@ const body = z.object({
 
 const TABLE = { trip: "trips", country: "trip_countries", city: "cities", place: "places" } as const;
 
-/** POST /api/cover — find a Wikipedia image for an entity and store it as its cover. */
+/** POST /api/cover — find a cover photo for an entity (see lib/cover-sources.ts for the order) and store it. */
 export async function POST(req: Request) {
   const auth = await apiUser();
   if ("error" in auth) return auth.error;
@@ -33,11 +40,14 @@ export async function POST(req: Request) {
     let candidate = input.candidate ?? null;
     if (candidate) {
       if (!isAllowedImageUrl(candidate.url)) return NextResponse.json({ error: "Image host not allowed" }, { status: 400 });
+      if (candidate.downloadLocation && !isUnsplashDownloadLocation(candidate.downloadLocation)) {
+        return NextResponse.json({ error: "Download link not allowed" }, { status: 400 });
+      }
       candidate = { ...candidate, thumb: candidate.thumb ?? candidate.url };
     } else {
       const derived = await coverQueries(supabase, input.kind, input.id);
       if (!derived) return NextResponse.json({ error: "Not found" }, { status: 404 });
-      candidate = await findWikiImage(input.query ? [input.query, ...derived.queries] : derived.queries);
+      candidate = await findCover(input.query ? { ...derived, queries: [input.query, ...derived.queries], label: input.query } : derived);
     }
     if (!candidate) return NextResponse.json({ ok: false, found: false });
     const stored = await storeCover(supabase, user.id, input.kind, input.id, { ...candidate, thumb: candidate.thumb ?? candidate.url });

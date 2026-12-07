@@ -199,7 +199,7 @@ export async function loadEntityPhotos(supabase: ServerSupabase, entityId: strin
   return withPhotoUrls(supabase, data ?? []);
 }
 
-/** Attribution text for a cover (shown for auto-fetched Wikimedia photos). */
+/** Attribution text for a cover (shown for downloaded stock covers: Wikimedia, Unsplash, Foursquare). */
 export async function coverAttribution(supabase: ServerSupabase, path: string | null) {
   if (!path) return null;
   const { data } = await supabase.from("photos").select("attribution, source").eq("path", path).maybeSingle();

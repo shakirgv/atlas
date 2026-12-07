@@ -122,7 +122,7 @@ CLI alternative: `npx vercel` (link the project), `npx vercel env add NEXT_PUBLI
 - Bookings (flights, trains, stays…) shown inside the itinerary on their dates, with confirmation numbers, linked documents and "also add as expense".
 - Packing lists per trip with built-in templates, saved templates and "copy from another trip".
 - Memories map tab (photo GPS, else linked place/city) and EXIF-based "photo taken near X — link it?" suggestion.
-- Cover picker with up to 8 Wikimedia Commons candidates.
+- Cover picker ("Choose a cover") with up to 12 candidates from the same sources as auto covers, best first.
 - Travel stats (continents, % of world, longest trip, most visited, spend per day).
 - Printable itinerary (print stylesheet → Save as PDF).
 - JSON import, "On this day" memories widget, PWA (manifest, icons, service worker).
@@ -176,7 +176,14 @@ proxy.ts                   Next 16 "proxy" (formerly middleware): session refres
 - **Places require a city** (`city_id not null`) so every place belongs to a trip through its city; "Create place from this stop" uses the day's city, else the country's first city.
 - **Memories and expenses belong to a trip** (`trip_id not null`, cascade). Documents can be global (e.g. passport) and have `is_sample` so sample documents can be deleted cleanly.
 - **Packing templates**: built-in templates live in code; your own are saved in a small `packing_templates` table in `002_extras.sql` (not in the original spec, added for "reusable templates").
-- **Auto covers** run from the browser right after creating a country, city or place (`POST /api/cover`, two at a time), then the page refreshes. Countries try "Tourism in {country}", then the capital; places try "{name}, {city}", then "{name}"; flags/locator maps are skipped. Images are resized to WebP with `sharp` and stored with a `photos` row (`source = wikimedia`) and attribution (shown via the ⓘ button on covers and in the lightbox).
+- **Auto covers** run from the browser right after creating a country, city or place (`POST /api/cover`, two at a time), then the page refreshes. The sources, in order (`lib/cover-sources.ts`):
+  - **Country, city, trip:** Unsplash (landscape search for the country name, "{city}, {country}" or the trip title), then Wikipedia. Wikipedia tries "Tourism in {country}", then the capital, for countries, and "{city}, {country}", then the city name, for cities.
+  - **Place:** Foursquare (the matching place within 300 m, or near its city when it has no coordinates, and its most popular photos), then Wikipedia articles within 500 m whose title loosely matches the place name, then Commons photos within 500 m, then the Wikipedia search for "{name}, {city}", then "{name}", then Unsplash.
+  - **Choose a cover** lists up to 12 photos from the same sources, best first. A typed search goes to Unsplash and Commons.
+  - **Keys:** `UNSPLASH_ACCESS_KEY` and `FOURSQUARE_API_KEY`, server-only. A source whose key is missing is skipped. With neither key set, covers come from Wikipedia and the picker from Commons search only, as before the change, with no geosearch steps.
+  - Unsplash lookups are cached for 12 hours, hits only, because demo mode allows 50 requests an hour; 403 and 429 count as a miss. When an Unsplash photo is used, its `download_location` is called, as Unsplash requires.
+  - Flags and locator maps are skipped. Images are downloaded (only from `upload.wikimedia.org`, `images.unsplash.com` and `fastly.4sqi.net`), resized to WebP with `sharp` and stored with a `photos` row and attribution ("Photo by {name} on Unsplash" with UTM links, "Photo via Foursquare", or the Wikipedia/Commons credit), shown via the ⓘ button on covers and in the lightbox. We have written permission from Unsplash and Foursquare to store their photos for this personal, non-commercial project.
+  - `photos.source` is `wikimedia` for every downloaded cover, whichever provider it came from: the column only allows `upload` and `wikimedia`, and recap, photo pins and the cover credit treat `wikimedia` as "a downloaded cover, not my photo". The provider is in `attribution`.
 - **Exchange rates**: `amount_base = amount × fx_rate`, where `fx_rate` converts 1 unit of the expense currency into the base currency. Rates come from open.er-api.com (cached 24 h). Fallback order: in-memory last known rates → a bundled approximate snapshot (labelled "approximate" in the UI) → manual rate. Changing the base currency in Settings re-converts all expenses.
 - **Uploads go straight from the browser to private Storage**; Storage policies require the first path segment to equal `auth.uid()`. Server actions then save rows and double-check the path prefix. Photos are compressed in the browser (1920 px WebP ≈ 0.82 quality, plus a 480 px thumbnail).
 - **Signed URLs** are created server-side in batches (1 hour for photos, 5 minutes for documents) and never logged.
