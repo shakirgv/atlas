@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import type { ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
+import type { ErrorEvent as MapErrorEvent, ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent, StyleSpecification } from "maplibre-gl";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import { Camera, Globe2, House, Map as FlatMap, Minus, Plus, RotateCcw } from "lucide-react";
 import { getCountry } from "@/lib/countries";
@@ -37,7 +37,15 @@ function readColors() {
     muted: v("--muted", "#61656e"),
     ink: v("--ink", "#15181e"),
     edge: v("--land-stroke", "#f5f2ec"),
+    land: v("--land", "#e6e0d4"),
   };
+}
+
+const BARE = "atlas-bare";
+/** If the base map's style can't load, the countries still show on a plain ocean. */
+function bareStyle(): StyleSpecification {
+  const ocean = getComputedStyle(document.documentElement).getPropertyValue("--ocean").trim() || "#efeae1";
+  return { version: 8, name: BARE, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": ocean } }] };
 }
 
 /** The first label layer of the base style, so country colours go under the place names. */
@@ -71,6 +79,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
   const reduce = useReducedMotion();
   const { resolvedTheme } = useTheme();
   const [styleVersion, setStyleVersion] = useState(0);
+  const [bare, setBare] = useState(false);
   const [globe, setGlobe] = useState(true);
   const globeRef = useRef(globe);
   useLayoutEffect(() => {
@@ -82,6 +91,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
     onStyle: (m) => {
       m.setProjection({ type: globeRef.current ? "globe" : "mercator" });
       addLayers(m);
+      setBare(m.getStyle().name === BARE);
       setStyleVersion((v) => v + 1);
     },
   });
@@ -119,7 +129,9 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
     if (!map || !ready) return;
     const c = readColors();
     const pairs = countryColorPairs(states, layers, c.status);
-    const fill: ExpressionSpecification | string = pairs.length ? (["match", ["get", "code"], ...pairs, "rgba(0,0,0,0)"] as unknown as ExpressionSpecification) : "rgba(0,0,0,0)";
+    // On the base map the land is already drawn; on the plain fallback the countries draw it themselves.
+    const none = bare ? c.land : "rgba(0,0,0,0)";
+    const fill: ExpressionSpecification | string = pairs.length ? (["match", ["get", "code"], ...pairs, none] as unknown as ExpressionSpecification) : none;
     map.setPaintProperty(FILL, "fill-color", fill);
     map.setPaintProperty(EDGE, "line-color", c.edge);
     map.setPaintProperty(FOCUS, "line-color", c.ink);
@@ -128,7 +140,21 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
       map.setPaintProperty(id, "line-color", ["case", ["get", "set"], c.accent, c.muted]);
       map.setLayoutProperty(id, "visibility", layers.route ? "visible" : "none");
     }
-  }, [map, ready, styleVersion, states, layers, resolvedTheme]);
+  }, [map, ready, styleVersion, states, layers, resolvedTheme, bare]);
+
+  // A style that fails to load (no key, a refused key, offline) falls back to the plain ocean.
+  useEffect(() => {
+    if (!map) return;
+    const onError = (e: MapErrorEvent) => {
+      if (map.isStyleLoaded() || map.getStyle()?.name === BARE) return;
+      console.warn("[map] base map style failed to load; showing the countries on a plain background.", e.error?.message);
+      map.setStyle(bareStyle());
+    };
+    map.on("error", onError);
+    return () => {
+      map.off("error", onError);
+    };
+  }, [map]);
 
   const focus = highlight ?? hover?.code ?? "";
   useEffect(() => {
@@ -231,7 +257,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
 
   return (
     <div className={cn("relative isolate overflow-hidden [&_.maplibregl-ctrl-top-left]:hidden", className)}>
-      <div ref={container} className="absolute inset-0" role="region" aria-label="World map of your countries" />
+      <div ref={container} className="size-full" role="region" aria-label="World map of your countries" />
 
       {map && layers.route && (
         <>
