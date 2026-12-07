@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import { AttributionControl, getVersion, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl, type MapMouseEvent, type StyleSpecification } from "maplibre-gl";
-import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
+import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, repairStyleColors, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
 
 export type { MapLibreMap };
 
@@ -22,6 +22,9 @@ function ensureWorker() {
 const BLANK_STYLE: StyleSpecification = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe7ea" } }] };
 
 const styleFor = (theme: MapTheme) => (MAP_KEY ? tomtomStyleUrl(theme, MAP_KEY) : BLANK_STYLE);
+
+/** Whole-style swaps (no diffing between TomTom's light and dark), with the colours MapLibre would reject repaired. */
+const STYLE_OPTIONS = { diff: false, transformStyle: (_prev: StyleSpecification | undefined, next: StyleSpecification) => repairStyleColors(next) };
 
 const FALLBACK_CAPTION = "©TomTom";
 let caption: Promise<string> | null = null;
@@ -41,7 +44,7 @@ export const isOnOverlay = (e: MapMouseEvent) => Boolean((e.originalEvent.target
 
 /**
  * A MapLibre map on TomTom's vector style, light or dark with the app theme.
- * `onLoad` runs again after a theme switch replaces the style, so layers can be added back.
+ * `onStyle` runs again after a theme switch replaces the style, so layers can be added back.
  */
 export function useBaseMap(opts: { center: [number, number]; zoom: number; onClick?: (lat: number, lng: number) => void; onStyle?: (map: MapLibreMap) => void }) {
   const container = useRef<HTMLDivElement>(null);
@@ -61,7 +64,6 @@ export function useBaseMap(opts: { center: [number, number]; zoom: number; onCli
     const { center, zoom } = latest.current;
     const m = new MapLibreMap({
       container: container.current,
-      style: styleFor(shownTheme.current),
       center: [center[1], center[0]],
       zoom,
       maxZoom: MAX_MAP_ZOOM,
@@ -72,6 +74,8 @@ export function useBaseMap(opts: { center: [number, number]; zoom: number; onCli
       dragRotate: false,
       pitchWithRotate: false,
     });
+    // Set here rather than in the options, so TomTom's style goes through the colour repair.
+    m.setStyle(styleFor(shownTheme.current), STYLE_OPTIONS);
     m.touchZoomRotate.disableRotation();
     m.keyboard.disableRotation();
     m.addControl(new NavigationControl({ showCompass: false }), "top-left");
@@ -96,7 +100,7 @@ export function useBaseMap(opts: { center: [number, number]; zoom: number; onCli
   useEffect(() => {
     if (!map || shownTheme.current === theme) return;
     shownTheme.current = theme;
-    map.setStyle(styleFor(theme));
+    map.setStyle(styleFor(theme), STYLE_OPTIONS);
   }, [map, theme]);
 
   return { container, map };

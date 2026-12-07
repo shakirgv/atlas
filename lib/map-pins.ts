@@ -103,3 +103,16 @@ export function pinBounds(pins: { lat: number; lng: number }[]): [[number, numbe
     [e, n],
   ];
 }
+
+/** `hsl(0,0,95%)` → `hsl(0,0%,95%)`: TomTom's styles carry a few colours MapLibre's validator rejects. */
+export function repairColor(s: string): string {
+  return s.replace(/(hsla?\(\s*-?[\d.]+(?:deg)?\s*,\s*)([\d.]+)(%?)(\s*,\s*)([\d.]+)(%?)/gi, (_m, head, sat, _p1, mid, light) => `${head}${sat}%${mid}${light}%`);
+}
+
+/** Deep copy of a style value (layers, paint expressions…) with every hsl() colour repaired. */
+export function repairStyleColors<T>(value: T): T {
+  if (typeof value === "string") return (/hsla?\(/i.test(value) ? repairColor(value) : value) as T;
+  if (Array.isArray(value)) return value.map((v) => repairStyleColors(v)) as T;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, repairStyleColors(v)])) as T;
+  return value;
+}

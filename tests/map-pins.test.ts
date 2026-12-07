@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, pinBounds, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, toMapZoom } from "@/lib/map-pins";
+import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, pinBounds, repairColor, repairStyleColors, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, toMapZoom } from "@/lib/map-pins";
 
 describe("TomTom style", () => {
   it("follows the app theme, for the map and its points of interest", () => {
@@ -102,5 +102,20 @@ describe("bounds", () => {
       [139.0, 41.0001],
     ]);
     expect(pinBounds([])).toBeNull();
+  });
+});
+
+describe("style colour repair", () => {
+  it("adds the missing percent signs MapLibre requires", () => {
+    expect(repairColor("hsl(0,0,95%)")).toBe("hsl(0,0%,95%)");
+    expect(repairColor("hsla(210, 20, 30, 0.5)")).toBe("hsla(210, 20%, 30%, 0.5)");
+  });
+  it("leaves valid colours alone", () => {
+    expect(repairColor("hsl(45, 35%, 92%)")).toBe("hsl(45, 35%, 92%)");
+    expect(repairColor("#fff")).toBe("#fff");
+  });
+  it("repairs colours nested in layers and expressions without touching other values", () => {
+    const style = { layers: [{ id: "a", paint: { "text-color": ["interpolate", ["linear"], ["zoom"], 6, "hsl(0,0,95%)", 10, "hsl(4, 30%, 20%)"], "text-opacity": 1 } }] };
+    expect(repairStyleColors(style)).toEqual({ layers: [{ id: "a", paint: { "text-color": ["interpolate", ["linear"], ["zoom"], 6, "hsl(0,0%,95%)", 10, "hsl(4, 30%, 20%)"], "text-opacity": 1 } }] });
   });
 });
