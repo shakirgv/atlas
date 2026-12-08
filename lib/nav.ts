@@ -12,6 +12,7 @@ import {
   MapPin,
   Plane,
   Settings,
+  Sparkles,
   Ticket,
   Wallet,
 } from "lucide-react";
@@ -25,6 +26,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/", label: "Dashboard", icon: LayoutDashboard },
       { href: "/map", label: "World Map", icon: Earth },
       { href: "/stats", label: "Travel Stats", icon: BarChart3 },
+      { href: "/assistant", label: "Atlas AI", icon: Sparkles },
     ],
   },
   {

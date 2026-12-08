@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // Going back to a page seen in the last 30 seconds reuses what the browser has. Saving anything clears it (refreshAll).
     staleTimes: { dynamic: 30 },
+    agentUpgrade: "security",
   },
   turbopack: {
     rules: {

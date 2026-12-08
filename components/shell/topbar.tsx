@@ -9,6 +9,7 @@ import { QuickAddMenu } from "./quick-add-menu";
 import { TripSwitcher } from "./trip-switcher";
 import { useWorkspace } from "./workspace";
 import { VaultLockButton } from "@/components/vault/vault-lock";
+import { AskAiButton } from "@/components/ai/ai-panel";
 
 export function Topbar() {
   const pathname = usePathname();
@@ -34,6 +35,7 @@ export function Topbar() {
         </p>
         <div className="ml-auto flex items-center gap-2">
           {ws.vault.unlocked && <VaultLockButton />}
+          <AskAiButton />
           <button
             type="button"
             onClick={ws.openPalette}

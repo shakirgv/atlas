@@ -17,6 +17,7 @@ import { MobileNav } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { WelcomeDialog } from "./welcome-dialog";
+import { AiPanelProvider } from "@/components/ai/ai-panel";
 import { WorkspaceProvider, type QuickAddKind, type QuickAddRequest, type Workspace } from "./workspace";
 
 export function AppShell({ workspace, sidebarCollapsed, children }: { workspace: Workspace; sidebarCollapsed: boolean; children: React.ReactNode }) {
@@ -71,6 +72,7 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
       <MotionProvider>
         <TooltipProvider delayDuration={300}>
           <ConfirmProvider>
+            <AiPanelProvider>
             <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
               Skip to content
             </a>
@@ -86,14 +88,15 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
             <MobileNav />
             <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
             <WelcomeDialog open={!workspace.settings?.display_name} />
-            {quick?.kind === "trip" && <TripDialog open onOpenChange={close} />}
+            {quick?.kind === "trip" && <TripDialog open onOpenChange={close} draft={quick.draft as Parameters<typeof TripDialog>[0]["draft"]} />}
             {quick?.kind === "country" && <AddCountriesDialog open onOpenChange={close} tripId={quick.tripId} />}
             {quick?.kind === "city" && <AddCitiesDialog open onOpenChange={close} tripCountryId={quick.tripCountryId} />}
             {quick?.kind === "place" && <PlaceDialog open onOpenChange={close} cityId={quick.cityId} />}
             {quick?.kind === "expense" && <ExpenseSheet open onOpenChange={close} tripCountryId={quick.tripCountryId} preset={quick.preset} />}
-            {quick?.kind === "memory" && <MemoryDialog open onOpenChange={close} preset={{ tripCountryId: quick.tripCountryId, cityId: quick.cityId }} />}
+            {quick?.kind === "memory" && <MemoryDialog open onOpenChange={close} preset={{ tripCountryId: quick.tripCountryId, cityId: quick.cityId, ...(quick.draft as Record<string, string> | undefined) }} />}
             {quick?.kind === "document" && <DocumentDialog open onOpenChange={close} />}
-            {quick?.kind === "booking" && <BookingDialog open onOpenChange={close} />}
+            {quick?.kind === "booking" && <BookingDialog open onOpenChange={close} draft={quick.draft as Parameters<typeof BookingDialog>[0]["draft"]} />}
+            </AiPanelProvider>
           </ConfirmProvider>
         </TooltipProvider>
       </MotionProvider>

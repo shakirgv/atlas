@@ -26,7 +26,7 @@ type Out = z.output<typeof memorySchema>;
 export type PlaceLite = LinkPlace;
 
 /** Where a new memory starts when it's opened from a country or city page. */
-export type MemoryPreset = { tripCountryId?: string; cityId?: string };
+export type MemoryPreset = { tripCountryId?: string; cityId?: string; tripId?: string; date?: string; title?: string; body?: string };
 
 const MOODS = ["😊", "🤩", "😌", "😋", "🥹", "😴", "🌅", "✨", "🥾", "😅"];
 
@@ -78,14 +78,14 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
     const presetCity = preset?.cityId ? ws.cities.find((c) => c.id === preset.cityId) : undefined;
     const presetCountry = ws.countries.find((c) => c.id === (presetCity?.trip_country_id ?? preset?.tripCountryId));
     return {
-      trip_id: presetCountry?.trip_id ?? defaultTrip ?? "",
+      trip_id: presetCountry?.trip_id ?? preset?.tripId ?? defaultTrip ?? "",
       trip_country_id: presetCountry?.id ?? "",
       city_id: presetCity?.id ?? "",
       place_id: "",
       itinerary_day_id: "",
-      date: todayIso(),
-      title: "",
-      body: "",
+      date: preset?.date ?? todayIso(),
+      title: preset?.title ?? "",
+      body: preset?.body ?? "",
       mood: "",
       tags: [],
     };

@@ -6,7 +6,7 @@ import type { VaultState } from "@/lib/vault-mask";
 export type QuickAddKind = "trip" | "country" | "city" | "place" | "expense" | "memory" | "document" | "booking";
 
 /** How the expense form starts when opened for one purpose, such as an estimate for one city. */
-export type ExpensePreset = { kind?: ExpenseKind; category?: ExpenseCategory; cityId?: string | null };
+export type ExpensePreset = { kind?: ExpenseKind; category?: ExpenseCategory; cityId?: string | null; amount?: number; currency?: string; title?: string; date?: string };
 
 export type QuickAddRequest = {
   kind: QuickAddKind;
@@ -15,6 +15,8 @@ export type QuickAddRequest = {
   tripCountryId?: string;
   cityId?: string;
   preset?: ExpensePreset;
+  /** Prefill from an AI draft (booking, trip or memory forms). */
+  draft?: Record<string, unknown>;
 };
 
 export type Workspace = {

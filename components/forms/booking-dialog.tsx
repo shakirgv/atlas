@@ -27,10 +27,13 @@ export function BookingDialog({
   onOpenChange,
   booking,
   documents = [],
+  draft,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   booking?: Booking | null;
+  /** Prefill for a new booking (an AI draft). Never saved until the form is submitted. */
+  draft?: Partial<Record<"trip_id" | "trip_country_id" | "city_id" | "type" | "title" | "from_label" | "to_label" | "start_at" | "end_at" | "cost" | "currency", string | number>>;
   documents?: { id: string; title: string }[];
 }) {
   const ws = useWorkspace();
@@ -39,19 +42,19 @@ export function BookingDialog({
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(bookingSchema),
     values: {
-      trip_id: booking?.trip_id ?? defaultTrip ?? "",
-      trip_country_id: booking?.trip_country_id ?? "",
-      city_id: booking?.city_id ?? "",
+      trip_id: booking?.trip_id ?? (draft?.trip_id as string | undefined) ?? defaultTrip ?? "",
+      trip_country_id: booking?.trip_country_id ?? (draft?.trip_country_id as string | undefined) ?? "",
+      city_id: booking?.city_id ?? (draft?.city_id as string | undefined) ?? "",
       document_id: booking?.document_id ?? "",
-      type: (booking?.type as Out["type"]) ?? "flight",
-      title: booking?.title ?? "",
-      from_label: booking?.from_label ?? "",
-      to_label: booking?.to_label ?? "",
-      start_at: toLocal(booking?.start_at),
-      end_at: toLocal(booking?.end_at),
+      type: (booking?.type as Out["type"]) ?? (draft?.type as Out["type"] | undefined) ?? "flight",
+      title: booking?.title ?? (draft?.title as string | undefined) ?? "",
+      from_label: booking?.from_label ?? (draft?.from_label as string | undefined) ?? "",
+      to_label: booking?.to_label ?? (draft?.to_label as string | undefined) ?? "",
+      start_at: booking ? toLocal(booking.start_at) : toLocal((draft?.start_at as string | undefined) || null),
+      end_at: booking ? toLocal(booking.end_at) : toLocal((draft?.end_at as string | undefined) || null),
       confirmation_no: booking?.confirmation_no ?? "",
-      cost: booking?.cost ?? "",
-      currency: booking?.currency ?? ws.baseCurrency,
+      cost: booking?.cost ?? draft?.cost ?? "",
+      currency: booking?.currency ?? ((draft?.currency as string | undefined) || ws.baseCurrency),
       status: (booking?.status as Out["status"]) ?? "booked",
       add_expense: false,
     },

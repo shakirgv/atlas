@@ -23,17 +23,17 @@ const STATUS_OPTIONS = [
   { value: "completed" as const, label: "Completed", icon: CircleCheck, color: "var(--visited)" },
 ];
 
-export function TripDialog({ open, onOpenChange, trip }: { open: boolean; onOpenChange: (o: boolean) => void; trip?: Trip | null }) {
+export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean; onOpenChange: (o: boolean) => void; trip?: Trip | null; draft?: { title?: string; description?: string | null; start_date?: string | null; end_date?: string | null; status?: string } }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(tripSchema),
     values: {
-      title: trip?.title ?? "",
-      description: trip?.description ?? "",
-      status: (trip?.status as Out["status"]) ?? "planning",
-      start_date: trip?.start_date ?? "",
-      end_date: trip?.end_date ?? "",
+      title: trip?.title ?? draft?.title ?? "",
+      description: trip?.description ?? draft?.description ?? "",
+      status: (trip?.status as Out["status"]) ?? (draft?.status as Out["status"] | undefined) ?? "planning",
+      start_date: trip?.start_date ?? draft?.start_date ?? "",
+      end_date: trip?.end_date ?? draft?.end_date ?? "",
       total_budget: trip?.total_budget ?? "",
     },
   });

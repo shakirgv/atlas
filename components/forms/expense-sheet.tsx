@@ -56,6 +56,7 @@ export function ExpenseSheet({
   const initialCurrency = () => {
     if (expense) return expense.currency;
     if (cashFrom) return cashFrom.currency;
+    if (preset?.currency) return preset.currency;
     const c = ws.countries.find((x) => x.id === initialCountry);
     const fromCountry = primaryCurrency(c?.country_code);
     if (fromCountry) return fromCountry;
@@ -72,11 +73,11 @@ export function ExpenseSheet({
       trip_country_id: initialCountry,
       city_id: expense?.city_id ?? preset?.cityId ?? "",
       // An estimate has no day it was paid on, so it starts on the first day of the stay.
-      date: expense?.date ?? (estimating ? country?.arrive_date : null) ?? todayIso(),
-      title: expense?.title ?? "",
+      date: expense?.date ?? preset?.date ?? (estimating ? country?.arrive_date : null) ?? todayIso(),
+      title: expense?.title ?? preset?.title ?? "",
       category: (expense?.category as Out["category"]) ?? preset?.category ?? "food",
       kind: (expense?.kind as Out["kind"]) ?? preset?.kind ?? "actual",
-      amount: expense?.amount ?? "",
+      amount: expense?.amount ?? preset?.amount ?? "",
       currency: initialCurrency(),
       fx_rate: expense?.fx_rate ?? 1,
       notes: expense?.notes ?? "",
