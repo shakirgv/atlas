@@ -107,3 +107,23 @@ describe("video sizes", () => {
     expect(videoSize("1:1", 720)).toMatchObject({ width: 720, height: 720 });
   });
 });
+
+describe("video watermark", () => {
+  const data = posterData([trip], { title: trip.title });
+  const fonts = { display: "serif", body: "sans-serif", hand: "cursive", mono: "monospace" };
+  for (const template of Object.keys(POSTER_TEMPLATES) as PosterTemplate[]) {
+    it(`shows the Atlas mark instead of the credit line on ${template}`, async () => {
+      const { createElement } = await import("react");
+      const { renderToStaticMarkup } = await import("react-dom/server");
+      const { Poster } = await import("@/components/map/poster");
+      const { EXPORT_PALETTES } = await import("@/lib/map-export");
+      const plan = posterPlan(template, 1080, 1920, data, SHOW);
+      const props = { template, plan, data, show: SHOW, palette: EXPORT_PALETTES.dark, fonts, framing: "trip" as const, shapes: [], attribution: "©TomTom", hole: true };
+      const video = renderToStaticMarkup(createElement(Poster, { ...props, watermark: true }));
+      expect(video).toContain('data-testid="poster-watermark"');
+      expect(video).toContain(">Atlas<");
+      expect(video).not.toContain("TomTom");
+      expect(renderToStaticMarkup(createElement(Poster, props))).not.toContain("poster-watermark");
+    });
+  }
+});

@@ -2,7 +2,8 @@
 import { forwardRef, useId, useMemo, type ReactNode } from "react";
 import { geoPath } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
-import { Check, House, Plane } from "lucide-react";
+import { Check, Compass, House, Plane } from "lucide-react";
+import { APP_NAME } from "@/lib/config";
 import type { ExportPalette } from "@/lib/map-export";
 import { fmtDate } from "@/lib/dates";
 import { fmtNumber, posterProjection, textSizes, type Framing, type PosterData, type PosterPlan, type PosterShow, type PosterTemplate, type Rect } from "@/lib/poster";
@@ -30,6 +31,8 @@ type Props = {
   shapes: PosterShape[];
   /** The credit line for the map's data. */
   attribution: string;
+  /** Show the Atlas watermark in the credit's place instead of the credit line (the video). */
+  watermark?: boolean;
   /** For the video: leave the background and the map out, so the live map shows through. */
   hole?: boolean;
   className?: string;
@@ -208,11 +211,32 @@ function Legend({ box, data, show, palette: p, u, size, font }: { box: Rect; dat
   );
 }
 
-function Credit({ box, text, palette: p, size, font, anchor = "start" }: { box: Rect; text: string; palette: ExportPalette; size: number; font: string; anchor?: "start" | "end" }) {
+function Credit({ box, text, palette: p, size, font, display, watermark, anchor = "start" }: { box: Rect; text: string; palette: ExportPalette; size: number; font: string; display: string; watermark?: boolean; anchor?: "start" | "end" }) {
+  if (watermark) return <Watermark box={box} palette={p} size={size} font={display} anchor={anchor} />;
   return (
     <text x={anchor === "end" ? box.x + box.w : box.x} y={box.y + size * 1.1} textAnchor={anchor} fontFamily={font} fontSize={size} fill={p.muted} opacity={0.9}>
       {text}
     </text>
+  );
+}
+
+/** The Atlas mark, as in the app's sidebar: a compass on a rounded badge, then the name. */
+function Watermark({ box, palette: p, size, font, anchor }: { box: Rect; palette: ExportPalette; size: number; font: string; anchor: "start" | "end" }) {
+  const badge = size * 1.45;
+  const textSize = size * 1.25;
+  const gap = size * 0.45;
+  const width = badge + gap + approxWidth(APP_NAME, textSize, 0.58);
+  const x = anchor === "end" ? box.x + box.w - width : box.x;
+  const y = box.y + (box.h - badge) / 2;
+  const icon = badge * 0.62;
+  return (
+    <g opacity={0.92} data-testid="poster-watermark">
+      <rect x={x} y={y} width={badge} height={badge} rx={badge * 0.28} fill={p.ink} />
+      <Compass x={x + (badge - icon) / 2} y={y + (badge - icon) / 2} width={icon} height={icon} color={p.surface} strokeWidth={2.2} />
+      <text x={x + badge + gap} y={y + badge / 2} dominantBaseline="central" fontFamily={font} fontSize={textSize} fontWeight={600} letterSpacing={-0.01 * textSize} fill={p.ink}>
+        {APP_NAME}
+      </text>
+    </g>
   );
 }
 
@@ -249,7 +273,7 @@ export function listLines(stays: { name: string; nights: number | null }[], slot
   return [...stays.slice(0, slots - 1).map(stayLine), `+${stays.length - (slots - 1)} more`];
 }
 
-function Minimal({ plan, data, palette: p, fonts, show, attribution }: Props) {
+function Minimal({ plan, data, palette: p, fonts, show, attribution, watermark }: Props) {
   const { u, boxes, has } = plan;
   const t = textSizes(u);
   const stats = data.tripStats;
@@ -306,12 +330,12 @@ function Minimal({ plan, data, palette: p, fonts, show, attribution }: Props) {
       )}
       {has.photos && boxes.photos && <Photos box={boxes.photos} photos={data.photos} gap={14 * u} radius={14 * u} uid="mn" />}
       {has.legend && boxes.legend && <Legend box={boxes.legend} data={data} show={show} palette={p} u={u} size={t.legend} font={fonts.body} />}
-      <Credit box={boxes.credit!} text={attribution} palette={p} size={t.credit} font={fonts.body} />
+      <Credit box={boxes.credit!} text={attribution} palette={p} size={t.credit} font={fonts.body} display={fonts.display} watermark={watermark} />
     </g>
   );
 }
 
-function Postcard({ plan, data, palette: p, fonts, show, attribution, uid }: Props & { uid: string }) {
+function Postcard({ plan, data, palette: p, fonts, show, attribution, watermark, uid }: Props & { uid: string }) {
   const { u, boxes, has, map } = plan;
   const t = textSizes(u);
   const stripe = 16 * u;
@@ -412,7 +436,7 @@ function Postcard({ plan, data, palette: p, fonts, show, attribution, uid }: Pro
         </g>
       )}
       {has.legend && boxes.legend && <Legend box={boxes.legend} data={data} show={show} palette={p} u={u} size={t.legend * 0.9} font={fonts.body} />}
-      <Credit box={boxes.credit!} text={attribution} palette={p} size={t.credit} font={fonts.body} />
+      <Credit box={boxes.credit!} text={attribution} palette={p} size={t.credit} font={fonts.body} display={fonts.display} watermark={watermark} />
     </g>
   );
 }
@@ -427,7 +451,7 @@ function barcode(seed: string, n: number) {
   });
 }
 
-function Boarding({ plan, data, palette: p, fonts, show, attribution, uid }: Props & { uid: string }) {
+function Boarding({ plan, data, palette: p, fonts, show, attribution, watermark, uid }: Props & { uid: string }) {
   const { u, boxes, has } = plan;
   const t = textSizes(u);
   const card = boxes.card!;
@@ -567,7 +591,7 @@ function Boarding({ plan, data, palette: p, fonts, show, attribution, uid }: Pro
         {has.photos && <Photos box={{ x: stub.x + stub.w * 0.5, y: stub.y + 34 * u, w: stub.w * 0.5 - pad, h: Math.min(stub.h * 0.42, 120 * u) }} photos={data.photos} gap={10 * u} radius={10 * u} uid={`${uid}-st`} />}
         {has.legend && <Legend box={{ x: stub.x + pad, y: stub.y + 34 * u + Math.min(stub.h * 0.42, 120 * u) + 18 * u, w: stub.w - 2 * pad, h: stub.h * 0.3 }} data={data} show={show} palette={{ ...p, muted }} u={u} size={t.legend * 0.85} font={fonts.body} />}
       </g>
-      <Credit box={boxes.credit!} text={attribution} palette={p.bg ? p : { ...p, muted: "#61656E" }} size={t.credit} font={fonts.body} anchor="end" />
+      <Credit box={boxes.credit!} text={attribution} palette={p.bg ? p : { ...p, muted: "#61656E" }} size={t.credit} font={fonts.body} display={fonts.display} watermark={watermark} anchor="end" />
     </g>
   );
 }

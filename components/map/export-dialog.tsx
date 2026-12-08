@@ -17,7 +17,6 @@ import { Segmented, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { VideoExportProgress, type VideoExportState } from "@/components/common/video-export-progress";
 import { FALLBACK_NOTE, videoSupport, type VideoSupport } from "@/lib/video/encode";
-import { tomtomCaption } from "./maplibre";
 import { Poster, posterBackground, type PosterFonts, type PosterShape } from "./poster";
 import { recordRouteVideo, VIDEO_LENGTHS, VIDEO_SHAPES, videoSize, type VideoResolution, type VideoShape } from "./video-recorder";
 import { SHAPES } from "./world-map";
@@ -29,7 +28,7 @@ const ALL = "all";
 const IMAGE_SHAPES = ["9:16", "1:1", "16:9", "a3"] as const satisfies readonly ExportAspect[];
 type ImageShape = (typeof IMAGE_SHAPES)[number];
 const SHAPE_LABEL = (a: ExportAspect) => `${EXPORT_ASPECTS[a].label} (${a === "a3" ? "print" : a})`;
-/** Image files credit the shapes they are drawn from; the video is drawn on TomTom's map and credits that. */
+/** Image files credit the shapes they are drawn from; the video carries the Atlas watermark in that place instead. */
 const IMAGE_CREDIT = "Map data: Natural Earth";
 const MAX_PHOTOS = 4;
 
@@ -176,8 +175,8 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     });
 
   /** The poster at video size with a hole for the live map, as an image to draw over every frame. */
-  const chromeImage = async (vPlan: ReturnType<typeof posterPlan>, attribution: string) => {
-    const markup = renderToStaticMarkup(createElement(Poster, { template, plan: vPlan, data, show: shown, palette, fonts, framing: "trip", shapes: [], attribution, hole: true }));
+  const chromeImage = async (vPlan: ReturnType<typeof posterPlan>) => {
+    const markup = renderToStaticMarkup(createElement(Poster, { template, plan: vPlan, data, show: shown, palette, fonts, framing: "trip", shapes: [], attribution: "", watermark: true, hole: true }));
     const el = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement as unknown as SVGSVGElement;
     await inlineImages(el);
     const css = await embedFonts([fonts.display, fonts.body, fonts.hand, fonts.mono]);
@@ -199,10 +198,10 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     const ac = new AbortController();
     abort.current = ac;
     setResult(null);
-    setRec({ phase: "preparing", label: "Loading the map along the routeâ€¦", fraction: 0 });
+    setRec({ phase: "preparing", label: "Loading the map along the route…", fraction: 0 });
     try {
       const vPlan = posterPlan(template, size.width, size.height, data, shown);
-      const chrome = await chromeImage(vPlan, await tomtomCaption());
+      const chrome = await chromeImage(vPlan);
       const states: Record<string, MapStatus> = data.states;
       const out = await recordRouteVideo({
         legs: active.legs,
@@ -216,7 +215,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
         chrome,
         fonts: { display: fonts.display, body: fonts.body },
         seconds: videoLength,
-        onProgress: (e) => setRec(e.phase === "tiles" ? { phase: "preparing", label: "Loading the map along the routeâ€¦", fraction: e.fraction } : e),
+        onProgress: (e) => setRec(e.phase === "tiles" ? { phase: "preparing", label: "Loading the map along the route…", fraction: e.fraction } : e),
         signal: ac.signal,
       });
       setResult({ url: URL.createObjectURL(out.blob), blob: out.blob, ext: out.ext });
@@ -283,7 +282,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     </>
   );
 
-  const posterProps = { data, show: shown, palette, fonts, attribution: isVideo ? "Â©TomTom" : IMAGE_CREDIT };
+  const posterProps = { data, show: shown, palette, fonts, attribution: IMAGE_CREDIT, watermark: isVideo };
 
   return (
     <ResponsiveDialog
@@ -372,7 +371,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                 <Label>Resolution</Label>
                 <Segmented size="sm" value={String(videoRes)} onChange={(v) => setVideoRes(Number(v) as VideoResolution)} options={[{ value: "720", label: "720p" }, { value: "1080", label: "1080p" }]} />
                 <span className="num text-xs text-muted" data-testid="video-format">
-                  {size.width} Ã— {size.height} px Â· {format ? format.label : "not supported here"}
+                  {size.width} × {size.height} px · {format ? format.label : "not supported here"}
                 </span>
                 {format?.mode === "recorder" && <span className="text-xs text-muted">{FALLBACK_NOTE}</span>}
               </div>
@@ -406,7 +405,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                 <Label>Resolution</Label>
                 <Segmented size="sm" value={String(scale)} onChange={(v) => setScale(Number(v))} options={[{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }]} />
                 <span className="num text-xs text-muted" data-testid="export-size">
-                  {size.width} Ã— {size.height} px
+                  {size.width} × {size.height} px
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
