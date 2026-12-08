@@ -42,6 +42,18 @@ export function fmtRange(start: string | null | undefined, end: string | null | 
   return `${format(s!, DATE_FORMAT)} – ${format(e!, DATE_FORMAT)}`;
 }
 
+/** Compact range for tight rows and posters: "18–20 Mar", "28 Mar – 2 Apr", "30 Dec 2026 – 3 Jan 2027". */
+export function fmtRangeCompact(start: string | null | undefined, end: string | null | undefined) {
+  const s = toDate(start);
+  const e = toDate(end);
+  if (!s && !e) return "";
+  if (!s || !e) return format((s ?? e)!, "d MMM");
+  if (s.getFullYear() !== e.getFullYear()) return `${format(s, "d MMM yyyy")} – ${format(e, "d MMM yyyy")}`;
+  if (s.getMonth() !== e.getMonth()) return `${format(s, "d MMM")} – ${format(e, "d MMM")}`;
+  if (s.getDate() === e.getDate()) return format(s, "d MMM");
+  return `${format(s, "d")}–${format(e, "d MMM")}`;
+}
+
 /** `yyyy-MM-dd` for a Date (local). */
 export function isoDate(d: Date) {
   return format(d, "yyyy-MM-dd");

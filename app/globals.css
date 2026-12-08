@@ -22,10 +22,13 @@
   --primary-fg: #ffffff;
   --visited: #0e7c7b;
   --visited-soft: rgb(14 124 123 / 0.12);
-  --planned: #f2a93b;
-  --planned-soft: rgb(242 169 59 / 0.16);
-  --wishlist: #7c8db5;
-  --wishlist-soft: rgb(124 141 181 / 0.16);
+  /* Status colours: the values live in lib/status-palette.ts (a test keeps these in step). */
+  --planned: #e59a27;
+  --planned-soft: rgb(229 154 39 / 0.16);
+  --wishlist: #7b6db0;
+  --wishlist-soft: rgb(123 109 176 / 0.16);
+  --dream: #97a3b4;
+  --dream-soft: rgb(151 163 180 / 0.2);
   --danger: #d64545;
   --danger-soft: rgb(214 69 69 / 0.12);
   --land: #e6e0d4;
@@ -54,8 +57,10 @@
   --visited-soft: rgb(44 196 184 / 0.14);
   --planned: #f5b84b;
   --planned-soft: rgb(245 184 75 / 0.16);
-  --wishlist: #8fa2cf;
-  --wishlist-soft: rgb(143 162 207 / 0.16);
+  --wishlist: #a597e0;
+  --wishlist-soft: rgb(165 151 224 / 0.16);
+  --dream: #66768c;
+  --dream-soft: rgb(102 118 140 / 0.22);
   --danger: #f2706f;
   --danger-soft: rgb(242 112 111 / 0.14);
   --land: #1c2530;
@@ -86,6 +91,8 @@
   --color-planned-soft: var(--planned-soft);
   --color-wishlist: var(--wishlist);
   --color-wishlist-soft: var(--wishlist-soft);
+  --color-dream: var(--dream);
+  --color-dream-soft: var(--dream-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-land: var(--land);

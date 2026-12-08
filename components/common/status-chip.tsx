@@ -3,7 +3,7 @@ import { GEO_STATUS_META, PLACE_STATUS_META, TRIP_STATUS_META } from "@/lib/stat
 import type { DisplayStatus, PlaceStatus, TripStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const GEO_ICONS = { visited: CircleCheck, planned: CircleDashed, wishlist: Heart, ongoing: Navigation };
+const GEO_ICONS = { visited: CircleCheck, planned: CircleDashed, wishlist: Heart, ongoing: Navigation, dream: Sparkles };
 const TRIP_ICONS = { dreaming: Sparkles, planning: Compass, ongoing: Plane, completed: CircleCheck };
 const PLACE_ICONS = { want: Star, planned: CircleDashed, visited: CircleCheck };
 
@@ -34,7 +34,7 @@ function Chip({
   );
 }
 
-export function GeoStatusChip({ status, ...props }: Props & { status: DisplayStatus }) {
+export function GeoStatusChip({ status, ...props }: Props & { status: DisplayStatus | "dream" }) {
   const meta = GEO_STATUS_META[status] ?? GEO_STATUS_META.planned;
   return <Chip label={meta.label} color={meta.color} soft={meta.soft} Icon={GEO_ICONS[status] ?? CircleDashed} {...props} />;
 }

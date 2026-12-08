@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import { AttributionControl, getVersion, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl, type MapMouseEvent, type StyleSpecification } from "maplibre-gl";
-import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, repairStyleColors, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
+import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, repairStyleColors, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, withMapLanguage, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
 
 export type { MapLibreMap };
 
@@ -12,7 +12,7 @@ const MAP_KEY = process.env.NEXT_PUBLIC_TOMTOM_MAP_KEY;
 
 // MapLibre finds its worker next to its own module, which the bundler moves; scripts/copy-maplibre-worker.mjs serves it here.
 let workerSet = false;
-function ensureWorker() {
+export function ensureWorker() {
   if (workerSet) return;
   setWorkerUrl(`/maplibre/maplibre-gl-worker.mjs?v=${getVersion()}`);
   workerSet = true;
@@ -21,15 +21,18 @@ function ensureWorker() {
 /** Without a map key there are no tiles: a plain ocean-coloured background keeps the pins usable. */
 const BLANK_STYLE: StyleSpecification = { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe7ea" } }] };
 
-const styleFor = (theme: MapTheme) => (MAP_KEY ? tomtomStyleUrl(theme, MAP_KEY) : BLANK_STYLE);
+export const styleFor = (theme: MapTheme) => (MAP_KEY ? tomtomStyleUrl(theme, MAP_KEY) : BLANK_STYLE);
+
+/** Every TomTom tile is asked for in English, on the flat map and the globe alike. */
+export const transformRequest = (url: string) => ({ url: withMapLanguage(url) });
 
 /** Whole-style swaps (no diffing between TomTom's light and dark), with the colours MapLibre would reject repaired. */
-const STYLE_OPTIONS = { diff: false, transformStyle: (_prev: StyleSpecification | undefined, next: StyleSpecification) => repairStyleColors(next) };
+export const STYLE_OPTIONS = { diff: false, transformStyle: (_prev: StyleSpecification | undefined, next: StyleSpecification) => repairStyleColors(next) };
 
 const FALLBACK_CAPTION = "©TomTom";
 let caption: Promise<string> | null = null;
 /** TomTom's terms ask for the Copyright API's caption on the map; fetched once per page, "©TomTom" if it fails. */
-function tomtomCaption(): Promise<string> {
+export function tomtomCaption(): Promise<string> {
   if (!MAP_KEY) return Promise.resolve(FALLBACK_CAPTION);
   caption ??= fetch(tomtomCaptionUrl(MAP_KEY))
     .then((r): Promise<{ copyrightsCaption?: string }> | object => (r.ok ? r.json() : {}))
@@ -71,6 +74,7 @@ export function useBaseMap(opts: { center: [number, number]; zoom: number; onCli
       attributionControl: false,
       // Keeps the drawn frame, so printing a page with a map shows the map instead of a blank box.
       canvasContextAttributes: { preserveDrawingBuffer: true },
+      transformRequest,
       dragRotate: false,
       pitchWithRotate: false,
     });

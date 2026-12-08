@@ -15,6 +15,26 @@ export function tomtomStyleUrl(theme: MapTheme, key: string): string {
   return `https://api.tomtom.com/style/1/style/22.2.1-*?map=2/basic_street-${t}&poi=2/poi_${t}&key=${encodeURIComponent(key)}`;
 }
 
+/** The language map labels are asked for. Without it TomTom's tiles name places in their local script. */
+export const MAP_LANGUAGE = "en-GB";
+
+/**
+ * A TomTom tile (or TileJSON) URL that asks for labels in `lang`: replaces any `language` already there
+ * (TomTom's default is NGT, the local name). Other URLs come back unchanged.
+ */
+export function withMapLanguage(url: string, lang = MAP_LANGUAGE): string {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return url;
+  }
+  if (!/(^|\.)api\.tomtom\.com$/.test(u.hostname) || !u.pathname.includes("/tile/")) return url;
+  if (u.searchParams.get("language") === lang) return url;
+  u.searchParams.set("language", lang);
+  return u.toString();
+}
+
 /** TomTom Copyright API caption for the map ("©TomTom"), required on the map by TomTom's terms. */
 export const tomtomCaptionUrl = (key: string) => `https://api.tomtom.com/map/2/copyrights/caption.json?key=${encodeURIComponent(key)}`;
 

@@ -17,7 +17,7 @@ import { arcMidpoint } from "@/lib/geo";
 import { clusterStops, clusterView, focusView, frameView, MAX_ZOOM, visibleRect, type MapRect } from "@/lib/map-view";
 import { transportMeta, TRANSPORT_META } from "@/lib/transport";
 import { TRANSPORT_MODES, type TransportMode } from "@/lib/types";
-import type { DisplayStatus, GeoStatus } from "@/lib/types";
+import type { MapCountryState } from "@/lib/map-status";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/hooks/use-media-query";
 import type { PhotoBadge } from "@/lib/photo-pins";
@@ -63,14 +63,7 @@ function fitTransform(routes: RoutePoint[][], maxK: number, rect: MapRect) {
   return frameView(pts.map(([x, y]) => ({ x, y })), rect, W, H, { maxK });
 }
 
-export type MapCountryState = {
-  status: GeoStatus;
-  display?: DisplayStatus;
-  tripCountryId?: string;
-  arrive?: string | null;
-  depart?: string | null;
-  tripTitle?: string;
-};
+export type { MapCountryState };
 export type RoutePoint = {
   id: string;
   code: string;
@@ -84,9 +77,18 @@ export type RoutePoint = {
   home?: boolean;
   /** A later stop inside the same country (small dot instead of a number). */
   minor?: boolean;
+  /** The way back home at the end of a trip. */
+  ret?: boolean;
+  /** A leg that isn't booked yet, drawn as a faint dotted reminder (the way home). */
+  ghost?: boolean;
+  /** The trip leg (lib/trip-legs.ts) that arrives here, for highlighting it from the route panel. */
+  legKey?: string;
 };
 
 export type RouteLeg = { key: string; from: RoutePoint; to: RoutePoint; d: string; mid: [number, number]; mode: string | null; greatCircle: boolean; length: number };
+
+/** The way home before it's booked: a faint dotted line. */
+export const GHOST_DASH = "1 5";
 
 /** A leg shorter than this on screen hides its badge, so short hops do not pile up until I zoom in. */
 const MIN_BADGE_LENGTH = 34;
@@ -113,8 +115,9 @@ export function modesInUse(routes: RoutePoint[][]): TransportMode[] {
   return TRANSPORT_MODES.filter((m) => set.has(m));
 }
 export type MapCity = { id: string; name: string; lat: number; lng: number };
-export type Layers = { visited: boolean; planned: boolean; wishlist: boolean; route: boolean; cities: boolean; photos: boolean };
-export const DEFAULT_LAYERS: Layers = { visited: true, planned: true, wishlist: true, route: true, cities: true, photos: false };
+export type Layers = { visited: boolean; planned: boolean; wishlist: boolean; dream: boolean; route: boolean; cities: boolean; photos: boolean };
+/** Dream countries (someday trips) stay hidden until their chip is switched on. */
+export const DEFAULT_LAYERS: Layers = { visited: true, planned: true, wishlist: true, dream: false, route: true, cities: true, photos: false };
 /** From this zoom on, badges and dots switch from per country to per city. */
 const CITY_ZOOM = 2.5;
 
@@ -316,17 +319,18 @@ export function WorldMap({
             arcs.map((list, ri) =>
               list.map((a, i) => {
                 const meta = transportMeta(a.mode);
-                const solid = !meta.arc.dash;
+                const ghost = Boolean(a.to.ghost);
+                const solid = !meta.arc.dash && !ghost;
                 return (
                   <g key={`${ri}-${a.key}`}>
                     <path
                       d={a.d}
                       fill="none"
-                      stroke={a.mode ? "var(--accent)" : "var(--muted)"}
-                      strokeWidth={meta.arc.width}
-                      strokeOpacity={a.mode ? 0.9 : 0.7}
+                      stroke={a.mode && !ghost ? "var(--accent)" : "var(--muted)"}
+                      strokeWidth={ghost ? 1.4 : meta.arc.width}
+                      strokeOpacity={ghost ? 0.45 : a.mode ? 0.9 : 0.7}
                       strokeLinecap="round"
-                      strokeDasharray={solid ? undefined : meta.arc.dash!}
+                      strokeDasharray={solid ? undefined : ghost ? GHOST_DASH : meta.arc.dash!}
                       vectorEffect="non-scaling-stroke"
                       pathLength={solid ? 1 : undefined}
                       className={reduce ? undefined : solid ? "arc-draw" : "arc-fade"}
@@ -360,7 +364,7 @@ export function WorldMap({
               </g>
             ))}
           {layers.route &&
-            arcs.flat().filter((a) => a.length * t.k >= MIN_BADGE_LENGTH && (clusterOfCountry.get(a.from.code) === undefined || clusterOfCountry.get(a.from.code) !== clusterOfCountry.get(a.to.code))).map((a) => {
+            arcs.flat().filter((a) => !a.to.ghost && a.length * t.k >= MIN_BADGE_LENGTH && (clusterOfCountry.get(a.from.code) === undefined || clusterOfCountry.get(a.from.code) !== clusterOfCountry.get(a.to.code))).map((a) => {
               const meta = transportMeta(a.mode);
               const Icon = meta.icon;
               return (
@@ -381,6 +385,7 @@ export function WorldMap({
           {layers.route &&
             stops.map((s) => {
               if (s.home) {
+                if (s.ret) return null;
                 return (
                   <g key={`home-${s.id}`} transform={`translate(${s.x},${s.y}) scale(${inv * (compact ? 0.9 : 1)})`} role="img" aria-label={`Home: ${s.name ?? ""}`}>
                     <circle r={8} fill="var(--surface)" stroke="var(--ink)" strokeWidth={1.5} />
@@ -510,11 +515,12 @@ export function WorldMap({
   );
 }
 
-export function MapLegend({ layers, onToggle, className, modes = [], hasPhotos }: { layers: Layers; onToggle?: (key: keyof Layers) => void; className?: string; modes?: TransportMode[]; hasPhotos?: boolean }) {
+export function MapLegend({ layers, onToggle, className, modes = [], hasPhotos, hasDream }: { layers: Layers; onToggle?: (key: keyof Layers) => void; className?: string; modes?: TransportMode[]; hasPhotos?: boolean; hasDream?: boolean }) {
   const items: { key: keyof Layers; label: string; color: string }[] = [
     { key: "visited", label: "Visited", color: "var(--visited)" },
     { key: "planned", label: "Planned", color: "var(--planned)" },
     { key: "wishlist", label: "Wishlist", color: "var(--wishlist)" },
+    ...(hasDream ? [{ key: "dream" as const, label: "Dream", color: "var(--dream)" }] : []),
     { key: "route", label: "Route", color: "var(--accent)" },
     { key: "cities", label: "Cities", color: "var(--ink)" },
     ...(hasPhotos ? [{ key: "photos" as const, label: "Photos", color: "var(--ink)" }] : []),

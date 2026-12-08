@@ -10,6 +10,7 @@ import { tripSchema, type z } from "@/lib/validation";
 import type { Trip } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
+import { Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { ChoiceChips, MoreDetails, SubmitButton } from "./form-bits";
 
@@ -17,7 +18,6 @@ type In = z.input<typeof tripSchema>;
 type Out = z.output<typeof tripSchema>;
 
 const STATUS_OPTIONS = [
-  { value: "dreaming" as const, label: "Dreaming", icon: Sparkles, color: "var(--wishlist)" },
   { value: "planning" as const, label: "Planning", icon: Compass, color: "var(--planned)" },
   { value: "ongoing" as const, label: "Ongoing", icon: Plane, color: "var(--accent)" },
   { value: "completed" as const, label: "Completed", icon: CircleCheck, color: "var(--visited)" },
@@ -79,15 +79,31 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
             <Input id="trip-end" type="date" {...register("end_date")} />
           </Field>
         </div>
-        <Field label="Status">
-          <Controller
-            control={control}
-            name="status"
-            render={({ field }) => (
-              <ChoiceChips name="Trip status" value={field.value ?? "planning"} onChange={field.onChange} options={STATUS_OPTIONS} />
-            )}
-          />
-        </Field>
+        <Controller
+          control={control}
+          name="status"
+          render={({ field }) => {
+            const dream = field.value === "dreaming";
+            return (
+              <>
+                <label className="flex items-start justify-between gap-4 rounded-xl border border-border bg-surface-2 px-3 py-2.5">
+                  <span className="flex min-w-0 flex-col">
+                    <span className="flex items-center gap-1.5 text-sm font-medium">
+                      <Sparkles className="size-4" style={{ color: "var(--dream)" }} /> Dream trip
+                    </span>
+                    <span className="text-xs text-muted">Someday, not really planned. Its countries show as Dream on the map, hidden until you switch them on, and stay out of your totals.</span>
+                  </span>
+                  <Switch checked={dream} onCheckedChange={(on) => field.onChange(on ? "dreaming" : "planning")} aria-label="Dream trip" className="mt-0.5" />
+                </label>
+                {!dream && (
+                  <Field label="Status">
+                    <ChoiceChips name="Trip status" value={field.value ?? "planning"} onChange={field.onChange} options={STATUS_OPTIONS} />
+                  </Field>
+                )}
+              </>
+            );
+          }}
+        />
         <MoreDetails defaultOpen={Boolean(trip?.description || trip?.total_budget)}>
           <Field label="Total budget (base currency)" htmlFor="trip-budget" error={formState.errors.total_budget?.message}>
             <Input id="trip-budget" inputMode="decimal" placeholder="12000" {...register("total_budget")} />

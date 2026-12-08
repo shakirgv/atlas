@@ -10,9 +10,10 @@ import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { Segmented, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { ExportMap, type ExportContent, type ExportOptions } from "./export-map";
-import type { MapCity, RoutePoint } from "./world-map";
+import { mapStatusOf } from "@/lib/map-status";
+import type { MapTrip } from "@/lib/map-trips";
 
-export type ExportTrip = { id: string; title: string; routes: RoutePoint[][]; cities: MapCity[]; countries: { code: string; status: string }[] };
+export type ExportTrip = MapTrip;
 
 const ALL = "all";
 
@@ -61,12 +62,12 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
 
   const content = useMemo<ExportContent>(() => {
     const list = active ? [active] : trips;
-    const countries = list.flatMap((t) => t.countries);
+    const countries = list.flatMap((t) => t.countries.map((c) => ({ code: c.code, status: mapStatusOf(c.status, t.dream) })));
     const states: Record<string, string> = {};
     const rank: Record<string, number> = { wishlist: 0, planned: 1, visited: 2 };
     for (const c of countries) if ((rank[c.status] ?? 0) >= (rank[states[c.code] ?? ""] ?? -1)) states[c.code] = c.status;
     const cities = list.flatMap((t) => t.cities);
-    return { states, routes: list.flatMap((t) => t.routes), cities, stats: exportStats(countries, cities.length) };
+    return { states, routes: list.map((t) => t.route).filter((r) => r.length > 1), cities, stats: exportStats(countries, cities.length) };
   }, [active, trips]);
 
   const name = `${fileSlug(title, "atlas-map")}-${aspect.replace(":", "x")}`;

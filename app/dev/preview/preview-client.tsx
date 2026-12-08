@@ -11,6 +11,8 @@ import { ExpenseTable } from "@/components/budget/expense-table";
 import { PhotoMap } from "@/components/photos/photo-map";
 import { PinPad } from "@/components/vault/pin-pad";
 import { ExportDialog, type ExportTrip } from "@/components/map/export-dialog";
+import { routeFromLegs } from "@/lib/map-trips";
+import { buildTripLegs, type LegStop } from "@/lib/trip-legs";
 import { RecapView } from "@/components/recap/recap-view";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { OnThisDay } from "@/components/dashboard/on-this-day";
@@ -110,32 +112,35 @@ const TRAY: UnlocatedPhoto[] = [
   { tripId: "t", tripCountryId: "it", cityId: null, year: "2026", label: "No GPS 2", photo: pinPhoto("u2", "#6b4a2b", "") },
 ];
 
+/** One trip for the export dialog, its legs built the way the server builds them. */
+const EXPORT_STOPS: LegStop[] = [
+  { key: "ist", name: "Istanbul", lat: 41.01, lng: 28.98, tripCountryId: "tr", countryCode: "TR", arrive: "2026-03-01", depart: "2026-03-05", transport: "flight" },
+  { key: "rom", name: "Rome", lat: 41.9, lng: 12.5, tripCountryId: "it", countryCode: "IT", arrive: "2026-03-05", depart: "2026-03-09", transport: "flight" },
+  { key: "flo", name: "Florence", lat: 43.77, lng: 11.26, tripCountryId: "it", countryCode: "IT", arrive: "2026-03-09", depart: "2026-03-12", transport: "train" },
+  { key: "tyo", name: "Tokyo", lat: 35.68, lng: 139.65, tripCountryId: "jp", countryCode: "JP", arrive: "2026-03-13", depart: "2026-03-18", transport: "flight" },
+  { key: "kyo", name: "Kyoto", lat: 35.01, lng: 135.77, tripCountryId: "jp", countryCode: "JP", arrive: "2026-03-18", depart: "2026-03-21", transport: "train" },
+  { key: "nao", name: "Naoshima", lat: 34.46, lng: 134.0, tripCountryId: "jp", countryCode: "JP", arrive: "2026-03-21", depart: "2026-03-23", transport: "ferry" },
+];
+const EXPORT_LEGS = buildTripLegs({ stops: EXPORT_STOPS, home: { name: "Baku", lat: 40.41, lng: 49.87 } });
+
 const EXPORT_TRIPS: ExportTrip[] = [
   {
     id: "t1",
     title: "Three countries",
-    routes: [
-      [
-        { id: "home", code: "", lat: 40.41, lng: 49.87, name: "Baku", home: true },
-        { id: "ist", code: "TR", lat: 41.01, lng: 28.98, name: "Istanbul", mode: "flight" },
-        { id: "rom", code: "IT", lat: 41.9, lng: 12.5, name: "Rome", mode: "flight" },
-        { id: "flo", code: "IT", lat: 43.77, lng: 11.26, name: "Florence", mode: "train", minor: true },
-        { id: "tyo", code: "JP", lat: 35.68, lng: 139.65, name: "Tokyo", mode: "flight" },
-        { id: "kyo", code: "JP", lat: 35.01, lng: 135.77, name: "Kyoto", mode: "train", minor: true },
-        { id: "nao", code: "JP", lat: 34.46, lng: 134.0, name: "Naoshima", mode: "ferry", minor: true },
-      ],
-    ],
-    cities: [
-      { id: "c1", name: "Istanbul", lat: 41.01, lng: 28.98 },
-      { id: "c2", name: "Rome", lat: 41.9, lng: 12.5 },
-      { id: "c3", name: "Tokyo", lat: 35.68, lng: 139.65 },
-    ],
+    status: "planning",
+    dream: false,
+    start: "2026-03-01",
+    end: "2026-03-24",
+    route: routeFromLegs(EXPORT_LEGS),
+    legs: EXPORT_LEGS,
+    cities: EXPORT_STOPS.map((s) => ({ id: s.key, name: s.name, lat: s.lat!, lng: s.lng! })),
     countries: [
-      { code: "TR", status: "visited" },
-      { code: "IT", status: "visited" },
-      { code: "JP", status: "planned" },
-      { code: "BR", status: "wishlist" },
+      { id: "tr", code: "TR", name: "Türkiye", flag: "🇹🇷", status: "visited", arrive: "2026-03-01", depart: "2026-03-05", transport: "flight", cities: 1 },
+      { id: "it", code: "IT", name: "Italy", flag: "🇮🇹", status: "visited", arrive: "2026-03-05", depart: "2026-03-12", transport: "flight", cities: 2 },
+      { id: "jp", code: "JP", name: "Japan", flag: "🇯🇵", status: "planned", arrive: "2026-03-13", depart: "2026-03-23", transport: "flight", cities: 3 },
+      { id: "br", code: "BR", name: "Brazil", flag: "🇧🇷", status: "wishlist", arrive: null, depart: null, transport: null, cities: 0 },
     ],
+    photos: [],
   },
 ];
 

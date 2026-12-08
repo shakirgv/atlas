@@ -1,51 +1,64 @@
 "use client";
 import type { ComponentProps } from "react";
 import { MapExplorer } from "@/components/map/map-explorer";
-import type { ExportTrip } from "@/components/map/export-dialog";
-import type { RoutePoint } from "@/components/map/world-map";
 import { AppShell } from "@/components/shell/app-shell";
-import type { CountryVM } from "@/lib/data";
-import { countryFlag, countryName } from "@/lib/countries";
+import { COUNTRIES as WORLD, countryAnchor, countryFlag, countryName } from "@/lib/countries";
+import { routeFromLegs, type MapTrip } from "@/lib/map-trips";
+import { buildTripLegs, type LegStop } from "@/lib/trip-legs";
+import type { TimelineBooking } from "@/lib/timeline";
 
 type Shell = ComponentProps<typeof AppShell>["workspace"];
 
+const HOME = { name: "Baku", lat: 40.41, lng: 49.87 };
+
+type Fixture = { code: string; status: "visited" | "planned" | "wishlist"; arrive: string; depart: string; mode: string; cities: { name: string; lat: number; lng: number; arrive: string; depart: string }[] };
+
 /** Europe sits close together so it clusters; the rest of the route is spread across the world. */
-const STOPS: { code: string; lat: number; lng: number; status: "visited" | "planned" | "wishlist"; arrive: string; depart: string; mode: string; cities?: { name: string; lat: number; lng: number }[] }[] = [
-  { code: "TR", lat: 41.01, lng: 28.98, status: "visited", arrive: "2026-03-01", depart: "2026-03-08", mode: "flight" },
-  { code: "GR", lat: 37.98, lng: 23.73, status: "visited", arrive: "2026-03-09", depart: "2026-03-15", mode: "ferry" },
-  { code: "IT", lat: 41.9, lng: 12.5, status: "visited", arrive: "2026-03-16", depart: "2026-03-28", mode: "flight", cities: [{ name: "Florence", lat: 43.77, lng: 11.26 }] },
-  { code: "CH", lat: 46.95, lng: 7.45, status: "visited", arrive: "2026-03-29", depart: "2026-04-02", mode: "train" },
-  { code: "FR", lat: 48.86, lng: 2.35, status: "planned", arrive: "2026-11-02", depart: "2026-11-12", mode: "train" },
-  { code: "BE", lat: 50.85, lng: 4.35, status: "planned", arrive: "2026-11-13", depart: "2026-11-16", mode: "train" },
-  { code: "NL", lat: 52.37, lng: 4.89, status: "planned", arrive: "2026-11-17", depart: "2026-11-21", mode: "train" },
-  { code: "AE", lat: 25.2, lng: 55.27, status: "planned", arrive: "2026-12-29", depart: "2027-01-03", mode: "flight" },
-  { code: "TH", lat: 13.75, lng: 100.5, status: "planned", arrive: "2027-01-04", depart: "2027-01-19", mode: "flight" },
-  { code: "VN", lat: 21.03, lng: 105.85, status: "planned", arrive: "2027-01-20", depart: "2027-02-02", mode: "bus" },
-  { code: "JP", lat: 35.68, lng: 139.65, status: "planned", arrive: "2027-02-03", depart: "2027-02-20", mode: "flight" },
-  { code: "CD", lat: -4.32, lng: 15.31, status: "wishlist", arrive: "2027-05-01", depart: "2027-05-09", mode: "flight" },
-  { code: "ST", lat: 0.34, lng: 6.73, status: "wishlist", arrive: "2027-05-10", depart: "2027-05-20", mode: "flight" },
-  { code: "BR", lat: -22.91, lng: -43.17, status: "wishlist", arrive: "2027-06-01", depart: "2027-06-22", mode: "flight" },
-  { code: "PE", lat: -12.05, lng: -77.04, status: "wishlist", arrive: "2027-06-23", depart: "2027-07-08", mode: "flight" },
-  { code: "MX", lat: 19.43, lng: -99.13, status: "wishlist", arrive: "2027-07-09", depart: "2027-07-20", mode: "flight" },
-  { code: "CA", lat: 45.42, lng: -75.7, status: "wishlist", arrive: "2027-07-21", depart: "2027-08-03", mode: "flight" },
-  { code: "IS", lat: 64.15, lng: -21.94, status: "wishlist", arrive: "2027-08-04", depart: "2027-08-14", mode: "flight" },
-  { code: "NO", lat: 59.91, lng: 10.75, status: "wishlist", arrive: "2027-08-15", depart: "2027-08-25", mode: "flight" },
-  { code: "PL", lat: 52.23, lng: 21.01, status: "wishlist", arrive: "2027-08-26", depart: "2027-09-02", mode: "flight" },
+const STOPS: Fixture[] = [
+  { code: "KZ", status: "planned", arrive: "2027-03-18", depart: "2027-03-25", mode: "flight", cities: [{ name: "Astana", lat: 51.17, lng: 71.45, arrive: "2027-03-18", depart: "2027-03-20" }, { name: "Almaty", lat: 43.24, lng: 76.95, arrive: "2027-03-20", depart: "2027-03-25" }] },
+  { code: "TR", status: "visited", arrive: "2026-03-01", depart: "2026-03-08", mode: "flight", cities: [{ name: "Istanbul", lat: 41.01, lng: 28.98, arrive: "2026-03-01", depart: "2026-03-08" }] },
+  { code: "GR", status: "visited", arrive: "2026-03-09", depart: "2026-03-15", mode: "ferry", cities: [{ name: "Athens", lat: 37.98, lng: 23.73, arrive: "2026-03-09", depart: "2026-03-15" }] },
+  { code: "IT", status: "visited", arrive: "2026-03-16", depart: "2026-03-28", mode: "flight", cities: [{ name: "Rome", lat: 41.9, lng: 12.5, arrive: "2026-03-16", depart: "2026-03-22" }, { name: "Florence", lat: 43.77, lng: 11.26, arrive: "2026-03-22", depart: "2026-03-28" }] },
+  { code: "JP", status: "wishlist", arrive: "2027-02-03", depart: "2027-02-20", mode: "flight", cities: [{ name: "Tokyo", lat: 35.68, lng: 139.65, arrive: "2027-02-03", depart: "2027-02-20" }] },
 ];
 
-const ROUTE: RoutePoint[] = [
-  { id: "home", code: "", lat: 40.41, lng: 49.87, name: "Baku", home: true },
-  ...STOPS.flatMap((s): RoutePoint[] => [
-    { id: s.code, code: s.code, lat: s.lat, lng: s.lng, name: countryName(s.code), mode: s.mode },
-    ...(s.cities ?? []).map((c) => ({ id: `${s.code}-${c.name}`, code: s.code, lat: c.lat, lng: c.lng, name: c.name, mode: "train", minor: true })),
-  ]),
+/** Bookings for the Kazakhstan trip: out, between cities, but not the way home. */
+const BOOKINGS: TimelineBooking[] = [
+  { id: "b1", type: "flight", title: "J2 41 Baku → Astana", from_label: "Baku", to_label: "Astana", start_at: "2027-03-18T08:40:00", end_at: null, confirmation_no: "XK2P", status: "booked", city_id: null },
+  { id: "b2", type: "train", title: "Talgo Astana → Almaty", from_label: "Astana", to_label: "Almaty", start_at: "2027-03-20T19:10:00", end_at: null, confirmation_no: null, status: "pending", city_id: null },
 ];
 
-const CITIES = STOPS.flatMap((s) => [{ id: `c-${s.code}`, name: countryName(s.code), lat: s.lat, lng: s.lng }, ...(s.cities ?? []).map((c) => ({ id: `c-${c.name}`, ...c }))]);
+function trip(id: string, title: string, list: Fixture[], opts: { dream?: boolean; bookings?: TimelineBooking[] } = {}): MapTrip {
+  const stops: LegStop[] = list.flatMap((s) =>
+    s.cities.length
+      ? s.cities.map((c, i) => ({ key: `city:${id}:${c.name}`, name: c.name, lat: c.lat, lng: c.lng, tripCountryId: `${id}:${s.code}`, countryCode: s.code, arrive: c.arrive, depart: c.depart, transport: i === 0 ? s.mode : "train" }))
+      : [{ key: `country:${id}:${s.code}`, name: countryName(s.code), lat: countryAnchor(s.code)?.[0] ?? 0, lng: countryAnchor(s.code)?.[1] ?? 0, tripCountryId: `${id}:${s.code}`, countryCode: s.code, arrive: s.arrive, depart: s.depart, transport: s.mode }],
+  );
+  const legs = buildTripLegs({ stops, home: HOME, bookings: opts.bookings ?? [] });
+  return {
+    id,
+    title,
+    status: opts.dream ? "dreaming" : "planning",
+    dream: Boolean(opts.dream),
+    start: list[0]?.arrive ?? null,
+    end: list.at(-1)?.depart ?? null,
+    countries: list.map((s) => ({ id: `${id}:${s.code}`, code: s.code, name: countryName(s.code), flag: countryFlag(s.code), status: s.status, arrive: s.arrive, depart: s.depart, transport: s.mode, cities: s.cities.length })),
+    route: routeFromLegs(legs),
+    cities: list.flatMap((s) => s.cities.map((c) => ({ id: `${id}:${c.name}`, name: c.name, lat: c.lat, lng: c.lng }))),
+    legs,
+    photos: [],
+  };
+}
 
-const COUNTRIES = STOPS.map((s) => ({ id: s.code, code: s.code, name: countryName(s.code), flag: countryFlag(s.code), display: s.status, arrive_date: s.arrive, depart_date: s.depart, transport_mode: s.mode })) as unknown as CountryVM[];
+/** "World Tour 2037": every country, as a dream. */
+const WORLD_TOUR = trip(
+  "t3",
+  "World Tour 2037",
+  WORLD.filter((c) => countryAnchor(c.cca2)).slice(0, 250).map((c, i) => ({ code: c.cca2, status: "planned" as const, arrive: "2037-01-01", depart: "2037-12-31", mode: i % 3 ? "flight" : "train", cities: [] })),
+  { dream: true },
+);
 
-const EXPORT_TRIPS: ExportTrip[] = [{ id: "t1", title: "Around the world", routes: [ROUTE], cities: CITIES, countries: STOPS.map((s) => ({ code: s.code, status: s.status })) }];
+const TRIPS: MapTrip[] = [trip("t1", "Kazakhstan spring", STOPS.slice(0, 1), { bookings: BOOKINGS }), trip("t2", "Mediterranean", STOPS.slice(1, 4)), trip("t4", "Japan", STOPS.slice(4)), WORLD_TOUR];
 
 const WORKSPACE = {
   userId: "u",
@@ -53,7 +66,7 @@ const WORKSPACE = {
   settings: { display_name: "Preview" },
   baseCurrency: "USD",
   displayName: "Preview",
-  trips: [{ id: "t1", title: "Around the world", status: "planned", start_date: null, end_date: null, is_sample: false }],
+  trips: TRIPS.map((t) => ({ id: t.id, title: t.title, status: t.status, start_date: t.start, end_date: t.end, is_sample: false })),
   activeTripId: "t1",
   isAll: false,
   countries: [],
@@ -65,17 +78,7 @@ const WORKSPACE = {
 export function MapPreview() {
   return (
     <AppShell workspace={WORKSPACE} sidebarCollapsed={false}>
-      <MapExplorer
-        states={Object.fromEntries(STOPS.map((s) => [s.code, { status: s.status }]))}
-        routes={[ROUTE]}
-        cities={CITIES}
-        inScopeIds={Object.fromEntries(STOPS.map((s) => [s.code, s.code]))}
-        countries={COUNTRIES}
-        cityCounts={Object.fromEntries(STOPS.map((s) => [s.code, 1 + (s.cities?.length ?? 0)]))}
-        photoBadges={{ cities: [], countries: [] }}
-        exportTrips={EXPORT_TRIPS}
-        activeTripId="t1"
-      />
+      <MapExplorer trips={TRIPS} activeTripId="t1" photoBadges={{ cities: [], countries: [] }} />
     </AppShell>
   );
 }

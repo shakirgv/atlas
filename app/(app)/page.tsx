@@ -1,6 +1,7 @@
 import { getScope, pickDefaultTrip } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
+import { isDreamTrip } from "@/lib/map-status";
 import { buildAlerts } from "@/lib/alerts";
 import { entryOverview, latestPassportExpiry } from "@/lib/entry";
 import { summarizeBudget } from "@/lib/budget";
@@ -136,7 +137,8 @@ export default async function DashboardPage() {
       nextStopCityCount={nextStop ? g.cities.filter((c) => c.trip_country_id === nextStop.id).length : 0}
       stats={{
         trip: scope.activeTrip ? computeStats(statData.rows, [scope.activeTrip.id]) : null,
-        all: computeStats(statData.rows, scope.trips.map((t) => t.id)),
+        // Dream trips (someday, not planned) stay out of the totals, as on the map.
+        all: computeStats(statData.rows, scope.trips.filter((t) => !isDreamTrip(t)).map((t) => t.id)),
       }}
       budget={summarizeBudget(g.expenses, g.trips, g.countries)}
       cash={cash.wallets.length ? { onHand: cash.cashOnHand, fees: cash.feesPaid } : null}

@@ -3,8 +3,8 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import world from "world-atlas/countries-50m.json";
 import { countryCollection, countryColorPairs, dashInWidths, legCoordinates, routeCollection, unwrapLngs } from "@/lib/globe-map";
 
-const colors = { visited: "#v", planned: "#p", wishlist: "#w", ongoing: "#o" };
-const allOn = { visited: true, planned: true, wishlist: true };
+const colors = { visited: "#v", planned: "#p", wishlist: "#w", dream: "#d", ongoing: "#o" };
+const allOn = { visited: true, planned: true, wishlist: true, dream: true };
 
 describe("countryCollection", () => {
   const fc = countryCollection(world as unknown as Topology<{ countries: GeometryCollection }>);

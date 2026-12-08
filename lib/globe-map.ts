@@ -8,7 +8,7 @@ import type { Feature, FeatureCollection, LineString, MultiPolygon, Polygon } fr
 import type { GeometryCollection, Topology } from "topojson-specification";
 import { getCountryByCcn3 } from "@/lib/countries";
 import { transportMeta } from "@/lib/transport";
-import type { DisplayStatus, GeoStatus } from "@/lib/types";
+import type { MapDisplayStatus, MapStatus } from "@/lib/map-status";
 
 export type CountryProps = { code: string; name: string };
 export type CountryCollection = FeatureCollection<Polygon | MultiPolygon, CountryProps>;
@@ -26,14 +26,14 @@ export function countryCollection(topo: Topology<{ countries: GeometryCollection
   return { type: "FeatureCollection", features };
 }
 
-export type StatusColors = Record<GeoStatus | "ongoing", string>;
-type CountryState = { status: GeoStatus; display?: DisplayStatus };
+export type StatusColors = Record<MapStatus | "ongoing", string>;
+type CountryState = { status: MapStatus; display?: MapDisplayStatus };
 
 /**
  * `code, colour` pairs for a MapLibre `match` expression: every country with a shown status.
  * A country whose status layer is switched off gets no colour; an ongoing trip shows in the accent.
  */
-export function countryColorPairs(states: Record<string, CountryState>, layers: Record<GeoStatus, boolean>, colors: StatusColors): string[] {
+export function countryColorPairs(states: Record<string, CountryState>, layers: Record<MapStatus, boolean>, colors: StatusColors): string[] {
   const out: string[] = [];
   for (const [code, s] of Object.entries(states)) {
     if (!layers[s.status]) continue;
@@ -70,12 +70,15 @@ export function legCoordinates(from: LatLng, to: LatLng, greatCircle: boolean, s
 }
 
 /** The dash patterns route lines use; each gets its own layer, because a dash can't be set per line. */
-export const ROUTE_DASHES = ["solid", "6 6", "0.5 5", "3 5"] as const;
+export const ROUTE_DASHES = ["solid", "6 6", "0.5 5", "3 5", "1 5"] as const;
 export type RouteDash = (typeof ROUTE_DASHES)[number];
 
-export type RouteLegProps = { key: string; mode: string | null; dash: RouteDash; width: number; set: boolean };
+export type RouteLegProps = { key: string; legKey: string; mode: string | null; dash: RouteDash; width: number; set: boolean; ghost: boolean };
 
-type RoutePointLike = LatLng & { id: string; mode?: string | null };
+type RoutePointLike = LatLng & { id: string; mode?: string | null; ghost?: boolean; legKey?: string };
+
+/** The way home before it's booked: faint and dotted (same as GHOST_DASH on the SVG map). */
+const GHOST: RouteDash = "1 5";
 
 /** Every leg of every route as one line feature, styled by its transport mode. */
 export function routeCollection(routes: RoutePointLike[][]): FeatureCollection<LineString, RouteLegProps> {
@@ -84,11 +87,12 @@ export function routeCollection(routes: RoutePointLike[][]): FeatureCollection<L
     route.slice(1).forEach((to, i) => {
       const from = route[i]!;
       const meta = transportMeta(to.mode);
-      const dash = (ROUTE_DASHES as readonly string[]).includes(meta.arc.dash ?? "solid") ? ((meta.arc.dash ?? "solid") as RouteDash) : "solid";
+      const ghost = Boolean(to.ghost);
+      const dash = ghost ? GHOST : (ROUTE_DASHES as readonly string[]).includes(meta.arc.dash ?? "solid") ? ((meta.arc.dash ?? "solid") as RouteDash) : "solid";
       features.push({
         type: "Feature",
         geometry: { type: "LineString", coordinates: legCoordinates(from, to, meta.arc.greatCircle || !to.mode) },
-        properties: { key: `${ri}:${from.id}-${to.id}`, mode: to.mode ?? null, dash, width: meta.arc.width, set: Boolean(to.mode) },
+        properties: { key: `${ri}:${from.id}-${to.id}`, legKey: to.legKey ?? "", mode: to.mode ?? null, dash, width: ghost ? 1.4 : meta.arc.width, set: Boolean(to.mode) && !ghost, ghost },
       });
     }),
   );

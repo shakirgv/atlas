@@ -1,15 +1,17 @@
 import type { DisplayStatus, GeoStatus, PlaceStatus, TripStatus } from "@/lib/types";
 import { isOngoing } from "@/lib/dates";
 
-export const GEO_STATUS_META: Record<DisplayStatus, { label: string; color: string; soft: string }> = {
+/** Country statuses, plus the map-only Dream (a country in a dream trip, see lib/map-status.ts). */
+export const GEO_STATUS_META: Record<DisplayStatus | "dream", { label: string; color: string; soft: string }> = {
   visited: { label: "Visited", color: "var(--visited)", soft: "var(--visited-soft)" },
   planned: { label: "Planned", color: "var(--planned)", soft: "var(--planned-soft)" },
   wishlist: { label: "Wishlist", color: "var(--wishlist)", soft: "var(--wishlist-soft)" },
   ongoing: { label: "Ongoing", color: "var(--accent)", soft: "var(--accent-soft)" },
+  dream: { label: "Dream", color: "var(--dream)", soft: "var(--dream-soft)" },
 };
 
 export const TRIP_STATUS_META: Record<TripStatus, { label: string; color: string; soft: string }> = {
-  dreaming: { label: "Dreaming", color: "var(--wishlist)", soft: "var(--wishlist-soft)" },
+  dreaming: { label: "Dream", color: "var(--dream)", soft: "var(--dream-soft)" },
   planning: { label: "Planning", color: "var(--planned)", soft: "var(--planned-soft)" },
   ongoing: { label: "Ongoing", color: "var(--accent)", soft: "var(--accent-soft)" },
   completed: { label: "Completed", color: "var(--visited)", soft: "var(--visited-soft)" },
