@@ -48,20 +48,23 @@ export function TripOverview({
         <StatTile icon={CalendarDays} label="Days planned" value={stats.days} tone="var(--planned)" />
         <StatTile icon={MapPin} label="Places" value={stats.places} suffix={stats.places ? `${stats.placesVisited} visited` : undefined} tone="var(--wishlist)" />
       </div>
-      <div className="grid gap-6 lg:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-8">
-          <TripRouteSection trip={trip} route={route} countries={countries} climateStops={climateStops} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
-          {data.progress && <NextSteps progress={data.progress} tripId={trip.id} onEditTrip={() => setEditing(true)} />}
-          {data.budget && <BudgetWidget tripId={trip.id} {...data.budget} onSetTotal={() => setEditing(true)} />}
-          {data.weather && <WeatherWidget {...data.weather} />}
-          {data.currency && <CurrencyWidget {...data.currency} />}
-          {data.booking && <NextBookingWidget tripId={trip.id} {...data.booking} />}
-          {data.packing && <PackingWidget tripId={trip.id} {...data.packing} />}
-          {data.memories && <MemoriesWidget tripId={trip.id} memories={data.memories} />}
-        </div>
-      </div>
+      <TripRouteSection
+        trip={trip}
+        route={route}
+        countries={countries}
+        climateStops={climateStops}
+        aside={
+          <>
+            {data.progress && <NextSteps progress={data.progress} tripId={trip.id} onEditTrip={() => setEditing(true)} />}
+            {data.budget && <BudgetWidget tripId={trip.id} {...data.budget} onSetTotal={() => setEditing(true)} />}
+            {data.weather && <WeatherWidget {...data.weather} />}
+            {data.currency && <CurrencyWidget {...data.currency} />}
+            {data.booking && <NextBookingWidget tripId={trip.id} {...data.booking} />}
+            {data.packing && <PackingWidget tripId={trip.id} {...data.packing} />}
+            {data.memories && <MemoriesWidget tripId={trip.id} memories={data.memories} />}
+          </>
+        }
+      />
       {editing && <TripDialog open onOpenChange={setEditing} trip={trip} />}
     </div>
   );

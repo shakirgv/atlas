@@ -22,7 +22,7 @@ function middle(points: [number, number][]) {
   return (Math.atan2(y, x) * 180) / Math.PI;
 }
 
-/** A small static map of the route in the World Map's colours: close in on a short trip, the whole world for a long one. */
+/** A small static map of the route in the World Map's colours: close in with a line on a short trip, dots on the whole world for a long one (a line through that many stops is a scribble). */
 export function MiniRouteMap({ points, wholeWorld, className }: { points: MapPoint[]; wholeWorld?: boolean; className?: string }) {
   const route = points.flatMap((p): [number, number][] => (p.lat != null && p.lng != null ? [[p.lng, p.lat]] : []));
   if (!route.length) return null;
@@ -44,14 +44,14 @@ export function MiniRouteMap({ points, wholeWorld, className }: { points: MapPoi
     [WIDTH, HEIGHT],
   ]);
   const path = geoPath(projection).digits(1);
-  const dots = wholeWorld ? [] : route.map((p) => projection(p)).filter((p): p is [number, number] => p !== null);
+  const dots = route.map((p) => projection(p)).filter((p): p is [number, number] => p !== null);
   return (
     <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className={cn("block h-auto w-full", className)} role="img" aria-label="Map of the route">
       <rect width={WIDTH} height={HEIGHT} fill="var(--ocean)" />
       <path d={land.features.map((f) => path(f) ?? "").join("")} fill="var(--land)" stroke="var(--land-stroke)" strokeWidth={0.5} />
-      {route.length > 1 && <path d={path({ type: "LineString", coordinates: route }) ?? ""} fill="none" stroke="var(--accent)" strokeWidth={wholeWorld ? 0.8 : 2} strokeLinejoin="round" strokeLinecap="round" opacity={wholeWorld ? 0.85 : 1} />}
+      {!wholeWorld && route.length > 1 && <path d={path({ type: "LineString", coordinates: route }) ?? ""} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />}
       {dots.map(([x, y], i) => (
-        <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={3.5} fill="var(--accent)" stroke="var(--surface)" strokeWidth={1.5} />
+        <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={wholeWorld ? 1.6 : 3.5} fill="var(--accent)" stroke="var(--surface)" strokeWidth={wholeWorld ? 0.4 : 1.5} />
       ))}
     </svg>
   );
