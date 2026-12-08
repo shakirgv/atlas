@@ -27,7 +27,7 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
         <Goal className="size-5 text-accent" /> Learn {l.goal.target} phrases{alpha !== null ? " + the alphabet" : ""} before {fmtDate(l.goal.departure, "d MMM")}
       </h3>
       <p className="text-sm text-muted">
-        {l.name} for {l.goal.tripTitle} · {plan.daysLeft} {pluralize(plan.daysLeft, "day")} left
+        {l.name} for {l.goal.tripTitle} · {pluralize(plan.daysLeft, "day")} left
       </p>
       <Progress value={(Math.min(plan.learned, plan.target) / plan.target) * 100} color={plan.status === "behind" ? "var(--planned)" : "var(--visited)"} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
