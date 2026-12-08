@@ -15,7 +15,7 @@ export function tomtomStyleUrl(theme: MapTheme, key: string): string {
   return `https://api.tomtom.com/style/1/style/22.2.1-*?map=2/basic_street-${t}&poi=2/poi_${t}&key=${encodeURIComponent(key)}`;
 }
 
-/** The language map labels are asked for. Without it TomTom's tiles name places in their local script. */
+/** The language map labels are shown in (see withLabelLanguage). Without it TomTom's tiles name places in their local script. */
 export const MAP_LANGUAGE = "en-GB";
 
 /**
@@ -33,6 +33,35 @@ export function withMapLanguage(url: string, lang = MAP_LANGUAGE): string {
   if (u.searchParams.get("language") === lang) return url;
   u.searchParams.set("language", lang);
   return u.toString();
+}
+
+/**
+ * TomTom's map/2 vector tiles ignore the `language` parameter: every label's local name is in `name`, with each
+ * translation beside it (`name_en-GB`, `name_de-DE`, …). This rewrites a style's label text to read the
+ * translation in `lang`, falling back to the local name where a place has none.
+ */
+export function withLabelLanguage<T extends { layers?: unknown[] }>(style: T, lang = MAP_LANGUAGE): T {
+  const named = ["coalesce", ["get", `name_${lang}`], ["get", "name"]];
+  // A "{field}" template becomes an expression; only {name} changes what it reads.
+  const fromTemplate = (text: string): unknown => {
+    const parts = text.split(/(\{[^}]+\})/).filter(Boolean).map((part) => {
+      const m = /^\{([^}]+)\}$/.exec(part);
+      if (!m) return part;
+      return m[1] === "name" ? named : ["to-string", ["coalesce", ["get", m[1]], ""]];
+    });
+    return parts.length === 1 && typeof parts[0] !== "string" ? parts[0] : ["concat", ...parts];
+  };
+  const swap = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.length === 2 && v[0] === "get" && v[1] === "name" ? named : v.map(swap);
+    return v;
+  };
+  const layers = style.layers?.map((layer) => {
+    const l = layer as { layout?: Record<string, unknown> };
+    const field = l.layout?.["text-field"];
+    if (field === undefined || !/"name"|\{name\}/.test(JSON.stringify(field))) return layer;
+    return { ...l, layout: { ...l.layout, "text-field": typeof field === "string" ? fromTemplate(field) : swap(field) } };
+  });
+  return { ...style, layers };
 }
 
 /** TomTom Copyright API caption for the map ("©TomTom"), required on the map by TomTom's terms. */

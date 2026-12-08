@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
 import { AttributionControl, getVersion, Map as MapLibreMap, Marker, NavigationControl, Popup, setWorkerUrl, type MapMouseEvent, type StyleSpecification } from "maplibre-gl";
-import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, repairStyleColors, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, withMapLanguage, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
+import { clusterIndex, clusterItems, MAX_MAP_ZOOM, mustSpiderfy, repairStyleColors, spiderOffsets, tomtomCaptionUrl, tomtomStyleUrl, withLabelLanguage, withMapLanguage, type ClusterItem, type MapTheme, type Pin } from "@/lib/map-pins";
 
 export type { MapLibreMap };
 
@@ -27,7 +27,7 @@ export const styleFor = (theme: MapTheme) => (MAP_KEY ? tomtomStyleUrl(theme, MA
 export const transformRequest = (url: string) => ({ url: withMapLanguage(url) });
 
 /** Whole-style swaps (no diffing between TomTom's light and dark), with the colours MapLibre would reject repaired. */
-export const STYLE_OPTIONS = { diff: false, transformStyle: (_prev: StyleSpecification | undefined, next: StyleSpecification) => repairStyleColors(next) };
+export const STYLE_OPTIONS = { diff: false, transformStyle: (_prev: StyleSpecification | undefined, next: StyleSpecification) => withLabelLanguage(repairStyleColors(next)) };
 
 const FALLBACK_CAPTION = "©TomTom";
 let caption: Promise<string> | null = null;

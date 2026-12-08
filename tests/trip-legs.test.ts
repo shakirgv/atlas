@@ -98,3 +98,26 @@ describe("map language", () => {
     expect(withMapLanguage("https://example.com/tile/1.pbf")).toBe("https://example.com/tile/1.pbf");
   });
 });
+
+describe("withLabelLanguage", () => {
+  it("shows English names, falling back to the local one", async () => {
+    const { withLabelLanguage } = await import("@/lib/map-pins");
+    const style = {
+      version: 8,
+      layers: [
+        { id: "city", type: "symbol", layout: { "text-field": "{name}" } },
+        { id: "poi", type: "symbol", layout: { "text-field": "{name}\n{sub_text}" } },
+        { id: "state", type: "symbol", layout: { "text-field": ["step", ["zoom"], ["get", "abbr"], 4, ["get", "name"]] } },
+        { id: "shield", type: "symbol", layout: { "text-field": "{shield_icon_text_0}" } },
+        { id: "water", type: "fill" },
+      ],
+    };
+    const named = ["coalesce", ["get", "name_en-GB"], ["get", "name"]];
+    const out = withLabelLanguage(style).layers as { layout?: Record<string, unknown> }[];
+    expect(out[0]!.layout!["text-field"]).toEqual(named);
+    expect(out[1]!.layout!["text-field"]).toEqual(["concat", named, "\n", ["to-string", ["coalesce", ["get", "sub_text"], ""]]]);
+    expect(out[2]!.layout!["text-field"]).toEqual(["step", ["zoom"], ["get", "abbr"], 4, named]);
+    expect(out[3]!.layout!["text-field"]).toBe("{shield_icon_text_0}");
+    expect(out[4]).toBe(style.layers[4]);
+  });
+});
