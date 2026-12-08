@@ -13,6 +13,7 @@ import { fmtRangeCompact } from "@/lib/dates";
 import { CARD_GRID_UP_TO, filterStops, type CountryStop, type StopFilter } from "@/lib/route-view";
 import { GEO_STATUS_META } from "@/lib/status";
 import { cn, gradientFor, pluralize } from "@/lib/utils";
+import { WideCountryCard } from "./wide-country-card";
 
 const PAGE = 24;
 const VIEWS = ["grid", "table"] as const;
@@ -93,7 +94,7 @@ function CountryTable({ rows, sort, onSort }: { rows: Numbered[]; sort: { key: C
   );
 }
 
-/** The countries under the route: photo cards for a few, a dense grid or a table for many. */
+/** The countries under the route: wide cards for one or two, photo cards for a few, a dense grid or a table for many. */
 export function TripCountries({ stops, filter, onFilter, regions }: { stops: CountryStop[]; filter: StopFilter; onFilter: (next: StopFilter) => void; regions: string[] }) {
   const big = stops.length > CARD_GRID_UP_TO;
   const [view, setView] = useStoredChoice("atlas.trip.countries", VIEWS);
@@ -124,7 +125,13 @@ export function TripCountries({ stops, filter, onFilter, regions }: { stops: Cou
         <span id="countries-title">Countries</span>
       </SectionTitle>
 
-      {!big ? (
+      {stops.length <= 2 ? (
+        <div className="flex flex-col gap-4">
+          {stops.map((s) => (
+            <WideCountryCard key={s.id} s={s} />
+          ))}
+        </div>
+      ) : !big ? (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-4">
           {stops.map((s) => (
             <CountryCard key={s.id} c={{ id: s.id, name: s.name, code: s.code, flag: s.flag, display: s.display, cover_url: s.coverUrl, arrive_date: s.arrive, depart_date: s.depart, trip_title: "" }} cityCount={s.cities.length} dayCount={s.itineraryDays} />
