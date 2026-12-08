@@ -1,8 +1,9 @@
 "use client";
 /**
- * Records "Play route" as a video: a hidden MapLibre map (TomTom tiles) follows the same timeline as the live
- * player (lib/route-playback.ts); each frame, its canvas, the drawn route, the moving icon, the city card and
- * the poster on top are painted into one canvas, which MediaRecorder records through captureStream.
+ * Renders "Play route" as a video, frame by frame: a hidden MapLibre map (TomTom tiles) is moved to the camera of
+ * the same pure timeline the live player uses (lib/route-playback.ts), the frame waits until every tile is loaded
+ * and drawn, then the map canvas, the drawn route, the moving icon, the city card and the poster on top are
+ * composited into an offscreen canvas and encoded with an exact timestamp (lib/video/encode.ts).
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -14,6 +15,7 @@ import { buildPlayback, drawnLines, frameAt, type Frame, type Playback } from "@
 import { FILL_OPACITY } from "@/lib/status-palette";
 import { transportMeta } from "@/lib/transport";
 import type { TripLeg } from "@/lib/trip-legs";
+import { abortError, encodeVideo, type EncodedVideo, type EncodeProgress } from "@/lib/video/encode";
 import { ensureWorker, STYLE_OPTIONS, styleFor, transformRequest } from "./maplibre";
 import { iconRotation } from "./route-player";
 
@@ -35,20 +37,6 @@ export function videoSize(shape: VideoShape, res: VideoResolution) {
   return { width: even(base.width * k), height: even(base.height * k), scale: k };
 }
 
-/** MP4 when this browser can record it, else WebM. null when it can't record video at all. */
-export function pickVideoFormat(): { mime: string; ext: "mp4" | "webm"; label: "MP4" | "WebM" } | null {
-  if (typeof MediaRecorder === "undefined") return null;
-  const candidates = [
-    { mime: "video/mp4;codecs=avc1.640028", ext: "mp4", label: "MP4" },
-    { mime: "video/mp4;codecs=avc1.42E01E", ext: "mp4", label: "MP4" },
-    { mime: "video/mp4", ext: "mp4", label: "MP4" },
-    { mime: "video/webm;codecs=vp9", ext: "webm", label: "WebM" },
-    { mime: "video/webm;codecs=vp8", ext: "webm", label: "WebM" },
-    { mime: "video/webm", ext: "webm", label: "WebM" },
-  ] as const;
-  return candidates.find((c) => MediaRecorder.isTypeSupported(c.mime)) ?? null;
-}
-
 type Rect = { x: number; y: number; w: number; h: number; r: number };
 
 export type RecordOptions = {
@@ -65,13 +53,11 @@ export type RecordOptions = {
   chrome: HTMLImageElement;
   fonts: { display: string; body: string };
   seconds: number;
-  onProgress: (phase: "tiles" | "recording", fraction: number) => void;
+  onProgress: (p: { phase: "tiles"; fraction: number } | ({ phase: "rendering" } & EncodeProgress)) => void;
   signal: AbortSignal;
 };
 
-const abortError = () => new DOMException("Recording cancelled", "AbortError");
-
-function waitFor(map: MapLibreMap, event: "load" | "idle", timeout: number, signal: AbortSignal) {
+function waitForLoad(map: MapLibreMap, timeout: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     if (signal.aborted) return reject(abortError());
     const done = () => {
@@ -81,16 +67,58 @@ function waitFor(map: MapLibreMap, event: "load" | "idle", timeout: number, sign
     };
     const onAbort = () => {
       clearTimeout(timer);
-      map.off(event, done);
+      map.off("load", done);
       reject(abortError());
     };
     const timer = setTimeout(() => {
-      map.off(event, done);
+      map.off("load", done);
       done();
     }, timeout);
-    map.once(event, done);
+    map.once("load", done);
     signal.addEventListener("abort", onAbort, { once: true });
   });
+}
+
+/** Resolves on the map's next "idle" or "data" event, or after `ms`, whichever comes first. */
+function nextMapEvent(map: MapLibreMap, ms: number) {
+  return new Promise<void>((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      map.off("idle", done);
+      map.off("data", done);
+      resolve();
+    };
+    const timer = setTimeout(done, ms);
+    map.on("idle", done);
+    map.on("data", done);
+  });
+}
+
+/** Per-frame wait for tiles, then one retry, before a frame is used as it is. */
+const FRAME_TIMEOUT_MS = 3000;
+const FRAME_RETRIES = 1;
+
+/**
+ * Draws the map for its current camera and resolves once every tile and the style are loaded and drawn: the same
+ * state as MapLibre's "idle". The map is redrawn synchronously here instead of waiting for its own render loop,
+ * which the browser pauses in background tabs. Returns false when a frame gave up waiting.
+ */
+async function mapFrameReady(map: MapLibreMap, signal: AbortSignal): Promise<boolean> {
+  for (let attempt = 0; attempt <= FRAME_RETRIES; attempt++) {
+    const start = performance.now();
+    // The first redraw asks for the tiles the new camera needs.
+    map.redraw();
+    while (performance.now() - start < FRAME_TIMEOUT_MS) {
+      if (signal.aborted) throw abortError();
+      if (map.isStyleLoaded() && map.areTilesLoaded()) {
+        map.redraw();
+        return true;
+      }
+      await nextMapEvent(map, 50);
+      map.redraw();
+    }
+  }
+  return false;
 }
 
 /** Transport icons as images the canvas can draw, white on the accent badge. */
@@ -231,16 +259,16 @@ function paint(ctx: CanvasRenderingContext2D, map: MapLibreMap, p: Playback, f: 
 /** Seconds the last card stays up after the route is done. */
 const TAIL_SECONDS = 1;
 
-export async function recordRouteVideo(o: RecordOptions): Promise<{ blob: Blob; mime: string; ext: "mp4" | "webm" }> {
-  const format = pickVideoFormat();
-  if (!format) throw new Error("This browser can't record video. Try Chrome, Edge or Safari.");
+export async function recordRouteVideo(o: RecordOptions): Promise<EncodedVideo & { slowFrames: number }> {
   const p = buildPlayback(o.legs);
   if (p.legs.length === 0) throw new Error("This trip has no route to play yet.");
   ensureWorker();
   const host = document.createElement("div");
+  // Sized in output pixels at pixel ratio 1, so the map renders at the chosen resolution whatever the window size.
   Object.assign(host.style, { position: "fixed", left: "-20000px", top: "0", width: `${o.mapRect.w}px`, height: `${o.mapRect.h}px`, pointerEvents: "none" });
   document.body.appendChild(host);
-  const first = frameAt(p, 0, Math.min(o.mapRect.w, o.mapRect.h));
+  const viewPx = Math.min(o.mapRect.w, o.mapRect.h);
+  const first = frameAt(p, 0, viewPx);
   const map = new MapLibreMap({
     container: host,
     center: first.camera.center,
@@ -249,14 +277,13 @@ export async function recordRouteVideo(o: RecordOptions): Promise<{ blob: Blob; 
     attributionControl: false,
     pixelRatio: 1,
     fadeDuration: 0,
-    maxTileCacheSize: 2048,
+    maxTileCacheSize: 4096,
     canvasContextAttributes: { preserveDrawingBuffer: true },
     transformRequest,
   } as MapOptions);
-  let recorder: MediaRecorder | null = null;
   try {
     map.setStyle(styleFor(o.theme), STYLE_OPTIONS);
-    await waitFor(map, "load", 20_000, o.signal);
+    await waitForLoad(map, 20_000, o.signal);
     // Country colours under the labels, see-through like on the live map.
     const topo = await import("world-atlas/countries-50m.json");
     const countries = countryCollection((topo.default ?? topo) as unknown as Topology<{ countries: GeometryCollection }>);
@@ -267,56 +294,41 @@ export async function recordRouteVideo(o: RecordOptions): Promise<{ blob: Blob; 
     map.addLayer({ id: "video-fill", type: "fill", source: "video-countries", paint: { "fill-color": color("rgba(0,0,0,0)"), "fill-opacity": FILL_OPACITY } }, before);
     map.addLayer({ id: "video-border", type: "line", source: "video-countries", paint: { "line-color": color("rgba(0,0,0,0)"), "line-width": 1.2 } }, before);
 
-    // Load the tiles along the whole flight first, so the recording never waits on the network.
-    const viewPx = Math.min(o.mapRect.w, o.mapRect.h);
+    // Pre-warm: fly the whole route once, not recorded, so its tiles are cached before frame 0.
     const samples: number[] = [];
-    for (let t = 0; t <= p.duration; t += 0.5) samples.push(t);
+    for (let t = 0; t <= p.duration; t += 0.25) samples.push(t);
     samples.push(p.duration);
     for (let i = 0; i < samples.length; i++) {
       map.jumpTo(frameAt(p, samples[i]!, viewPx).camera);
-      await waitFor(map, "idle", 4000, o.signal);
-      o.onProgress("tiles", (i + 1) / samples.length);
+      await mapFrameReady(map, o.signal);
+      o.onProgress({ phase: "tiles", fraction: (i + 1) / samples.length });
     }
     const icons = await iconImages(p.legs.map((l) => l.mode));
 
-    const canvas = document.createElement("canvas");
-    canvas.width = o.size.width;
-    canvas.height = o.size.height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("This browser can't draw the video.");
-    const stream = canvas.captureStream(30);
-    recorder = new MediaRecorder(stream, { mimeType: format.mime, videoBitsPerSecond: o.size.width * o.size.height >= 1920 * 1080 ? 10_000_000 : 6_000_000 });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
-    const stopped = new Promise<void>((resolve) => recorder!.addEventListener("stop", () => resolve(), { once: true }));
+    // The route plays over `seconds`, then the last card holds for the tail.
     const speed = p.duration / o.seconds;
-    const total = o.seconds + TAIL_SECONDS;
-    // The first frame is on the canvas before recording starts, so the video doesn't open on black.
-    map.jumpTo(first.camera);
-    map.redraw();
-    paint(ctx, map, p, first, o, icons);
-    recorder.start(500);
-    await new Promise<void>((resolve, reject) => {
-      const start = performance.now();
-      const tick = (now: number) => {
-        if (o.signal.aborted) return reject(abortError());
-        const e = (now - start) / 1000;
-        const f = frameAt(p, Math.min(p.duration, e * speed), viewPx);
+    let slowFrames = 0;
+    const out = await encodeVideo({
+      width: o.size.width,
+      height: o.size.height,
+      seconds: o.seconds + TAIL_SECONDS,
+      signal: o.signal,
+      onProgress: (e) => o.onProgress({ phase: "rendering", ...e }),
+      renderFrame: async (ctx, t, index) => {
+        const f = frameAt(p, Math.min(p.duration, t * speed), viewPx);
         map.jumpTo(f.camera);
-        map.redraw();
+        const started = performance.now();
+        const ready = await mapFrameReady(map, o.signal);
+        const ms = performance.now() - started;
+        if (!ready || ms > 1000) {
+          slowFrames++;
+          console.warn(`[video export] frame ${index} took ${Math.round(ms)} ms${ready ? "" : ", tiles still missing"}`);
+        }
         paint(ctx, map, p, f, o, icons);
-        o.onProgress("recording", Math.min(1, e / total));
-        if (e >= total) resolve();
-        else requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+      },
     });
-    recorder.stop();
-    await stopped;
-    stream.getTracks().forEach((tr) => tr.stop());
-    return { blob: new Blob(chunks, { type: format.mime.split(";")[0] }), mime: format.mime.split(";")[0]!, ext: format.ext };
+    return { ...out, slowFrames };
   } finally {
-    if (recorder && recorder.state !== "inactive") recorder.stop();
     map.remove();
     host.remove();
   }

@@ -15,9 +15,11 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { Segmented, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
+import { VideoExportProgress, type VideoExportState } from "@/components/common/video-export-progress";
+import { FALLBACK_NOTE, videoSupport, type VideoSupport } from "@/lib/video/encode";
 import { tomtomCaption } from "./maplibre";
 import { Poster, posterBackground, type PosterFonts, type PosterShape } from "./poster";
-import { pickVideoFormat, recordRouteVideo, VIDEO_LENGTHS, VIDEO_SHAPES, videoSize, type VideoResolution, type VideoShape } from "./video-recorder";
+import { recordRouteVideo, VIDEO_LENGTHS, VIDEO_SHAPES, videoSize, type VideoResolution, type VideoShape } from "./video-recorder";
 import { SHAPES } from "./world-map";
 
 export type ExportTrip = MapTrip;
@@ -73,7 +75,6 @@ function useDetailedShapes() {
   return shapes;
 }
 
-type Recording = { phase: "tiles" | "recording"; progress: number };
 type VideoResult = { url: string; blob: Blob; ext: "mp4" | "webm" };
 
 /** Image and video export. The preview is the very SVG that gets saved, so what you see is the file. */
@@ -100,8 +101,8 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const [videoLength, setVideoLength] = useState<(typeof VIDEO_LENGTHS)[number]>(15);
   const [videoTheme, setVideoTheme] = useState<"light" | "dark">("dark");
   const [videoRes, setVideoRes] = useState<VideoResolution>(1080);
-  const [format, setFormat] = useState<ReturnType<typeof pickVideoFormat>>(null);
-  const [rec, setRec] = useState<Recording | null>(null);
+  const [format, setFormat] = useState<VideoSupport>(null);
+  const [rec, setRec] = useState<VideoExportState | null>(null);
   const [result, setResult] = useState<VideoResult | null>(null);
   const abort = useRef<AbortController | null>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -111,9 +112,13 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     const t = setTimeout(() => {
       setFonts({ display: fontStack("--font-fraunces"), body: fontStack("--font-geist"), hand: fontStack("--font-caveat"), mono: fontStack("--font-geist-mono") });
       setCanShare(canShareFile(new File([new Blob(["x"], { type: "image/png" })], "x.png", { type: "image/png" })));
-      setFormat(pickVideoFormat());
     }, 0);
-    return () => clearTimeout(t);
+    let live = true;
+    void videoSupport().then((s) => live && setFormat(s));
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, []);
   // A finished video's file lives until it's replaced or the dialog closes; a recording stops with the dialog.
   useEffect(() => () => void (result && URL.revokeObjectURL(result.url)), [result]);
@@ -137,7 +142,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const name = `${fileSlug(title, "atlas-map")}-${template}-${(isVideo ? videoShape : aspect).replace(":", "x")}`;
 
   const canVideo = Boolean(active) && (active?.legs.some((l) => l.from.lat != null && l.to.lat != null) ?? false);
-  const videoBlocked = !format ? "This browser can't record video. Try Chrome, Edge or Safari." : !active ? "Pick one trip: the video flies its route." : !canVideo ? "This trip has no route to fly yet. Add cities with places on the map." : null;
+  const videoBlocked = !format ? "This browser can't export video. Try Chrome, Edge or Safari." : !active ? "Pick one trip: the video flies its route." : !canVideo ? "This trip has no route to fly yet. Add cities with places on the map." : null;
 
   const render = async () => {
     if (!svg.current) throw new Error("The preview isn't ready.");
@@ -194,7 +199,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     const ac = new AbortController();
     abort.current = ac;
     setResult(null);
-    setRec({ phase: "tiles", progress: 0 });
+    setRec({ phase: "preparing", label: "Loading the map along the routeâ€¦", fraction: 0 });
     try {
       const vPlan = posterPlan(template, size.width, size.height, data, shown);
       const chrome = await chromeImage(vPlan, await tomtomCaption());
@@ -211,10 +216,11 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
         chrome,
         fonts: { display: fonts.display, body: fonts.body },
         seconds: videoLength,
-        onProgress: (phase, progress) => setRec({ phase, progress }),
+        onProgress: (e) => setRec(e.phase === "tiles" ? { phase: "preparing", label: "Loading the map along the routeâ€¦", fraction: e.fraction } : e),
         signal: ac.signal,
       });
       setResult({ url: URL.createObjectURL(out.blob), blob: out.blob, ext: out.ext });
+      if (out.slowFrames > 0) console.warn(`[video export] ${out.slowFrames} slow frame(s); see the warnings above.`);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Could not record the video.");
     } finally {
@@ -277,7 +283,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     </>
   );
 
-  const posterProps = { data, show: shown, palette, fonts, attribution: isVideo ? "©TomTom" : IMAGE_CREDIT };
+  const posterProps = { data, show: shown, palette, fonts, attribution: isVideo ? "Â©TomTom" : IMAGE_CREDIT };
 
   return (
     <ResponsiveDialog
@@ -302,14 +308,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
           ) : (
             <Poster ref={svg} template={template} plan={plan} framing={effFraming} shapes={shapes} {...posterProps} className="max-h-full max-w-full rounded-lg shadow-lift" />
           )}
-          {isVideo && rec && (
-            <div className="absolute inset-x-6 bottom-6 rounded-xl border border-border bg-surface/95 p-3 shadow-lift backdrop-blur" role="status" data-testid="video-progress">
-              <p className="mb-2 text-sm">{rec.phase === "tiles" ? "Loading the map along the route…" : "Recording…"}</p>
-              <div className="h-1.5 overflow-hidden rounded-full bg-ink/10">
-                <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round((rec.phase === "tiles" ? rec.progress * 0.3 : 0.3 + rec.progress * 0.7) * 100)}%` }} />
-              </div>
-            </div>
-          )}
+          {isVideo && rec && <VideoExportProgress state={rec} fallback={format?.mode === "recorder"} className="absolute inset-x-6 bottom-6" />}
         </div>
         <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pl-1 md:pr-3" data-testid="export-settings">
           <Segmented size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={tab} onChange={setTab} options={[{ value: "image", label: "Image" }, { value: "video", label: "Video" }]} />
@@ -373,8 +372,9 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                 <Label>Resolution</Label>
                 <Segmented size="sm" value={String(videoRes)} onChange={(v) => setVideoRes(Number(v) as VideoResolution)} options={[{ value: "720", label: "720p" }, { value: "1080", label: "1080p" }]} />
                 <span className="num text-xs text-muted" data-testid="video-format">
-                  {size.width} × {size.height} px · {format ? format.label : "not supported here"}
+                  {size.width} Ã— {size.height} px Â· {format ? format.label : "not supported here"}
                 </span>
+                {format?.mode === "recorder" && <span className="text-xs text-muted">{FALLBACK_NOTE}</span>}
               </div>
               {videoBlocked && <p className="rounded-lg bg-ink/5 p-2.5 text-xs text-muted">{videoBlocked}</p>}
             </>
@@ -406,7 +406,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                 <Label>Resolution</Label>
                 <Segmented size="sm" value={String(scale)} onChange={(v) => setScale(Number(v))} options={[{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }]} />
                 <span className="num text-xs text-muted" data-testid="export-size">
-                  {size.width} × {size.height} px
+                  {size.width} Ã— {size.height} px
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
@@ -468,7 +468,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
               {template === "postcard" && <span className="text-xs text-muted">The first photo is the postcard&apos;s big picture.</span>}
             </div>
           )}
-          {isVideo && <p className="text-xs text-muted">The video flies the route on the live map, with this template around it. Map tiles load before recording starts.</p>}
+          {isVideo && <p className="text-xs text-muted">The video flies the route on the live map, with this template around it. It&apos;s rendered frame by frame once the map along the route has loaded, so it plays smoothly even on a slow connection.</p>}
         </div>
       </div>
     </ResponsiveDialog>
