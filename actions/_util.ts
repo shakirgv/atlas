@@ -46,6 +46,8 @@ export const MIGRATION_010 = "The Language section needs one more SQL step: run 
 
 export const MIGRATION_013 = "Marking a trip as solo needs one more SQL step: run supabase/migrations/013_trip_travellers.sql in the Supabase SQL editor, then try again.";
 
+export const MIGRATION_014 = "Home and passport are saved. The birth date needs one more SQL step: run supabase/migrations/014_birth_date.sql in the Supabase SQL editor, then save again.";
+
 export const MIGRATION_011 = "This needs one more SQL step: run supabase/migrations/011_dashboard.sql in the Supabase SQL editor, then try again.";
 
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { homeSchema, settingsSchema, type HomeInput } from "@/lib/validation";
 import { tzForCoords } from "@/lib/server/tz-lookup";
-import { fail, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_014, must, ok, refreshAll } from "@/actions/_util";
 import { getRates } from "@/lib/fx";
 import { rateToBase, round2 } from "@/lib/money";
 import type { ActionResult } from "@/lib/types";
@@ -66,7 +66,18 @@ export async function updateHome(input: HomeInput): Promise<ActionResult<{ timez
     const { supabase, user } = await requireUser();
     const d = homeSchema.parse(input);
     const timezone = d.home_timezone ?? tzForCoords(d.home_lat, d.home_lng);
-    must(await supabase.from("settings").upsert({ user_id: user.id, ...d, home_timezone: timezone }, { onConflict: "user_id" }));
+    const { birth_date, ...rest } = d;
+    const row = { user_id: user.id, ...rest, home_timezone: timezone };
+    // Before 014_birth_date.sql the column is missing: save the rest, and say so only if a date was given.
+    const full: typeof row & { birth_date?: string | null } = birth_date === undefined ? row : { ...row, birth_date };
+    const res = await supabase.from("settings").upsert(full, { onConflict: "user_id" });
+    if (birth_date !== undefined && isMissingSchema(res.error) && /birth_date/.test(res.error?.message ?? "")) {
+      must(await supabase.from("settings").upsert(row, { onConflict: "user_id" }));
+      refreshAll();
+      if (birth_date) return { ok: false, error: MIGRATION_014 };
+      return ok({ timezone });
+    }
+    must(res);
     refreshAll();
     return ok({ timezone });
   } catch (e) {

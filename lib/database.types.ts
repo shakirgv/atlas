@@ -461,14 +461,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "base_currency": string,"created_at": string,"display_name": string | null,"home_city": string | null,"home_lat": number | null,"home_lng": number | null,"home_timezone": string | null,"lock_timeout_minutes": number,"passport_country": string | null,"theme": string,"user_id": string
+                    "base_currency": string,"birth_date"?: string | null,"created_at": string,"display_name": string | null,"home_city": string | null,"home_lat": number | null,"home_lng": number | null,"home_timezone": string | null,"lock_timeout_minutes": number,"passport_country": string | null,"theme": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "base_currency"?: string,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
+                    "base_currency"?: string,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
                   }
                   Update: {
-                    "base_currency"?: string,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
+                    "base_currency"?: string,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
                   }
                   Relationships: [
                     

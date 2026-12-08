@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { badgeStates } from "@/lib/badges";
+import { BADGES, badgeFacts, badgeStates, closestBadges, recentlyEarned, sortByProgress, type BadgeState } from "@/lib/badges";
 import { SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONTINENT, continentOfCountry } from "@/lib/continents";
 import { buildModel, calendar, computeStats, dayCount, distanceStats, nextMilestone, parseYear, phaseOn, statsYears, timeline, tripPhase, type StatsInput, type StatsTrip } from "@/lib/stats";
 
@@ -209,10 +209,12 @@ describe("milestones and badges", () => {
     const m = buildModel(sample());
     const b = Object.fromEntries(badgeStates(m, "all").map((s) => [s.def.id, s]));
     expect(b["first-trip"]!.earned).toBe("2025-06-10");
-    expect(b["km-10k"]!.earned).toBe("2025-06-10");
+    expect(b["distance"]!.tierDates[0]).toBe("2025-06-10");
+    expect(b["distance"]!.tier).toBe(1);
     expect(b["winter"]!.earned).toBe(TODAY); // the ongoing December trip
-    expect(b["countries-5"]!.earned).toBeNull();
-    expect(b["countries-5"]!.value).toBe(2);
+    expect(b["countries"]!.earned).toBeNull();
+    expect(b["countries"]!.value).toBe(2);
+    expect(b["countries"]!.next).toBe(5);
     const before = Object.fromEntries(badgeStates(m, 2025).map((s) => [s.def.id, s]));
     expect(before["winter"]!.earned).toBeNull();
   });
@@ -220,5 +222,120 @@ describe("milestones and badges", () => {
   it("gives the solo badge only for a finished solo trip", () => {
     const m = buildModel(input({ trips: [trip("a", "2025-01-01", "2025-01-03", "completed", { travellers: 1 }), trip("b", "2027-01-01", "2027-01-03", "planning", { travellers: 1 })] }));
     expect(badgeStates(m, "all").find((s) => s.def.id === "solo")!.earned).toBe("2025-01-03");
+  });
+});
+
+describe("achievements", () => {
+  const ids = (m: ReturnType<typeof buildModel>) => new Set(m.trips.map((t) => t.id));
+  const byId = (states: BadgeState[]) => Object.fromEntries(states.map((s) => [s.def.id, s]));
+
+  it("keeps every badge id unique, each in a category with rising tiers", () => {
+    expect(new Set(BADGES.map((b) => b.id)).size).toBe(BADGES.length);
+    for (const b of BADGES) {
+      expect(b.tiers.length).toBeGreaterThan(0);
+      expect(b.tiers.length).toBeLessThanOrEqual(4);
+      expect([...b.tiers].sort((x, y) => x - y)).toEqual([...b.tiers]);
+    }
+  });
+
+  it("climbs tiers and shows progress to the next one", () => {
+    const codes = ["FR", "DE", "IT", "ES", "PT", "NL", "BE"];
+    const m = buildModel(input({ trips: [trip("a", "2025-01-01", "2025-01-10", "completed")], stays: codes.map((c, i) => ({ id: `s${i}`, tripId: "a", code: c, arrive: "2025-01-01", depart: "2025-01-02" })) }));
+    const c = byId(badgeStates(m, "all"))["countries"]!;
+    expect(c.tier).toBe(1); // Bronze at 5
+    expect(c.next).toBe(10);
+    expect(c.progress).toBeCloseTo(2 / 5);
+    expect(c.tierDates).toEqual(["2025-01-10", null, null, null]);
+  });
+
+  it("works out country, city and distance facts from completed trips only", () => {
+    const m = buildModel(
+      input({
+        trips: [trip("a", "2025-12-29", "2026-01-02", "completed"), trip("dream", "2025-01-01", "2025-01-05", "dreaming")],
+        stays: [
+          ...["GE", "AM", "TR", "IR", "RU"].map((c, i) => ({ id: `n${i}`, tripId: "a", code: c, arrive: "2025-12-29", depart: "2026-01-02" })),
+          { id: "aq", tripId: "dream", code: "AQ", arrive: "2025-01-01", depart: "2025-01-05" },
+        ],
+        cities: [
+          { id: "c1", tripId: "a", stayId: "n4", name: "Murmansk", code: "RU", lat: 68.97, lng: 33.08, arrive: "2025-12-30", depart: "2025-12-31", elevation: null },
+          { id: "c2", tripId: "dream", stayId: "aq", name: "Base", code: "AQ", lat: -77, lng: 166, arrive: null, depart: null, elevation: null },
+        ],
+        legs: [
+          { tripId: "a", date: "2025-12-29", mode: "train", km: 6000, fromOffset: 240, toOffset: 180 },
+          { tripId: "a", date: "2026-01-02", mode: "bus", km: 100, fromOffset: 180, toOffset: -240 },
+        ],
+      }),
+    );
+    const f = badgeFacts(m, ids(m), TODAY);
+    expect(f.neighbours).toBe(5);
+    expect(f.arcticCity).toBe(true);
+    expect(f.antarctica).toBe(false); // only on a dream trip
+    expect(f.southernCity).toBe(false);
+    expect(f.longestLegKm).toBe(6000);
+    expect(f.maxTimeZonesInTrip).toBe(8);
+    expect(f.trainLegs).toBe(1);
+    expect(f.overlandTrip).toBe(true);
+    expect(f.newYearsEve).toBe(true);
+    expect(f.weekendTrip).toBe(false); // 5 days
+    expect(f.maxTripsInYear).toBe(1);
+  });
+
+  it("counts time, money, places, memories and planning", () => {
+    const m = buildModel(
+      input({
+        birthDate: "1990-07-04",
+        trips: [trip("a", "2025-07-03", "2025-07-05", "completed", { budget: 500 }), trip("b", "2025-03-01", "2025-03-25", "completed"), trip("c", "2025-10-01", "2025-10-02", "completed")],
+        stays: [
+          { id: "s1", tripId: "a", code: "FR", arrive: "2025-07-03", depart: "2025-07-05" },
+          { id: "s2", tripId: "b", code: "FR", arrive: "2025-03-01", depart: "2025-03-25" },
+          { id: "s3", tripId: "c", code: "FR", arrive: "2025-10-01", depart: "2025-10-02" },
+        ],
+        cities: [{ id: "c1", tripId: "a", stayId: "s1", name: "Paris", code: "FR", lat: 48.8, lng: 2.3, arrive: "2025-07-03", depart: "2025-07-05", elevation: null }],
+        places: [
+          { id: "p1", tripId: "a", cityId: "c1", name: "Louvre", code: "FR", category: "museum" },
+          { id: "p2", tripId: "a", cityId: "c1", name: "Café", code: "FR", category: "cafe" },
+          { id: "p3", tripId: "a", cityId: "c1", name: "Park", code: "FR", category: "nature" },
+        ],
+        expenses: [
+          { id: "e1", tripId: "a", code: "FR", category: "food", kind: "actual", amount: 120, date: "2025-07-03", currency: "EUR" },
+          { id: "e2", tripId: "a", code: "FR", category: "food", kind: "actual", amount: 10, date: "2025-07-04", currency: "AZN" },
+          { id: "e3", tripId: "a", code: "FR", category: "food", kind: "planned", amount: 999, date: "2025-07-04", currency: "USD" },
+        ],
+        memories: [{ id: "m1", tripId: "a", date: "2025-07-04", photos: 3 }],
+        itinerary: ["2025-07-03", "2025-07-04", "2025-07-05"].map((date) => ({ tripId: "a", date, items: 1 })),
+      }),
+    );
+    const f = badgeFacts(m, ids(m), TODAY);
+    expect(f.birthdayTrip).toBe(true);
+    expect(f.weekendTrip).toBe(true);
+    expect(f.longestTripDays).toBe(25);
+    expect(f.seasons).toBe(3); // spring, summer, autumn
+    expect(f.maxTripsInYear).toBe(3);
+    expect(f.maxTripsToCountry).toBe(3);
+    expect(f.museums).toBe(1);
+    expect(f.foodPlaces).toBe(1);
+    expect(f.naturePlaces).toBe(1);
+    expect(f.underBudget).toBe(true); // 130 < 500
+    expect(f.cheapTrip).toBe(true); // 130 / 3 days
+    expect(f.currencies).toBe(2); // planned spending doesn't count
+    expect(f.memories).toBe(1);
+    expect(f.photos).toBe(3);
+    expect(f.fullyPlannedTrip).toBe(true);
+  });
+
+  it("respects the year: state as of the end of that year", () => {
+    const m = buildModel(input({ trips: [trip("a", "2024-12-30", "2025-01-01", "completed")], memories: [{ id: "m", tripId: "a", date: "2025-01-01", photos: 0 }] }));
+    expect(byId(badgeStates(m, 2024))["memories"]!.tier).toBe(0);
+    expect(byId(badgeStates(m, 2025))["memories"]!.tier).toBe(1);
+  });
+
+  it("sorts locked badges by progress and lists recent unlocks", () => {
+    const m = buildModel(sample());
+    const states = badgeStates(m, "all");
+    const sorted = sortByProgress(states.filter((s) => s.next !== null));
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i - 1]!.progress).toBeGreaterThanOrEqual(sorted[i]!.progress);
+    expect(closestBadges(states)).toHaveLength(6);
+    const recent = recentlyEarned(states);
+    expect(recent[0]!.date >= recent.at(-1)!.date).toBe(true);
   });
 });

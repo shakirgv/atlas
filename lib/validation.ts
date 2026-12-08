@@ -310,6 +310,7 @@ export const homeSchema = z.object({
   home_lng: optNumber.refine((v) => v === null || (v >= -180 && v <= 180), "Longitude is −180…180"),
   home_timezone: timeZoneStr,
   passport_country: countryCode,
+  birth_date: dateStr.optional(),
 });
 export type HomeInput = z.input<typeof homeSchema>;
 

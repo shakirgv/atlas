@@ -1,24 +1,104 @@
 /**
  * Achievement badges: the definitions, in one list. To add one, append an entry with a rule over `BadgeFacts`.
- * A rule returns how far along you are (`value`) and what it takes (`target`); the badge is earned at
- * value >= target. Only completed data counts (lib/stats.ts), so dream and planned trips never unlock anything.
+ * A rule returns a number (how far along you are). `tiers` are the targets: one target for a plain badge,
+ * up to four for a tiered one (Bronze → Silver → Gold → Platinum). Only completed data counts
+ * (lib/stats.ts), so dream and planned trips never unlock anything.
  */
-import { Award, Calendar, Footprints, Globe2, Mountain, Plane, Rocket, Snowflake, Building2, Flag, User } from "lucide-react";
+import {
+  Award,
+  BookOpen,
+  Building2,
+  Cake,
+  Calendar,
+  CalendarCheck,
+  Camera,
+  Clock,
+  Coffee,
+  Coins,
+  Compass,
+  Flag,
+  Footprints,
+  Globe2,
+  Handshake,
+  Landmark,
+  Leaf,
+  Map as MapIcon,
+  MapPin,
+  Mountain,
+  PartyPopper,
+  PiggyBank,
+  Plane,
+  Repeat,
+  Rocket,
+  Snowflake,
+  Sun,
+  Sunrise,
+  Train,
+  TreePine,
+  Truck,
+  User,
+  Wallet,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { continentOfCountry, isUnCountry } from "@/lib/continents";
-import { phaseOn, type StatsModel, type YearFilter } from "@/lib/stats";
+import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONTINENT } from "@/lib/continents";
+import { EARTH_CIRCUMFERENCE_KM, phaseOn, WORLD_COUNTRIES, type StatsModel, type YearFilter } from "@/lib/stats";
+
+export const BADGE_CATEGORIES = ["Countries", "Distance", "Time", "Cities & places", "Money", "Memories"] as const;
+export type BadgeCategory = (typeof BADGE_CATEGORIES)[number];
+
+export const TIER_NAMES = ["Bronze", "Silver", "Gold", "Platinum"] as const;
+export type TierName = (typeof TIER_NAMES)[number];
+
+/** Azerbaijan's land neighbours. */
+export const NEIGHBOURS = ["GE", "AM", "TR", "IR", "RU"] as const;
+export const MOON_KM = 384_400;
+export const ARCTIC_CIRCLE_LAT = 66.5;
+export const LONG_HAUL_KM = 5_000;
+export const CHEAP_DAY = 50;
 
 export type BadgeFacts = {
   trips: number;
   /** UN countries visited. */
   countries: number;
   continents: number;
+  territories: number;
+  /** Best share of one continent's UN countries, 0..100 (Antarctica has none). */
+  bestContinentPct: number;
+  neighbours: number;
+  southernCity: boolean;
+  arcticCity: boolean;
+  antarctica: boolean;
   km: number;
+  flights: number;
+  longestLegKm: number;
+  /** Widest spread of UTC offsets on one trip, in hours. */
+  maxTimeZonesInTrip: number;
+  trainLegs: number;
+  overlandTrip: boolean;
   daysOnRoad: number;
+  longestTripDays: number;
+  weekendTrip: boolean;
+  seasons: number;
+  maxTripsInYear: number;
+  birthdayTrip: boolean;
+  newYearsEve: boolean;
   winterTrip: boolean;
   soloTrip: boolean;
+  cities: number;
   /** Most distinct cities on one trip. */
   maxCitiesInTrip: number;
+  places: number;
+  museums: number;
+  foodPlaces: number;
+  naturePlaces: number;
+  /** Most trips to the same country. */
+  maxTripsToCountry: number;
+  underBudget: boolean;
+  cheapTrip: boolean;
+  currencies: number;
+  memories: number;
+  photos: number;
+  fullyPlannedTrip: boolean;
 };
 
 export type BadgeDef = {
@@ -26,60 +106,197 @@ export type BadgeDef = {
   title: string;
   description: string;
   icon: LucideIcon;
-  rule: (f: BadgeFacts) => { value: number; target: number };
+  category: BadgeCategory;
+  /** Targets in rising order; one for a plain badge, up to four tiers. */
+  tiers: readonly number[];
+  rule: (f: BadgeFacts) => number;
+  /** How progress reads, "12 / 25" by default. */
+  unit?: string;
 };
 
-const count = (value: number, target: number) => ({ value: Math.min(value, target), target });
-const flag = (on: boolean) => ({ value: on ? 1 : 0, target: 1 });
+const on = (b: boolean) => (b ? 1 : 0);
+const once = [1] as const;
 
 export const BADGES: BadgeDef[] = [
-  { id: "first-trip", title: "First trip", description: "Finish your first trip.", icon: Rocket, rule: (f) => count(f.trips, 1) },
-  { id: "countries-5", title: "5 countries", description: "Visit 5 countries.", icon: Flag, rule: (f) => count(f.countries, 5) },
-  { id: "countries-10", title: "10 countries", description: "Visit 10 countries.", icon: Flag, rule: (f) => count(f.countries, 10) },
-  { id: "countries-25", title: "25 countries", description: "Visit 25 countries.", icon: Award, rule: (f) => count(f.countries, 25) },
-  { id: "countries-50", title: "50 countries", description: "Visit 50 countries.", icon: Award, rule: (f) => count(f.countries, 50) },
-  { id: "continents-7", title: "All 7 continents", description: "Set foot on every continent, Antarctica included.", icon: Globe2, rule: (f) => count(f.continents, 7) },
-  { id: "km-10k", title: "10,000 km", description: "Travel 10,000 km.", icon: Plane, rule: (f) => count(Math.round(f.km), 10_000) },
-  { id: "km-100k", title: "100,000 km", description: "Travel 100,000 km, two and a half times around the Earth.", icon: Mountain, rule: (f) => count(Math.round(f.km), 100_000) },
-  { id: "winter", title: "First winter trip", description: "Travel in December, January or February.", icon: Snowflake, rule: (f) => flag(f.winterTrip) },
-  { id: "solo", title: "Solo traveller", description: "Finish a trip marked \"Travelling solo\".", icon: User, rule: (f) => flag(f.soloTrip) },
-  { id: "days-30", title: "30 days on the road", description: "Spend 30 days travelling.", icon: Calendar, rule: (f) => count(f.daysOnRoad, 30) },
-  { id: "cities-5", title: "5 cities in one trip", description: "Visit 5 cities on a single trip.", icon: Building2, rule: (f) => count(f.maxCitiesInTrip, 5) },
+  // Countries & continents
+  { id: "countries", title: "Country collector", description: "Visit 5, 10, 25 and 50 countries.", icon: Flag, category: "Countries", tiers: [5, 10, 25, 50], rule: (f) => f.countries },
+  { id: "countries-100", title: "100 countries", description: "Visit 100 countries.", icon: Award, category: "Countries", tiers: [100], rule: (f) => f.countries },
+  { id: "half-world", title: "Half the world", description: "Visit 98 countries, half of the 195.", icon: Globe2, category: "Countries", tiers: [98], rule: (f) => f.countries },
+  { id: "countries-195", title: "All 195", description: "Visit every UN-recognised country.", icon: Globe2, category: "Countries", tiers: [WORLD_COUNTRIES], rule: (f) => f.countries },
+  { id: "continents", title: "Continent hopper", description: "Set foot on 3, 5 and all 7 continents, Antarctica included.", icon: Compass, category: "Countries", tiers: [3, 5, 7], rule: (f) => f.continents },
+  { id: "continent-master", title: "Continent master", description: "Visit every country of one continent.", icon: MapIcon, category: "Countries", tiers: [100], rule: (f) => Math.floor(f.bestContinentPct), unit: "%" },
+  { id: "neighbours", title: "Neighbours", description: "Visit all of Azerbaijan's neighbours: Georgia, Armenia, Türkiye, Iran and Russia.", icon: Handshake, category: "Countries", tiers: [NEIGHBOURS.length], rule: (f) => f.neighbours },
+  { id: "territories-3", title: "Off the list", description: "Visit 3 territories that aren't UN countries.", icon: MapPin, category: "Countries", tiers: [3], rule: (f) => f.territories },
+  { id: "southern", title: "Down under", description: "Visit a city in the southern hemisphere.", icon: Sunrise, category: "Countries", tiers: once, rule: (f) => on(f.southernCity) },
+  { id: "arctic", title: "Arctic Circle", description: "Visit a city north of the Arctic Circle (66.5° N).", icon: Snowflake, category: "Countries", tiers: once, rule: (f) => on(f.arcticCity) },
+  { id: "antarctica", title: "Antarctica", description: "Set foot on the seventh continent.", icon: Mountain, category: "Countries", tiers: once, rule: (f) => on(f.antarctica) },
+  // Distance & flights
+  { id: "distance", title: "Long way round", description: "Travel 10,000 km, once around the Earth (40,075 km), 100,000 km and the distance to the Moon (384,400 km).", icon: Plane, category: "Distance", tiers: [10_000, EARTH_CIRCUMFERENCE_KM, 100_000, MOON_KM], rule: (f) => Math.round(f.km), unit: "km" },
+  { id: "flights", title: "Frequent flyer", description: "Take 10 and 50 flights.", icon: Plane, category: "Distance", tiers: [10, 50], rule: (f) => f.flights },
+  { id: "long-haul", title: "Long-haul", description: "Travel one leg longer than 5,000 km.", icon: Rocket, category: "Distance", tiers: once, rule: (f) => on(f.longestLegKm > LONG_HAUL_KM) },
+  { id: "time-zones", title: "Jet lag", description: "Cross 6 or more time zones on one trip.", icon: Clock, category: "Distance", tiers: [6], rule: (f) => f.maxTimeZonesInTrip },
+  { id: "trains", title: "On the rails", description: "Travel 5 legs by train.", icon: Train, category: "Distance", tiers: [5], rule: (f) => f.trainLegs },
+  { id: "overland", title: "Overland", description: "Finish a trip without a single flight.", icon: Truck, category: "Distance", tiers: once, rule: (f) => on(f.overlandTrip) },
+  // Time
+  { id: "first-trip", title: "First trip", description: "Finish your first trip.", icon: Rocket, category: "Time", tiers: once, rule: (f) => f.trips },
+  { id: "days", title: "On the road", description: "Spend 30, 100 and 365 days travelling.", icon: Calendar, category: "Time", tiers: [30, 100, 365], rule: (f) => f.daysOnRoad, unit: "days" },
+  { id: "long-trip", title: "The long one", description: "Take a trip longer than 21 days.", icon: Footprints, category: "Time", tiers: [22], rule: (f) => f.longestTripDays, unit: "days" },
+  { id: "weekend", title: "Weekender", description: "Finish a trip of 3 days or fewer.", icon: Sun, category: "Time", tiers: once, rule: (f) => on(f.weekendTrip) },
+  { id: "seasons", title: "All four seasons", description: "Travel in winter, spring, summer and autumn.", icon: Leaf, category: "Time", tiers: [4], rule: (f) => f.seasons },
+  { id: "three-in-year", title: "Busy year", description: "Take 3 trips in one calendar year.", icon: Repeat, category: "Time", tiers: [3], rule: (f) => f.maxTripsInYear },
+  { id: "birthday", title: "Birthday trip", description: "Be on a trip on your birthday. Add your birth date in Settings → Home.", icon: Cake, category: "Time", tiers: once, rule: (f) => on(f.birthdayTrip) },
+  { id: "new-years-eve", title: "New Year's Eve abroad", description: "Be on a trip on 31 December.", icon: PartyPopper, category: "Time", tiers: once, rule: (f) => on(f.newYearsEve) },
+  { id: "winter", title: "First winter trip", description: "Travel in December, January or February.", icon: Snowflake, category: "Time", tiers: once, rule: (f) => on(f.winterTrip) },
+  { id: "solo", title: "Solo traveller", description: "Finish a trip marked \"Travelling solo\".", icon: User, category: "Time", tiers: once, rule: (f) => on(f.soloTrip) },
+  // Cities & places
+  { id: "cities", title: "City hopper", description: "Visit 25 and 100 cities.", icon: Building2, category: "Cities & places", tiers: [25, 100], rule: (f) => f.cities },
+  { id: "cities-in-trip", title: "Grand tour", description: "Visit 5 and then 10 cities on a single trip.", icon: Building2, category: "Cities & places", tiers: [5, 10], rule: (f) => f.maxCitiesInTrip },
+  { id: "places-50", title: "Sightseer", description: "Visit 50 places.", icon: MapPin, category: "Cities & places", tiers: [50], rule: (f) => f.places },
+  { id: "museums-10", title: "Museum buff", description: "Visit 10 museums.", icon: Landmark, category: "Cities & places", tiers: [10], rule: (f) => f.museums },
+  { id: "foodie-25", title: "Foodie", description: "Visit 25 restaurants or cafés.", icon: Coffee, category: "Cities & places", tiers: [25], rule: (f) => f.foodPlaces },
+  { id: "nature-10", title: "Into the wild", description: "Visit 10 nature places.", icon: TreePine, category: "Cities & places", tiers: [10], rule: (f) => f.naturePlaces },
+  { id: "same-country-3", title: "Regular", description: "Visit the same country on 3 trips.", icon: Repeat, category: "Cities & places", tiers: [3], rule: (f) => f.maxTripsToCountry },
+  // Money
+  { id: "under-budget", title: "Under budget", description: "Finish a trip that spent less than its budget.", icon: PiggyBank, category: "Money", tiers: once, rule: (f) => on(f.underBudget) },
+  { id: "cheap-trip", title: "Shoestring", description: "Finish a trip averaging under 50 AZN a day.", icon: Wallet, category: "Money", tiers: once, rule: (f) => on(f.cheapTrip) },
+  { id: "currencies-5", title: "Money changer", description: "Pay in 5 different currencies.", icon: Coins, category: "Money", tiers: [5], rule: (f) => f.currencies },
+  // Memories & planning
+  { id: "memories", title: "Storyteller", description: "Write your first memory, then 25.", icon: BookOpen, category: "Memories", tiers: [1, 25], rule: (f) => f.memories },
+  { id: "photos-100", title: "Shutterbug", description: "Add 100 photos to your memories.", icon: Camera, category: "Memories", tiers: [100], rule: (f) => f.photos },
+  { id: "fully-planned", title: "Planner", description: "Plan every day of a trip in the itinerary.", icon: CalendarCheck, category: "Memories", tiers: once, rule: (f) => on(f.fullyPlannedTrip) },
 ];
 
 /** Not in the starter set, but handy as a fallback icon for custom badges. */
 export const BADGE_FALLBACK_ICON = Footprints;
 
+const SEASON: Record<string, number> = { "12": 0, "01": 0, "02": 0, "03": 1, "04": 1, "05": 1, "06": 2, "07": 2, "08": 2, "09": 3, "10": 3, "11": 3 };
+
+const groupSets = <K, V>(pairs: [K, V][]) => {
+  const out = new Map<K, Set<V>>();
+  for (const [k, v] of pairs) (out.get(k) ?? out.set(k, new Set()).get(k)!).add(v);
+  return out;
+};
+
 /** The facts for the completed part of the given trips, up to `cutoff` (inclusive). */
 export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: string): BadgeFacts {
   const today = m.input.today;
   const okDate = (d: string | null) => !d || d <= cutoff;
-  const stays = m.stays.filter((s) => tripIds.has(s.tripId) && s.phase === "completed" && okDate(s.arrive));
+  const own = <T extends { tripId: string; phase: string }>(rows: T[], dateOf: (r: T) => string | null) => rows.filter((r) => tripIds.has(r.tripId) && r.phase === "completed" && okDate(dateOf(r)));
+  const stays = own(m.stays, (s) => s.arrive);
   const codes = new Set(stays.map((s) => s.code));
-  const days: string[] = [];
-  for (const id of tripIds) for (const d of m.tripDays.get(id) ?? []) if (d <= cutoff && phaseOn(m.phaseOf.get(id)!, d, today) === "completed") days.push(d);
-  const cityCount = new Map<string, Set<string>>();
-  for (const c of m.cities) {
-    if (!tripIds.has(c.tripId) || c.phase !== "completed" || !okDate(c.arrive)) continue;
-    (cityCount.get(c.tripId) ?? cityCount.set(c.tripId, new Set()).get(c.tripId)!).add(`${c.name.toLowerCase()}|${c.code}`);
-  }
+  const cities = own(m.cities, (c) => c.arrive);
+  const cityIds = new Set(cities.map((c) => c.id));
+  const places = m.places.filter((p) => cityIds.has(p.cityId) && p.phase === "completed");
+  const legs = own(m.legs, (l) => l.date);
+  const expenses = own(m.expenses, (e) => e.date).filter((e) => e.kind === "actual");
+
+  // Completed days, per trip and all together.
+  const doneDays = new Map<string, string[]>();
+  for (const id of tripIds) doneDays.set(id, (m.tripDays.get(id) ?? []).filter((d) => d <= cutoff && phaseOn(m.phaseOf.get(id)!, d, today) === "completed"));
+  const days = new Set([...doneDays.values()].flat());
+  /** Trips that are over, and over by the cutoff: whole-trip badges look only at these. */
+  const finished = m.trips.filter((t) => tripIds.has(t.id) && m.phaseOf.get(t.id) === "completed" && (!t.end || t.end <= cutoff));
+
+  const continentPct = SEVEN_CONTINENTS.filter((c) => UN_COUNTRIES_BY_CONTINENT[c].length).map((c) => {
+    const all = UN_COUNTRIES_BY_CONTINENT[c];
+    return (all.filter((x) => codes.has(x)).length / all.length) * 100;
+  });
+
+  const offsets = new Map<string, number[]>();
+  for (const l of legs) for (const o of [l.fromOffset, l.toOffset]) if (o != null) (offsets.get(l.tripId) ?? offsets.set(l.tripId, []).get(l.tripId)!).push(o);
+  const legTrips = groupSets(m.legs.filter((l) => tripIds.has(l.tripId)).map((l) => [l.tripId, l.mode ?? ""]));
+
+  const tripsPerYear = groupSets([...doneDays].flatMap(([id, ds]) => ds.map((d) => [d.slice(0, 4), id] as [string, string])));
+  const tripsPerCountry = groupSets(stays.map((s) => [s.code, s.tripId]));
+  const citiesPerTrip = groupSets(cities.map((c) => [c.tripId, `${c.name.trim().toLowerCase()}|${c.code}`]));
+  const spendPerTrip = new Map<string, number>();
+  for (const e of expenses) spendPerTrip.set(e.tripId, (spendPerTrip.get(e.tripId) ?? 0) + e.amount);
+
+  const birthday = m.input.birthDate?.slice(5, 10) ?? null;
+  const memories = (m.input.memories ?? []).filter((x) => tripIds.has(x.tripId) && x.date <= cutoff);
+  const planned = new Set((m.input.itinerary ?? []).filter((d) => d.items > 0 && d.date).map((d) => `${d.tripId}|${d.date}`));
+  const category = (c: string[]) => places.filter((p) => p.category && c.includes(p.category)).length;
+  const uniquePlaces = new Set(places.map((p) => `${p.name.trim().toLowerCase()}|${p.code}`));
+
   return {
     trips: tripIds.size,
     countries: [...codes].filter(isUnCountry).length,
     continents: new Set([...codes].map(continentOfCountry).filter(Boolean)).size,
-    km: m.legs.filter((l) => tripIds.has(l.tripId) && l.phase === "completed" && okDate(l.date)).reduce((s, l) => s + (l.km ?? 0), 0),
-    daysOnRoad: new Set(days).size,
-    winterTrip: days.some((d) => ["12", "01", "02"].includes(d.slice(5, 7))),
+    territories: [...codes].filter((c) => !isUnCountry(c)).length,
+    bestContinentPct: Math.max(0, ...continentPct),
+    neighbours: NEIGHBOURS.filter((c) => codes.has(c)).length,
+    southernCity: cities.some((c) => c.lat != null && c.lat < 0),
+    arcticCity: cities.some((c) => c.lat != null && c.lat > ARCTIC_CIRCLE_LAT),
+    antarctica: [...codes].some((c) => continentOfCountry(c) === "Antarctica") || cities.some((c) => c.lat != null && c.lat < -60),
+    km: legs.reduce((s, l) => s + (l.km ?? 0), 0),
+    flights: legs.filter((l) => l.mode === "flight").length,
+    longestLegKm: Math.max(0, ...legs.map((l) => l.km ?? 0)),
+    maxTimeZonesInTrip: Math.max(0, ...[...offsets.values()].map((o) => Math.round((Math.max(...o) - Math.min(...o)) / 60))),
+    trainLegs: legs.filter((l) => l.mode === "train").length,
+    overlandTrip: finished.some((t) => legTrips.has(t.id) && !legTrips.get(t.id)!.has("flight")),
+    daysOnRoad: days.size,
+    longestTripDays: Math.max(0, ...[...doneDays.values()].map((d) => d.length)),
+    weekendTrip: finished.some((t) => {
+      const n = (m.tripDays.get(t.id) ?? []).length;
+      return n >= 1 && n <= 3;
+    }),
+    seasons: new Set([...days].map((d) => SEASON[d.slice(5, 7)])).size,
+    maxTripsInYear: Math.max(0, ...[...tripsPerYear.values()].map((s) => s.size)),
+    birthdayTrip: birthday !== null && [...days].some((d) => d.slice(5, 10) === birthday),
+    newYearsEve: [...days].some((d) => d.slice(5, 10) === "12-31"),
+    winterTrip: [...days].some((d) => ["12", "01", "02"].includes(d.slice(5, 7))),
     soloTrip: m.trips.some((t) => tripIds.has(t.id) && t.travellers === 1),
-    maxCitiesInTrip: Math.max(0, ...[...cityCount.values()].map((s) => s.size)),
+    cities: new Set(cities.map((c) => `${c.name.trim().toLowerCase()}|${c.code}`)).size,
+    maxCitiesInTrip: Math.max(0, ...[...citiesPerTrip.values()].map((s) => s.size)),
+    places: uniquePlaces.size,
+    museums: category(["museum"]),
+    foodPlaces: category(["food", "cafe"]),
+    naturePlaces: category(["nature"]),
+    maxTripsToCountry: Math.max(0, ...[...tripsPerCountry.values()].map((s) => s.size)),
+    underBudget: finished.some((t) => t.budget != null && t.budget > 0 && (spendPerTrip.get(t.id) ?? 0) > 0 && spendPerTrip.get(t.id)! < t.budget),
+    cheapTrip: finished.some((t) => {
+      const spent = spendPerTrip.get(t.id) ?? 0;
+      const n = doneDays.get(t.id)?.length ?? 0;
+      return spent > 0 && n > 0 && spent / n < CHEAP_DAY;
+    }),
+    currencies: new Set(expenses.map((e) => e.currency).filter(Boolean)).size,
+    memories: memories.length,
+    photos: memories.reduce((s, x) => s + x.photos, 0),
+    fullyPlannedTrip: finished.some((t) => {
+      const ds = m.tripDays.get(t.id) ?? [];
+      return ds.length > 0 && ds.every((d) => planned.has(`${t.id}|${d}`));
+    }),
   };
 }
 
-export type BadgeState = { def: BadgeDef; earned: string | null; value: number; target: number };
+export type BadgeState = {
+  def: BadgeDef;
+  /** The date the first tier was reached, null while locked. */
+  earned: string | null;
+  /** Tiers reached, 0..tiers.length. */
+  tier: number;
+  /** When each tier was reached. */
+  tierDates: (string | null)[];
+  value: number;
+  /** The next target, null when every tier is done. */
+  next: number | null;
+  /** 0..1 towards the next target; 1 when complete. */
+  progress: number;
+};
+
+export const tierName = (def: BadgeDef, tier: number): TierName | null => (def.tiers.length > 1 && tier > 0 ? TIER_NAMES[tier - 1]! : null);
+
+/** "12 / 25 km", "40% / 100%". */
+export function progressLabel(b: Pick<BadgeState, "def" | "value" | "next">) {
+  const n = (x: number) => x.toLocaleString("en-US");
+  const target = b.next ?? b.def.tiers.at(-1)!;
+  if (b.def.unit === "%") return `${n(Math.min(b.value, target))}% / ${n(target)}%`;
+  return `${n(Math.min(b.value, target))} / ${n(target)}${b.def.unit ? ` ${b.def.unit}` : ""}`;
+}
 
 /**
- * Every badge as of the end of the year (or today for "All time"), with the date it was earned: the day the
- * trip that unlocked it ended. Trips are replayed in the order they finished.
+ * Every badge as of the end of the year (or today for "All time"), with the date each tier was earned: the day
+ * the trip that unlocked it ended. Trips are replayed in the order they finished.
  */
 export function badgeStates(m: StatsModel, year: YearFilter, defs: BadgeDef[] = BADGES): BadgeState[] {
   const today = m.input.today;
@@ -93,17 +310,48 @@ export function badgeStates(m: StatsModel, year: YearFilter, defs: BadgeDef[] = 
     })
     .filter((x): x is { id: string; at: string } => x !== null && x.at <= cutoff)
     .sort((a, b) => a.at.localeCompare(b.at));
-  const earned = new Map<string, string>();
+  const dates = new Map(defs.map((d) => [d.id, d.tiers.map(() => null as string | null)]));
   const ids = new Set<string>();
   for (const t of finished) {
     ids.add(t.id);
     const f = badgeFacts(m, ids, cutoff);
     for (const d of defs) {
-      if (earned.has(d.id)) continue;
-      const r = d.rule(f);
-      if (r.value >= r.target) earned.set(d.id, t.at || cutoff);
+      const ds = dates.get(d.id)!;
+      if (ds.every(Boolean)) continue;
+      const v = d.rule(f);
+      d.tiers.forEach((target, i) => {
+        if (!ds[i] && v >= target) ds[i] = t.at || cutoff;
+      });
     }
   }
   const final = badgeFacts(m, ids, cutoff);
-  return defs.map((def) => ({ def, earned: earned.get(def.id) ?? null, ...def.rule(final) }));
+  return defs.map((def) => {
+    const tierDates = dates.get(def.id)!;
+    const value = def.rule(final);
+    const tier = tierDates.filter(Boolean).length;
+    const next = def.tiers[tier] ?? null;
+    const prev = tier ? def.tiers[tier - 1]! : 0;
+    const progress = next === null ? 1 : Math.max(0, Math.min(1, (value - prev) / (next - prev)));
+    return { def, earned: tierDates[0] ?? null, tier, tierDates, value, next, progress };
+  });
+}
+
+/** Locked or unfinished badges first by how close they are, complete ones last. */
+export function sortByProgress(badges: BadgeState[]): BadgeState[] {
+  return [...badges].sort((a, b) => Number(a.next === null) - Number(b.next === null) || b.progress - a.progress || a.def.title.localeCompare(b.def.title));
+}
+
+/** The badges closest to their next tier. */
+export function closestBadges(badges: BadgeState[], n = 6): BadgeState[] {
+  return sortByProgress(badges.filter((b) => b.next !== null)).slice(0, n);
+}
+
+export type BadgeEvent = { def: BadgeDef; tier: number; tierName: TierName | null; date: string };
+
+/** Every tier reached, newest first. */
+export function recentlyEarned(badges: BadgeState[], n = 6): BadgeEvent[] {
+  return badges
+    .flatMap((b) => b.tierDates.flatMap((date, i) => (date ? [{ def: b.def, tier: i + 1, tierName: tierName(b.def, i + 1), date }] : [])))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.tier - a.tier)
+    .slice(0, n);
 }

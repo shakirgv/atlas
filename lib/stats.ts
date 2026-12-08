@@ -23,13 +23,19 @@ export const COUNTRY_MILESTONES = [1, 5, 10, 25, 50, 100, 195] as const;
 /** Baku: "home" when the settings don't have one. */
 export const DEFAULT_HOME = { name: "Baku", lat: 40.4093, lng: 49.8671 };
 
-export type StatsTrip = { id: string; title: string; status: string; start: string | null; end: string | null; travellers: number | null };
+/** `budget` is the trip's total budget, in the stats currency. */
+export type StatsTrip = { id: string; title: string; status: string; start: string | null; end: string | null; travellers: number | null; budget?: number | null };
 /** One country of one trip. */
 export type StatsStay = { id: string; tripId: string; code: string; arrive: string | null; depart: string | null };
 export type StatsCity = { id: string; tripId: string; stayId: string; name: string; code: string; lat: number | null; lng: number | null; arrive: string | null; depart: string | null; elevation: number | null };
-export type StatsPlace = { id: string; tripId: string; cityId: string; name: string; code: string };
+export type StatsPlace = { id: string; tripId: string; cityId: string; name: string; code: string; category?: string };
 /** `amount` is already in the base currency. */
-export type StatsExpense = { id: string; tripId: string; code: string | null; category: string; kind: string; amount: number; date: string };
+/** `amount` is already in the base currency; `currency` is the one it was paid in. */
+export type StatsExpense = { id: string; tripId: string; code: string | null; category: string; kind: string; amount: number; date: string; currency?: string };
+/** A memory and how many photos it holds. */
+export type StatsMemory = { id: string; tripId: string; date: string; photos: number };
+/** One itinerary day: its date (worked out from the country's arrival when unset) and how many items it has. */
+export type StatsItineraryDay = { tripId: string; date: string | null; items: number };
 /** One leg of the World Map route (home → cities → home). Offsets are UTC offsets in minutes at each end. */
 export type StatsLeg = { tripId: string; date: string | null; mode: string | null; km: number | null; fromOffset: number | null; toOffset: number | null };
 
@@ -43,6 +49,10 @@ export type StatsInput = {
   places: StatsPlace[];
   expenses: StatsExpense[];
   legs: StatsLeg[];
+  memories?: StatsMemory[];
+  itinerary?: StatsItineraryDay[];
+  /** From Settings → Home; YYYY-MM-DD. Only the month and day are used. */
+  birthDate?: string | null;
 };
 
 export type Phase = "completed" | "planned";

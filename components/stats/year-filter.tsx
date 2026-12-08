@@ -1,4 +1,5 @@
 "use client";
+import { useCallback, useState } from "react";
 import type { YearFilter } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
@@ -23,4 +24,17 @@ export function YearFilterControl({ years, value, onChange }: { years: number[];
       </div>
     </div>
   );
+}
+
+/** The selected year, kept in the URL (?year=2027) so a view can be shared, bookmarked and carried between /stats pages. */
+export function useYearParam(initial: YearFilter) {
+  const [year, setYearState] = useState<YearFilter>(initial);
+  const setYear = useCallback((y: YearFilter) => {
+    setYearState(y);
+    const url = new URL(window.location.href);
+    if (y === "all") url.searchParams.delete("year");
+    else url.searchParams.set("year", String(y));
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+  return [year, setYear] as const;
 }

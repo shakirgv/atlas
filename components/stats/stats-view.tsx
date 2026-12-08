@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Building2, CalendarDays, Earth, Flag, Globe2, MapPin, Plane, Share2, Wallet } from "lucide-react";
 import { countryStates, type StatusEntry } from "@/lib/map-status";
 import { formatMoney } from "@/lib/money";
@@ -16,25 +16,16 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/misc";
 import { ContinentsCard, DistanceCard, ExtremesCard, RecordsCard, SpendingCard } from "./stats-cards";
 import { CalendarHeatmap, TripsTimeline } from "./stats-charts";
-import { BadgesGrid, FlagCollection } from "./stats-collection";
+import { AchievementsCard, FlagCollection } from "./stats-collection";
 import { ShareStatsDialog } from "./share-stats-dialog";
-import { YearFilterControl } from "./year-filter";
+import { useYearParam, YearFilterControl } from "./year-filter";
 
 export function StatsView({ input, initialYear, hasTrips }: { input: StatsInput; initialYear: YearFilter; hasTrips: boolean }) {
   const model = useMemo(() => buildModel(input), [input]);
   const years = useMemo(() => statsYears(model), [model]);
-  const [year, setYearState] = useState<YearFilter>(initialYear);
+  const [year, setYear] = useYearParam(initialYear);
   const [showDream, setShowDream] = useState(false);
   const [sharing, setSharing] = useState(false);
-  // The year lives in the URL (?year=2027) so a view can be shared and bookmarked; no server round trip.
-  const setYear = useCallback((y: YearFilter) => {
-    setYearState(y);
-    const url = new URL(window.location.href);
-    if (y === "all") url.searchParams.delete("year");
-    else url.searchParams.set("year", String(y));
-    window.history.replaceState(window.history.state, "", url);
-  }, []);
-
   const v = useMemo(() => computeStats(model, year), [model, year]);
   const tl = useMemo(() => timeline(model), [model]);
   const cal = useMemo(() => calendar(model, year), [model, year]);
@@ -148,7 +139,7 @@ export function StatsView({ input, initialYear, hasTrips }: { input: StatsInput;
       </div>
 
       <CalendarHeatmap cal={cal} yearLabel={yearLabel} />
-      <BadgesGrid badges={badges} yearLabel={yearLabel} />
+      <AchievementsCard badges={badges} year={year} yearLabel={yearLabel} />
       <FlagCollection flags={v.flags} />
 
       {sharing && <ShareStatsDialog onOpenChange={setSharing} view={v} badges={badges} states={states} yearLabel={yearLabel} />}

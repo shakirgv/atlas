@@ -20,6 +20,7 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
   const [lng, setLng] = useState(settings?.home_lng != null ? String(settings.home_lng) : "");
   const [tz, setTz] = useState(settings?.home_timezone ?? "");
   const [passport, setPassport] = useState(settings?.passport_country?.trim() ?? "");
+  const [birth, setBirth] = useState(settings?.birth_date ?? "");
   const [lookingUp, startLookup] = useTransition();
   const { results, loading } = useGeocode(query, { layer: "city", enabled: focused });
   const [now, setNow] = useState<Date | null>(null);
@@ -46,7 +47,7 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
-      const res = await updateHome({ home_city: city, home_lat: lat, home_lng: lng, home_timezone: tz, passport_country: passport });
+      const res = await updateHome({ home_city: city, home_lat: lat, home_lng: lng, home_timezone: tz, passport_country: passport, birth_date: birth || null });
       if (!res.ok) return void toast.error(res.error);
       if (res.data.timezone) setTz(res.data.timezone);
       toast.success("Home and passport saved");
@@ -116,12 +117,15 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
           ))}
         </NativeSelect>
       </Field>
+      <Field label="Birth date" htmlFor="birth-date" hint="Optional. Only used for the Birthday trip achievement on Travel Stats.">
+        <Input id="birth-date" type="date" value={birth} onChange={(e) => setBirth(e.target.value)} className="w-48" />
+      </Field>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted">
           {tz && now ? `Home time now: ${formatLocalTime(tz, now)}` : null}
           {passport ? `${tz && now ? " · " : ""}Passport: ${countryFlag(passport)} ${countryName(passport)}` : null}
         </p>
-        <SubmitButton pending={pending}>Save home & passport</SubmitButton>
+        <SubmitButton pending={pending}>Save</SubmitButton>
       </div>
     </form>
   );
