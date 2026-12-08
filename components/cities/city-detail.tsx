@@ -1,5 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
+import { CountryPhraseList } from "@/components/language/country-phrases";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Building2, CalendarDays, Camera, List, Map as MapIcon, MapPin, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
@@ -220,6 +221,8 @@ export function CityDetail({
               </p>
             )}
           </section>
+          {city.country_code && <CountryPhraseList cca2={city.country_code} kind="favorites" title="Phrases" />}
+          {city.country_code && <CountryPhraseList cca2={city.country_code} kind="emergency" />}
           {!onMap && memoriesSection}
         </aside>
       </div>

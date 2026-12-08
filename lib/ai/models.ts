@@ -54,7 +54,7 @@ export function modelInfo(id: string): ModelInfo | undefined {
   return AI_MODELS.find((m) => m.id === id);
 }
 
-export const AI_FEATURES = ["assistant", "booking_parse", "receipt_scan", "inspiration", "suggestions", "web_search"] as const;
+export const AI_FEATURES = ["assistant", "booking_parse", "receipt_scan", "inspiration", "suggestions", "web_search", "language"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 export const AI_FEATURE_META: Record<AiFeature, { label: string; hint: string; default: boolean }> = {
@@ -63,6 +63,7 @@ export const AI_FEATURE_META: Record<AiFeature, { label: string; hint: string; d
   receipt_scan: { label: "Receipt scan", hint: "Read an expense from a receipt photo.", default: true },
   inspiration: { label: "Inspiration extraction", hint: "Turn links and lists into places.", default: true },
   suggestions: { label: "Smart suggestions", hint: "Proactive ideas on pages.", default: true },
+  language: { label: "Language AI", hint: "Translate & add, starter packs and conversation practice on the Language page.", default: true },
   web_search: { label: "Web search", hint: "Lets the assistant search the web for current info. Adds $10 per 1,000 searches.", default: false },
 };
 

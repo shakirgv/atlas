@@ -37,6 +37,7 @@ const READ_INPUTS: Record<string, unknown> = {
   get_exchange_rate: { from: "RUB", to: "USD" },
   get_travel_time: { fromPlaceId: IDS.place, to: { lat: 55.76, lng: 37.62 }, mode: "walk" },
   get_stats: {},
+  get_phrases: { language: "ru" },
 };
 
 describe("tool registry", () => {
@@ -91,6 +92,15 @@ describe("read tool handlers", () => {
     const r = await runTool("get_travel_time", READ_INPUTS.get_travel_time, ctx().c);
     if (!r.ok || r.result.kind !== "read") throw new Error(JSON.stringify(r));
     expect(r.result.data).toMatchObject({ estimate: true, mode: "walk" });
+  });
+
+  it("get_phrases labels AI phrases as not verified", async () => {
+    const r = await runTool("get_phrases", { language: "ru", category: "Emergency" }, ctx().c);
+    if (!r.ok || r.result.kind !== "read") throw new Error(JSON.stringify(r));
+    expect(r.result.data).toEqual([expect.objectContaining({ english: "Help!", label: "AI · not verified" })]);
+    const all = await runTool("get_phrases", {}, ctx().c);
+    if (!all.ok || all.result.kind !== "read") throw new Error(JSON.stringify(all));
+    expect(all.result.data).toEqual([{ code: "ru", name: "Russian", countries: ["RU"], phrases: 2 }]);
   });
 
   it("search_memories returns excerpts, not full bodies", async () => {
@@ -151,5 +161,21 @@ describe("write tools only propose", () => {
     const r = await runTool("propose_packing_items", { tripId: IDS.trip, items: [{ label: "Gloves", category: "Clothes" }, { label: "Thermal socks", category: "Clothes", quantity: 3 }] }, ctx().c);
     if (!r.ok || r.result.kind !== "proposal") throw new Error(JSON.stringify(r));
     expect(r.result.draft.payload.rows.map((x) => x.label)).toEqual(["Thermal socks ×3"]);
+  });
+
+  it("propose_phrases builds a confirm card, warns about verification and skips duplicates", async () => {
+    const r = await runTool(
+      "propose_phrases",
+      { language: "ru", phrases: [{ english: "Thank you", local: "Спасибо" }, { english: "Where is the metro?", local: "Где метро?", transliteration: "gde metro", category: "Directions" }] },
+      ctx().c,
+    );
+    if (!r.ok || r.result.kind !== "proposal") throw new Error(JSON.stringify(r));
+    const d = r.result.draft;
+    expect(d.kind).toBe("add_phrases");
+    expect(d.title).toBe("Add 2 Russian phrases");
+    expect(d.payload.warnings.join(" ")).toMatch(/not verified/);
+    expect(d.payload.warnings.join(" ")).toMatch(/Thank you.*already/);
+    expect(d.payload.rows[1]!.ops).toEqual([{ fn: "addPhrases", language: "ru", phrases: [{ english: "Where is the metro?", local_text: "Где метро?", transliteration: "gde metro", category: "Directions", notes: null }] }]);
+    expect(d.payload.versionKeys.phrasesLanguage).toBe("ru");
   });
 });

@@ -242,6 +242,29 @@ export const readTools = [
   }),
 
   defineTool({
+    name: "get_phrases",
+    kind: "read",
+    description:
+      "Phrases from the owner's shared phrasebook (Language page), per language code (BCP-47, e.g. ru, kk, it). Filter by category or favorites. Each phrase says whether it is verified; AI-written phrases are 'AI · not verified' until the owner checks them. Without a language, lists the languages and phrase counts.",
+    input: z.object({ language: z.string().regex(/^[a-z]{2,3}$/).optional(), category: z.string().max(40).optional(), favoritesOnly: z.boolean().optional(), query: z.string().max(80).optional() }),
+    handler: async (i, ctx) => {
+      if (!i.language) {
+        const langs = must(await ctx.db.from("languages").select("code, name, countries"));
+        const phrases = must(await ctx.db.from("phrases").select("language"));
+        return read(langs.map((l) => ({ code: l.code, name: l.name, countries: l.countries, phrases: phrases.filter((p) => p.language === l.code).length })));
+      }
+      let q = ctx.db.from("phrases").select("id, english, local_text, transliteration, category, notes, favorite, source, verified").eq("language", i.language).order("created_at").limit(200);
+      if (i.category) q = q.eq("category", i.category);
+      if (i.favoritesOnly) q = q.eq("favorite", true);
+      if (i.query) {
+        const s = i.query.replace(/[%_,()]/g, "");
+        q = q.or(`english.ilike.%${s}%,local_text.ilike.%${s}%`);
+      }
+      return read(must(await q).map((p) => ({ ...p, label: p.verified ? "Verified" : p.source === "ai" ? "AI · not verified" : "Manual" })));
+    },
+  }),
+
+  defineTool({
     name: "search_memories",
     kind: "read",
     description: "Journal memories, as short excerpts. Filter by text, trip and date range.",

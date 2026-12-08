@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bot, Database, Download, FileJson, House, Link2, LockKeyhole, LogOut, MapPinned, Monitor, Moon, Palette, Sparkles, Sun, Trash2, Upload, User } from "lucide-react";
+import { Bot, Database, Languages, Download, FileJson, House, Link2, LockKeyhole, LogOut, MapPinned, Monitor, Moon, Palette, Sparkles, Sun, Trash2, Upload, User } from "lucide-react";
 import { toast } from "sonner";
 import { signOut } from "@/actions/auth";
 import { deleteSampleData, loadSampleData } from "@/actions/sample";
@@ -25,6 +25,7 @@ import { HomeSection } from "./home-section";
 import { SecuritySection } from "./security-section";
 import { EnrichmentSection } from "./enrichment-section";
 import { AiSection } from "./ai-section";
+import { LanguageSection } from "./language-section";
 import { ShareLinksSection } from "@/components/share/share-dialog";
 
 type In = z.input<typeof settingsSchema>;
@@ -143,6 +144,10 @@ export function SettingsView({ settings, email, hasSample, mfaEnabled, hasPin, s
 
       <Section id="ai" icon={Bot} title="AI" description="Atlas AI on the Claude API: your spend limit, models, features and privacy.">
         <AiSection />
+      </Section>
+
+      <Section id="language" icon={Languages} title="Language" description="Flashcards, daily goal and reminder, speech voices, and your recordings (kept on this device only).">
+        <LanguageSection />
       </Section>
 
       <Section id="enrichment" icon={MapPinned} title="Background enrichment" description="Fills in missing place locations and cover photos a few at a time, within each provider's free daily limit.">

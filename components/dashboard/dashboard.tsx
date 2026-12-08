@@ -21,6 +21,7 @@ import { SetupBanner } from "@/components/common/setup-banner";
 import { ClosingPrompt, type ClosingCountry } from "@/components/countries/closing-notes";
 import { NextDestinationCard, type NextDestinationData } from "./next-destination-card";
 import { OnThisDay } from "./on-this-day";
+import { LanguageGoalCards, type DashboardLanguage } from "./language-card";
 import type { OnThisDayItem } from "@/lib/recap";
 import { useWorkspace } from "@/components/shell/workspace";
 
@@ -142,6 +143,8 @@ export function Dashboard({
   setup,
   closing,
   destination,
+  languages,
+  today,
 }: {
   displayName: string;
   baseCurrency: string;
@@ -161,6 +164,8 @@ export function Dashboard({
   setup: { missingHome: boolean; missingPassport: boolean };
   closing: { country: ClosingCountry; places: { name: string; status: string }[]; hotels: string[] } | null;
   destination: NextDestinationData | null;
+  languages: DashboardLanguage[];
+  today: string;
 }) {
   const ws = useWorkspace();
   const money = (n: number) => formatMoney(n, baseCurrency);
@@ -217,6 +222,7 @@ export function Dashboard({
 
       <SetupBanner {...setup} />
       {closing && <ClosingPrompt key={closing.country.id} {...closing} />}
+      <LanguageGoalCards items={languages} today={today} />
 
       {recap?.prominent && (
         <Link href={`/recap/${recap.year}`} className="card card-hover flex items-center gap-4 overflow-hidden bg-ink p-5 text-bg">

@@ -5,6 +5,7 @@ import { addStop, deleteStop, reorderStops, updateStop } from "@/actions/itinera
 import { createPlace, deletePlace } from "@/actions/places";
 import { createExpense, deleteExpense, updateExpense } from "@/actions/expenses";
 import { addPackingItems, deletePackingItem } from "@/actions/packing";
+import { deletePhrases, savePhrases } from "@/actions/language";
 import type { ExpenseInput, PlaceInput, StopInput } from "@/lib/validation";
 import type { Executor } from "./engine";
 import type { ExecOp, StopFields } from "./types";
@@ -105,6 +106,14 @@ export function serverExecutor(db: ServerSupabase): Executor {
       }
       case "deletePacking":
         for (const id of op.ids) ok(await deletePackingItem(id));
+        return { inverse: [] };
+      case "addPhrases": {
+        // AI-proposed phrases are always saved as "AI · not verified".
+        const { ids } = ok(await savePhrases(op.language, op.phrases.map((p) => ({ ...p, source: "ai" as const }))));
+        return { inverse: ids.length ? [{ fn: "deletePhrases", ids }] : [], created: op.phrases.map((p) => ({ label: p.english, href: `/language/${op.language}` })) };
+      }
+      case "deletePhrases":
+        ok(await deletePhrases(op.ids));
         return { inverse: [] };
     }
   };

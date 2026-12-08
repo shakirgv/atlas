@@ -7,6 +7,7 @@ import { countryFlag, countryName } from "@/lib/countries";
 import type { CityOption, CountryOption } from "@/lib/types";
 import { getVaultState } from "@/lib/vault";
 import { isSharingEnabled } from "@/lib/supabase/admin";
+import { PracticeReminder } from "@/components/language/practice-reminder";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!isSupabaseConfigured) return <SetupRequired />;
@@ -51,6 +52,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         sharingEnabled: isSharingEnabled(),
       }}
     >
+      <PracticeReminder />
       {children}
     </AppShell>
   );

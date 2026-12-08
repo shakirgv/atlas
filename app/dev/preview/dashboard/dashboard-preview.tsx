@@ -64,6 +64,8 @@ const BASE = {
   destination: { name: "Tokyo", tz: "Asia/Tokyo", arrive: "2026-11-08", isHome: false, weather: { name: "Tokyo", lat: 35.68, lng: 139.65, arrive: "2026-11-08", depart: "2026-11-20", forecastDue: true, focusDate: "2026-11-08" } },
   onThisDay: [] as Props["onThisDay"],
   recap: { year: 2025, prominent: false },
+  today: "2026-11-01",
+  languages: [{ code: "ja", name: "Japanese", learned: 12, phraseCount: 40, dueToday: 8, newAvailable: 10, minutesToday: 0, goalMinutes: 5, goal: { target: 50, departure: "2026-11-08", tripTitle: "Japan", startedOn: "2026-10-01" } }],
 } satisfies Props;
 
 const WORKSPACE = {

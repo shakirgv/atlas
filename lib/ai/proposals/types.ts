@@ -15,7 +15,9 @@ export type ExecOp =
   | { fn: "restoreExpense"; id: string; row: Record<string, unknown> }
   | { fn: "deleteExpense"; id: string }
   | { fn: "addPacking"; tripId: string; items: { label: string; category: string }[] }
-  | { fn: "deletePacking"; ids: string[] };
+  | { fn: "deletePacking"; ids: string[] }
+  | { fn: "addPhrases"; language: string; phrases: { english: string; local_text: string; transliteration: string | null; category: string; notes: string | null }[] }
+  | { fn: "deletePhrases"; ids: string[] };
 
 /** A line of the card's readable diff. `op` index ties it to the ops it controls (partial apply). */
 export type DiffRow = {
@@ -34,10 +36,11 @@ export type ProposalKind =
   | "packing_items"
   | "booking_draft"
   | "memory_draft"
-  | "trip_draft";
+  | "trip_draft"
+  | "add_phrases";
 
 /** What the data version is computed over: the rows the proposal reads or changes. */
-export type VersionKeys = { days?: string[]; cities?: string[]; expenses?: string[]; packingTrip?: string };
+export type VersionKeys = { days?: string[]; cities?: string[]; expenses?: string[]; packingTrip?: string; phrasesLanguage?: string };
 
 export type ProposalPayload = {
   /** One group of ops per diff row, so a row can be unticked. Drafts have none. */

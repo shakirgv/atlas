@@ -25,5 +25,6 @@ export async function computeVersion(db: ServerSupabase, keys: VersionKeys): Pro
   if (keys.cities?.length) groups.places = rows(await db.from("places").select("id, name, city_id").in("city_id", keys.cities));
   if (keys.expenses?.length) groups.expenses = rows(await db.from("expenses").select("id, amount, currency, kind, title").in("id", keys.expenses));
   if (keys.packingTrip) groups.packing = rows(await db.from("packing_items").select("id, label, category").eq("trip_id", keys.packingTrip));
+  if (keys.phrasesLanguage) groups.phrases = rows(await db.from("phrases").select("id, english, local_text").eq("language", keys.phrasesLanguage));
   return hashRows(groups);
 }

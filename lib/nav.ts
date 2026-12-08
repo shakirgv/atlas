@@ -6,6 +6,7 @@ import {
   Earth,
   FileText,
   Flag,
+  Languages,
   LayoutDashboard,
   Luggage,
   type LucideIcon,
@@ -39,6 +40,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/itinerary", label: "Itinerary", icon: CalendarDays },
       { href: "/bookings", label: "Bookings", icon: Ticket },
       { href: "/packing", label: "Packing", icon: Luggage },
+      { href: "/language", label: "Language", icon: Languages },
     ],
   },
   {

@@ -14,17 +14,20 @@ import { loadCash } from "@/lib/server/cash";
 import { loadOnThisDay, loadRecapYears } from "@/lib/server/recap";
 import { recapEntry } from "@/lib/recap";
 import { closingPrompt, hotelNames } from "@/lib/closing-notes";
+import { loadLanguageData } from "@/lib/server/language";
 
 export default async function DashboardPage() {
   const { supabase, scope } = await getScope();
   const todayDate = todayIso();
-  const [g, map, cash, onThisDay, recapYears, reviews] = await Promise.all([
+  const [g, map, cash, onThisDay, recapYears, reviews, lang] = await Promise.all([
     loadGraph(supabase, scope.trips, scope.tripIds, { days: true, places: true, expenses: true, memories: true, documents: true, photoCount: true, bookings: true, entries: true }),
     loadMapData(supabase, scope),
     loadCash(supabase, scope.baseCurrency),
     loadOnThisDay(supabase, todayDate),
     loadRecapYears(supabase, todayDate),
     supabase.from("country_reviews").select("trip_country_id, completed_at, dismissed_at"),
+    // Language goals are optional: before 010_language.sql runs (or on any error) the card just stays hidden.
+    loadLanguageData(supabase, { trips: scope.trips, tz: scope.settings?.home_timezone }).catch(() => null),
   ]);
   const today = todayDate;
   // No table means the SQL file hasn't been run yet, and asking would only end in an error.
@@ -73,6 +76,8 @@ export default async function DashboardPage() {
   return (
     <Dashboard
       destination={destination}
+      today={lang?.today ?? todayDate}
+      languages={(lang?.languages ?? []).map((l) => ({ code: l.code, name: l.name, learned: l.learned, phraseCount: l.phraseCount, dueToday: l.dueToday, newAvailable: l.newAvailable, minutesToday: l.minutesToday, goal: l.goal, goalMinutes: l.goal_minutes ?? lang!.settings.goal_minutes }))}
       displayName={scope.settings?.display_name ?? ""}
       baseCurrency={scope.baseCurrency}
       activeTrip={scope.activeTrip}

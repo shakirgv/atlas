@@ -137,7 +137,7 @@ export async function listConversations(query?: string): Promise<ActionResult<Co
     const { supabase } = await requireUser();
     const settings = await loadAiSettings(supabase);
     await purgeOld(supabase, settings.retention);
-    let q = supabase.from("ai_conversations").select("id, title, pinned, updated_at, source").order("pinned", { ascending: false }).order("updated_at", { ascending: false }).limit(200);
+    let q = supabase.from("ai_conversations").select("id, title, pinned, updated_at, source").neq("source", "practice").order("pinned", { ascending: false }).order("updated_at", { ascending: false }).limit(200);
     const s = z.string().max(80).optional().parse(query)?.trim();
     if (s) q = q.ilike("title", `%${s.replace(/[%_]/g, "")}%`);
     const { data, error } = await q;

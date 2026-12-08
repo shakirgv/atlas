@@ -11,6 +11,7 @@ import { fmtDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
+import { CountryPhraseList } from "@/components/language/country-phrases";
 
 function EditedDot({ edited }: { edited: boolean }) {
   if (!edited) return null;
@@ -185,6 +186,11 @@ export function EssentialsTab({ code, countryId, override }: { code: string; cou
             </div>
           </details>
         </SectionCard>
+
+        <div className="flex flex-col gap-5 md:col-span-2 lg:col-span-3 lg:grid lg:grid-cols-2">
+          <CountryPhraseList cca2={code} kind="emergency" />
+          <CountryPhraseList cca2={code} kind="favorites" title="Phrasebook" />
+        </div>
 
         <SectionCard icon={Plug} title="Power">
           <Row label="Plug types">

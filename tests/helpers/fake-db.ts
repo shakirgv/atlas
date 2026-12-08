@@ -77,6 +77,11 @@ export function fixtures(): Record<string, Row[]> {
     expenses: [{ id: IDS.expense, trip_id: IDS.trip, trip_country_id: IDS.tc, city_id: IDS.city, date: "2027-01-11", title: "Bolshoi tickets", category: "activities", kind: "planned", amount: 120, currency: "USD", fx_rate: 1, amount_base: 120, payment_method: "card", wallet_id: null, notes: null }],
     packing_items: [{ id: "p1", trip_id: IDS.trip, label: "Gloves", category: "Clothes", packed: false, order_index: 0 }],
     memories: [{ id: IDS.memory, trip_id: IDS.trip, date: "2026-01-11", title: "Snow", body: "It snowed all day. ".repeat(40), mood: null, city_id: IDS.city, place_id: null }],
+    languages: [{ code: "ru", name: "Russian", countries: ["RU"] }],
+    phrases: [
+      { id: "ph1", language: "ru", english: "Thank you", local_text: "Спасибо", transliteration: "spasibo", category: "Politeness", notes: null, favorite: true, source: "manual", verified: true, created_at: "2026-12-01" },
+      { id: "ph2", language: "ru", english: "Help!", local_text: "Помогите!", transliteration: "pomogite", category: "Emergency", notes: null, favorite: false, source: "ai", verified: false, created_at: "2026-12-02" },
+    ],
     documents: [{ id: IDS.doc, title: "Passport", reference_no: "P1234567", file_path: "docs/p.pdf", expiry_date: "2030-01-01" }],
   };
 }

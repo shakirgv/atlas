@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BOOKING_TYPES, EXPENSE_CATEGORIES, PLACE_CATEGORIES, STOP_TYPES } from "@/lib/types";
+import { PHRASE_CATEGORIES, languageMeta } from "@/lib/language/catalog";
 import { normalizeName } from "@/lib/normalize-name";
 import { rateToBase } from "@/lib/money";
 import type { DiffRow, ExecOp, ProposalDraft, ProposalPayload, StopFields } from "@/lib/ai/proposals/types";
@@ -319,5 +320,36 @@ export const writeTools = [
         ],
         edit: { kind: "trip", draft: { title: i.title, description: i.description ?? null, start_date: i.start ?? null, end_date: i.end ?? null, status: i.dream ? "dreaming" : "planning", countries: i.countries, cities: i.cities } },
       }),
+  }),
+  defineTool({
+    name: "propose_phrases",
+    kind: "write",
+    description:
+      "Propose new phrases for the owner's shared phrasebook in one language (BCP-47 code like ru, kk, it). Give English, the local text in its native script, a simple transliteration (omit for Latin scripts), a category and a short usage/formality note. They are saved as 'AI · not verified' and only after the owner confirms. Check get_phrases first to avoid duplicates.",
+    input: z.object({
+      language: z.string().regex(/^[a-z]{2,3}$/),
+      phrases: z
+        .array(z.object({ english: z.string().min(1).max(300), local: z.string().min(1).max(300), transliteration: z.string().max(300).optional(), category: z.enum(PHRASE_CATEGORIES).default("Custom"), notes: z.string().max(400).optional() }))
+        .min(1)
+        .max(40),
+    }),
+    handler: async (i, ctx) => {
+      const meta = languageMeta(i.language);
+      if (!meta) throw new Error(`Unknown language code ${i.language}.`);
+      const existing = must(await ctx.db.from("phrases").select("english, local_text").eq("language", i.language));
+      const have = new Set(existing.map((p) => `${p.english.trim().toLowerCase()}|${p.local_text.trim()}`));
+      const warnings = ["AI-written phrases are saved as “AI · not verified”. Check them with a native speaker or a trusted source."];
+      const rows = i.phrases.map((p) => {
+        if (have.has(`${p.english.trim().toLowerCase()}|${p.local.trim()}`)) warnings.push(`“${p.english}” is already in the phrasebook and will be skipped.`);
+        return {
+          change: "add" as const,
+          label: `${p.english} → ${p.local}`,
+          after: [p.transliteration, p.category, p.notes].filter(Boolean).join(" · ") || null,
+          href: `/language/${i.language}`,
+          ops: [{ fn: "addPhrases" as const, language: i.language, phrases: [{ english: p.english, local_text: p.local, transliteration: p.transliteration ?? null, category: p.category, notes: p.notes ?? null }] }],
+        };
+      });
+      return proposal("add_phrases", `Add ${rows.length} ${meta.name} phrase${rows.length === 1 ? "" : "s"}`, { rows, warnings, versionKeys: { phrasesLanguage: i.language } });
+    },
   }),
 ];

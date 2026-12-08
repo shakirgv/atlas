@@ -42,6 +42,8 @@ export const MIGRATION_006 = "This needs one more SQL step: run supabase/migrati
 
 export const MIGRATION_007 = "Linking a memory to an itinerary day needs one more SQL step: run supabase/migrations/007_memory_itinerary_day.sql in the Supabase SQL editor, then try again.";
 
+export const MIGRATION_010 = "The Language section needs one more SQL step: run supabase/migrations/010_language.sql in the Supabase SQL editor, then reload.";
+
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */
 export function refreshAll() {
   revalidatePath("/", "layout");

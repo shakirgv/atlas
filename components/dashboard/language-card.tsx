@@ -1,0 +1,48 @@
+import Link from "next/link";
+import { ArrowRight, Goal, Languages } from "lucide-react";
+import { goalPlan } from "@/lib/language/learn";
+import { hasAlphabet } from "@/lib/language/alphabets";
+import type { LanguageSummary } from "@/lib/language/types";
+import { fmtDate } from "@/lib/dates";
+import { cn, pluralize } from "@/lib/utils";
+
+export type DashboardLanguage = Pick<LanguageSummary, "code" | "name" | "learned" | "phraseCount" | "dueToday" | "newAvailable" | "minutesToday" | "goal"> & { goalMinutes: number };
+
+/** Done for the day: the daily minutes are reached, or nothing is left to review after a session. */
+export function doneForToday(l: DashboardLanguage) {
+  return l.minutesToday >= l.goalMinutes || (l.minutesToday > 0 && l.dueToday === 0 && l.newAvailable === 0);
+}
+
+/** "5 min of Russian today · 12 cards due", with the trip goal's daily plan. Hidden once done for the day. */
+export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]; today: string }) {
+  const open = items.filter((l) => l.goal && !doneForToday(l));
+  if (!open.length) return null;
+  return (
+    <div className={cn("grid gap-4", open.length > 1 && "md:grid-cols-2")}>
+      {open.map((l) => {
+        const g = l.goal!;
+        const plan = goalPlan({ target: g.target, learned: l.learned, today, startedOn: g.startedOn, departure: g.departure });
+        const cards = l.dueToday + l.newAvailable;
+        return (
+          <Link key={l.code} href={`/language/${l.code}?tab=cards`} className="card card-hover flex items-center gap-4 p-5" aria-label={`Practise ${l.name}`}>
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft">
+              <Languages className="size-6 text-accent" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-lg font-semibold leading-tight">
+                {Math.max(1, l.goalMinutes - l.minutesToday)} min of {l.name} today · {pluralize(cards, "card")} {l.dueToday ? "due" : "to learn"}
+              </span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+                <Goal className="size-3.5" /> {g.target} phrases{" "}
+                {hasAlphabet(l.code) ? "+ the alphabet " : ""}before {fmtDate(g.departure, "d MMM")} ({g.tripTitle}) · {plan.learned}/{plan.target} ·{" "}
+                <span className={cn(plan.status === "behind" ? "text-[#b57a14] dark:text-planned" : "text-visited")}>{plan.status === "behind" ? "behind" : "on track"}</span>
+                {plan.perDay > 0 && <> · plan: {plan.perDay} new a day</>}
+              </span>
+            </span>
+            <ArrowRight className="size-5 shrink-0 text-muted" />
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
