@@ -44,7 +44,7 @@ export function CommandItem({ className, ...props }: React.ComponentProps<typeof
   return (
     <CommandPrimitive.Item
       className={cn(
-        "flex cursor-default select-none items-center gap-3 rounded-lg px-2.5 py-2 text-sm outline-none data-[selected=true]:bg-ink/5 dark:data-[selected=true]:bg-white/5 data-[disabled=true]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted",
+        "flex cursor-pointer select-none items-center gap-3 rounded-lg px-2.5 py-2 text-sm outline-none data-[selected=true]:bg-ink/5 dark:data-[selected=true]:bg-white/5 data-[disabled=true]:opacity-50 [&_svg]:size-4 [&_svg]:text-muted",
         className,
       )}
       {...props}

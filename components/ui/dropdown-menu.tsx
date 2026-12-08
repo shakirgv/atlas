@@ -27,7 +27,7 @@ export function DropdownMenuItem({ className, destructive, ...props }: React.Com
   return (
     <P.Item
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-ink/5 dark:data-[highlighted]:bg-white/5 [&_svg]:size-4 [&_svg]:text-muted max-md:py-2.5",
+        "relative flex cursor-pointer select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none transition-colors data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-ink/5 dark:data-[highlighted]:bg-white/5 [&_svg]:size-4 [&_svg]:text-muted max-md:py-2.5",
         destructive && "text-danger [&_svg]:text-danger",
         className,
       )}
@@ -52,7 +52,7 @@ export function DropdownMenuRadioItem({ className, children, ...props }: React.C
   return (
     <P.RadioItem
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2.5 rounded-lg py-2 pl-8 pr-2.5 text-sm outline-none data-[highlighted]:bg-ink/5 dark:data-[highlighted]:bg-white/5",
+        "relative flex cursor-pointer select-none items-center gap-2.5 rounded-lg py-2 pl-8 pr-2.5 text-sm outline-none data-[highlighted]:bg-ink/5 dark:data-[highlighted]:bg-white/5",
         className,
       )}
       {...props}
