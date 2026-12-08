@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Flame, Goal, Languages, Layers, Plus, Settings2 } from "lucide-react";
+import { Check, ChevronDown, Flame, Goal, Languages, Layers, Plus, Settings2 } from "lucide-react";
 import { toast } from "sonner";
 import { addLanguage, updateLanguage } from "@/actions/language";
 import { LANGUAGE_CATALOG } from "@/lib/language/catalog";
@@ -14,6 +14,7 @@ import { cn, pluralize } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Progress } from "@/components/ui/misc";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/common/empty-state";
 
 export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
@@ -26,7 +27,7 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
         <Goal className="size-5 text-accent" /> Learn {l.goal.target} phrases{alpha !== null ? " + the alphabet" : ""} before {fmtDate(l.goal.departure, "d MMM")}
       </h3>
       <p className="text-sm text-muted">
-        {l.name} for {l.goal.tripTitle} · {plan.daysLeft} {pluralize(plan.daysLeft, "day")} left
+        {l.name} for {l.goal.tripTitle} Â· {plan.daysLeft} {pluralize(plan.daysLeft, "day")} left
       </p>
       <Progress value={(Math.min(plan.learned, plan.target) / plan.target) * 100} color={plan.status === "behind" ? "var(--planned)" : "var(--visited)"} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -39,7 +40,7 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
       {plan.status !== "done" && (
         <p className="text-sm">
           Plan: <span className="font-semibold">{plan.perDay} new phrases a day</span>
-          {l.phraseCount < plan.target ? ` · add ${plan.target - l.phraseCount} more phrases to the phrasebook first` : ""}
+          {l.phraseCount < plan.target ? ` Â· add ${plan.target - l.phraseCount} more phrases to the phrasebook first` : ""}
         </p>
       )}
       <Button size="sm" asChild className="self-start">
@@ -57,7 +58,7 @@ function LanguageCard({ l, today }: { l: LanguageSummary; today: string }) {
         <div>
           <h2 className="text-xl font-semibold">{l.name}</h2>
           <p className="text-xs text-muted">
-            {l.code} · {l.script}
+            {l.code} Â· {l.script}
           </p>
         </div>
         {l.streak > 0 && (
@@ -68,8 +69,8 @@ function LanguageCard({ l, today }: { l: LanguageSummary; today: string }) {
       </div>
       {l.trips.length > 0 && (
         <p className="text-sm">
-          {l.trips[0].title} · <span className="text-muted">{countdownLabel(l.trips[0].start)}</span>
-          {l.trips.length > 1 && <span className="text-muted"> · +{l.trips.length - 1} more</span>}
+          {l.trips[0].title} Â· <span className="text-muted">{countdownLabel(l.trips[0].start)}</span>
+          {l.trips.length > 1 && <span className="text-muted"> Â· +{l.trips.length - 1} more</span>}
         </p>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
@@ -97,14 +98,24 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
   // A multi-country trip can add dozens of languages: show only the soonest goals, the rest live on their cards.
   const goals = tripLangs.filter((l) => l.goal && l.learned < l.goal.target).slice(0, 2);
   const visibleTrip = showAll ? tripLangs : tripLangs.slice(0, 9);
-  const unknown = tripLangs.filter((l) => !l.known && l.goal);
+  const unknown = tripLangs.filter((l) => !l.known);
+  const known = languages.filter((l) => l.known);
+  const setKnown = (code: string, name: string, value: boolean) =>
+    start(async () => {
+      const r = await updateLanguage(code, { known: value });
+      if (!r.ok) return void toast.error(r.error);
+      router.refresh();
+      toast.success(value ? `Marked ${name} as known` : `${name} is back in your study list`, {
+        action: { label: "Undo", onClick: () => start(async () => void (await updateLanguage(code, { known: !value }), router.refresh())) },
+      });
+    });
   const available = LANGUAGE_CATALOG.filter((c) => !languages.some((l) => l.code === c.code));
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Language to add" className="w-auto">
-          <option value="">Add a language…</option>
+          <option value="">Add a languageâ€¦</option>
           {available.map((c) => (
             <option key={c.code} value={c.code}>
               {c.name}
@@ -169,26 +180,35 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
           )}
         </>
       )}
-      {unknown.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <Layers className="size-3.5" /> Already speak one of these?
-          <NativeSelect
-            aria-label="Language you already speak"
-            className="w-auto text-xs"
-            value=""
-            disabled={pending}
-            onChange={(e) => {
-              const code = e.target.value;
-              if (code) start(async () => void (await updateLanguage(code, { known: true }), router.refresh()));
-            }}
-          >
-            <option value="">Mark as known…</option>
-            {unknown.map((l) => (
-              <option key={l.code} value={l.code}>
-                I know {l.name}
-              </option>
-            ))}
-          </NativeSelect>
+      {(unknown.length > 0 || known.length > 0) && (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <Layers className="size-4" /> Already speak one of these?
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="secondary" size="sm" disabled={pending}>
+                Languages I know{known.length > 0 ? ` (${known.length})` : ""} <ChevronDown />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-h-80 w-60 overflow-y-auto">
+              {known.length > 0 && (
+                <>
+                  <DropdownMenuLabel>Known Â· click to study again</DropdownMenuLabel>
+                  {known.map((l) => (
+                    <DropdownMenuItem key={l.code} onSelect={() => setKnown(l.code, l.name, false)}>
+                      <Check className="size-4 text-accent" /> {l.name}
+                    </DropdownMenuItem>
+                  ))}
+                  {unknown.length > 0 && <DropdownMenuSeparator />}
+                </>
+              )}
+              {unknown.length > 0 && <DropdownMenuLabel>Mark as known</DropdownMenuLabel>}
+              {unknown.map((l) => (
+                <DropdownMenuItem key={l.code} onSelect={() => setKnown(l.code, l.name, true)}>
+                  <span className="size-4" /> {l.name}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
     </div>
