@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { photoMetaSchema, type PhotoMeta } from "@/lib/validation";
-import { removeFiles, signPhotoPaths } from "@/lib/storage";
+import { removeFiles, signPhotoPaths, unusedPhotoPaths } from "@/lib/storage";
 import { fail, must, ok, refreshAll } from "@/actions/_util";
 import { PHOTO_ENTITY_TYPES, type ActionResult, type PhotoEntityType } from "@/lib/types";
 
@@ -127,10 +127,15 @@ export async function deletePhoto(id: string): Promise<ActionResult> {
     const { supabase } = await requireUser();
     const photo = must(await supabase.from("photos").select("*").eq("id", z.uuid().parse(id)).single());
     must(await supabase.from("photos").delete().eq("id", photo.id));
-    await removeFiles(supabase, "photos", [photo.path, photo.thumb_path]);
-    // Clear covers that pointed at this file.
+    const unused = await unusedPhotoPaths(supabase, [photo.path, photo.thumb_path]);
+    await removeFiles(supabase, "photos", unused);
+    // Clear covers that pointed at this file. A copy of a trip may still be using the same file.
+    const gone = unused.includes(photo.path);
     await Promise.all(
-      (["trips", "trip_countries", "cities", "places"] as const).map((t) => supabase.from(t).update({ cover_path: null }).eq("cover_path", photo.path)),
+      (["trips", "trip_countries", "cities", "places"] as const).map((t) => {
+        const clear = supabase.from(t).update({ cover_path: null }).eq("cover_path", photo.path);
+        return gone ? clear : clear.eq("id", photo.entity_id);
+      }),
     );
     refreshAll();
     return ok();

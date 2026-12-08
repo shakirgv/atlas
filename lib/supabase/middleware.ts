@@ -25,7 +25,7 @@ function shareResponse(request: NextRequest) {
   // Whatever a visitor sends in this header is thrown away.
   headers.delete("x-share-count");
   const { pathname, searchParams } = request.nextUrl;
-  const isPage = /^\/s\/[^/]+\/?$/.test(pathname);
+  const isPage = /^\/(s|share)\/[^/]+\/?$/.test(pathname);
   const prefetch = request.headers.has("next-router-prefetch") || request.headers.get("purpose") === "prefetch" || request.headers.get("sec-purpose")?.includes("prefetch");
   if (isPage && request.method === "GET" && !prefetch && !searchParams.has("preview") && !isLikelyBot(request.headers.get("user-agent"))) headers.set("x-share-count", "1");
   return NextResponse.next({ request: { headers } });
@@ -33,7 +33,8 @@ function shareResponse(request: NextRequest) {
 
 /** Refreshes the Supabase session cookie and redirects anonymous visitors to /login. */
 export async function updateSession(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith("/s/")) return shareResponse(request);
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/s/") || path.startsWith("/share/")) return shareResponse(request);
 
   // Without credentials the app renders a "Setup required" screen instead of crashing.
   if (!isSupabaseConfigured) return NextResponse.next({ request });

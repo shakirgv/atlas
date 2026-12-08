@@ -17,19 +17,26 @@ export function TransportChip({
   owner,
   toName,
   className,
+  compact,
 }: {
   mode: string | null;
   note?: string | null;
   owner?: { kind: "city" | "country"; id: string } | null;
   toName?: string;
   className?: string;
+  /** Icon only, for the thin lines of a long route. */
+  compact?: boolean;
 }) {
   const meta = transportMeta(mode);
   const Icon = meta.icon;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(note ?? "");
   const [pending, start] = useTransition();
-  const chip = (
+  const chip = compact ? (
+    <span className={cn("grid size-5 place-items-center rounded-full", mode ? "bg-accent-soft" : "border border-dashed border-border", className)} title={mode ? meta.label : "Transport not set"}>
+      <Icon className={cn("size-3", mode ? "text-accent" : "text-muted")} />
+    </span>
+  ) : (
     <span
       className={cn(
         "inline-flex h-7 max-w-full items-center gap-1.5 rounded-full px-2.5 text-xs font-medium",

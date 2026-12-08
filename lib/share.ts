@@ -13,8 +13,13 @@ export const shareConfigSchema = z.object({
   preview_image: z.boolean().default(true),
   /** Photos are all shared unless left out here, so a photo added later is shared too. */
   excluded_photo_ids: z.array(z.string()).max(2000).default([]),
+  /** The read-only plan of a trip at /share/[token], rather than a story at /s/[token]. */
+  plan: z.boolean().optional(),
 });
 export type ShareConfig = z.output<typeof shareConfigSchema>;
+
+/** Read straight from the stored value, so a damaged config can't turn a plan link into a story link or back by accident. */
+export const isPlanShare = (config: unknown) => typeof config === "object" && config !== null && (config as { plan?: unknown }).plan === true;
 
 /** Bad or missing stored config falls back to the most private settings, never the most open. */
 export function parseShareConfig(json: unknown): ShareConfig {

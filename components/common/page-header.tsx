@@ -1,4 +1,6 @@
+"use client";
 import { cn } from "@/lib/utils";
+import { useEmbedded } from "./embedded";
 
 export function PageHeader({
   title,
@@ -13,11 +15,13 @@ export function PageHeader({
   actions?: React.ReactNode;
   className?: string;
 }) {
+  // Inside a trip's tab the tab already names the section.
+  const embedded = useEmbedded();
   return (
     <div className={cn("flex flex-col gap-4 pb-6 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="flex min-w-0 flex-col gap-1.5">
-        {eyebrow ? <div className="eyebrow">{eyebrow}</div> : null}
-        <h1 className="text-[32px] font-semibold sm:text-[40px]">{title}</h1>
+        {eyebrow && !embedded ? <div className="eyebrow">{eyebrow}</div> : null}
+        {embedded ? <h2 className="sr-only">{title}</h2> : <h1 className="text-[32px] font-semibold sm:text-[40px]">{title}</h1>}
         {description ? <p className="max-w-2xl text-[15px] text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}

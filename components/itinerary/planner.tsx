@@ -15,6 +15,7 @@ import { pluralize } from "@/lib/utils";
 import { setUrlParam, useOpenSections, useViewParam } from "@/hooks/use-open-sections";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
+import { useEmbedded } from "@/components/common/embedded";
 import { PageTransition } from "@/components/common/motion";
 import { GenerateDaysButton } from "@/components/itinerary/generate-days-button";
 import { MapView } from "@/components/map/map";
@@ -69,6 +70,7 @@ export function ItineraryPlanner({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [originDay, setOriginDay] = useState<string | null>(null);
   const searchParams = useSearchParams();
+  const embedded = useEmbedded();
   const [cityFilter, setCityFilter] = useState(() => searchParams.get("city") ?? "all");
   const activeCity = cities.some((c) => c.id === cityFilter) ? cityFilter : "all";
   const visibleDays = activeCity === "all" ? days : days.filter((d) => d.city_id === activeCity);
@@ -252,7 +254,7 @@ export function ItineraryPlanner({
         description={country ? `${country.flag} ${country.name} · ${fmtRange(country.arrive_date, country.depart_date)} · ${pluralize(visibleDays.length, "itinerary day")}` : undefined}
         actions={
           <>
-            <CountryPicker countries={countries} value={country?.id ?? null} showTripName={showTripName} onChange={(id) => router.push(`/itinerary?country=${id}`)} />
+            <CountryPicker countries={countries} value={country?.id ?? null} showTripName={showTripName} onChange={(id) => router.push(embedded ? `/trips/${embedded.tripId}?tab=itinerary&country=${id}` : `/itinerary?country=${id}`)} />
             {country && days.length > 0 && (
               <Button variant="secondary" size="icon" asChild>
                 <Link href={`/itinerary/print?country=${country.id}${activeCity !== "all" ? `&city=${activeCity}&scope=city` : ""}`} aria-label="Print or save as PDF" title="Print or save as PDF">

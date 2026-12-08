@@ -4,10 +4,14 @@ import { cookies } from "next/headers";
 import { ACTIVE_TRIP_COOKIE, ALL_TRIPS } from "@/lib/config";
 import { requirePageUser } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
+import { withEffectiveStatus } from "@/lib/trip-status";
 import type { Settings, Trip } from "@/lib/types";
 
 /** Default trip: ongoing → next upcoming → newest. */
-export function pickDefaultTrip(trips: Trip[]): Trip | null {
+export function pickDefaultTrip(all: Trip[]): Trip | null {
+  // An archived trip is only picked when there is nothing else.
+  const live = all.filter((t) => !t.archived_at);
+  const trips = live.length ? live : all;
   if (!trips.length) return null;
   const today = todayIso();
   const ongoing = trips.find(
@@ -42,7 +46,8 @@ export const getScope = cache(async () => {
     supabase.from("settings").select("*").maybeSingle(),
     supabase.from("trips").select("*").order("start_date", { ascending: true, nullsFirst: false }),
   ]);
-  const allTrips = trips ?? [];
+  // The status every page shows follows the dates; only Planning or Dreaming is chosen by hand.
+  const allTrips = withEffectiveStatus(trips ?? [], todayIso());
   const raw = cookieStore.get(ACTIVE_TRIP_COOKIE)?.value;
   let activeTrip: Trip | null = null;
   let isAll = false;

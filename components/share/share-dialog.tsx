@@ -4,7 +4,7 @@ import { Check, Copy, ExternalLink, Link2, Loader2, Trash2 } from "lucide-react"
 import { toast } from "sonner";
 import { createShare, listSharePhotos, listShares, revokeShare, type SharePhotoOption, type ShareRow } from "@/actions/shares";
 import { fmtDate, relative } from "@/lib/dates";
-import { DEFAULT_SHARE_EXPIRY, SHARE_EXPIRY_OPTIONS } from "@/lib/share";
+import { DEFAULT_SHARE_EXPIRY, isPlanShare, SHARE_EXPIRY_OPTIONS } from "@/lib/share";
 import type { ShareKind } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { Checkbox, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
 /** The app can't fix this by itself: the key is a secret that only the Supabase and Vercel dashboards hold. */
-function SharingOff() {
+export function SharingOff() {
   return (
     <p className="rounded-xl bg-planned-soft px-3 py-2.5 text-sm" data-testid="sharing-off">
       Sharing is off because this deployment has no server key. In Vercel → Settings → Environment Variables, add <code className="break-all font-mono text-[13px]">SUPABASE_SERVICE_ROLE_KEY</code> with the secret key from Supabase → Project Settings → API Keys, then redeploy.
@@ -22,16 +22,16 @@ function SharingOff() {
   );
 }
 
-const linkFor = (token: string) => `${window.location.origin}/s/${token}`;
+const linkFor = (token: string, plan = false) => `${window.location.origin}/${plan ? "share" : "s"}/${token}`;
 
-function CopyButton({ token, label = "Copy" }: { token: string; label?: string }) {
+function CopyButton({ token, label = "Copy", plan }: { token: string; label?: string; plan?: boolean }) {
   const [copied, setCopied] = useState(false);
   return (
     <Button
       variant="secondary"
       size="sm"
       onClick={async () => {
-        await navigator.clipboard.writeText(linkFor(token));
+        await navigator.clipboard.writeText(linkFor(token, plan));
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
@@ -58,9 +58,9 @@ export function ShareList({ rows, onChanged, showLabel }: { rows: ShareRow[]; on
             </p>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <CopyButton token={s.token} />
+            <CopyButton token={s.token} plan={isPlanShare(s.config)} />
             <Button variant="ghost" size="sm" asChild>
-              <a href={`/s/${s.token}?preview=1`} target="_blank" rel="noopener noreferrer">
+              <a href={`/${isPlanShare(s.config) ? "share" : "s"}/${s.token}?preview=1`} target="_blank" rel="noopener noreferrer">
                 <ExternalLink /> Preview as visitor
               </a>
             </Button>

@@ -14,6 +14,7 @@ import { fmtDate } from "@/lib/dates";
 import { cn, pluralize } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
+import { useSectionParam } from "@/components/common/embedded";
 import { PageTransition, Stagger, StaggerItem } from "@/components/common/motion";
 import { DocumentDialog } from "@/components/forms/document-dialog";
 import { EntryTable } from "@/components/entry/entry-table";
@@ -146,12 +147,19 @@ export function DocumentsView({
   const ws = useWorkspace();
   const router = useRouter();
   const pathname = usePathname();
+  const tabParam = useSectionParam();
   const confirm = useConfirm();
   const [type, setType] = useState<DocumentType | "all">("all");
   const [editing, setEditing] = useState<DocumentRow | null>(null);
   const [, start] = useTransition();
   const open = documents.find((d) => d.id === openId) ?? null;
-  const setOpen = (id: string | null) => router.push(id ? `${pathname}?open=${id}` : pathname, { scroll: false });
+  // Keeps the rest of the address, such as the trip's tab.
+  const setOpen = (id: string | null) => {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set("open", id);
+    else url.searchParams.delete("open");
+    router.push(`${pathname}${url.search}`, { scroll: false });
+  };
 
   const counts = useMemo(() => {
     const m: Record<string, number> = { all: documents.length };
@@ -164,7 +172,7 @@ export function DocumentsView({
   const entryProblems = entryRows.filter((r) => r.warnings.some((w) => w.level !== "info")).length;
   const changeTab = (v: string) => {
     const url = new URL(window.location.href);
-    url.searchParams.set("tab", v);
+    url.searchParams.set(tabParam, v);
     window.history.replaceState(null, "", url);
   };
 

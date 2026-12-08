@@ -4,71 +4,101 @@ import Link from "next/link";
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ChevronRight, GripVertical } from "lucide-react";
+import { ChevronDown, GripVertical } from "lucide-react";
 import { toast } from "sonner";
 import { reorderCountries } from "@/actions/countries";
-import { fmtRange, daysBetween } from "@/lib/dates";
-import type { CountryVM } from "@/lib/data";
-import { GeoStatusChip } from "@/components/common/status-chip";
-import { cn } from "@/lib/utils";
-import type { LegView } from "@/lib/server/route-data";
-import { JetLagChip } from "@/components/route/jetlag-chip";
-import { TransportChip } from "@/components/route/transport-chip";
 import { VerdictChip } from "@/components/climate/verdict-chip";
+import { GeoStatusChip } from "@/components/common/status-chip";
 import { useClimate } from "@/hooks/use-climate";
 import { verdictReason, worstVerdict, type ClimateStop } from "@/lib/climate";
+import { fmtRange } from "@/lib/dates";
+import type { CountryStop, RouteView } from "@/lib/route-view";
+import { cn, pluralize } from "@/lib/utils";
+import { CityLegs, LegRow, ReturnLeg } from "./route-legs";
 
-function Row({ c, index, leg, climate }: { c: CountryVM; index: number; leg: LegView | null; climate: ReturnType<typeof worstVerdict> }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.id });
-  const nights = daysBetween(c.arrive_date, c.depart_date);
+/** The climate lookup takes this many places at once. */
+const CLIMATE_LIMIT = 40;
+
+function Row({
+  stop,
+  index,
+  tripId,
+  climate,
+  open,
+  onToggle,
+  flash,
+}: {
+  stop: CountryStop;
+  index: number;
+  tripId: string;
+  climate: ReturnType<typeof worstVerdict>;
+  open: boolean;
+  onToggle: () => void;
+  flash: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id });
+  const cities = `route-cities-${stop.id}`;
   return (
-    <li ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative flex flex-col", isDragging && "z-10")}>
-      {(leg || index === 0) && (
-        <div className="flex flex-wrap items-center gap-1.5 py-1.5 pl-[52px]">
-          <span className="text-[11px] text-muted">{leg?.fromHome ? `From ${leg.fromName}` : index === 0 ? "Start" : ""}</span>
-          <TransportChip mode={leg?.mode ?? c.transport_mode ?? null} note={leg?.note ?? c.transport_note} owner={leg?.owner ?? { kind: "country", id: c.id }} toName={c.name} />
-          <JetLagChip jetlag={leg?.jetlag} from={leg?.fromName} />
-        </div>
-      )}
-      <div className={cn("flex items-center gap-2 rounded-xl bg-surface px-1.5 py-1.5 ring-1 ring-border", isDragging && "shadow-lift ring-accent/40")}>
-      <button
-        type="button"
-        className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted hover:bg-ink/5 active:cursor-grabbing"
-        aria-label={`Reorder ${c.name}`}
-        {...attributes}
-        {...listeners}
-      >
-        <GripVertical className="size-4" />
-      </button>
-      <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-bg">{index + 1}</span>
-      <Link href={`/countries/${c.id}`} className="group flex min-w-0 flex-1 items-center gap-3 py-1 pr-2">
-        <span className="text-2xl leading-none">{c.flag}</span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate font-medium">{c.name}</span>
-          <span className="truncate text-xs text-muted">
-            {fmtRange(c.arrive_date, c.depart_date)}
-            {nights ? ` · ${nights} days` : ""}
+    <li ref={setNodeRef} id={`route-${stop.id}`} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative flex flex-col", isDragging && "z-10")}>
+      {stop.leg && <LegRow leg={stop.leg} tripId={tripId} className="pl-[52px]" />}
+      <div className={cn("flex items-center gap-2 rounded-xl bg-surface px-1.5 py-1.5 ring-1 ring-border transition-shadow", (isDragging || flash) && "shadow-lift ring-2 ring-accent/50")}>
+        <button type="button" className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted hover:bg-ink/5 active:cursor-grabbing" aria-label={`Reorder ${stop.name}`} {...attributes} {...listeners}>
+          <GripVertical className="size-4" />
+        </button>
+        <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-bg">{index + 1}</span>
+        <Link href={`/countries/${stop.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-1">
+          <span className="text-2xl leading-none">{stop.flag}</span>
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate font-medium">{stop.name}</span>
+            <span className="truncate text-xs text-muted">
+              {fmtRange(stop.arrive, stop.depart)}
+              {stop.days ? ` · ${pluralize(stop.days, "day")}` : ""}
+            </span>
           </span>
-        </span>
-        {climate && <VerdictChip verdict={climate.verdict} size="sm" title={`${climate.stop.name}. ${verdictReason(climate.month)}`} />}
-        <GeoStatusChip status={c.display} size="sm" className="max-sm:hidden" />
-        <ChevronRight className="size-4 text-muted transition-transform group-hover:translate-x-0.5" />
-      </Link>
+          {climate && <VerdictChip verdict={climate.verdict} size="sm" title={`${climate.stop.name}. ${verdictReason(climate.month)}`} />}
+          <GeoStatusChip status={stop.display} size="sm" className="max-sm:hidden" />
+        </Link>
+        {stop.cities.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={cities}
+            aria-label={`${open ? "Hide" : "Show"} the cities of ${stop.name}`}
+            onClick={onToggle}
+            className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
+          >
+            <span className="num">{stop.cities.length}</span>
+            <ChevronDown className={cn("size-4 transition-transform", !open && "-rotate-90")} />
+          </button>
+        )}
       </div>
+      {open && stop.cities.length > 0 && <CityLegs id={cities} cities={stop.cities} tripId={tripId} />}
     </li>
   );
 }
 
-/** Drag to reorder the route. */
-export function RouteList({ countries, legs = {}, climateStops = {} }: { countries: CountryVM[]; legs?: Record<string, LegView | null>; climateStops?: Record<string, ClimateStop[]> }) {
-  const [items, setItems] = useState(countries);
-  const allStops = useMemo(() => Object.values(climateStops).flat(), [climateStops]);
-  const { data: climate } = useClimate(allStops);
+/** The route of a trip with a handful of countries: drag to reorder, open a country for its cities. */
+export function RouteList({ route, tripId, climateStops = {}, focus }: { route: RouteView; tripId: string; climateStops?: Record<string, ClimateStop[]>; focus: { id: string; n: number } | null }) {
+  const [items, setItems] = useState(route.stops);
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [flash, setFlash] = useState<string | null>(null);
+  const places = useMemo(() => Object.values(climateStops).flat().slice(0, CLIMATE_LIMIT), [climateStops]);
+  const { data: climate } = useClimate(places);
   const [, start] = useTransition();
   useEffect(() => {
-    const t = setTimeout(() => setItems(countries), 0);
+    const t = setTimeout(() => setItems(route.stops), 0);
     return () => clearTimeout(t);
-  }, [countries]);
+  }, [route.stops]);
+  useEffect(() => {
+    if (!focus) return;
+    document.getElementById(`route-${focus.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
+    const on = setTimeout(() => setFlash(focus.id), 0);
+    const off = setTimeout(() => setFlash(null), 1600);
+    return () => {
+      clearTimeout(on);
+      clearTimeout(off);
+    };
+  }, [focus]);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
@@ -85,19 +115,28 @@ export function RouteList({ countries, legs = {}, climateStops = {} }: { countri
       const res = await reorderCountries(next.map((i) => i.id));
       if (!res.ok) {
         toast.error(res.error);
-        setItems(countries);
+        setItems(route.stops);
       }
     });
   };
+  const toggle = (id: string) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   return (
-    <DndContext id="route-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
-        <ol className="flex flex-col">
-          {items.map((c, i) => (
-            <Row key={c.id} c={c} index={i} leg={legs[c.id] ?? null} climate={worstVerdict(climateStops[c.id] ?? [], climate)} />
-          ))}
-        </ol>
-      </SortableContext>
-    </DndContext>
+    <>
+      <DndContext id="route-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
+          <ol className="flex flex-col">
+            {items.map((s, i) => (
+              <Row key={s.id} stop={s} index={i} tripId={tripId} climate={worstVerdict(climateStops[s.id] ?? [], climate)} open={open.has(s.id)} onToggle={() => toggle(s.id)} flash={flash === s.id} />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
+      {route.back && <ReturnLeg leg={route.back} tripId={tripId} className="mt-3" />}
+    </>
   );
 }

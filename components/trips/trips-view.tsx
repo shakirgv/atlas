@@ -1,24 +1,30 @@
 "use client";
-import { Plane, Plus } from "lucide-react";
-import { TripCard } from "@/components/cards/cards";
+import { useState } from "react";
+import { ChevronDown, LayoutGrid, List, Plane, Plus, Search } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
-import { PageTransition, Stagger, StaggerItem } from "@/components/common/motion";
+import { PageTransition } from "@/components/common/motion";
 import { Button } from "@/components/ui/button";
+import { Input, NativeSelect } from "@/components/ui/input";
+import { Segmented } from "@/components/ui/misc";
 import { useWorkspace } from "@/components/shell/workspace";
-import type { Trip, TripStatus } from "@/lib/types";
+import { useStoredChoice } from "@/hooks/use-stored-choice";
+import { groupTrips, searchTrips, TRIP_SORTS, TRIP_VIEWS, type TripListItem, type TripSection, type TripSort } from "@/lib/trip-list";
+import { cn } from "@/lib/utils";
+import { TripCard, TripRow } from "./trip-card";
 
-type Card = { trip: Trip; coverUrl: string | null; flags: string[]; countryCount: number; progress: number };
+const SORT_LABELS: Record<TripSort, string> = { start: "Start date", name: "Name", created: "Created" };
 
-const ORDER: TripStatus[] = ["ongoing", "planning", "dreaming", "completed"];
-
-export function TripsView({ cards, activeTripId }: { cards: Card[]; activeTripId: string | null }) {
+export function TripsView({ trips, baseCurrency }: { trips: TripListItem[]; baseCurrency: string }) {
   const ws = useWorkspace();
-  const sorted = [...cards].sort(
-    (a, b) =>
-      ORDER.indexOf(a.trip.status as TripStatus) - ORDER.indexOf(b.trip.status as TripStatus) ||
-      (a.trip.start_date ?? "9999").localeCompare(b.trip.start_date ?? "9999"),
-  );
+  const [query, setQuery] = useState("");
+  const [view, setView] = useStoredChoice("atlas.trips.view", TRIP_VIEWS);
+  const [sort, setSort] = useStoredChoice("atlas.trips.sort", TRIP_SORTS);
+  const [showArchived, setShowArchived] = useState(false);
+  const sections = groupTrips(searchTrips(trips, query), sort);
+  // A search should show what it found, even in the folded section.
+  const open = (s: TripSection) => s.key !== "archived" || showArchived || query.trim() !== "";
+
   return (
     <PageTransition>
       <PageHeader
@@ -31,7 +37,7 @@ export function TripsView({ cards, activeTripId }: { cards: Card[]; activeTripId
           </Button>
         }
       />
-      {!cards.length ? (
+      {!trips.length ? (
         <EmptyState
           icon={Plane}
           title="Your first adventure starts here"
@@ -43,13 +49,61 @@ export function TripsView({ cards, activeTripId }: { cards: Card[]; activeTripId
           }
         />
       ) : (
-        <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {sorted.map((c) => (
-            <StaggerItem key={c.trip.id} className={c.trip.id === activeTripId ? "relative" : undefined}>
-              <TripCard {...c} />
-            </StaggerItem>
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <Input type="search" aria-label="Search trips" placeholder="Search trips or countries" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+            </div>
+            <NativeSelect aria-label="Sort trips by" value={sort} onChange={(e) => setSort(e.target.value as TripSort)} className="w-40 max-sm:flex-1">
+              {TRIP_SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {SORT_LABELS[s]}
+                </option>
+              ))}
+            </NativeSelect>
+            <Segmented
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "grid", label: "Grid", icon: <LayoutGrid /> },
+                { value: "list", label: "List", icon: <List /> },
+              ]}
+            />
+          </div>
+
+          {!sections.length && <EmptyState compact icon={Search} title="No trips match" description={`Nothing called “${query.trim()}”, and no trip goes there.`} />}
+
+          {sections.map((s) => (
+            <section key={s.key} aria-labelledby={`trips-${s.key}`}>
+              <h2 id={`trips-${s.key}`} className="mb-3 flex items-center gap-2 text-xl font-semibold">
+                {s.key === "archived" ? (
+                  <button type="button" aria-expanded={open(s)} onClick={() => setShowArchived((v) => !v)} className="flex items-center gap-2 rounded-lg text-muted hover:text-ink">
+                    <ChevronDown className={cn("size-5 transition-transform", !open(s) && "-rotate-90")} />
+                    {s.title}
+                  </button>
+                ) : (
+                  s.title
+                )}
+                <span className="num text-sm font-normal text-muted">{s.trips.length}</span>
+              </h2>
+              {open(s) &&
+                (view === "grid" ? (
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {s.trips.map((t) => (
+                      <TripCard key={t.id} trip={t} baseCurrency={baseCurrency} />
+                    ))}
+                  </div>
+                ) : (
+                  <ul className="card divide-y divide-border overflow-hidden">
+                    {s.trips.map((t) => (
+                      <TripRow key={t.id} trip={t} baseCurrency={baseCurrency} />
+                    ))}
+                  </ul>
+                ))}
+            </section>
           ))}
-        </Stagger>
+        </div>
       )}
     </PageTransition>
   );

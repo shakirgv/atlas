@@ -19,15 +19,6 @@ export function tripDates(trip: Pick<Trip, "id" | "start_date" | "end_date">, co
 /** Share of the packing list ticked off, 0 to 1. An empty list counts as not started. */
 export const packedShare = (items: Pick<PackingItem, "packed">[]) => (items.length ? items.filter((i) => i.packed).length / items.length : 0);
 
-/** Share of the trip's bookings that are confirmed, 0 to 1. */
-export function bookedShare(bookings: Pick<Booking, "status">[]) {
-  const live = bookings.filter((b) => b.status !== "cancelled");
-  return live.length ? live.filter((b) => b.status === "booked").length / live.length : 0;
-}
-
-/** How ready the trip is: the average of bookings, packing and countdown tasks, as a percentage. */
-export const prepPercent = (booked: number, packed: number, tasks: number) => Math.round(((booked + packed + tasks) / 3) * 100);
-
 /** Flights and hotels written into the itinerary, or waiting as pending bookings, that nothing confirms. */
 export function unbooked(stops: TimelineStop[], bookings: Booking[], days: TimelineDay[], today: string, cityName?: (id: string | null) => string | null): string[] {
   const dayById = new Map(days.map((d) => [d.id, d]));

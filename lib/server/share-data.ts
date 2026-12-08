@@ -4,7 +4,7 @@ import { countryFlag, countryName } from "@/lib/countries";
 import { loadGraph } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
 import { computeRecap } from "@/lib/recap";
-import { buildMemoryView, buildRecapView, buildTripView, isShareValid, parseShareConfig, shareablePhotoIds, type PublicView } from "@/lib/share";
+import { buildMemoryView, buildRecapView, buildTripView, isPlanShare, isShareValid, parseShareConfig, shareablePhotoIds, type PublicView } from "@/lib/share";
 import { loadRecapInput } from "@/lib/server/recap";
 import { createAdminClient, isSharingEnabled } from "@/lib/supabase/admin";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -81,11 +81,12 @@ async function loadRecap(admin: Admin, share: Share, config: ReturnType<typeof p
  * The share, if its token is good. Unknown, revoked and expired all do the same single query and give
  * the same null, so a visitor can't tell them apart, by the answer or by its timing.
  */
-export const findShare = cache(async (token: string) => {
+export const findShare = cache(async (token: string, plan: boolean = false) => {
   if (!isSharingEnabled()) return null;
   const admin = createAdminClient();
   const { data } = await admin.from("shares").select("*").eq("token", token).maybeSingle();
-  return data && isShareValid(data) ? data : null;
+  // A plan link only opens /share/, a story link only /s/.
+  return data && isShareValid(data) && isPlanShare(data.config) === plan ? data : null;
 });
 
 export const loadPublicView = cache(async (share: Share): Promise<PublicView | null> => {

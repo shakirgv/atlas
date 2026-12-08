@@ -1,40 +1,77 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
-import { coverAttribution, loadGraph } from "@/lib/data";
-import { nextSteps, tripProgress } from "@/lib/trip";
-import { TripDetail } from "@/components/trips/trip-detail";
-import { climateStopsFor, legIntoCountry, tripRoute } from "@/lib/server/route-data";
+import { loadTripPage } from "@/lib/server/trip-page-data";
+import { tripTab, type TripTab } from "@/lib/trip-tabs";
+import { PageTransition } from "@/components/common/motion";
+import { BookingsSection } from "@/components/sections/bookings-section";
+import { BudgetSection } from "@/components/sections/budget-section";
+import { DocumentsSection } from "@/components/sections/documents-section";
+import { ItinerarySection } from "@/components/sections/itinerary-section";
+import { MemoriesSection } from "@/components/sections/memories-section";
+import { PackingSection } from "@/components/sections/packing-section";
+import { MiniRouteMap } from "@/components/trips/mini-route-map";
+import { TripHero } from "@/components/trips/trip-hero";
+import { TripOverview } from "@/components/trips/trip-overview";
+import { TripScope } from "@/components/trips/trip-scope";
+import { TripTabs } from "@/components/trips/trip-tabs";
 
 export const metadata: Metadata = { title: "Trip" };
 
-export default async function TripPage({ params }: PageProps<"/trips/[id]">) {
-  const { id } = await params;
-  const { supabase, scope } = await getScope();
+type Query = Awaited<PageProps<"/trips/[id]">["searchParams"]>;
+
+function Section({ tab, ctx, tripId, query }: { tab: Exclude<TripTab, "overview">; ctx: Awaited<ReturnType<typeof getScope>>; tripId: string; query: Query }) {
+  const props = { ...ctx, tripIds: [tripId] };
+  switch (tab) {
+    case "itinerary":
+      return <ItinerarySection {...props} showTripName={false} country={query.country} day={query.day} />;
+    case "bookings":
+      return <BookingsSection {...props} />;
+    case "budget":
+      return <BudgetSection {...props} tripId={tripId} tab={query.view} />;
+    case "packing":
+      return <PackingSection {...ctx} tripId={tripId} />;
+    case "documents":
+      return <DocumentsSection {...props} showTrip={false} openId={query.open} tab={query.view} />;
+    case "memories":
+      return <MemoriesSection {...props} query={query} tab={query.view} />;
+  }
+}
+
+export default async function TripPage({ params, searchParams }: PageProps<"/trips/[id]">) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const ctx = await getScope();
+  const { supabase, scope } = ctx;
   const trip = scope.trips.find((t) => t.id === id);
   if (!trip) notFound();
-  const [g, attribution] = await Promise.all([loadGraph(supabase, scope.trips, [id], { days: true, places: true, expenses: true, memories: { limit: 3 }, documents: true }), coverAttribution(supabase, trip.cover_path)]);
-  const t = g.trips[0]!;
-  const steps = nextSteps({ trip: t, countries: g.countries, cities: g.cities, days: g.days, items: g.items, expenses: g.expenses, documents: g.documents });
-  const spent = g.expenses.filter((e) => e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
-  const planned = g.expenses.filter((e) => e.kind === "planned").reduce((s, e) => s + Number(e.amount_base), 0);
-  const route = tripRoute(id, g.countries, g.cities, scope.settings);
-  const legs = Object.fromEntries(g.countries.map((c) => [c.id, legIntoCountry(route.legs, c.id)]));
+  const tab = tripTab(query.tab);
+  const { g, head, overview } = await loadTripPage(supabase, scope, trip, tab === "overview");
+
   return (
-    <TripDetail
-      legs={legs}
-      climateStops={Object.fromEntries(g.countries.map((c) => [c.id, climateStopsFor(route.stops, c.id)]))}
-      trip={t}
-      attribution={attribution}
-      countries={g.countries}
-      cityCounts={Object.fromEntries(g.countries.map((c) => [c.id, g.cities.filter((x) => x.trip_country_id === c.id).length]))}
-      dayCounts={Object.fromEntries(g.countries.map((c) => [c.id, g.days.filter((x) => x.trip_country_id === c.id).length]))}
-      steps={steps}
-      progress={tripProgress(t, steps.filter((s) => s.done).length)}
-      stats={{ cities: g.cities.length, days: g.days.length, places: g.places.length, placesVisited: g.places.filter((p) => p.status === "visited").length, spent, planned, budget: Number(t.total_budget ?? 0) || g.countries.reduce((s, c) => s + Number(c.budget ?? 0), 0) }}
-      memories={g.memories}
-      baseCurrency={scope.baseCurrency}
-      isActive={scope.activeTrip?.id === id}
-    />
+    <TripScope
+      tripId={id}
+      countries={g.countries.map((c) => ({ id: c.id, trip_id: c.trip_id, country_code: c.code, name: c.name, flag: c.flag, order_index: c.order_index, arrive_date: c.arrive_date, depart_date: c.depart_date, status: c.status }))}
+      cities={g.cities.map((c) => ({ id: c.id, trip_country_id: c.trip_country_id, name: c.name, lat: c.lat, lng: c.lng, country_code: c.country_code }))}
+    >
+      <PageTransition className="flex flex-col gap-6">
+        <TripHero
+          trip={trip}
+          coverUrl={head.coverUrl}
+          attribution={head.attribution}
+          prep={head.prep}
+          caption={head.caption}
+          map={head.mapPoints.length ? <MiniRouteMap points={head.mapPoints} wholeWorld={head.big} /> : null}
+          isActive={scope.activeTrip?.id === id}
+        />
+        <TripTabs tripId={id} active={tab} />
+        {overview ? (
+          <TripOverview trip={trip} route={overview.route} countries={g.countries} climateStops={overview.climateStops} data={overview.data} />
+        ) : (
+          <div>
+            <Section tab={tab as Exclude<TripTab, "overview">} ctx={ctx} tripId={id} query={query} />
+          </div>
+        )}
+      </PageTransition>
+    </TripScope>
   );
 }

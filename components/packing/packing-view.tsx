@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { MigrationNotice } from "@/components/common/migration-notice";
 import { PageHeader } from "@/components/common/page-header";
+import { useEmbedded } from "@/components/common/embedded";
 import { PageTransition } from "@/components/common/motion";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
@@ -35,6 +36,7 @@ export function PackingView({
   missingTable: boolean;
 }) {
   const ws = useWorkspace();
+  const embedded = useEmbedded();
   const router = useRouter();
   const confirm = useConfirm();
   const [label, setLabel] = useState("");
@@ -148,7 +150,7 @@ export function PackingView({
         description={items.length ? `${done} of ${items.length} packed for ${trip.title}` : `Your checklist for ${trip.title}.`}
         actions={
           <>
-            {trips.length > 1 && (
+            {trips.length > 1 && !embedded && (
               <NativeSelect value={trip.id} onChange={(e) => router.push(`/packing?trip=${e.target.value}`)} aria-label="Trip" className="w-52">
                 {trips.map((t) => (
                   <option key={t.id} value={t.id}>

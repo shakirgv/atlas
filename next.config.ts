@@ -38,6 +38,14 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/s/:token", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      {
+        source: "/share/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
+      { source: "/share/:token", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
     ];
   },
 };

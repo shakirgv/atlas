@@ -4,19 +4,12 @@ import { useTheme } from "next-themes";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { MotionProvider } from "@/components/common/motion";
-import { TripDialog } from "@/components/forms/trip-dialog";
-import { AddCountriesDialog } from "@/components/forms/add-countries-dialog";
-import { AddCitiesDialog } from "@/components/forms/add-cities-dialog";
-import { PlaceDialog } from "@/components/forms/place-dialog";
-import { ExpenseSheet } from "@/components/forms/expense-sheet";
-import { MemoryDialog } from "@/components/forms/memory-composer";
-import { DocumentDialog } from "@/components/forms/document-dialog";
-import { BookingDialog } from "@/components/forms/booking-dialog";
 import { CommandPalette } from "./command-palette";
 import { MobileNav } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { WelcomeDialog } from "./welcome-dialog";
+import { QuickAddDialogs } from "./quick-add-dialogs";
 import { AiPanelProvider } from "@/components/ai/ai-panel";
 import { WorkspaceProvider, type QuickAddKind, type QuickAddRequest, type Workspace } from "./workspace";
 
@@ -65,7 +58,6 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
     () => ({ ...workspace, openQuickAdd, openPalette: () => setPaletteOpen(true) }),
     [workspace, openQuickAdd],
   );
-  const close = (o: boolean) => !o && setQuick(null);
 
   return (
     <WorkspaceProvider value={value}>
@@ -88,14 +80,7 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
             <MobileNav />
             <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
             <WelcomeDialog open={!workspace.settings?.display_name} />
-            {quick?.kind === "trip" && <TripDialog open onOpenChange={close} draft={quick.draft as Parameters<typeof TripDialog>[0]["draft"]} />}
-            {quick?.kind === "country" && <AddCountriesDialog open onOpenChange={close} tripId={quick.tripId} />}
-            {quick?.kind === "city" && <AddCitiesDialog open onOpenChange={close} tripCountryId={quick.tripCountryId} />}
-            {quick?.kind === "place" && <PlaceDialog open onOpenChange={close} cityId={quick.cityId} />}
-            {quick?.kind === "expense" && <ExpenseSheet open onOpenChange={close} tripCountryId={quick.tripCountryId} preset={quick.preset} />}
-            {quick?.kind === "memory" && <MemoryDialog open onOpenChange={close} preset={{ tripCountryId: quick.tripCountryId, cityId: quick.cityId, ...(quick.draft as Parameters<typeof MemoryDialog>[0]["preset"]) }} />}
-            {quick?.kind === "document" && <DocumentDialog open onOpenChange={close} />}
-            {quick?.kind === "booking" && <BookingDialog open onOpenChange={close} draft={quick.draft as Parameters<typeof BookingDialog>[0]["draft"]} />}
+            <QuickAddDialogs quick={quick} onClose={() => setQuick(null)} />
             </AiPanelProvider>
           </ConfirmProvider>
         </TooltipProvider>

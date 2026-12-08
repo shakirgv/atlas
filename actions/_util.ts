@@ -50,6 +50,8 @@ export const MIGRATION_014 = "Home and passport are saved. The birth date needs 
 
 export const MIGRATION_011 = "This needs one more SQL step: run supabase/migrations/011_dashboard.sql in the Supabase SQL editor, then try again.";
 
+export const MIGRATION_015 = "Archiving needs one more SQL step: run supabase/migrations/015_trip_archive.sql in the Supabase SQL editor, then try again.";
+
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */
 export function refreshAll() {
   revalidatePath("/", "layout");

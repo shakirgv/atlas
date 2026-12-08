@@ -18,8 +18,9 @@ import { loadLanguageData } from "@/lib/server/language";
 import { dayTimeline } from "@/lib/timeline";
 import { getLiveRates } from "@/lib/fx";
 import { destinationCurrency, goodToKnow } from "@/lib/good-to-know";
-import { bookedShare, packedShare, prepPercent, tripChecks, tripDates } from "@/lib/trip-checks";
-import { countdownProgress } from "@/lib/countdown-tasks";
+import { tripChecks, tripDates } from "@/lib/trip-checks";
+import { tripProgress } from "@/lib/trip-progress";
+import { homeOf, tripLegs } from "@/lib/trip-route";
 import { dailyBudget } from "@/lib/dashboard-budget";
 import { HOME_CITY } from "@/lib/next-destination";
 import { computeStats } from "@/lib/dashboard-stats";
@@ -111,7 +112,24 @@ export default async function DashboardPage() {
   // Undefined until 011_dashboard.sql adds the column.
   const tasksDone = trip?.countdown_done ?? [];
   const over = Boolean(span.end && span.end < today) || trip?.status === "completed";
-  const prep = trip && !over ? prepPercent(bookedShare(tripBookings), packedShare(tripPacking), countdownProgress(tasksDone)) : null;
+  const tripStops = g.items.filter((i) => tripDayIds.has(i.day_id));
+  const tripCities = g.cities.filter((c) => tripCountryIds.has(c.trip_country_id));
+  // The same figure as the trip's own page and its card.
+  const prep =
+    trip && !over
+      ? tripProgress({
+          today,
+          trip,
+          countries: tripCountries,
+          cities: tripCities,
+          days: tripDays,
+          expenses: tripExpenses,
+          bookings: tripBookings,
+          packing: tripPacking,
+          documents: g.documents,
+          legs: tripLegs({ countries: tripCountries, cities: tripCities, days: tripDays, items: tripStops, bookings: tripBookings, home: homeOf(scope.settings) }),
+        }).percent
+      : null;
   const budgetExtras = {
     // The home rate table also gives base → local: both are priced against the same home unit.
     local: localCurrency && localCurrency !== scope.baseCurrency ? { code: localCurrency, rate: rates?.[localCurrency] && rates[scope.baseCurrency] ? rates[localCurrency]! / rates[scope.baseCurrency]! : null } : null,
@@ -121,7 +139,7 @@ export default async function DashboardPage() {
   };
   const checks =
     trip && tripBudget
-      ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: g.items.filter((i) => tripDayIds.has(i.day_id)), packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName })
+      ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: tripStops, packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName })
       : [];
 
   return (

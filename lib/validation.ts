@@ -145,6 +145,18 @@ export const newCitySchema = z.object({
   lng: z.number().min(-180).max(180).nullable(),
 });
 
+/** What "New trip" sends besides the trip itself: its route, and what a template adds. */
+export const newTripExtrasSchema = z.object({
+  stops: z
+    .array(z.object({ sourceId: z.uuid().optional(), code: z.string().length(2), cities: z.array(newCitySchema.extend({ sourceId: z.uuid().optional() })).max(200) }))
+    .max(300)
+    .default([]),
+  copyFrom: z.uuid().optional(),
+  defaultPacking: z.boolean().default(false),
+  budgetLines: z.array(z.object({ category: z.enum(EXPENSE_CATEGORIES), amount: z.number().positive().max(1e12) })).max(20).default([]),
+});
+export type NewTripExtras = z.input<typeof newTripExtrasSchema>;
+
 export const placeSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(160),
   city_id: z.uuid("Pick a city"),

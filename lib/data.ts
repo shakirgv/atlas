@@ -64,6 +64,8 @@ type Opts = {
   packing?: boolean;
   entries?: boolean;
   receipts?: boolean;
+  /** Which cover pictures get signed links. Pages with hundreds of stops ask for fewer. Default: all. */
+  covers?: "all" | "countries" | "none";
 };
 
 async function safe<T>(p: PromiseLike<{ data: T | null; error: unknown }>, fallback: T): Promise<T> {
@@ -130,11 +132,12 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
   const receiptPhotos = allReceipts.filter((p) => expenseIds.has(p.entity_id));
 
   // One batched signing call for every cover + memory photo + receipt.
+  const covers = opts.covers ?? "all";
   const urls = await signPhotoPaths(supabase, [
-    ...trips.map((t) => t.cover_path),
-    ...tcs.map((t) => t.cover_path),
-    ...cities.map((c) => c.cover_path),
-    ...places.map((p) => p.cover_path),
+    ...(covers === "none" ? [] : trips.map((t) => t.cover_path)),
+    ...(covers === "none" ? [] : tcs.map((t) => t.cover_path)),
+    ...(covers === "all" ? cities.map((c) => c.cover_path) : []),
+    ...(covers === "all" ? places.map((p) => p.cover_path) : []),
     ...memPhotos.flatMap((p) => [p.path, p.thumb_path]),
     ...receiptPhotos.flatMap((p) => [p.path, p.thumb_path]),
   ]);

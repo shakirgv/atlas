@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { countdownItems, countdownProgress } from "@/lib/countdown-tasks";
 import { categoryGroups, dailyBudget } from "@/lib/dashboard-budget";
 import { goodToKnow, sunTimes } from "@/lib/good-to-know";
-import { bookedShare, bySeverity, packedShare, prepPercent, tripChecks, tripDates, unbooked, type TripCheckInput } from "@/lib/trip-checks";
+import { bySeverity, packedShare, tripChecks, tripDates, unbooked, type TripCheckInput } from "@/lib/trip-checks";
 
 describe("budget card", () => {
   it("folds the categories into five groups", () => {
@@ -97,10 +97,8 @@ describe("trip checks", () => {
     expect(bySeverity(alerts).map((a) => a.level)).toEqual(["danger", "warning", "warning", "info"]);
   });
 
-  it("averages bookings, packing and tasks", () => {
-    expect(bookedShare([{ status: "booked" }, { status: "pending" }, { status: "cancelled" }])).toBe(0.5);
+  it("has nothing packed without a list", () => {
     expect(packedShare([])).toBe(0);
-    expect(prepPercent(1, 0.5, 0)).toBe(50);
   });
 });
 

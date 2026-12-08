@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { CategoryDonut, CumulativeSpend, DonutLegend, PlannedVsActual } from "@/components/charts/charts";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
+import { useSectionParam } from "@/components/common/embedded";
 import { CountUp, PageTransition, Stagger, StaggerItem } from "@/components/common/motion";
 import { ExpenseSheet } from "@/components/forms/expense-sheet";
 import { Button } from "@/components/ui/button";
@@ -48,11 +49,12 @@ export function BudgetView({
   initialTab: "overview" | "cash";
 }) {
   const ws = useWorkspace();
+  const tabParam = useSectionParam();
   const [editing, setEditing] = useState<Expense | null>(null);
   const [spendFrom, setSpendFrom] = useState<{ id: string; currency: string } | null>(null);
   const changeTab = (v: string) => {
     const url = new URL(window.location.href);
-    url.searchParams.set("tab", v);
+    url.searchParams.set(tabParam, v);
     window.history.replaceState(null, "", url);
   };
   const money = (n: number) => formatMoney(n, baseCurrency);

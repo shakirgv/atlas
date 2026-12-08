@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { tripProgress } from "@/lib/trip-progress";
+import { effectiveTripStatus, withEffectiveStatus } from "@/lib/trip-status";
 import { countryFlag, countryName } from "@/lib/countries";
 import { summarizeBudget } from "@/lib/budget";
 import { computeRecap, type RecapInput } from "@/lib/recap";
@@ -69,9 +71,9 @@ export const readTools = [
     description: "List the user's trips with dates and status. Dream trips (status 'dreaming') are excluded unless include_dream is true.",
     input: z.object({ status: z.enum(["planning", "ongoing", "completed", "dreaming"]).optional(), include_dream: z.boolean().default(false) }),
     handler: async (i, ctx) => {
-      let q = ctx.db.from("trips").select(TRIP_COLS).order("start_date", { ascending: true, nullsFirst: false });
-      if (i.status) q = q.eq("status", i.status);
-      const trips = must(await q).filter((t) => i.include_dream || i.status === "dreaming" || t.status !== "dreaming");
+      const q = ctx.db.from("trips").select(TRIP_COLS).order("start_date", { ascending: true, nullsFirst: false });
+      // The status follows the dates, so it is filtered after it is worked out, not in the query.
+      const trips = withEffectiveStatus(must(await q), ctx.today).filter((t) => (!i.status || t.status === i.status) && (i.include_dream || i.status === "dreaming" || t.status !== "dreaming"));
       return read(trips.map((t) => ({ id: t.id, title: t.title, status: t.status, start: t.start_date, end: t.end_date, isDream: t.status === "dreaming" })));
     },
   }),
@@ -87,25 +89,28 @@ export const readTools = [
       const [expenses, bookings, days] = await Promise.all([
         ctx.db.from("expenses").select("kind, amount_base").eq("trip_id", trip.id).then(must),
         ctx.db.from("bookings").select("id, type, title, start_at, status").eq("trip_id", trip.id).gte("start_at", ctx.today).order("start_at").limit(1).then(must),
-        tcIds.length ? ctx.db.from("itinerary_days").select("id").in("trip_country_id", tcIds).then(must) : Promise.resolve([] as { id: string }[]),
+        tcIds.length ? ctx.db.from("itinerary_days").select("trip_country_id, date").in("trip_country_id", tcIds).then(must) : Promise.resolve([] as { trip_country_id: string; date: string | null }[]),
       ]);
-      const dayIds = days.map((d) => d.id);
-      const items = dayIds.length ? must(await ctx.db.from("itinerary_items").select("id").in("day_id", dayIds).limit(1)) : [];
-      const steps = {
-        countries: countries.length > 0,
-        cities: cities.length > 0,
-        dates: countries.length > 0 && countries.every((c) => c.arrive_date && c.depart_date),
-        days: items.length > 0,
-        budget: Boolean(trip.total_budget) || expenses.length > 0,
-      };
-      const done = Object.values(steps).filter(Boolean).length;
+      // The same planning checks as "Next steps". Booking, packing and document steps are left out: documents are private.
+      const checks = tripProgress({
+        today: ctx.today,
+        trip: { ...trip, status: "dreaming" },
+        countries: countries.map((c) => ({ ...c, name: countryName(c.country_code.trim()), flag: countryFlag(c.country_code.trim()) })),
+        cities,
+        days,
+        expenses,
+        bookings: [],
+        packing: [],
+        documents: [],
+        legs: [],
+      }).steps;
       const spent = expenses.filter((e) => e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
       const planned = expenses.filter((e) => e.kind === "planned").reduce((s, e) => s + Number(e.amount_base), 0);
       return read({
-        trip: { id: trip.id, title: trip.title, status: trip.status, start: trip.start_date, end: trip.end_date, isDream: trip.status === "dreaming" },
+        trip: { id: trip.id, title: trip.title, status: effectiveTripStatus(trip, ctx.today), start: trip.start_date, end: trip.end_date, isDream: trip.status === "dreaming" },
         countries: countries.map(countryOut),
         cities: cities.map((c) => ({ id: c.id, name: c.name, tripCountryId: c.trip_country_id, arrive: c.arrive_date, depart: c.depart_date })),
-        prep: { percent: Math.round((done / 5) * 100), steps },
+        planningSteps: checks.map((c) => ({ step: c.label, state: c.state, detail: c.hint })),
         budget: { currency: ctx.settings?.base_currency ?? "USD", total: Number(trip.total_budget ?? 0) || null, spent, planned },
         nextBooking: bookings[0] ?? null,
       });

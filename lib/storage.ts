@@ -88,5 +88,23 @@ export async function cleanupEntityPhotos(supabase: ServerSupabase, entityIds: s
     }
     await supabase.from("photos").delete().in("entity_id", chunk);
   }
-  await removeFiles(supabase, "photos", paths);
+  await removeFiles(supabase, "photos", await unusedPhotoPaths(supabase, paths));
+}
+
+/**
+ * The paths no photo row points at any more. A duplicated trip shares its cover files with the original,
+ * so a file only goes with its last row. If the check fails, the file is kept.
+ */
+export async function unusedPhotoPaths(supabase: ServerSupabase, paths: (string | null | undefined)[]) {
+  const list = Array.from(new Set(paths.filter((p): p is string => Boolean(p))));
+  const used = new Set<string>();
+  // Paths are long, so fewer fit in one request than ids.
+  for (let i = 0; i < list.length; i += 40) {
+    const chunk = list.slice(i, i + 40);
+    const [full, thumbs] = await Promise.all([supabase.from("photos").select("path").in("path", chunk), supabase.from("photos").select("thumb_path").in("thumb_path", chunk)]);
+    if (full.error || thumbs.error) for (const p of chunk) used.add(p);
+    for (const r of full.data ?? []) used.add(r.path);
+    for (const r of thumbs.data ?? []) if (r.thumb_path) used.add(r.thumb_path);
+  }
+  return list.filter((p) => !used.has(p));
 }

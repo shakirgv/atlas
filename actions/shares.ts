@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { shareConfigSchema, SHARE_EXPIRY_OPTIONS } from "@/lib/share";
+import { isPlanShare, shareConfigSchema, SHARE_EXPIRY_OPTIONS } from "@/lib/share";
 import { signPhotoPaths } from "@/lib/storage";
 import { isSharingEnabled } from "@/lib/supabase/admin";
 import { SHARE_KINDS, type ActionResult, type Share } from "@/lib/types";
@@ -58,7 +58,8 @@ export async function listShares(filter?: { kind: Share["kind"]; targetId: strin
       if (filter.kind === "recap") query = filter.year === null ? query.is("year", null) : query.eq("year", filter.year);
       else query = query.eq("target_id", filter.targetId ?? "");
     }
-    const rows = must(await query).filter((s) => !s.expires_at || new Date(s.expires_at) > new Date());
+    // A trip's story dialog leaves the plan link to its own dialog; Settings lists both.
+    const rows = must(await query).filter((s) => (!s.expires_at || new Date(s.expires_at) > new Date()) && !(filter && isPlanShare(s.config)));
     const ids = (kind: string) => rows.filter((r) => r.kind === kind && r.target_id).map((r) => r.target_id!);
     const [memories, trips] = await Promise.all([ids("memory").length ? supabase.from("memories").select("id, title, date").in("id", ids("memory")) : Promise.resolve({ data: [] }), ids("trip").length ? supabase.from("trips").select("id, title").in("id", ids("trip")) : Promise.resolve({ data: [] })]);
     return ok(
@@ -68,7 +69,7 @@ export async function listShares(filter?: { kind: Share["kind"]; targetId: strin
           s.kind === "recap"
             ? `${s.year ?? "All-time"} recap`
             : s.kind === "trip"
-              ? ((trips.data ?? []) as { id: string; title: string }[]).find((t) => t.id === s.target_id)?.title ?? "Trip"
+              ? `${((trips.data ?? []) as { id: string; title: string }[]).find((t) => t.id === s.target_id)?.title ?? "Trip"}${isPlanShare(s.config) ? " (plan link)" : ""}`
               : ((memories.data ?? []) as { id: string; title: string | null; date: string }[]).find((m) => m.id === s.target_id)?.title || "Memory",
       })),
     );
@@ -84,6 +85,48 @@ export async function revokeShare(id: string): Promise<ActionResult> {
     must(await supabase.from("shares").update({ revoked_at: new Date().toISOString() }).eq("id", z.uuid().parse(id)));
     refreshAll();
     return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+type Db = Awaited<ReturnType<typeof requireUser>>["supabase"];
+
+/** The trip's live plan links. Row level security keeps this to my own rows. */
+async function planShares(supabase: Db, tripId: string) {
+  const rows = must(await supabase.from("shares").select("id, token, config").eq("kind", "trip").eq("target_id", tripId).is("revoked_at", null).order("created_at", { ascending: false }));
+  return rows.filter((s) => isPlanShare(s.config));
+}
+
+export async function getPlanLink(tripId: string): Promise<ActionResult<{ token: string | null }>> {
+  try {
+    const { supabase } = await requireUser();
+    return ok({ token: (await planShares(supabase, z.uuid().parse(tripId)))[0]?.token ?? null });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** "on" gives the current link or makes one, "off" stops every plan link, "new" replaces it. */
+export async function setPlanLink(tripId: string, mode: "on" | "off" | "new"): Promise<ActionResult<{ token: string | null }>> {
+  try {
+    const { supabase, user } = await requireUser();
+    const id = z.uuid().parse(tripId);
+    const want = z.enum(["on", "off", "new"]).parse(mode);
+    const live = await planShares(supabase, id);
+    if (want === "on" && live[0]) return ok({ token: live[0].token });
+    if (want !== "on" && live.length) must(await supabase.from("shares").update({ revoked_at: new Date().toISOString() }).in("id", live.map((s) => s.id)));
+    if (want === "off") {
+      refreshAll();
+      return ok({ token: null });
+    }
+    if (!isSharingEnabled()) throw new Error("Sharing needs a server key. See the README.");
+    // Proves the trip is mine before a link to it exists.
+    must(await supabase.from("trips").select("id").eq("id", id).single());
+    const token = randomBytes(32).toString("base64url");
+    must(await supabase.from("shares").insert({ user_id: user.id, kind: "trip", target_id: id, year: null, token, expires_at: null, config: { ...shareConfigSchema.parse({ preview_image: false }), plan: true } }));
+    refreshAll();
+    return ok({ token });
   } catch (e) {
     return fail(e);
   }

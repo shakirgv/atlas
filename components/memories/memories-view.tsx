@@ -8,6 +8,7 @@ import type { LinkDay, LinkPlace } from "@/lib/memory-links";
 import { cn, pluralize } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
+import { useSectionParam } from "@/components/common/embedded";
 import { PageTransition } from "@/components/common/motion";
 import { MemoryComposerCard, MemoryEditDialog } from "@/components/forms/memory-composer";
 import { Button } from "@/components/ui/button";
@@ -99,10 +100,11 @@ export function MemoriesView({
     if (focus) scrollTo(focus);
   }, [focus]);
 
+  const tabParam = useSectionParam();
   const onTab = (v: string) => {
     setTab(v);
     const url = new URL(window.location.href);
-    url.searchParams.set("tab", v);
+    url.searchParams.set(tabParam, v);
     window.history.replaceState(null, "", url);
   };
 
