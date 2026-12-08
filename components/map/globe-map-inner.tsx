@@ -4,7 +4,7 @@ import { useTheme } from "next-themes";
 import type { ErrorEvent as MapErrorEvent, ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent, StyleSpecification } from "maplibre-gl";
 import type { Feature, FeatureCollection, LineString } from "geojson";
 import type { GeometryCollection, Topology } from "topojson-specification";
-import { Camera, Globe2, House, Map as FlatMap, Minus, Plus, RotateCcw } from "lucide-react";
+import { Camera, Clapperboard, Globe2, House, Map as FlatMap, Minus, Plus, RotateCcw } from "lucide-react";
 import { getCountry } from "@/lib/countries";
 import { fmtRange } from "@/lib/dates";
 import { arcMidpoint } from "@/lib/geo";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/hooks/use-media-query";
 import { isOnOverlay, PinLayer, useBaseMap, type MapLibreMap } from "./maplibre";
 import type { GlobeMapProps } from "./globe-map";
+import { RoutePlayer } from "./route-player";
 import type { RoutePoint } from "./world-map";
 
 const FILL = "atlas-country-fill";
@@ -117,12 +118,16 @@ function legEndsOf(routes: RoutePoint[][], legKey: string | null | undefined): R
   return [];
 }
 
-export default function GlobeMapInner({ states, routes = [], cities = [], photoBadges, layers, onCountryClick, highlight, highlightLeg, playTrip: _playTrip, className, controlsClassName, fitRoute = true }: GlobeMapProps) {
+export default function GlobeMapInner({ states, routes = [], cities = [], photoBadges, layers, onCountryClick, highlight, highlightLeg, playTrip, className, controlsClassName, fitRoute = true }: GlobeMapProps) {
   const reduce = useReducedMotion();
   const { resolvedTheme } = useTheme();
   const [styleVersion, setStyleVersion] = useState(0);
   const [bare, setBare] = useState(false);
   const [globe, setGlobe] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const canPlay = Boolean(playTrip && playTrip.legs.some((l) => l.from.lat != null && l.to.lat != null));
+  // While the route plays, its own line and icon take the place of the static route.
+  const routeOn = layers.route && !playing;
   const globeRef = useRef(globe);
   const savedLabels = useRef(new Map<string, { text: unknown; icon: unknown }>());
   useLayoutEffect(() => {
@@ -185,10 +190,10 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
     for (const dash of ROUTE_DASHES) {
       const id = `atlas-route-${dash}`;
       map.setPaintProperty(id, "line-color", ["case", ["get", "set"], c.accent, c.muted]);
-      map.setLayoutProperty(id, "visibility", layers.route ? "visible" : "none");
+      map.setLayoutProperty(id, "visibility", routeOn ? "visible" : "none");
     }
     map.setPaintProperty(LEG_HL, "line-color", c.accent);
-  }, [map, ready, styleVersion, states, layers, resolvedTheme, bare]);
+  }, [map, ready, styleVersion, states, layers, routeOn, resolvedTheme, bare]);
 
   // A style that fails to load (no key, a refused key, offline) falls back to the plain ocean.
   useEffect(() => {
@@ -332,7 +337,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
     <div className={cn("relative isolate overflow-hidden [&_.maplibregl-ctrl-top-left]:hidden", className)}>
       <div ref={container} className="size-full" role="region" aria-label="World map of your countries" />
 
-      {map && layers.route && (
+      {map && routeOn && (
         <>
           <PinLayer
             map={map}
@@ -458,10 +463,26 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
         <button type="button" onClick={() => goHome(true)} className="grid size-10 place-items-center border-b border-border hover:bg-ink/5" aria-label="Reset view">
           <RotateCcw className="size-4" />
         </button>
-        <button type="button" onClick={() => setGlobe((g) => !g)} className="grid size-10 place-items-center hover:bg-ink/5" aria-label={globe ? "Show flat map" : "Show globe"} aria-pressed={globe} title={globe ? "Flat map" : "Globe"}>
+        <button type="button" onClick={() => setGlobe((g) => !g)} className={cn("grid size-10 place-items-center hover:bg-ink/5", canPlay && "border-b border-border")} aria-label={globe ? "Show flat map" : "Show globe"} aria-pressed={globe} title={globe ? "Flat map" : "Globe"}>
           {globe ? <FlatMap className="size-4" /> : <Globe2 className="size-4" />}
         </button>
+        {canPlay && (
+          <button type="button" onClick={() => setPlaying((p) => !p)} className={cn("grid size-10 place-items-center hover:bg-ink/5", playing && "bg-accent-soft text-accent")} aria-label={playing ? "Stop playing the route" : `Play route${playTrip ? ` of ${playTrip.title}` : ""}`} aria-pressed={playing} title="Play route">
+            <Clapperboard className="size-4" />
+          </button>
+        )}
       </div>
+      {map && playing && playTrip && (
+        <RoutePlayer
+          key={playTrip.id}
+          map={map}
+          trip={playTrip}
+          onClose={() => {
+            setPlaying(false);
+            goHome(true);
+          }}
+        />
+      )}
     </div>
   );
 }

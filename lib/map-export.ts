@@ -1,4 +1,5 @@
 import { COUNTRIES } from "@/lib/countries";
+import { STATUS_PALETTE } from "@/lib/status-palette";
 
 /** Sizes at 1x. The A3 poster keeps the ISO ratio (1 : √2). */
 export const EXPORT_ASPECTS = {
@@ -67,13 +68,13 @@ export function exportPresetFor(layers: ExportLayers): ExportPreset | null {
   return (Object.keys(EXPORT_PRESETS) as ExportPreset[]).find((p) => keys.every((k) => EXPORT_PRESETS[p].layers[k] === layers[k])) ?? null;
 }
 
-export type ExportPalette = { bg: string | null; ocean: string; land: string; landStroke: string; ink: string; muted: string; accent: string; visited: string; planned: string; wishlist: string; surface: string };
+export type ExportPalette = { bg: string | null; ocean: string; land: string; landStroke: string; ink: string; muted: string; accent: string; visited: string; planned: string; wishlist: string; dream: string; surface: string; paper: string };
 
-/** Written out in full: a serialized SVG can't see the page's CSS variables. */
+/** Written out in full: a serialized SVG can't see the page's CSS variables. Status colours come from lib/status-palette.ts. */
 export const EXPORT_PALETTES: Record<ExportTheme, ExportPalette> = {
-  light: { bg: "#F5F2EC", ocean: "#E9E6DF", land: "#DAD5C9", landStroke: "#F5F2EC", ink: "#15181E", muted: "#61656E", accent: "#E8532F", visited: "#0E7C7B", planned: "#F2A93B", wishlist: "#7C8DB5", surface: "#FFFFFF" },
-  dark: { bg: "#0D1117", ocean: "#151B23", land: "#2A3440", landStroke: "#0D1117", ink: "#F2EFE9", muted: "#8E99A8", accent: "#FF6B45", visited: "#2CC4B8", planned: "#F5B84B", wishlist: "#8FA2CF", surface: "#151B23" },
-  transparent: { bg: null, ocean: "transparent", land: "#CFC9BB", landStroke: "#F5F2EC", ink: "#15181E", muted: "#61656E", accent: "#E8532F", visited: "#0E7C7B", planned: "#F2A93B", wishlist: "#7C8DB5", surface: "#FFFFFF" },
+  light: { bg: "#F5F2EC", ocean: "#E9E6DF", land: "#DAD5C9", landStroke: "#F5F2EC", ink: "#15181E", muted: "#61656E", accent: "#E8532F", ...STATUS_PALETTE.light, surface: "#FFFFFF", paper: "#FFFDF8" },
+  dark: { bg: "#0D1117", ocean: "#151B23", land: "#2A3440", landStroke: "#0D1117", ink: "#F2EFE9", muted: "#8E99A8", accent: "#FF6B45", ...STATUS_PALETTE.dark, surface: "#151B23", paper: "#1B232D" },
+  transparent: { bg: null, ocean: "transparent", land: "#CFC9BB", landStroke: "#F5F2EC", ink: "#15181E", muted: "#61656E", accent: "#E8532F", ...STATUS_PALETTE.light, surface: "#FFFFFF", paper: "#FFFDF8" },
 };
 
 /** Splits text into lines of about `max` characters, on spaces, for SVG text that can't wrap by itself. */

@@ -1,27 +1,44 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, FileCode2, Loader2, Share2 } from "lucide-react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { GeometryCollection, Topology } from "topojson-specification";
+import { Check, Clapperboard, Copy, Download, FileCode2, Loader2, Share2, X } from "lucide-react";
 import { toast } from "sonner";
-import { canShareFile, copyImage, downloadBlob, embedFonts, fileSlug, fontStack, serializeSvg, svgToPng } from "@/lib/export-image";
-import { EXPORT_ASPECTS, EXPORT_PRESETS, exportPresetFor, exportSize, exportStats, type ExportAspect, type ExportPreset, type ExportTheme } from "@/lib/map-export";
+import { canShareFile, copyImage, downloadBlob, embedFonts, fileSlug, fontStack, inlineImages, serializeSvg, svgToPng } from "@/lib/export-image";
+import { countryCollection } from "@/lib/globe-map";
+import { EXPORT_ASPECTS, EXPORT_PALETTES, EXPORT_PRESETS, exportPresetFor, exportSize, type ExportAspect, type ExportPreset, type ExportTheme } from "@/lib/map-export";
+import type { MapStatus } from "@/lib/map-status";
+import type { MapTrip } from "@/lib/map-trips";
+import { POSTER_TEMPLATES, posterData, posterPlan, type Framing, type PosterShow, type PosterTemplate } from "@/lib/poster";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { Segmented, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
-import { ExportMap, type ExportContent, type ExportOptions } from "./export-map";
-import { mapStatusOf } from "@/lib/map-status";
-import type { MapTrip } from "@/lib/map-trips";
+import { tomtomCaption } from "./maplibre";
+import { Poster, posterBackground, type PosterFonts, type PosterShape } from "./poster";
+import { pickVideoFormat, recordRouteVideo, VIDEO_LENGTHS, VIDEO_SHAPES, videoSize, type VideoResolution, type VideoShape } from "./video-recorder";
+import { SHAPES } from "./world-map";
 
 export type ExportTrip = MapTrip;
 
 const ALL = "all";
+/** Image shapes: the three social sizes and a print poster. */
+const IMAGE_SHAPES = ["9:16", "1:1", "16:9", "a3"] as const satisfies readonly ExportAspect[];
+type ImageShape = (typeof IMAGE_SHAPES)[number];
+const SHAPE_LABEL = (a: ExportAspect) => `${EXPORT_ASPECTS[a].label} (${a === "a3" ? "print" : a})`;
+/** Image files credit the shapes they are drawn from; the video is drawn on TomTom's map and credits that. */
+const IMAGE_CREDIT = "Map data: Natural Earth";
+const MAX_PHOTOS = 4;
 
-function Toggle({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+function Toggle({ label, checked, onChange, disabled, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hint?: string }) {
   return (
     <label className={cn("flex min-h-9 items-center justify-between gap-3 text-sm", disabled && "text-muted")}>
-      {label}
-      <Switch checked={checked} onCheckedChange={onChange} aria-label={label} disabled={disabled} />
+      <span className="flex flex-col">
+        {label}
+        {hint && <span className="text-xs text-muted">{hint}</span>}
+      </span>
+      <Switch checked={checked && !disabled} onCheckedChange={onChange} aria-label={label} disabled={disabled} />
     </label>
   );
 }
@@ -35,48 +52,99 @@ function SettingsGroup({ title, children }: { title: string; children: React.Rea
   );
 }
 
-/** Live preview on the left: what you see is the SVG that gets exported. */
+function Label({ children }: { children: React.ReactNode }) {
+  return <span className="text-[13px] font-medium text-ink/90">{children}</span>;
+}
+
+/** The finer country shapes, for maps framed on one trip; the world view keeps the lighter set. */
+function useDetailedShapes() {
+  const [shapes, setShapes] = useState<PosterShape[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    void import("world-atlas/countries-50m.json").then((m) => {
+      const topo = ((m as { default?: unknown }).default ?? m) as Topology<{ countries: GeometryCollection }>;
+      const list = countryCollection(topo).features.map((f, i) => ({ id: `${f.properties.code}-${i}`, code: f.properties.code, feature: f }));
+      if (live) setShapes(list);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  return shapes;
+}
+
+type Recording = { phase: "tiles" | "recording"; progress: number };
+type VideoResult = { url: string; blob: Blob; ext: "mp4" | "webm" };
+
+/** Image and video export. The preview is the very SVG that gets saved, so what you see is the file. */
 export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: ExportTrip[]; activeTripId: string | null; onOpenChange: (open: boolean) => void }) {
+  const [tab, setTab] = useState<"image" | "video">("image");
   const [scope, setScope] = useState(activeTripId ?? ALL);
   const active = trips.find((t) => t.id === scope);
-  const [aspect, setAspect] = useState<ExportAspect>("9:16");
+  const [template, setTemplate] = useState<PosterTemplate>("minimal");
+  const [aspect, setAspect] = useState<ImageShape>("9:16");
   const [theme, setTheme] = useState<ExportTheme>("dark");
+  const [framing, setFraming] = useState<Framing>("trip");
   const [scale, setScale] = useState(2);
   const [title, setTitle] = useState(active?.title ?? "My travels");
   const [touchedTitle, setTouchedTitle] = useState(false);
-  const [show, setShow] = useState<ExportOptions["show"]>({ ...EXPORT_PRESETS.detailed.layers, stats: true, legend: true });
+  const [show, setShow] = useState<PosterShow>({ ...EXPORT_PRESETS.detailed.layers, dream: Boolean(active?.dream), stats: true, legend: true, dates: true, cityList: true, tripStats: true, photos: true });
   const preset = exportPresetFor(show);
+  const allPhotos = useMemo(() => (active ? (active.photos ?? []) : []), [active]);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const selected = picked ?? allPhotos.slice(0, 3).map((p) => p.id);
   const [busy, setBusy] = useState<string | null>(null);
-  const [fonts, setFonts] = useState({ display: "serif", body: "sans-serif" });
+  const [fonts, setFonts] = useState<PosterFonts>({ display: "serif", body: "sans-serif", hand: "cursive", mono: "monospace" });
   const [canShare, setCanShare] = useState(false);
+  const [videoShape, setVideoShape] = useState<VideoShape>("9:16");
+  const [videoLength, setVideoLength] = useState<(typeof VIDEO_LENGTHS)[number]>(15);
+  const [videoTheme, setVideoTheme] = useState<"light" | "dark">("dark");
+  const [videoRes, setVideoRes] = useState<VideoResolution>(1080);
+  const [format, setFormat] = useState<ReturnType<typeof pickVideoFormat>>(null);
+  const [rec, setRec] = useState<Recording | null>(null);
+  const [result, setResult] = useState<VideoResult | null>(null);
+  const abort = useRef<AbortController | null>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const size = exportSize(aspect, scale);
+  const detailed = useDetailedShapes();
 
   useEffect(() => {
     const t = setTimeout(() => {
-      setFonts({ display: fontStack("--font-fraunces"), body: fontStack("--font-geist") });
+      setFonts({ display: fontStack("--font-fraunces"), body: fontStack("--font-geist"), hand: fontStack("--font-caveat"), mono: fontStack("--font-geist-mono") });
       setCanShare(canShareFile(new File([new Blob(["x"], { type: "image/png" })], "x.png", { type: "image/png" })));
+      setFormat(pickVideoFormat());
     }, 0);
     return () => clearTimeout(t);
   }, []);
+  // A finished video's file lives until it's replaced or the dialog closes; a recording stops with the dialog.
+  useEffect(() => () => void (result && URL.revokeObjectURL(result.url)), [result]);
+  useEffect(() => () => abort.current?.abort(), []);
 
-  const content = useMemo<ExportContent>(() => {
-    const list = active ? [active] : trips;
-    const countries = list.flatMap((t) => t.countries.map((c) => ({ code: c.code, status: mapStatusOf(c.status, t.dream) })));
-    const states: Record<string, string> = {};
-    const rank: Record<string, number> = { wishlist: 0, planned: 1, visited: 2 };
-    for (const c of countries) if ((rank[c.status] ?? 0) >= (rank[states[c.code] ?? ""] ?? -1)) states[c.code] = c.status;
-    const cities = list.flatMap((t) => t.cities);
-    return { states, routes: list.map((t) => t.route).filter((r) => r.length > 1), cities, stats: exportStats(countries, cities.length) };
-  }, [active, trips]);
+  const list = useMemo(() => (active ? [active] : trips), [active, trips]);
+  const photoUrls = useMemo(() => selected.map((id) => allPhotos.find((p) => p.id === id)?.url).filter((u): u is string => Boolean(u)), [selected, allPhotos]);
+  const data = useMemo(() => posterData(list, { title, selectedPhotos: photoUrls }), [list, title, photoUrls]);
+  const hasDream = list.some((t) => t.dream);
+  const shown = show;
 
-  const name = `${fileSlug(title, "atlas-map")}-${aspect.replace(":", "x")}`;
-  const options: ExportOptions = { aspect, theme, title, show };
+  const isVideo = tab === "video";
+  // Clear (no background) is only for Minimal: the other templates are cards with their own paper.
+  const imageTheme: ExportTheme = theme === "transparent" && template !== "minimal" ? "light" : theme;
+  const palette = EXPORT_PALETTES[isVideo ? videoTheme : imageTheme];
+  const size = isVideo ? videoSize(videoShape, videoRes) : exportSize(aspect, scale);
+  const base = isVideo ? VIDEO_SHAPES[videoShape] : EXPORT_ASPECTS[aspect];
+  const effFraming: Framing = isVideo ? "trip" : framing;
+  const plan = useMemo(() => posterPlan(template, base.width, base.height, data, shown), [template, base.width, base.height, data, shown]);
+  const shapes: PosterShape[] = effFraming === "trip" && detailed ? detailed : SHAPES;
+  const name = `${fileSlug(title, "atlas-map")}-${template}-${(isVideo ? videoShape : aspect).replace(":", "x")}`;
+
+  const canVideo = Boolean(active) && (active?.legs.some((l) => l.from.lat != null && l.to.lat != null) ?? false);
+  const videoBlocked = !format ? "This browser can't record video. Try Chrome, Edge or Safari." : !active ? "Pick one trip: the video flies its route." : !canVideo ? "This trip has no route to fly yet. Add cities with places on the map." : null;
 
   const render = async () => {
     if (!svg.current) throw new Error("The preview isn't ready.");
-    const css = await embedFonts([fonts.display, fonts.body]);
-    return serializeSvg(svg.current, size, css);
+    const copy = svg.current.cloneNode(true) as SVGSVGElement;
+    await inlineImages(copy);
+    const css = await embedFonts([fonts.display, fonts.body, fonts.hand, fonts.mono]);
+    return serializeSvg(copy, size, css);
   };
   const run = async (key: string, task: () => Promise<void>) => {
     setBusy(key);
@@ -89,15 +157,8 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
       setBusy(null);
     }
   };
-
-  const png = () =>
-    run("png", async () => {
-      downloadBlob(await svgToPng(await render(), size), `${name}.png`);
-    });
-  const svgFile = () =>
-    run("svg", async () => {
-      downloadBlob(new Blob([await render()], { type: "image/svg+xml" }), `${name}.svg`);
-    });
+  const png = () => run("png", async () => downloadBlob(await svgToPng(await render(), size), `${name}.png`));
+  const svgFile = () => run("svg", async () => downloadBlob(new Blob([await render()], { type: "image/svg+xml" }), `${name}.svg`));
   const copy = () =>
     run("copy", async () => {
       await copyImage(await svgToPng(await render(), size));
@@ -109,66 +170,159 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
       await navigator.share({ files: [new File([blob], `${name}.png`, { type: "image/png" })], title });
     });
 
+  /** The poster at video size with a hole for the live map, as an image to draw over every frame. */
+  const chromeImage = async (vPlan: ReturnType<typeof posterPlan>, attribution: string) => {
+    const markup = renderToStaticMarkup(createElement(Poster, { template, plan: vPlan, data, show: shown, palette, fonts, framing: "trip", shapes: [], attribution, hole: true }));
+    const el = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement as unknown as SVGSVGElement;
+    await inlineImages(el);
+    const css = await embedFonts([fonts.display, fonts.body, fonts.hand, fonts.mono]);
+    const url = URL.createObjectURL(new Blob([serializeSvg(el, size, css)], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      // Fonts inside an SVG image can land a moment after it decodes.
+      await new Promise((r) => setTimeout(r, 120));
+      return img;
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  };
+
+  const record = async () => {
+    if (!active || videoBlocked) return;
+    const ac = new AbortController();
+    abort.current = ac;
+    setResult(null);
+    setRec({ phase: "tiles", progress: 0 });
+    try {
+      const vPlan = posterPlan(template, size.width, size.height, data, shown);
+      const chrome = await chromeImage(vPlan, await tomtomCaption());
+      const states: Record<string, MapStatus> = data.states;
+      const out = await recordRouteVideo({
+        legs: active.legs,
+        states,
+        shown: { visited: shown.visited, planned: shown.planned, wishlist: shown.wishlist, dream: shown.dream },
+        colors: { visited: palette.visited, planned: palette.planned, wishlist: palette.wishlist, dream: palette.dream, accent: palette.accent, ink: palette.ink, surface: palette.surface, muted: palette.muted },
+        theme: videoTheme,
+        size,
+        mapRect: vPlan.map,
+        background: posterBackground(template, palette) ?? palette.bg ?? "#000000",
+        chrome,
+        fonts: { display: fonts.display, body: fonts.body },
+        seconds: videoLength,
+        onProgress: (phase, progress) => setRec({ phase, progress }),
+        signal: ac.signal,
+      });
+      setResult({ url: URL.createObjectURL(out.blob), blob: out.blob, ext: out.ext });
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Could not record the video.");
+    } finally {
+      abort.current = null;
+      setRec(null);
+    }
+  };
+  const shareVideo = () =>
+    run("share-video", async () => {
+      if (!result) return;
+      await navigator.share({ files: [new File([result.blob], `${name}.${result.ext}`, { type: result.blob.type })], title });
+    });
+  const canShareVideo = Boolean(result) && typeof navigator !== "undefined" && Boolean(navigator.canShare) && canShareFile(new File([result?.blob ?? new Blob()], `v.${result?.ext ?? "mp4"}`, { type: result?.blob.type || "video/mp4" }));
+
+  const togglePhoto = (id: string) => setPicked((cur) => {
+    const now = cur ?? selected;
+    return now.includes(id) ? now.filter((x) => x !== id) : now.length >= MAX_PHOTOS ? now : [...now, id];
+  });
+
+  const footer = isVideo ? (
+    rec ? (
+      <Button variant="secondary" onClick={() => abort.current?.abort()}>
+        <X /> Cancel
+      </Button>
+    ) : result ? (
+      <>
+        <Button variant="secondary" onClick={record}>
+          <Clapperboard /> Record again
+        </Button>
+        {canShareVideo && (
+          <Button variant="secondary" onClick={shareVideo} disabled={Boolean(busy)}>
+            {busy === "share-video" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
+          </Button>
+        )}
+        <Button onClick={() => downloadBlob(result.blob, `${name}.${result.ext}`)}>
+          <Download /> Download {result.ext.toUpperCase()}
+        </Button>
+      </>
+    ) : (
+      <Button onClick={record} disabled={Boolean(videoBlocked)}>
+        <Clapperboard /> Record video
+      </Button>
+    )
+  ) : (
+    <>
+      <Button variant="secondary" onClick={svgFile} disabled={Boolean(busy)}>
+        {busy === "svg" ? <Loader2 className="animate-spin" /> : <FileCode2 />} SVG
+      </Button>
+      <Button variant="secondary" onClick={copy} disabled={Boolean(busy)}>
+        {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} Copy image
+      </Button>
+      {canShare && (
+        <Button variant="secondary" onClick={share} disabled={Boolean(busy)}>
+          {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
+        </Button>
+      )}
+      <Button onClick={png} disabled={Boolean(busy)}>
+        {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} Download PNG
+      </Button>
+    </>
+  );
+
+  const posterProps = { data, show: shown, palette, fonts, attribution: isVideo ? "©TomTom" : IMAGE_CREDIT };
+
   return (
     <ResponsiveDialog
       open
-      onOpenChange={onOpenChange}
-      title="Export map image"
-      description="A picture of your map for stories, wallpapers or printing."
+      onOpenChange={(open) => {
+        if (!open) abort.current?.abort();
+        onOpenChange(open);
+      }}
+      title={isVideo ? "Export route video" : "Export map image"}
+      description={isVideo ? "A short film of your route for stories and reels." : "A picture of your map for stories, wallpapers or printing."}
       className="max-w-5xl"
       bodyClassName="md:overflow-y-hidden"
-      footer={
-        <>
-          <Button variant="secondary" onClick={svgFile} disabled={Boolean(busy)}>
-            {busy === "svg" ? <Loader2 className="animate-spin" /> : <FileCode2 />} SVG
-          </Button>
-          <Button variant="secondary" onClick={copy} disabled={Boolean(busy)}>
-            {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} Copy image
-          </Button>
-          {canShare && (
-            <Button variant="secondary" onClick={share} disabled={Boolean(busy)}>
-              {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
-            </Button>
-          )}
-          <Button onClick={png} disabled={Boolean(busy)}>
-            {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} Download PNG
-          </Button>
-        </>
-      }
+      footer={footer}
     >
-      {/* Only the settings scroll: the preview stays in view (pinned to the top of the sheet on phones). */}
-      <div className="grid gap-5 pb-2 md:h-[calc(min(88vh,820px)-13rem)] md:grid-cols-[minmax(0,1fr)_280px] md:grid-rows-[minmax(0,1fr)] md:pb-0">
+      <div className="grid gap-5 pb-2 md:h-[calc(min(88vh,820px)-13rem)] md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[minmax(0,1fr)] md:pb-0">
         <div
-          className={cn("z-10 grid h-[32dvh] place-items-center overflow-hidden rounded-xl p-3 max-md:sticky max-md:top-0 max-md:shadow-[0_-12px_0_var(--surface),0_8px_12px_-8px_rgb(0_0_0/0.2)] md:h-full", theme === "transparent" ? "bg-[conic-gradient(#ddd_25%,#fff_0_50%,#ddd_0_75%,#fff_0)] bg-[length:20px_20px]" : "bg-surface-2")}
+          className={cn("relative z-10 grid h-[32dvh] place-items-center overflow-hidden rounded-xl p-3 max-md:sticky max-md:top-0 max-md:shadow-[0_-12px_0_var(--surface),0_8px_12px_-8px_rgb(0_0_0/0.2)] md:h-full", !isVideo && imageTheme === "transparent" ? "bg-[conic-gradient(#ddd_25%,#fff_0_50%,#ddd_0_75%,#fff_0)] bg-[length:20px_20px]" : "bg-surface-2")}
           data-testid="export-preview"
         >
-          <ExportMap ref={svg} options={options} content={content} display={fonts.display} body={fonts.body} className="max-h-full max-w-full rounded-lg shadow-lift" />
+          {isVideo && result ? (
+            <video src={result.url} controls playsInline className="size-full min-h-0 rounded-lg object-contain" data-testid="video-preview" />
+          ) : (
+            <Poster ref={svg} template={template} plan={plan} framing={effFraming} shapes={shapes} {...posterProps} className="max-h-full max-w-full rounded-lg shadow-lift" />
+          )}
+          {isVideo && rec && (
+            <div className="absolute inset-x-6 bottom-6 rounded-xl border border-border bg-surface/95 p-3 shadow-lift backdrop-blur" role="status" data-testid="video-progress">
+              <p className="mb-2 text-sm">{rec.phase === "tiles" ? "Loading the map along the route…" : "Recording…"}</p>
+              <div className="h-1.5 overflow-hidden rounded-full bg-ink/10">
+                <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round((rec.phase === "tiles" ? rec.progress * 0.3 : 0.3 + rec.progress * 0.7) * 100)}%` }} />
+              </div>
+            </div>
+          )}
         </div>
         <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pl-1 md:pr-3" data-testid="export-settings">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-ink/90">Preset</span>
-            <Segmented<ExportPreset> size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={preset ?? ("" as ExportPreset)} onChange={(p) => setShow({ ...show, ...EXPORT_PRESETS[p].layers })} options={(Object.keys(EXPORT_PRESETS) as ExportPreset[]).map((p) => ({ value: p, label: EXPORT_PRESETS[p].label }))} />
-            <span className="text-xs text-muted" data-testid="export-preset-hint">
-              {preset ? EXPORT_PRESETS[preset].hint : "Custom: adjusted by hand. Pick a preset to reset the map layers."}
-            </span>
-          </div>
-          <Field label="Title" htmlFor="export-title">
-            <Input
-              id="export-title"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                setTouchedTitle(true);
-              }}
-            />
-          </Field>
+          <Segmented size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={tab} onChange={setTab} options={[{ value: "image", label: "Image" }, { value: "video", label: "Video" }]} />
           {trips.length > 0 && (
             <Field label="Show" htmlFor="export-scope">
               <NativeSelect
                 id="export-scope"
                 value={scope}
+                disabled={Boolean(rec)}
                 onChange={(e) => {
                   setScope(e.target.value);
+                  setPicked(null);
+                  setShow({ ...show, dream: Boolean(trips.find((t) => t.id === e.target.value)?.dream) });
                   if (!touchedTitle) setTitle(trips.find((t) => t.id === e.target.value)?.title ?? "My travels");
                 }}
               >
@@ -181,40 +335,165 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
               </NativeSelect>
             </Field>
           )}
-          <Field label="Shape" htmlFor="export-aspect">
-            <NativeSelect id="export-aspect" value={aspect} onChange={(e) => setAspect(e.target.value as ExportAspect)}>
-              {(Object.keys(EXPORT_ASPECTS) as ExportAspect[]).map((a) => (
-                <option key={a} value={a}>
-                  {EXPORT_ASPECTS[a].label} ({a === "a3" ? "print" : a})
-                </option>
-              ))}
-            </NativeSelect>
+          <Field label="Title" htmlFor="export-title">
+            <Input
+              id="export-title"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setTouchedTitle(true);
+              }}
+            />
           </Field>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-ink/90">Theme</span>
-            <Segmented size="sm" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "transparent", label: "Clear" }]} />
+            <Label>Template</Label>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Template">
+              {(Object.keys(POSTER_TEMPLATES) as PosterTemplate[]).map((key) => (
+                <TemplateThumb key={key} framing={effFraming} template={key} selected={template === key} onSelect={() => setTemplate(key)} {...posterProps} base={base} />
+              ))}
+            </div>
+            <span className="text-xs text-muted">{POSTER_TEMPLATES[template].hint}</span>
           </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-ink/90">Resolution</span>
-            <Segmented size="sm" value={String(scale)} onChange={(v) => setScale(Number(v))} options={[{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }]} />
-            <span className="num text-xs text-muted" data-testid="export-size">
-              {size.width} × {size.height} px
-            </span>
-          </div>
+
+          {isVideo ? (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Label>Shape</Label>
+                <Segmented size="sm" value={videoShape} onChange={setVideoShape} options={(Object.keys(VIDEO_SHAPES) as VideoShape[]).map((s) => ({ value: s, label: s }))} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Length</Label>
+                <Segmented size="sm" value={String(videoLength)} onChange={(v) => setVideoLength(Number(v) as (typeof VIDEO_LENGTHS)[number])} options={VIDEO_LENGTHS.map((s) => ({ value: String(s), label: `${s}s` }))} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Theme</Label>
+                <Segmented size="sm" value={videoTheme} onChange={setVideoTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Resolution</Label>
+                <Segmented size="sm" value={String(videoRes)} onChange={(v) => setVideoRes(Number(v) as VideoResolution)} options={[{ value: "720", label: "720p" }, { value: "1080", label: "1080p" }]} />
+                <span className="num text-xs text-muted" data-testid="video-format">
+                  {size.width} × {size.height} px · {format ? format.label : "not supported here"}
+                </span>
+              </div>
+              {videoBlocked && <p className="rounded-lg bg-ink/5 p-2.5 text-xs text-muted">{videoBlocked}</p>}
+            </>
+          ) : (
+            <>
+              <Field label="Shape" htmlFor="export-aspect">
+                <NativeSelect id="export-aspect" value={aspect} onChange={(e) => setAspect(e.target.value as ImageShape)}>
+                  {IMAGE_SHAPES.map((a) => (
+                    <option key={a} value={a}>
+                      {SHAPE_LABEL(a)}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <div className="flex flex-col gap-1.5">
+                <Label>Framing</Label>
+                <Segmented size="sm" value={framing} onChange={setFraming} options={[{ value: "trip", label: active ? "Fit to trip" : "Fit to trips" }, { value: "world", label: "Whole world" }]} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Theme</Label>
+                <Segmented
+                  size="sm"
+                  value={imageTheme}
+                  onChange={setTheme}
+                  options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, ...(template === "minimal" ? [{ value: "transparent" as const, label: "Clear" }] : [])]}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Resolution</Label>
+                <Segmented size="sm" value={String(scale)} onChange={(v) => setScale(Number(v))} options={[{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }]} />
+                <span className="num text-xs text-muted" data-testid="export-size">
+                  {size.width} × {size.height} px
+                </span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Preset</Label>
+                <Segmented<ExportPreset> size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={preset ?? ("" as ExportPreset)} onChange={(p) => setShow({ ...show, ...EXPORT_PRESETS[p].layers })} options={(Object.keys(EXPORT_PRESETS) as ExportPreset[]).map((p) => ({ value: p, label: EXPORT_PRESETS[p].label }))} />
+                <span className="text-xs text-muted" data-testid="export-preset-hint">
+                  {preset ? EXPORT_PRESETS[preset].hint : "Custom: adjusted by hand. Pick a preset to reset the map layers."}
+                </span>
+              </div>
+            </>
+          )}
+
           <SettingsGroup title="Map layers">
             <Toggle label="Visited" checked={show.visited} onChange={(v) => setShow({ ...show, visited: v })} />
             <Toggle label="Planned" checked={show.planned} onChange={(v) => setShow({ ...show, planned: v })} />
             <Toggle label="Wishlist" checked={show.wishlist} onChange={(v) => setShow({ ...show, wishlist: v })} />
-            <Toggle label="Route" checked={show.route} onChange={(v) => setShow({ ...show, route: v })} />
-            <Toggle label="City dots" checked={show.cities} onChange={(v) => setShow({ ...show, cities: v })} />
-            <Toggle label="Transport icons" checked={show.transport} disabled={!show.route} onChange={(v) => setShow({ ...show, transport: v })} />
+            {hasDream && <Toggle label="Dream" checked={shown.dream} onChange={(v) => setShow({ ...show, dream: v })} />}
+            {!isVideo && (
+              <>
+                <Toggle label="Route" checked={show.route} onChange={(v) => setShow({ ...show, route: v })} />
+                <Toggle label="City dots" checked={show.cities} onChange={(v) => setShow({ ...show, cities: v })} />
+                <Toggle label="Transport icons" checked={show.transport} disabled={!show.route} onChange={(v) => setShow({ ...show, transport: v })} />
+              </>
+            )}
           </SettingsGroup>
-          <SettingsGroup title="Image details">
-            <Toggle label="Stats" checked={show.stats} onChange={(v) => setShow({ ...show, stats: v })} />
+          <SettingsGroup title="Details">
+            <Toggle label="Dates" checked={show.dates} disabled={!data.dates} hint={data.dates ? undefined : "No dates yet"} onChange={(v) => setShow({ ...show, dates: v })} />
+            <Toggle label="Cities and nights" checked={show.cityList} disabled={!data.stays.length} hint={data.stays.length ? undefined : "No cities yet"} onChange={(v) => setShow({ ...show, cityList: v })} />
+            <Toggle label="Trip stats" checked={show.tripStats} disabled={!data.tripStats} hint={data.tripStats ? "km, cities and days" : "No route yet"} onChange={(v) => setShow({ ...show, tripStats: v })} />
+            <Toggle label="World stats" checked={show.stats} disabled={!data.worldStats.length} onChange={(v) => setShow({ ...show, stats: v })} />
             <Toggle label="Legend" checked={show.legend} onChange={(v) => setShow({ ...show, legend: v })} />
+            <Toggle label="Photos" checked={show.photos} disabled={!allPhotos.length} hint={allPhotos.length ? `Up to ${MAX_PHOTOS}` : active ? "This trip has no photos yet" : "Pick one trip to add photos"} onChange={(v) => setShow({ ...show, photos: v })} />
           </SettingsGroup>
+          {show.photos && allPhotos.length > 0 && (
+            <div className="flex flex-col gap-1.5" data-testid="photo-picker">
+              <Label>
+                Photos <span className="num font-normal text-muted">{selected.length} / {MAX_PHOTOS}</span>
+              </Label>
+              <div className="grid grid-cols-4 gap-1.5">
+                {allPhotos.map((p) => {
+                  const on = selected.includes(p.id);
+                  const order = selected.indexOf(p.id);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={on ? `Remove photo ${order + 1}` : "Add photo"}
+                      onClick={() => togglePhoto(p.id)}
+                      disabled={!on && selected.length >= MAX_PHOTOS}
+                      className={cn("relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40", on ? "border-accent" : "border-transparent hover:border-border")}
+                    >
+                      <img src={p.thumb} alt="" className="size-full object-cover" loading="lazy" />
+                      {on && <span className="num absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">{order + 1}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              {template === "postcard" && <span className="text-xs text-muted">The first photo is the postcard&apos;s big picture.</span>}
+            </div>
+          )}
+          {isVideo && <p className="text-xs text-muted">The video flies the route on the live map, with this template around it. Map tiles load before recording starts.</p>}
         </div>
       </div>
     </ResponsiveDialog>
+  );
+}
+
+/** A small live poster for each template, in the current shape, theme and trip. */
+function TemplateThumb({ template, selected, onSelect, base, ...rest }: { template: PosterTemplate; selected: boolean; onSelect: () => void; base: { width: number; height: number } } & Omit<React.ComponentProps<typeof Poster>, "template" | "plan" | "shapes">) {
+  const plan = useMemo(() => posterPlan(template, base.width, base.height, rest.data, rest.show), [template, base.width, base.height, rest.data, rest.show]);
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      onClick={onSelect}
+      className={cn("flex cursor-pointer flex-col items-center gap-1 rounded-lg border-2 p-1 text-xs transition-colors", selected ? "border-accent" : "border-border hover:border-ink/30")}
+      data-testid={`template-${template}`}
+    >
+      <span className="grid h-20 w-full place-items-center overflow-hidden rounded bg-surface-2">
+        <Poster template={template} plan={plan} shapes={SHAPES} {...rest} className="pointer-events-none max-h-full max-w-full" />
+      </span>
+      <span className="flex items-center gap-1">
+        {selected && <Check className="size-3" />}
+        {POSTER_TEMPLATES[template].label}
+      </span>
+    </button>
   );
 }

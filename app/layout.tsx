@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Caveat, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
@@ -29,6 +29,9 @@ const fraunces = Fraunces({
   axes: ["SOFT", "opsz"],
 });
 
+/** Handwriting for the Postcard map poster only, so it isn't preloaded on every page. */
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], preload: false, display: "swap" });
+
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_TAGLINE,
@@ -52,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${flags.variable} ${geist.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}
+      className={`${flags.variable} ${geist.variable} ${geistMono.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <ThemeProvider>
