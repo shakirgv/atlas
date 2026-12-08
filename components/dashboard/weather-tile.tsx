@@ -87,7 +87,7 @@ export function DestinationWeather({ stop }: { stop: WeatherStop }) {
   const forecastDays = forecast.days?.some((d) => d.date === stop.focusDate) ? forecast.days : null;
 
   return (
-    <div className="flex flex-1 flex-col gap-3 border-t border-border pt-3">
+    <div className="flex flex-col gap-3 border-t border-border pt-3">
       {climate.loading ? (
         <Skeleton className="h-20 w-full" />
       ) : months ? (

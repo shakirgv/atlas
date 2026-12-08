@@ -3,10 +3,11 @@ import { byNumber, byText, selectInBatches } from "@/lib/in-batches";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { memorySchema, type MemoryInput } from "@/lib/validation";
-import { cleanupEntityPhotos } from "@/lib/storage";
-import { fail, isMissingSchema, MIGRATION_007, must, ok, refreshAll } from "@/actions/_util";
+import { cleanupEntityPhotos, signPhotoPaths } from "@/lib/storage";
+import { tripPhotoRows } from "@/lib/server/trip-photos";
+import { fail, isMissingSchema, MIGRATION_007, MIGRATION_011, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
-import type { MemoryLinkOptions } from "@/lib/memory-links";
+import type { MemoryLinkOptions, TripPhotoOption } from "@/lib/memory-links";
 
 type MemoryRow = z.output<typeof memorySchema>;
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
@@ -86,6 +87,44 @@ export async function deleteMemory(id: string): Promise<ActionResult> {
     await cleanupEntityPhotos(supabase, [mid]);
     must(await supabase.from("memories").delete().eq("id", mid));
     must(await supabase.from("shares").delete().eq("target_id", mid));
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Photos the trip already has that this memory could take: not receipts, not in another memory. */
+export async function tripPhotoOptions(tripId: string, memoryId?: string): Promise<ActionResult<TripPhotoOption[]>> {
+  try {
+    const { supabase } = await requireUser();
+    const mid = memoryId ? z.uuid().parse(memoryId) : null;
+    const { rows, canAttach } = await tripPhotoRows(supabase, z.uuid().parse(tripId));
+    if (!rows.length) return ok([]);
+    if (!canAttach) throw new Error(MIGRATION_011);
+    const free = rows.filter((p) => !p.memory_id || p.memory_id === mid);
+    const urls = await signPhotoPaths(supabase, free.map((p) => p.thumb_path ?? p.path));
+    return ok(free.map((p) => ({ id: p.id, thumbUrl: urls[p.thumb_path ?? p.path] ?? null, caption: p.caption, attached: mid !== null && p.memory_id === mid })));
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Makes these the photos attached to a memory. Its own uploads are untouched. */
+export async function setMemoryPhotos(memoryId: string, photoIds: string[]): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const mid = z.uuid().parse(memoryId);
+    const wanted = new Set(z.array(z.uuid()).max(200).parse(photoIds));
+    const memory = must(await supabase.from("memories").select("trip_id").eq("id", mid).single());
+    const { rows, canAttach } = await tripPhotoRows(supabase, memory.trip_id);
+    if (!canAttach) throw new Error(MIGRATION_011);
+    const add = rows.filter((p) => wanted.has(p.id) && p.memory_id !== mid).map((p) => p.id);
+    // Cleared by memory, not by trip, so photos left over from before the memory changed trips go too.
+    const linked = must(await supabase.from("photos").select("id").eq("memory_id", mid));
+    const drop = linked.filter((p) => !wanted.has(p.id)).map((p) => p.id);
+    if (drop.length) must(await supabase.from("photos").update({ memory_id: null }).in("id", drop));
+    if (add.length) must(await supabase.from("photos").update({ memory_id: mid }).in("id", add));
     refreshAll();
     return ok();
   } catch (e) {

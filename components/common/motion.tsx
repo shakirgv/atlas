@@ -42,29 +42,35 @@ export function StaggerItem({ children, className, as = "div" }: { children: Rea
   );
 }
 
-/** Number that counts up once when it scrolls into view. */
-export function CountUp({ value, format, className }: { value: number; format?: (n: number) => string; className?: string }) {
+/** Number that counts up when it first scrolls into view. A later change moves from the number on screen. */
+export function CountUp({ value, format, className, duration = 1.1 }: { value: number; format?: (n: number) => string; className?: string; duration?: number }) {
   const ref = React.useRef<HTMLSpanElement>(null);
+  const shown = React.useRef(0);
   const inView = useInView(ref, { once: true });
   const reduce = useReducedMotion();
   const fmt = React.useCallback((n: number) => (format ? format(n) : Math.round(n).toLocaleString("en-US")), [format]);
   React.useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    if (reduce || !inView) {
-      node.textContent = fmt(reduce ? value : 0);
-      if (!reduce) return;
+    if (reduce) {
+      shown.current = value;
+      node.textContent = fmt(value);
       return;
     }
-    const controls = animate(0, value, {
-      duration: 1.1,
-      ease: [0.16, 1, 0.3, 1],
+    if (!inView) {
+      node.textContent = fmt(shown.current);
+      return;
+    }
+    const controls = animate(shown.current, value, {
+      duration,
+      ease: "easeOut",
       onUpdate: (v) => {
+        shown.current = v;
         node.textContent = fmt(v);
       },
     });
     return () => controls.stop();
-  }, [value, inView, reduce, fmt]);
+  }, [value, inView, reduce, fmt, duration]);
   return (
     <span ref={ref} className={className}>
       {fmt(value)}

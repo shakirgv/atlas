@@ -12,6 +12,12 @@ import type { Share } from "@/lib/types";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
+/** Photos attached to these memories from elsewhere on the trip, keyed to the memory like its own uploads. */
+async function attachedPhotos(admin: Admin, memoryIds: string[], owner: string) {
+  const { data } = await admin.from("photos").select("id, memory_id, entity_type, width, height, caption, lat, lng").in("memory_id", memoryIds).eq("user_id", owner).order("order_index");
+  return (data ?? []).filter((p) => p.entity_type !== "memory" && p.entity_type !== "expense").map((p) => ({ id: p.id, entity_id: p.memory_id!, width: p.width, height: p.height, caption: p.caption, lat: p.lat, lng: p.lng }));
+}
+
 async function loadMemory(admin: Admin, share: Share, config: ReturnType<typeof parseShareConfig>): Promise<PublicView | null> {
   const owner = share.user_id;
   const { data: memory } = await admin.from("memories").select("id, date, title, body, city_id, place_id, trip_country_id").eq("id", share.target_id!).eq("user_id", owner).maybeSingle();
@@ -23,7 +29,7 @@ async function loadMemory(admin: Admin, share: Share, config: ReturnType<typeof 
     admin.from("photos").select("id, entity_id, width, height, caption, lat, lng").eq("entity_type", "memory").eq("entity_id", memory.id).eq("user_id", owner).order("order_index"),
   ]);
   const code = tc?.country_code.trim();
-  return buildMemoryView({ memory, city, place, country: code ? { code, name: countryName(code) } : null, photos: photos ?? [], config });
+  return buildMemoryView({ memory, city, place, country: code ? { code, name: countryName(code) } : null, photos: [...(photos ?? []), ...(await attachedPhotos(admin, [memory.id], owner))], config });
 }
 
 async function loadTrip(admin: Admin, share: Share, config: ReturnType<typeof parseShareConfig>): Promise<PublicView | null> {
@@ -52,7 +58,7 @@ async function loadTrip(admin: Admin, share: Share, config: ReturnType<typeof pa
     }),
     cities: cities ?? [],
     memories: memories ?? [],
-    photos: photos ?? [],
+    photos: [...(photos ?? []), ...(memoryIds.length ? await attachedPhotos(admin, memoryIds, owner) : [])],
     days: days ?? [],
     items: items ?? [],
     cover: cover ? { id: cover.id, attribution: cover.attribution } : null,

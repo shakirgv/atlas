@@ -2,7 +2,7 @@ import { normalizeName } from "@/lib/normalize-name";
 import type { Stop } from "@/lib/route";
 
 /** The fixed reference for the dashboard's clocks, whatever the home city in Settings says. */
-export const HOME_CITY = { name: "Baku", tz: "Asia/Baku" } as const;
+export const HOME_CITY = { name: "Baku", tz: "Asia/Baku", lat: 40.4093, lng: 49.8671, currency: "AZN" } as const;
 
 type DayLike = { date: string | null; city_id: string | null; trip_country_id: string };
 

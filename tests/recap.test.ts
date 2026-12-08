@@ -199,7 +199,8 @@ describe("dashboard entry", () => {
     expect(recapEntry("2027-01-31", years)).toEqual({ year: 2026, prominent: true });
   });
   it("is a small link the rest of the year", () => {
-    expect(recapEntry("2026-11-30", years)).toEqual({ year: 2025, prominent: false });
+    expect(recapEntry("2026-11-30", years)).toEqual({ year: 2026, prominent: false });
+    expect(recapEntry("2026-11-30", [2025])).toEqual({ year: 2025, prominent: false });
     expect(recapEntry("2027-02-01", years)).toEqual({ year: 2026, prominent: false });
   });
   it("falls back when the season's year has no data", () => {

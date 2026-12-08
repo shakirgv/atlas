@@ -110,15 +110,15 @@ export function CumulativeSpend({ data, currency, budget, height = 260 }: { data
   );
 }
 
-/** Small ring for "Budget used". */
-export function Ring({ value, size = 56, stroke = 6, color = "var(--visited)" }: { value: number; size?: number; stroke?: number; color?: string }) {
+/** Small ring for "Budget used". The track stays visible at 0%. */
+export function Ring({ value, size = 56, stroke = 6, color = "var(--visited)", track = "color-mix(in srgb, var(--muted) 28%, transparent)" }: { value: number; size?: number; stroke?: number; color?: string; track?: string }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90" aria-hidden>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--border)" strokeWidth={stroke} />
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={value > 1 ? "var(--danger)" : color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} className="transition-[stroke-dashoffset] duration-1000 ease-out" />
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="shrink-0 -rotate-90" aria-hidden>
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+      {v > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={value > 1 ? "var(--danger)" : color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} className="transition-[stroke-dashoffset] duration-1000 ease-out" />}
     </svg>
   );
 }

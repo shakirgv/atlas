@@ -19,6 +19,25 @@ function snapshotRates(base: string): FxRates | null {
 }
 
 /**
+ * Today's rates for `base`, cached for 12 hours. Null when the service can't be reached: the dashboard
+ * says "rate unavailable" rather than showing an old or approximate figure.
+ */
+export async function getLiveRates(base: string): Promise<Record<string, number> | null> {
+  try {
+    const res = await fetch(`https://open.er-api.com/v6/latest/${base}`, {
+      next: { revalidate: 43200 },
+      headers: { "User-Agent": USER_AGENT },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { result?: string; rates?: Record<string, number> };
+    return json.result === "success" && json.rates ? json.rates : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Latest exchange rates for `base` from open.er-api.com (cached for 24h by Next).
  * Falls back to the last known rates in memory; returns null if never fetched.
  */

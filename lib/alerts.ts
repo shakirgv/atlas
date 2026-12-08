@@ -6,7 +6,7 @@ import type { LegView } from "@/lib/server/route-data";
 import type { CountryVM } from "@/lib/data";
 import type { DocumentRow, Expense, Trip } from "@/lib/types";
 
-export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" };
+export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" | "booking" | "packing" | "insurance" | "weather"; /** Label of the link, when the kind's usual one doesn't say enough. */ action?: string };
 
 /** Passport must be valid 6 months after a trip's end date. */
 export function passportWarnings(documents: DocumentRow[], trips: Trip[]): Alert[] {

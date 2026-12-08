@@ -427,14 +427,14 @@ isOneToOne: false
                   ]
                 },"photos": {
                   Row: {
-                    "attribution": string | null,"caption": string | null,"created_at": string,"entity_id": string,"entity_type": string,"height": number | null,"id": string,"lat": number | null,"lng": number | null,"order_index": number,"path": string,"source": string,"taken_at": string | null,"thumb_path": string | null,"user_id": string,"width": number | null
+                    "memory_id": string | null,"attribution": string | null,"caption": string | null,"created_at": string,"entity_id": string,"entity_type": string,"height": number | null,"id": string,"lat": number | null,"lng": number | null,"order_index": number,"path": string,"source": string,"taken_at": string | null,"thumb_path": string | null,"user_id": string,"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path": string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null
+                    "memory_id"?: string | null,"attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path": string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null
                   }
                   Update: {
-                    "attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path"?: string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null
+                    "memory_id"?: string | null,"attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path"?: string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null
                   }
                   Relationships: [
                     
@@ -509,14 +509,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "cover_path": string | null,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"is_sample": boolean,"start_date": string | null,"status": string,"title": string,"total_budget": number | null,"user_id": string
+                    "countdown_done": string[],"cover_path": string | null,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"is_sample": boolean,"start_date": string | null,"status": string,"title": string,"total_budget": number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title": string,"total_budget"?: number | null,"user_id"?: string
+                    "countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title": string,"total_budget"?: number | null,"user_id"?: string
                   }
                   Update: {
-                    "cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title"?: string,"total_budget"?: number | null,"user_id"?: string
+                    "countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title"?: string,"total_budget"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     

@@ -14,3 +14,6 @@ export function dayLabel(day: Pick<LinkDay, "day_number" | "date" | "title">, ci
 
 export const dayHref = (day: Pick<LinkDay, "id" | "trip_country_id">) => `/itinerary?country=${day.trip_country_id}&day=${day.id}`;
 export const placeHref = (placeId: string) => `/places?open=${placeId}`;
+
+/** A photo the trip already has, offered in the memory form. */
+export type TripPhotoOption = { id: string; thumbUrl: string | null; caption: string | null; attached: boolean };

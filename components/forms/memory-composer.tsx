@@ -4,7 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { CalendarDays, MapPin, PenLine, Sparkles, X } from "lucide-react";
-import { createMemory, memoryLinkOptions, updateMemory } from "@/actions/memories";
+import { createMemory, memoryLinkOptions, setMemoryPhotos, updateMemory } from "@/actions/memories";
 import { savePhotos } from "@/actions/photos";
 import { memorySchema, type z } from "@/lib/validation";
 import type { MemoryVM } from "@/lib/data";
@@ -20,13 +20,14 @@ import { PhotoGrid } from "@/components/photos/photo-grid";
 import { PhotoDropzone, type PendingFile } from "@/components/upload/photo-dropzone";
 import { useDefaultTripId, useWorkspace } from "@/components/shell/workspace";
 import { FormSection, SubmitButton } from "./form-bits";
+import { TripPhotoPicker, useTripPhotos } from "./trip-photo-picker";
 
 type In = z.input<typeof memorySchema>;
 type Out = z.output<typeof memorySchema>;
 export type PlaceLite = LinkPlace;
 
 /** Where a new memory starts when it's opened from a country or city page. */
-export type MemoryPreset = { tripCountryId?: string; cityId?: string; tripId?: string; date?: string; title?: string; body?: string };
+export type MemoryPreset = { tripCountryId?: string; cityId?: string; tripId?: string; date?: string; title?: string; body?: string; photoIds?: string[] };
 
 const MOODS = ["😊", "🤩", "😌", "😋", "🥹", "😴", "🌅", "✨", "🥾", "😅"];
 
@@ -100,6 +101,15 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   const dayId = watch("itinerary_day_id") ?? "";
   const date = watch("date");
   const tags = watch("tags") ?? [];
+
+  // Photos borrowed from elsewhere on the trip. `picked` stays null until I change the selection.
+  const library = useTripPhotos(tripId, memory?.id);
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const attached = library.photos.filter((p) => p.attached).map((p) => p.id);
+  const wanted = picked ?? [...attached, ...(preset?.photoIds ?? [])];
+  const selected = library.photos.filter((p) => wanted.includes(p.id)).map((p) => p.id);
+  const selectionChanged = selected.length !== attached.length || selected.some((id) => !attached.includes(id));
+  const ownPhotos = memory?.photos.filter((p) => p.entity_type === "memory") ?? [];
 
   const { places, days } = useLinkOptions(tripId);
   const countries = ws.countries.filter((c) => c.trip_id === tripId);
@@ -215,10 +225,11 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
     setProgress({});
     setTagInput("");
     setSuggestion(null);
+    setPicked(null);
   };
 
   const cancel = async () => {
-    const dirty = formState.isDirty || files.length > 0 || tagInput.trim() !== "";
+    const dirty = formState.isDirty || files.length > 0 || tagInput.trim() !== "" || picked !== null;
     if (dirty && !(await confirm({ title: memory ? "Discard your changes?" : "Discard this memory?", confirmLabel: "Discard" }))) return;
     clear();
     onCancel?.();
@@ -226,7 +237,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
 
   const onSubmit = handleSubmit((values) =>
     start(async () => {
-      if (!values.title && !values.body && !files.length && !memory?.photos.length) return void toast.error("Write something or add a photo");
+      if (!values.title && !values.body && !files.length && !ownPhotos.length && !selected.length) return void toast.error("Write something or add a photo");
       const res = memory ? await updateMemory(memory.id, values) : await createMemory(values);
       if (!res.ok) return void toast.error(res.error);
       const id = memory?.id ?? (res.data as { id: string }).id;
@@ -238,10 +249,15 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
         }
         if (metas.length < files.length) toast.error(`${files.length - metas.length} photo(s) failed to upload`);
       }
+      if (library.ready && selectionChanged) {
+        const linked = await setMemoryPhotos(id, selected);
+        if (!linked.ok) toast.error(linked.error);
+      }
       toast.success(memory ? "Memory updated" : "Memory saved");
       if (!memory) reset({ ...initial, trip_id: values.trip_id });
       setFiles([]);
       setProgress({});
+      setPicked(null);
       onDone?.();
     }),
   );
@@ -254,8 +270,9 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
         <Input placeholder="Title (optional)" aria-label="Title" autoFocus={autoFocus} {...register("title")} className="border-transparent bg-transparent px-0 font-display text-xl font-semibold shadow-none focus-visible:ring-0 max-md:text-xl" />
         <Textarea placeholder="What happened today? Markdown works." aria-label="Text" rows={memory ? 6 : 3} {...register("body")} className="min-h-20 border-transparent bg-transparent px-0 shadow-none focus-visible:ring-0" />
       </form>
-      {memory && memory.photos.length > 0 && <PhotoGrid photos={memory.photos} entityType="memory" entityId={memory.id} canUpload={false} columns="grid-cols-4 sm:grid-cols-5" />}
+      {memory && ownPhotos.length > 0 && <PhotoGrid photos={ownPhotos} entityType="memory" entityId={memory.id} canUpload={false} columns="grid-cols-4 sm:grid-cols-5" />}
       <PhotoDropzone files={files} onChange={setFiles} progress={progress} disabled={pending} compact />
+      <TripPhotoPicker library={library} selected={selected} onChange={setPicked} disabled={pending} defaultOpen={Boolean(preset?.photoIds?.length) || attached.length > 0} />
       {suggestion && (
         <div className="flex items-center gap-2 rounded-xl bg-visited-soft px-3 py-2 text-sm">
           <Sparkles className="size-4 shrink-0 text-visited" />

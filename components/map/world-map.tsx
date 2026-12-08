@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { animate } from "framer-motion";
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from "d3-geo";
 import { select } from "d3-selection";
 import "d3-transition";
@@ -13,7 +14,7 @@ import { getCountryByCcn3 } from "@/lib/countries";
 import { fmtRange } from "@/lib/dates";
 import { GEO_STATUS_META } from "@/lib/status";
 import { arcMidpoint } from "@/lib/geo";
-import { clusterStops, clusterView, frameView, MAX_ZOOM, visibleRect, type MapRect } from "@/lib/map-view";
+import { clusterStops, clusterView, focusView, frameView, MAX_ZOOM, visibleRect, type MapRect } from "@/lib/map-view";
 import { transportMeta, TRANSPORT_META } from "@/lib/transport";
 import { TRANSPORT_MODES, type TransportMode } from "@/lib/types";
 import type { DisplayStatus, GeoStatus } from "@/lib/types";
@@ -34,6 +35,9 @@ const projection = geoNaturalEarth1().fitExtent(
   { type: "Sphere" },
 );
 const path = geoPath(projection);
+/** Where the cropped map ends: just south of Cape Horn, leaving Antarctica out. */
+const CROPPED_H = Math.ceil(projection([0, -58])![1]);
+const ANTARCTICA = "010";
 const SPHERE = path({ type: "Sphere" }) ?? "";
 const GRATICULE = path(geoGraticule10()) ?? "";
 export const SHAPES = FEATURES.map((f: Feature<Geometry>) => {
@@ -46,6 +50,11 @@ export const SHAPES = FEATURES.map((f: Feature<Geometry>) => {
  * calculation, and React reports that as a hydration mismatch. A hundredth of a unit can't be seen.
  */
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+function focusTransform(focus: { lat: number; lng: number }[], rect: MapRect, height: number) {
+  const pts = focus.map((p) => projection([p.lng, p.lat])).filter((p): p is [number, number] => Boolean(p));
+  return focusView(pts.map(([x, y]) => ({ x, y })), rect, W, height);
+}
 
 /** Zoom transform that frames the given route points (with padding), capped so context stays visible. */
 function fitTransform(routes: RoutePoint[][], maxK: number, rect: MapRect) {
@@ -121,6 +130,8 @@ export function WorldMap({
   className,
   controlsClassName,
   fitRoute = true,
+  focus,
+  cropSouth,
 }: {
   states: Record<string, MapCountryState>;
   routes?: RoutePoint[][];
@@ -134,15 +145,22 @@ export function WorldMap({
   controlsClassName?: string;
   /** Start zoomed to frame the route. */
   fitRoute?: boolean;
+  /** Keep these points framed, moving there when they change. Takes over from `fitRoute`. */
+  focus?: { lat: number; lng: number }[];
+  /** Leave out Antarctica and the empty sea around it. */
+  cropSouth?: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const placed = useRef(false);
-  const rect = useMemo(() => visibleRect(box, W, H), [box]);
-  const initial = useMemo(() => (fitRoute ? fitTransform(routes, compact ? 2.2 : 3, rect) : { k: 1, x: 0, y: 0 }), [fitRoute, routes, compact, rect]);
+  const viewH = cropSouth ? CROPPED_H : H;
+  const rect = useMemo(() => visibleRect(box, W, viewH), [box, viewH]);
+  const initial = useMemo(() => (focus ? focusTransform(focus, rect, viewH) : fitRoute ? fitTransform(routes, compact ? 2.2 : 3, rect) : { k: 1, x: 0, y: 0 }), [focus, fitRoute, routes, compact, rect, viewH]);
   const [t, setT] = useState(initial);
+  const shown = useRef(initial);
+  const measured = useRef<typeof focus | null>(null);
   const [hover, setHover] = useState<{ code: string; x: number; y: number; w?: number } | null>(null);
   const reduce = useReducedMotion();
 
@@ -163,16 +181,36 @@ export function WorldMap({
     };
   }, [compact]);
 
+  const fits = Boolean(focus);
   useEffect(() => {
     const wrap = wrapRef.current;
-    if (compact || !wrap) return;
+    if ((compact && !fits) || !wrap) return;
     const observer = new ResizeObserver(([entry]) => {
       const [w, h] = [Math.round(entry!.contentRect.width), Math.round(entry!.contentRect.height)];
       if (w && h) setBox((b) => (b?.w === w && b.h === h ? b : { w, h }));
     });
     observer.observe(wrap);
     return () => observer.disconnect();
-  }, [compact]);
+  }, [compact, fits]);
+
+  // Another trip glides into view. The first measurement and a resize jump straight there.
+  useEffect(() => {
+    if (!focus) return;
+    const from = shown.current;
+    const moved = measured.current !== null && measured.current !== focus;
+    if (box) measured.current = focus;
+    const place = (v: typeof from) => {
+      shown.current = v;
+      setT(v);
+    };
+    const controls = animate(0, 1, {
+      duration: moved && !reduce ? 0.8 : 0,
+      ease: "easeInOut",
+      onUpdate: (p) => place({ k: from.k + (initial.k - from.k) * p, x: from.x + (initial.x - from.x) * p, y: from.y + (initial.y - from.y) * p }),
+      onComplete: () => place(initial),
+    });
+    return () => controls.stop();
+  }, [initial, focus, box, reduce]);
 
   // Zoom limits follow the element, so the map can be panned to any edge of the box it fills.
   useEffect(() => {
@@ -244,7 +282,7 @@ export function WorldMap({
     <div ref={wrapRef} className={cn("relative select-none overflow-hidden", !compact && !box && "invisible", className)}>
       <svg
         ref={svgRef}
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 0 ${W} ${viewH}`}
         className={cn("block size-full", !compact && "cursor-grab active:cursor-grabbing")}
         role="img"
         aria-label="World map of your countries"
@@ -255,6 +293,7 @@ export function WorldMap({
           <path d={SPHERE} fill="var(--ocean)" />
           <path d={GRATICULE} fill="none" stroke="var(--border)" strokeWidth={0.5} vectorEffect="non-scaling-stroke" opacity={0.7} />
           {SHAPES.map((s) => {
+            if (cropSouth && s.id === ANTARCTICA) return null;
             const st = s.code ? states[s.code] : undefined;
             return (
               <path

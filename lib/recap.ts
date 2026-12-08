@@ -191,7 +191,7 @@ export function recapEntry(today: string, years: number[]) {
   const m = Number(today.slice(5, 7));
   const seasonal = m === 12 ? y : m === 1 ? y - 1 : null;
   if (seasonal !== null && years.includes(seasonal)) return { year: seasonal, prominent: true };
-  const latest = years.find((yr) => yr < y) ?? years[0];
+  const latest = years.find((yr) => yr <= y);
   return latest === undefined ? null : { year: latest, prominent: false };
 }
 

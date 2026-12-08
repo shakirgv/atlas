@@ -6,6 +6,8 @@ import { fmtDate } from "@/lib/dates";
 import { HOME_CITY } from "@/lib/next-destination";
 import { formatHourDiff, formatLocalDay, formatLocalTime, isValidTimeZone, offsetMinutesAt } from "@/lib/timezones";
 import { DestinationWeather, type WeatherStop } from "./weather-tile";
+import { GoodToKnowBlock } from "./good-to-know";
+import type { GoodToKnow } from "@/lib/good-to-know";
 
 export type NextDestinationData = {
   name: string;
@@ -13,6 +15,7 @@ export type NextDestinationData = {
   arrive: string;
   isHome: boolean;
   weather: WeatherStop | null;
+  facts: GoodToKnow | null;
 };
 
 function ClockRow({ label, name, tz, now, large }: { label: string; name: string; tz: string | null; now: Date | null; large?: boolean }) {
@@ -72,6 +75,7 @@ export function NextDestinationCard({ destination }: { destination: NextDestinat
         )}
       </ul>
       {destination?.weather && <DestinationWeather stop={destination.weather} />}
+      {destination?.facts && <GoodToKnowBlock info={destination.facts} />}
       {!destination && (
         <p className="border-t border-border pt-3 text-sm text-muted">
           No upcoming destination.{" "}

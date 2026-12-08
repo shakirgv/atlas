@@ -64,7 +64,7 @@ const trip = { id: "t", title: "Trip", cover_path: "u/cover.webp" } as unknown a
 describe("loadGraph", () => {
   it("loads a full page in four rounds, however many tables it needs", async () => {
     const { client, stats } = fakeClient("graph");
-    const g = await loadGraph(client, [trip], ["t"], { days: true, places: true, expenses: true, memories: true, documents: true, bookings: true, entries: true, photoCount: true, receipts: true });
+    const g = await loadGraph(client, [trip], ["t"], { days: true, places: true, expenses: true, memories: true, documents: true, bookings: true, entries: true, receipts: true });
     expect(stats.steps).toBeLessThanOrEqual(4);
     expect(g.items.map((i) => i.id)).toEqual(["i"]);
     expect(g.places.map((p) => p.id)).toEqual(["p"]);

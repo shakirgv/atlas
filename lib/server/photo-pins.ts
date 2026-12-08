@@ -14,5 +14,6 @@ export async function loadPhotoPins(supabase: ServerSupabase, g: Graph) {
   const { data } = await supabase.from("photos").select("*").eq("source", "upload").in("entity_type", ["trip", "country", "city", "place"]);
   const own = await withPhotoUrls(supabase, ((data ?? []) as Photo[]).filter((p) => inScope.has(p.entity_id)));
   const memoryPhotos = g.memories.flatMap((m) => m.photos).filter((p) => p.source === "upload");
-  return buildPins([...memoryPhotos, ...own], { memories: g.memories, places: g.places, cities: g.cities, countries: g.countries.map((c) => ({ id: c.id, trip_id: c.trip_id })) });
+  const attached = new Set(memoryPhotos.map((p) => p.id));
+  return buildPins([...memoryPhotos, ...own.filter((p) => !attached.has(p.id))], { memories: g.memories, places: g.places, cities: g.cities, countries: g.countries.map((c) => ({ id: c.id, trip_id: c.trip_id })) });
 }

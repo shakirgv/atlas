@@ -32,6 +32,20 @@ export function frameView(points: Point[], rect: MapRect, W: number, H: number, 
   return { k: Math.round(k * 10000) / 10000, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
 }
 
+/**
+ * Frames a trip in a box of any shape. When the box is taller or wider than the map, zoom in until the
+ * map fills it, as long as every point stays on screen.
+ */
+export function focusView(points: Point[], rect: MapRect, W: number, H: number, { pad = 45, maxK = 6 }: { pad?: number; maxK?: number } = {}): MapView {
+  if (!points.length) return { k: 1, x: 0, y: 0 };
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const [width, height] = [rect.x1 - rect.x0, rect.y1 - rect.y0];
+  const fill = Math.max(1, width / W, height / H);
+  const fits = (Math.max(...xs) - Math.min(...xs)) * fill <= width && (Math.max(...ys) - Math.min(...ys)) * fill <= height;
+  return frameView(points, rect, W, H, { pad, maxK: Math.max(maxK, fill), minK: fits ? fill : 1 });
+}
+
 export type StopCluster<T> = { x: number; y: number; members: T[] };
 
 /**

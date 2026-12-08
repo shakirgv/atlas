@@ -15,11 +15,13 @@ export async function loadRecapInput(supabase: ServerSupabase, settings: Setting
   const covers = new Set([...g.cities.map((c) => c.cover_path), ...g.places.map((p) => p.cover_path)]);
   const own = await withPhotoUrls(supabase, ((data ?? []) as Photo[]).filter((p) => inScope.has(p.entity_id)));
 
+  // A photo attached to a memory is already in that memory's list.
+  const inMemory = new Set(g.memories.flatMap((m) => m.photos.map((x) => x.id)));
   const photos: RecapPhoto[] = [
     ...g.memories.flatMap((m) =>
       m.photos.filter((p) => p.source === "upload").map((p): RecapPhoto => ({ id: p.id, url: p.url, thumbUrl: p.thumb_url, date: p.taken_at?.slice(0, 10) ?? m.date, caption: p.caption, linked: "memory" })),
     ),
-    ...own.map((p): RecapPhoto => ({ id: p.id, url: p.url, thumbUrl: p.thumb_url, date: (p.taken_at ?? p.created_at).slice(0, 10), caption: p.caption, linked: covers.has(p.path) ? "cover" : "other" })),
+    ...own.filter((p) => !inMemory.has(p.id)).map((p): RecapPhoto => ({ id: p.id, url: p.url, thumbUrl: p.thumb_url, date: (p.taken_at ?? p.created_at).slice(0, 10), caption: p.caption, linked: covers.has(p.path) ? "cover" : "other" })),
   ];
 
   return {
@@ -33,22 +35,17 @@ export async function loadRecapInput(supabase: ServerSupabase, settings: Setting
   };
 }
 
-/** Just the dates, for the dashboard's recap link, without loading a whole recap. */
+/** The years with a trip that has begun, for the dashboard's recap link. */
 export async function loadRecapYears(supabase: ServerSupabase, today: string) {
-  const [{ data: stays }, { data: expenses }, { data: memories }, { data: photos }] = await Promise.all([
-    supabase.from("trip_countries").select("id, status, arrive_date, depart_date, country_code"),
-    supabase.from("expenses").select("date, kind, category, amount_base"),
-    supabase.from("memories").select("id, date"),
-    supabase.from("photos").select("id, taken_at").eq("source", "upload").neq("entity_type", "expense").not("taken_at", "is", null),
-  ]);
+  const { data: stays } = await supabase.from("trip_countries").select("id, status, arrive_date, depart_date, country_code");
   return recapYears({
     today,
     stays: (stays ?? []).map((s) => ({ id: s.id, code: s.country_code, name: "", flag: "", status: s.status, arrive: s.arrive_date, depart: s.depart_date })),
     stops: [],
     places: [],
-    expenses: expenses ?? [],
-    memories: (memories ?? []).map((m) => ({ ...m, title: null, body: null })),
-    photos: (photos ?? []).map((p) => ({ id: p.id, url: null, thumbUrl: null, date: p.taken_at?.slice(0, 10) ?? null, caption: null, linked: "other" as const })),
+    expenses: [],
+    memories: [],
+    photos: [],
   });
 }
 
@@ -56,7 +53,7 @@ export async function loadRecapYears(supabase: ServerSupabase, today: string) {
 export async function loadOnThisDay(supabase: ServerSupabase, today: string) {
   const [{ data: memories }, { data: photos }, { data: cities }, { data: places }] = await Promise.all([
     supabase.from("memories").select("id, date, title, body, city_id, place_id"),
-    supabase.from("photos").select("id, entity_type, entity_id, taken_at, caption, path, thumb_path, order_index").eq("source", "upload").neq("entity_type", "expense").order("order_index"),
+    supabase.from("photos").select("*").eq("source", "upload").neq("entity_type", "expense").order("order_index"),
     supabase.from("cities").select("id, name"),
     supabase.from("places").select("id, name, city_id"),
   ]);
@@ -64,7 +61,11 @@ export async function loadOnThisDay(supabase: ServerSupabase, today: string) {
   const placeRow = new Map((places ?? []).map((p) => [p.id, p]));
   const list = photos ?? [];
   const firstPhoto = new Map<string, (typeof list)[number]>();
-  for (const p of list) if (p.entity_type === "memory" && !firstPhoto.has(p.entity_id)) firstPhoto.set(p.entity_id, p);
+  const memoryOf = (p: (typeof list)[number]) => p.memory_id ?? (p.entity_type === "memory" ? p.entity_id : null);
+  for (const p of list) {
+    const id = memoryOf(p);
+    if (id && !firstPhoto.has(id)) firstPhoto.set(id, p);
+  }
   const placeOf = (entityType: string, entityId: string) => {
     if (entityType === "city") return cityName.get(entityId) ?? null;
     if (entityType === "place") {
@@ -78,7 +79,7 @@ export async function loadOnThisDay(supabase: ServerSupabase, today: string) {
   // Match first and sign afterwards, so only what is shown gets a link.
   const matched = onThisDay(
     (memories ?? []).map((m) => ({ id: m.id, date: m.date, title: m.title, body: m.body, place: m.city_id ? (cityName.get(m.city_id) ?? null) : null, thumbUrl: firstPhoto.get(m.id)?.thumb_path ?? firstPhoto.get(m.id)?.path ?? null })),
-    list.flatMap((p) => (p.taken_at ? [{ id: p.id, date: p.taken_at.slice(0, 10), caption: p.caption, place: placeOf(p.entity_type, p.entity_id), thumbUrl: p.thumb_path ?? p.path, url: p.path, memoryId: p.entity_type === "memory" ? p.entity_id : null }] : [])),
+    list.flatMap((p) => (p.taken_at ? [{ id: p.id, date: p.taken_at.slice(0, 10), caption: p.caption, place: placeOf(p.entity_type, p.entity_id), thumbUrl: p.thumb_path ?? p.path, url: p.path, memoryId: memoryOf(p) }] : [])),
     today,
   );
   const urls = await signPhotoPaths(supabase, matched.flatMap((i) => [i.thumbUrl, i.kind === "photo" ? i.url : null]));

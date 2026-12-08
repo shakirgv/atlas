@@ -97,7 +97,8 @@ export function MemoryCard({
               <DropdownMenuItem
                 destructive
                 onSelect={async () => {
-                  if (!(await confirm({ title: "Delete this memory?", description: m.photos.length ? `Its ${pluralize(m.photos.length, "photo")} will be deleted too.` : undefined, confirmLabel: "Delete memory" }))) return;
+                  const own = m.photos.filter((p) => p.entity_type === "memory").length;
+                  if (!(await confirm({ title: "Delete this memory?", description: own ? `Its ${pluralize(own, "photo")} will be deleted too.` : undefined, confirmLabel: "Delete memory" }))) return;
                   start(async () => {
                     const res = await deleteMemory(m.id);
                     if (!res.ok) toast.error(res.error);

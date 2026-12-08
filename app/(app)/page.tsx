@@ -1,11 +1,10 @@
-import { getScope } from "@/lib/scope";
+import { getScope, pickDefaultTrip } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
 import { buildAlerts } from "@/lib/alerts";
 import { entryOverview, latestPassportExpiry } from "@/lib/entry";
 import { summarizeBudget } from "@/lib/budget";
-import { daysOnTheRoad } from "@/lib/trip";
-import { daysUntil, todayIso } from "@/lib/dates";
+import { daysBetween, daysUntil, todayIso } from "@/lib/dates";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import type { NextDestinationData } from "@/components/dashboard/next-destination-card";
 import { isHomeCity, nextDestination } from "@/lib/next-destination";
@@ -15,12 +14,21 @@ import { loadOnThisDay, loadRecapYears } from "@/lib/server/recap";
 import { recapEntry } from "@/lib/recap";
 import { closingPrompt, hotelNames } from "@/lib/closing-notes";
 import { loadLanguageData } from "@/lib/server/language";
+import { dayTimeline } from "@/lib/timeline";
+import { getLiveRates } from "@/lib/fx";
+import { destinationCurrency, goodToKnow } from "@/lib/good-to-know";
+import { bookedShare, packedShare, prepPercent, tripChecks, tripDates } from "@/lib/trip-checks";
+import { countdownProgress } from "@/lib/countdown-tasks";
+import { dailyBudget } from "@/lib/dashboard-budget";
+import { HOME_CITY } from "@/lib/next-destination";
+import { computeStats } from "@/lib/dashboard-stats";
+import { loadPhotoStrip, loadStatRows } from "@/lib/server/dashboard-stats";
 
 export default async function DashboardPage() {
   const { supabase, scope } = await getScope();
   const todayDate = todayIso();
-  const [g, map, cash, onThisDay, recapYears, reviews, lang] = await Promise.all([
-    loadGraph(supabase, scope.trips, scope.tripIds, { days: true, places: true, expenses: true, memories: true, documents: true, photoCount: true, bookings: true, entries: true }),
+  const [g, map, cash, onThisDay, recapYears, reviews, lang, statData] = await Promise.all([
+    loadGraph(supabase, scope.trips, scope.tripIds, { days: true, places: true, expenses: true, memories: true, documents: true, bookings: true, entries: true, packing: true }),
     loadMapData(supabase, scope),
     loadCash(supabase, scope.baseCurrency),
     loadOnThisDay(supabase, todayDate),
@@ -28,6 +36,7 @@ export default async function DashboardPage() {
     supabase.from("country_reviews").select("trip_country_id, completed_at, dismissed_at"),
     // Language goals are optional: before 010_language.sql runs (or on any error) the card just stays hidden.
     loadLanguageData(supabase, { trips: scope.trips, tz: scope.settings?.home_timezone }).catch(() => null),
+    loadStatRows(supabase, scope.trips),
   ]);
   const today = todayDate;
   // No table means the SQL file hasn't been run yet, and asking would only end in an error.
@@ -37,28 +46,41 @@ export default async function DashboardPage() {
   const upcoming = g.countries.filter((c) => c.arrive_date && c.arrive_date > today).sort((a, b) => a.arrive_date!.localeCompare(b.arrive_date!))[0];
   const nextStop = ongoing ?? upcoming ?? null;
 
-  const upcomingDays = g.days
-    .filter((d) => d.date && d.date >= today)
-    .sort((a, b) => a.date!.localeCompare(b.date!))
-    .slice(0, 3)
-    .map((d) => ({
-      day: d,
-      country: g.countries.find((c) => c.id === d.trip_country_id) ?? null,
-      city: g.cities.find((c) => c.id === d.city_id) ?? null,
-      stops: g.items.filter((i) => i.day_id === d.id),
-      bookings: g.bookings.filter((b) => b.start_at?.slice(0, 10) === d.date),
-    }));
+  // One entry per date: a travel day has a row per country, and bookings belong to the date, not to either.
+  const cityName = (id: string | null) => g.cities.find((c) => c.id === id)?.name ?? null;
+  const dates = [...new Set(g.days.flatMap((d) => (d.date && d.date >= today ? [d.date] : [])))].sort().slice(0, 3);
+  const upcomingDays = dates.map((date) => {
+    const rows = g.days.filter((d) => d.date === date).sort((a, b) => (g.countries.findIndex((c) => c.id === a.trip_country_id) - g.countries.findIndex((c) => c.id === b.trip_country_id)) || a.day_number - b.day_number);
+    const names = rows.map((d) => d.title ?? cityName(d.city_id));
+    return {
+      date,
+      href: `/itinerary?country=${rows[0]!.trip_country_id}&day=${rows[0]!.id}`,
+      flags: [...new Set(rows.map((d) => g.countries.find((c) => c.id === d.trip_country_id)?.flag ?? ""))].join(""),
+      title: [...new Set(names.filter(Boolean))].join(" → ") || `Day ${rows[0]!.day_number}`,
+      entries: dayTimeline({ date, days: g.days, stops: g.items, bookings: g.bookings, cityName }),
+    };
+  });
 
-  const codes = (status: (s: string) => boolean) => new Set(g.countries.filter((c) => status(c.status)).map((c) => c.code)).size;
+  const memories = g.memories.slice(0, 3);
+  const strip = memories.length ? null : await loadPhotoStrip(supabase, statData.rows, statData.photos, scope.tripIds);
 
   const route = routesForTrips(scope.tripIds, g.countries, g.cities, scope.settings);
   const next = nextDestination(route.stops, g.days, today);
+  // The country the next facts are about: where I'm going, or the next stop when that is home.
+  const factsCode = next && !isHomeCity(next.stop) ? next.stop.countryCode : null;
+  const localCode = factsCode ?? nextStop?.code ?? null;
+  const localCurrency = localCode ? destinationCurrency(localCode) : null;
+  const [rates, override] = await Promise.all([
+    localCurrency && (factsCode || localCurrency !== scope.baseCurrency) ? getLiveRates(HOME_CITY.currency) : null,
+    factsCode ? supabase.from("country_info_overrides").select("*").eq("country_code", factsCode).maybeSingle().then((r) => r.data) : null,
+  ]);
   const destination: NextDestinationData | null = next
     ? {
         name: next.stop.name,
         tz: next.stop.tz,
         arrive: next.arrive,
         isHome: isHomeCity(next.stop),
+        facts: factsCode ? goodToKnow({ code: factsCode, date: next.arrive, lat: next.stop.lat, lng: next.stop.lng, tz: next.stop.tz, override, rates }) : null,
         weather:
           next.stop.lat != null && next.stop.lng != null
             ? {
@@ -73,6 +95,34 @@ export default async function DashboardPage() {
             : null,
       }
     : null;
+  // The trip that readiness, the countdown and quick expenses are about, even when "All trips" is selected.
+  const trip = scope.activeTrip ?? scope.trips.find((t) => t.id === nextStop?.trip_id) ?? pickDefaultTrip(scope.trips);
+  const span = trip ? tripDates(trip, g.countries) : { departure: null, end: null };
+  const own = (row: { trip_id: string }) => row.trip_id === trip?.id;
+  const tripCountries = g.countries.filter(own);
+  const tripCountryIds = new Set(tripCountries.map((c) => c.id));
+  const tripDays = g.days.filter((d) => tripCountryIds.has(d.trip_country_id));
+  const tripDayIds = new Set(tripDays.map((d) => d.id));
+  const tripBookings = g.bookings.filter(own);
+  const tripPacking = g.packing.filter(own);
+  const tripExpenses = g.expenses.filter(own);
+  const tripBudget = trip ? summarizeBudget(tripExpenses, [trip], tripCountries) : null;
+  // Undefined until 011_dashboard.sql adds the column.
+  const tasksDone = trip?.countdown_done ?? [];
+  const over = Boolean(span.end && span.end < today) || trip?.status === "completed";
+  const prep = trip && !over ? prepPercent(bookedShare(tripBookings), packedShare(tripPacking), countdownProgress(tasksDone)) : null;
+  const budgetExtras = {
+    // The home rate table also gives base → local: both are priced against the same home unit.
+    local: localCurrency && localCurrency !== scope.baseCurrency ? { code: localCurrency, rate: rates?.[localCurrency] && rates[scope.baseCurrency] ? rates[localCurrency]! / rates[scope.baseCurrency]! : null } : null,
+    daily: tripBudget ? dailyBudget(tripBudget.totalBudget, tripExpenses, daysBetween(span.departure, span.end)) : null,
+    quick: trip ? { tripId: trip.id, tripCountryId: tripCountries.find((c) => c.display === "ongoing")?.id ?? null, title: trip.title } : null,
+    tripLabel: scope.activeTrip ? null : (trip?.title ?? null),
+  };
+  const checks =
+    trip && tripBudget
+      ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: g.items.filter((i) => tripDayIds.has(i.day_id)), packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName })
+      : [];
+
   return (
     <Dashboard
       destination={destination}
@@ -85,31 +135,31 @@ export default async function DashboardPage() {
       nextStop={nextStop}
       nextStopCityCount={nextStop ? g.cities.filter((c) => c.trip_country_id === nextStop.id).length : 0}
       stats={{
-        visited: codes((s) => s === "visited"),
-        planned: codes((s) => s !== "visited"),
-        cities: g.cities.length,
-        daysOnRoad: daysOnTheRoad(g.countries),
-        placesVisited: g.places.filter((p) => p.status === "visited").length,
-        places: g.places.length,
-        photos: g.photoCount,
+        trip: scope.activeTrip ? computeStats(statData.rows, [scope.activeTrip.id]) : null,
+        all: computeStats(statData.rows, scope.trips.map((t) => t.id)),
       }}
       budget={summarizeBudget(g.expenses, g.trips, g.countries)}
       cash={cash.wallets.length ? { onHand: cash.cashOnHand, fees: cash.feesPaid } : null}
       map={{ states: map.states, routes: map.routes, cities: map.cities }}
       upcomingDays={upcomingDays}
-      memories={g.memories.slice(0, 3)}
+      memories={memories}
+      strip={strip}
       onThisDay={onThisDay}
       recap={recapEntry(today, recapYears)}
       setup={{ missingHome: !scope.settings?.home_city, missingPassport: !scope.settings?.passport_country }}
       closing={left ? { country: { id: left.id, name: left.name, flag: left.flag, arrive_date: left.arrive_date, depart_date: left.depart_date }, places: leftPlaces.map((p) => ({ name: p.name, status: p.status, city_name: p.city_name })), hotels: hotelNames(g.bookings.filter((b) => b.trip_country_id === left.id), leftPlaces) } : null}
-      alerts={buildAlerts({
+      prep={prep}
+      budgetExtras={budgetExtras}
+      countdown={trip && !over && span.departure ? { tripId: trip.id, departure: span.departure, today, done: tasksDone } : null}
+      coldCheck={destination && !destination.isHome ? destination.weather : null}
+      alerts={[...checks, ...buildAlerts({
         documents: g.documents,
         trips: g.trips,
         countries: g.countries,
         expenses: g.expenses,
         entries: entryOverview(g.countries, g.entries, { today, passportExpiry: latestPassportExpiry(g.documents), passportCountry: scope.settings?.passport_country }),
         legs: route.legs,
-      })}
+      })]}
     />
   );
 }

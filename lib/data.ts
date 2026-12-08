@@ -52,7 +52,6 @@ export type Graph = {
   entries: EntryRequirement[];
   /** Receipts per expense id, with signed URLs. */
   receipts: Record<string, PhotoView[]>;
-  photoCount: number;
 };
 
 type Opts = {
@@ -65,7 +64,6 @@ type Opts = {
   packing?: boolean;
   entries?: boolean;
   receipts?: boolean;
-  photoCount?: boolean;
 };
 
 async function safe<T>(p: PromiseLike<{ data: T | null; error: unknown }>, fallback: T): Promise<T> {
@@ -100,7 +98,7 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
         )
       : Promise.resolve([] as Memory[]);
 
-  const [tcs, cities, days, memories, places, items, memPhotos, entries, expenses, documents, bookings, packing, photoCount, allReceipts] = await Promise.all([
+  const [tcs, cities, days, memories, places, items, ownMemPhotos, attachedPhotos, entries, expenses, documents, bookings, packing, allReceipts] = await Promise.all([
     tcsQuery,
     citiesQuery,
     daysQuery,
@@ -108,6 +106,8 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
     citiesQuery.then((rows) => (opts.places && rows.length ? safe(selectInBatches<Place>(rows.map((c) => c.id), (ids) => supabase.from("places").select("*").in("city_id", ids).order("created_at"), byText((p) => p.created_at)), [] as Place[]) : ([] as Place[]))),
     daysQuery.then((rows) => (rows.length ? safe(selectInBatches<ItineraryItem>(rows.map((d) => d.id), (ids) => supabase.from("itinerary_items").select("*").in("day_id", ids).order("order_index"), byNumber((i) => i.order_index)), [] as ItineraryItem[]) : ([] as ItineraryItem[]))),
     memoriesQuery.then((rows) => (rows.length ? safe(supabase.from("photos").select("*").eq("entity_type", "memory").in("entity_id", rows.map((m) => m.id)).order("order_index"), [] as Photo[]) : ([] as Photo[]))),
+    // Photos attached from a trip, city or place. Before 011_dashboard.sql the column is missing and this is empty.
+    memoriesQuery.then((rows) => (rows.length ? safe(selectInBatches<Photo>(rows.map((m) => m.id), (ids) => supabase.from("photos").select("*").in("memory_id", ids).order("order_index"), byNumber((p) => p.order_index)), [] as Photo[]) : ([] as Photo[]))),
     tcsQuery.then((rows) => (opts.entries && rows.length ? safe(selectInBatches<EntryRequirement>(rows.map((t) => t.id), (ids) => supabase.from("entry_requirements").select("*").in("trip_country_id", ids)), [] as EntryRequirement[]) : ([] as EntryRequirement[]))),
     opts.expenses && !none ? safe(supabase.from("expenses").select("*").in("trip_id", tripIds).order("date", { ascending: false }), [] as Expense[]) : Promise.resolve([] as Expense[]),
     // Done here so every page gets it: a locked document's secrets never leave the server.
@@ -120,9 +120,10 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
       : Promise.resolve([] as DocumentRow[]),
     opts.bookings && !none ? safe(supabase.from("bookings").select("*").in("trip_id", tripIds).order("start_at"), [] as Booking[]) : Promise.resolve([] as Booking[]),
     opts.packing && !none ? safe(supabase.from("packing_items").select("*").in("trip_id", tripIds).order("order_index"), [] as PackingItem[]) : Promise.resolve([] as PackingItem[]),
-    opts.photoCount ? supabase.from("photos").select("id", { count: "exact", head: true }).eq("source", "upload").neq("entity_type", "expense").then((r) => r.count ?? 0) : Promise.resolve(0),
     opts.receipts ? safe(supabase.from("photos").select("*").eq("entity_type", "expense").order("order_index"), [] as Photo[]) : Promise.resolve([] as Photo[]),
   ]);
+
+  const memPhotos = [...ownMemPhotos, ...attachedPhotos.filter((p) => p.entity_type !== "memory")];
 
   // Filtered here rather than with a long `in` list: a single user's receipts are a short list anyway.
   const expenseIds = new Set(expenses.map((e) => e.id));
@@ -174,7 +175,7 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
   const photoViews: PhotoView[] = memPhotos.map((p) => ({ ...p, url: u(p.path), thumb_url: u(p.thumb_path) ?? u(p.path) }));
   const receipts: Record<string, PhotoView[]> = {};
   for (const p of receiptPhotos) (receipts[p.entity_id] ??= []).push({ ...p, url: u(p.path), thumb_url: u(p.thumb_path) ?? u(p.path) });
-  const memoryVMs: MemoryVM[] = memories.map((m) => ({ ...m, photos: photoViews.filter((p) => p.entity_id === m.id) }));
+  const memoryVMs: MemoryVM[] = memories.map((m) => ({ ...m, photos: photoViews.filter((p) => p.memory_id === m.id || (p.entity_type === "memory" && p.entity_id === m.id)) }));
 
   return {
     trips: trips.map((t) => ({ ...t, cover_url: u(t.cover_path) })),
@@ -190,7 +191,6 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
     packing,
     entries,
     receipts,
-    photoCount,
   };
 }
 
