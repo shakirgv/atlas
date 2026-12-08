@@ -67,13 +67,10 @@ function LanguageCard({ l, today }: { l: LanguageSummary; today: string }) {
         )}
       </div>
       {l.trips.length > 0 && (
-        <ul className="flex flex-col gap-0.5 text-sm">
-          {l.trips.map((t) => (
-            <li key={t.id}>
-              {t.title} · <span className="text-muted">{countdownLabel(t.start)}</span>
-            </li>
-          ))}
-        </ul>
+        <p className="text-sm">
+          {l.trips[0].title} · <span className="text-muted">{countdownLabel(l.trips[0].start)}</span>
+          {l.trips.length > 1 && <span className="text-muted"> · +{l.trips.length - 1} more</span>}
+        </p>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
         <span>{pluralize(l.phraseCount, "phrase")}</span>
@@ -96,7 +93,11 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
   const [pending, start] = useTransition();
   const tripLangs = languages.filter((l) => l.trips.length);
   const others = languages.filter((l) => !l.trips.length);
-  const goals = tripLangs.filter((l) => l.goal);
+  const [showAll, setShowAll] = useState(false);
+  // A multi-country trip can add dozens of languages: show only the soonest goals, the rest live on their cards.
+  const goals = tripLangs.filter((l) => l.goal && l.learned < l.goal.target).slice(0, 2);
+  const visibleTrip = showAll ? tripLangs : tripLangs.slice(0, 9);
+  const unknown = tripLangs.filter((l) => !l.known && l.goal);
   const available = LANGUAGE_CATALOG.filter((c) => !languages.some((l) => l.code === c.code));
 
   return (
@@ -145,10 +146,15 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
             <section aria-label="For your upcoming trips" className="flex flex-col gap-3">
               <h2 className="eyebrow">For your upcoming trips</h2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {tripLangs.map((l) => (
+                {visibleTrip.map((l) => (
                   <LanguageCard key={l.code} l={l} today={today} />
                 ))}
               </div>
+              {tripLangs.length > 9 && (
+                <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowAll((v) => !v)}>
+                  {showAll ? "Show fewer" : `Show all ${tripLangs.length} languages`}
+                </Button>
+              )}
             </section>
           )}
           {others.length > 0 && (
@@ -163,17 +169,27 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
           )}
         </>
       )}
-      {tripLangs.some((l) => !l.known) && (
-        <p className="flex items-center gap-2 text-xs text-muted">
-          <Layers className="size-3.5" /> Already speak one of these?{" "}
-          {tripLangs
-            .filter((l) => !l.known && l.goal)
-            .map((l) => (
-              <button key={l.code} type="button" className="underline hover:text-ink" onClick={() => start(async () => void (await updateLanguage(l.code, { known: true }), router.refresh()))}>
+      {unknown.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <Layers className="size-3.5" /> Already speak one of these?
+          <NativeSelect
+            aria-label="Language you already speak"
+            className="w-auto text-xs"
+            value=""
+            disabled={pending}
+            onChange={(e) => {
+              const code = e.target.value;
+              if (code) start(async () => void (await updateLanguage(code, { known: true }), router.refresh()));
+            }}
+          >
+            <option value="">Mark as known…</option>
+            {unknown.map((l) => (
+              <option key={l.code} value={l.code}>
                 I know {l.name}
-              </button>
+              </option>
             ))}
-        </p>
+          </NativeSelect>
+        </div>
       )}
     </div>
   );
