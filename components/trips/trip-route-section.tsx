@@ -23,22 +23,26 @@ export function TripRouteSection({
   route,
   countries,
   climateStops,
-  aside,
+  widgets,
 }: {
   trip: { id: string; title: string };
   route: RouteView;
   /** Full country rows, for the reorder dialog. */
   countries: CountryVM[];
   climateStops: Record<string, ClimateStop[]>;
-  aside: ReactNode;
+  /** Most important first. */
+  widgets: ReactNode[];
 }) {
   const ws = useWorkspace();
   const [tool, setTool] = useState<"reorder" | "shift" | null>(null);
   const [filter, setFilter] = useState<StopFilter>({ query: "", region: "" });
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
   const compact = route.stops.length > COMPACT_ROUTE_OVER;
-  // The dense grid takes the full width under the widgets; a few photo cards stay beside them.
+  // Many countries: every widget beside the route, the dense grid full width under both.
+  // A few: the left side is short, so only two widgets sit beside it and the rest go in rows below.
   const wide = route.stops.length > CARD_GRID_UP_TO;
+  const beside = wide ? widgets : widgets.slice(0, 2);
+  const below = widgets.slice(beside.length);
   const regions = useMemo(() => {
     const there = new Set(route.stops.map((s) => s.region));
     return REGIONS.filter((r) => there.has(r));
@@ -103,8 +107,9 @@ export function TripRouteSection({
         </div>
         {/* Before the widgets on a phone, under both columns on a wide screen. */}
         {wide && <div className="min-w-0 lg:order-last lg:col-span-12">{countryList}</div>}
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">{aside}</div>
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">{beside}</div>
       </div>
+      {below.length > 0 && <div className="flex flex-wrap gap-6 *:min-w-64 *:grow *:basis-[30%]">{below}</div>}
       {tool === "shift" && <DateShiftDialog tripId={trip.id} onOpenChange={(o) => !o && setTool(null)} />}
       {tool === "reorder" && <RoutePasteDialog countries={countries} trips={[{ id: trip.id, title: trip.title }]} initialTripId={trip.id} onOpenChange={(o) => !o && setTool(null)} />}
     </>

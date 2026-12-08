@@ -40,6 +40,15 @@ export function TripOverview({
 }) {
   const [editing, setEditing] = useState(false);
   const { stats } = data;
+  const widgets = [
+    data.progress && <NextSteps key="next" progress={data.progress} tripId={trip.id} onEditTrip={() => setEditing(true)} />,
+    data.budget && <BudgetWidget key="budget" tripId={trip.id} {...data.budget} onSetTotal={() => setEditing(true)} />,
+    data.weather && <WeatherWidget key="weather" {...data.weather} />,
+    data.currency && <CurrencyWidget key="currency" {...data.currency} />,
+    data.booking && <NextBookingWidget key="booking" tripId={trip.id} {...data.booking} />,
+    data.packing && <PackingWidget key="packing" tripId={trip.id} {...data.packing} />,
+    data.memories && <MemoriesWidget key="memories" tripId={trip.id} memories={data.memories} />,
+  ].filter(Boolean);
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
@@ -53,17 +62,7 @@ export function TripOverview({
         route={route}
         countries={countries}
         climateStops={climateStops}
-        aside={
-          <>
-            {data.progress && <NextSteps progress={data.progress} tripId={trip.id} onEditTrip={() => setEditing(true)} />}
-            {data.budget && <BudgetWidget tripId={trip.id} {...data.budget} onSetTotal={() => setEditing(true)} />}
-            {data.weather && <WeatherWidget {...data.weather} />}
-            {data.currency && <CurrencyWidget {...data.currency} />}
-            {data.booking && <NextBookingWidget tripId={trip.id} {...data.booking} />}
-            {data.packing && <PackingWidget tripId={trip.id} {...data.packing} />}
-            {data.memories && <MemoriesWidget tripId={trip.id} memories={data.memories} />}
-          </>
-        }
+        widgets={widgets}
       />
       {editing && <TripDialog open onOpenChange={setEditing} trip={trip} />}
     </div>
