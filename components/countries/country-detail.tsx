@@ -205,7 +205,7 @@ export function CountryDetail({
                 e.preventDefault();
                 router.push(href);
               }}
-              className="inline-flex min-h-9 items-center font-medium text-muted hover:text-ink hover:underline"
+              className="inline-flex min-h-9 items-center font-medium text-muted hover:text-ink"
             >
               Countries
             </Link>

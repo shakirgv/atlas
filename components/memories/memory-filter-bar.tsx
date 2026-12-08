@@ -59,7 +59,7 @@ export function MemoryFilterBar({ filters, onChange, options, shown, total }: { 
           <span className="num">
             {shown} of {pluralize(total, "memory", "memories")}
           </span>
-          <button type="button" onClick={() => onChange(NO_FILTERS)} className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+          <button type="button" onClick={() => onChange(NO_FILTERS)} className="inline-flex items-center gap-1 font-medium text-accent">
             <X className="size-3.5" /> Clear filters
           </button>
         </p>

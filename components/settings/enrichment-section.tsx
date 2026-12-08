@@ -122,7 +122,7 @@ export function EnrichmentSection() {
                     {f.reason ? ` — ${f.reason}` : ""}
                   </div>
                 </div>
-                <Link href={f.href} className="shrink-0 text-accent hover:underline">
+                <Link href={f.href} className="shrink-0 text-accent">
                   Fix
                 </Link>
               </li>

@@ -149,7 +149,7 @@ function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { ite
 
 function StatusBanner({ status, error, budgetState, ratio }: { status: AiStatus | null; error: { code: string; message: string } | null; budgetState?: string; ratio: number | null }) {
   const settingsLink = (
-    <Link href="/settings#ai" className="font-medium text-accent underline underline-offset-2">
+    <Link href="/settings#ai" className="font-medium text-accent">
       Settings → AI
     </Link>
   );

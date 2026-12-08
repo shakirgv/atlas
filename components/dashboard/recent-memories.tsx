@@ -18,7 +18,7 @@ export function RecentMemories({ memories, strip }: { memories: MemoryVM[]; stri
         <h2 className="flex items-center gap-2 text-xl font-semibold">
           <Camera className="size-5 text-accent" /> Recent memories
         </h2>
-        <Link href="/memories" className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-accent hover:underline">
+        <Link href="/memories" className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-accent">
           See all <ArrowRight className="size-4" />
         </Link>
       </div>

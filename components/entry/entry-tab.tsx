@@ -138,7 +138,7 @@ export function EntryTab({
           <Field label="Apply by" htmlFor="entry-apply-by" hint={!req.apply_by && suggestion ? `A month before arrival would be ${fmtDate(suggestion)}.` : undefined}>
             {committed("apply_by", "date", { id: "entry-apply-by" })}
             {!req.apply_by && suggestion && (
-              <button type="button" onClick={() => save({ apply_by: suggestion })} className="min-h-9 self-start text-xs font-medium text-accent hover:underline">
+              <button type="button" onClick={() => save({ apply_by: suggestion })} className="min-h-9 self-start text-xs font-medium text-accent">
                 Use {fmtDate(suggestion, "dd MMM")}
               </button>
             )}
@@ -182,7 +182,7 @@ export function EntryTab({
             ) : (
               <p className="text-sm">
                 <span className="font-medium">Which passport are you travelling on?</span>{" "}
-                <Link href="/settings#home" className="font-medium text-accent hover:underline">
+                <Link href="/settings#home" className="font-medium text-accent">
                   Set your passport country
                 </Link>
               </p>
@@ -338,7 +338,7 @@ export function EntryTab({
                 ))}
               </ul>
             ) : (
-              <button type="button" onClick={() => setChecklist(starterChecklist(req.requirement_type))} className="self-start rounded-lg text-sm font-medium text-accent hover:underline">
+              <button type="button" onClick={() => setChecklist(starterChecklist(req.requirement_type))} className="self-start rounded-lg text-sm font-medium text-accent">
                 Start from the usual list
               </button>
             )}

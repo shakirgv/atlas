@@ -147,7 +147,7 @@ export function PlaceDrawerContent({
       key: "link",
       body: (
         <dd className="min-w-0">
-          <a href={place.url} target="_blank" rel="noopener noreferrer" className="break-all text-accent hover:underline">
+          <a href={place.url} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
             {place.url.replace(/^https?:\/\//, "")}
           </a>
         </dd>

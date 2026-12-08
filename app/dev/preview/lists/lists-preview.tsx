@@ -94,7 +94,7 @@ export function ListsPreview({ view, initialDayId }: { view: "cities" | "itinera
         <ConfirmProvider>
           <main className="mx-auto max-w-6xl p-4 md:p-8">
             {/* Goes to another route and back, to check that open sections come back. */}
-            <Link href="/dev/preview/tools" className="mb-4 inline-block text-sm text-accent hover:underline">
+            <Link href="/dev/preview/tools" className="mb-4 inline-block text-sm text-accent">
               Leave this page
             </Link>
             {view === "cities" ? (

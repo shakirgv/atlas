@@ -300,7 +300,7 @@ function Footer({
       {b.cost != null && <span className="num text-muted">{formatMoney(Number(b.cost), b.currency ?? baseCurrency)}</span>}
       {place && <span className="text-muted">{place}</span>}
       {doc && (
-        <Link href={`/documents?open=${doc.id}`} className="inline-flex items-center gap-1 text-accent hover:underline">
+        <Link href={`/documents?open=${doc.id}`} className="inline-flex items-center gap-1 text-accent">
           <Paperclip className="size-3.5" /> {doc.title}
         </Link>
       )}

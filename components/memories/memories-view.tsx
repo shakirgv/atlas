@@ -178,7 +178,7 @@ export function MemoriesView({
               <div className="mx-auto flex max-w-2xl flex-col gap-6">
                 {months.length > 1 && (
                   <div className="-mb-3 flex justify-end">
-                    <button type="button" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(months.map(([k]) => k)))} className="text-sm font-medium text-accent hover:underline">
+                    <button type="button" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(months.map(([k]) => k)))} className="text-sm font-medium text-accent">
                       {allCollapsed ? "Expand all months" : "Collapse all months"}
                     </button>
                   </div>

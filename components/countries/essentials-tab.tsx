@@ -82,7 +82,7 @@ function EditableValue({
   }
   if (!current) {
     return (
-      <button type="button" onClick={() => setDraft("")} className="inline-flex min-h-9 items-center gap-1 self-start rounded-lg text-sm font-medium text-accent hover:underline">
+      <button type="button" onClick={() => setDraft("")} className="inline-flex min-h-9 items-center gap-1 self-start rounded-lg text-sm font-medium text-accent">
         <Plus className="size-3.5" /> Add
         <span className="sr-only">{label}</span>
       </button>
@@ -247,7 +247,7 @@ export function EssentialsTab({ code, countryId, override }: { code: string; cou
               render: (v) => {
                 const href = telHref(v);
                 return href ? (
-                  <a href={href} className="font-medium text-accent hover:underline">
+                  <a href={href} className="font-medium text-accent">
                     {v}
                   </a>
                 ) : (
@@ -263,7 +263,7 @@ export function EssentialsTab({ code, countryId, override }: { code: string; cou
               render: (v) => {
                 const href = safeUrl(v);
                 return href ? (
-                  <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-accent hover:underline">
+                  <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-accent">
                     Open website <ExternalLink className="size-3.5" />
                   </a>
                 ) : (

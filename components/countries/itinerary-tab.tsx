@@ -60,7 +60,7 @@ function DayRow({ day, stops, cityName, places, plannerHref, open, onToggle }: {
           ) : (
             <p className="text-sm text-muted">No stops yet.</p>
           )}
-          <Link href={plannerHref} className="inline-flex min-h-9 items-center gap-1 self-start text-xs font-medium text-accent hover:underline">
+          <Link href={plannerHref} className="inline-flex min-h-9 items-center gap-1 self-start text-xs font-medium text-accent">
             Edit in planner <ArrowRight className="size-3.5" />
           </Link>
         </div>

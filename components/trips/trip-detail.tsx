@@ -202,7 +202,7 @@ export function TripDetail({
             <section aria-labelledby="countries-title">
               <SectionTitle
                 action={
-                  <Link href="/countries" className="flex items-center gap-1 text-sm font-medium text-accent hover:underline">
+                  <Link href="/countries" className="flex items-center gap-1 text-sm font-medium text-accent">
                     All countries <ArrowRight className="size-4" />
                   </Link>
                 }
@@ -223,7 +223,7 @@ export function TripDetail({
           <section className="card p-5" aria-labelledby="budget-title">
             <SectionTitle
               action={
-                <Link href="/budget" className="text-sm font-medium text-accent hover:underline">
+                <Link href="/budget" className="text-sm font-medium text-accent">
                   Open
                 </Link>
               }
@@ -247,11 +247,11 @@ export function TripDetail({
             ) : (
               <p className="text-sm text-muted">
                 No budget yet.{" "}
-                <button type="button" className="font-medium text-accent hover:underline" onClick={() => setEditOpen(true)}>
+                <button type="button" className="font-medium text-accent" onClick={() => setEditOpen(true)}>
                   Set a total
                 </button>{" "}
                 or{" "}
-                <button type="button" className="font-medium text-accent hover:underline" onClick={() => ws.openQuickAdd("expense")}>
+                <button type="button" className="font-medium text-accent" onClick={() => ws.openQuickAdd("expense")}>
                   add an expense
                 </button>
                 .
@@ -261,7 +261,7 @@ export function TripDetail({
           <section className="card p-5" aria-labelledby="mem-title">
             <SectionTitle
               action={
-                <Link href="/memories" className="text-sm font-medium text-accent hover:underline">
+                <Link href="/memories" className="text-sm font-medium text-accent">
                   All
                 </Link>
               }
@@ -289,7 +289,7 @@ export function TripDetail({
             ) : (
               <p className="text-sm text-muted">
                 Nothing yet.{" "}
-                <button type="button" className="font-medium text-accent hover:underline" onClick={() => ws.openQuickAdd("memory")}>
+                <button type="button" className="font-medium text-accent" onClick={() => ws.openQuickAdd("memory")}>
                   Write the first one
                 </button>
                 .

@@ -159,7 +159,7 @@ export function StopRow({
             <meta.icon className="size-3" style={{ color: meta.color }} /> {meta.label}
           </span>
           {place && (
-            <Link href={`/places?open=${place.id}`} className="inline-flex h-6 items-center gap-1 rounded-full bg-accent-soft px-2 text-[11px] font-medium text-ink hover:underline">
+            <Link href={`/places?open=${place.id}`} className="inline-flex h-6 items-center gap-1 rounded-full bg-accent-soft px-2 text-[11px] font-medium text-ink">
               <MapPin className="size-3 text-accent" /> {place.name}
             </Link>
           )}

@@ -101,7 +101,7 @@ export function CityDetail({
             <MemoryMini key={m.id} m={m} />
           ))}
           {memories.length > 4 && (
-            <Link href={`/memories?city=${encodeURIComponent(cityKey(city.country_code, city.name))}`} className="flex items-center gap-1 text-sm font-medium text-accent hover:underline">
+            <Link href={`/memories?city=${encodeURIComponent(cityKey(city.country_code, city.name))}`} className="flex items-center gap-1 text-sm font-medium text-accent">
               All {pluralize(memories.length, "memory", "memories")} <ArrowRight className="size-3.5" />
             </Link>
           )}
@@ -210,7 +210,7 @@ export function CityDetail({
             ) : (
               <p className="text-sm text-muted">
                 No days assigned to {city.name}.{" "}
-                <Link href={`/itinerary?country=${city.trip_country_id}`} className="font-medium text-accent hover:underline">
+                <Link href={`/itinerary?country=${city.trip_country_id}`} className="font-medium text-accent">
                   Plan the itinerary
                 </Link>
               </p>

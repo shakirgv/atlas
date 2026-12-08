@@ -117,7 +117,7 @@ export function MemoryCard({
               <Markdown>{m.body}</Markdown>
             </div>
             {long && (
-              <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
+              <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-accent">
                 {expanded ? "Show less" : "Read more"}
               </button>
             )}
@@ -125,19 +125,19 @@ export function MemoryCard({
         )}
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           {where && (
-            <Link href={city ? `/cities/${city.id}` : `/countries/${country!.id}`} className={cn(chip, "bg-surface-2 text-ink/80 ring-1 ring-border hover:underline")}>
+            <Link href={city ? `/cities/${city.id}` : `/countries/${country!.id}`} className={cn(chip, "bg-surface-2 text-ink/80 ring-1 ring-border")}>
               <MapPin className="size-3.5 shrink-0 text-accent" />
               <span className="truncate">{where}</span>
             </Link>
           )}
           {place && (
-            <Link href={placeHref(place.id)} className={cn(chip, "bg-accent-soft hover:underline")} title="Open the linked place">
+            <Link href={placeHref(place.id)} className={cn(chip, "bg-accent-soft")} title="Open the linked place">
               <MapPin className="size-3.5 shrink-0 text-accent" />
               <span className="truncate">{place.name}</span>
             </Link>
           )}
           {day && (
-            <Link href={dayHref(day)} className={cn(chip, "bg-accent-soft hover:underline")} title="Open the linked itinerary day">
+            <Link href={dayHref(day)} className={cn(chip, "bg-accent-soft")} title="Open the linked itinerary day">
               <CalendarDays className="size-3.5 shrink-0 text-accent" />
               <span className="truncate">{dayLabel(day, dayCity)}</span>
             </Link>

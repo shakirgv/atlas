@@ -29,7 +29,7 @@ function Entry({ e }: { e: TimelineEntry }) {
 
 export function UpNext({ days }: { days: UpDay[] }) {
   return (
-    <Panel title="Up next" icon={CalendarClock} action={<Link href="/itinerary" className="text-sm font-medium text-accent hover:underline">Itinerary</Link>} className="h-full">
+    <Panel title="Up next" icon={CalendarClock} action={<Link href="/itinerary" className="text-sm font-medium text-accent">Itinerary</Link>} className="h-full">
       {days.length ? (
         <ol className="relative flex flex-col gap-4 before:absolute before:bottom-2 before:left-[19px] before:top-2 before:w-px before:bg-border">
           {days.map((d) => (
@@ -57,7 +57,7 @@ export function UpNext({ days }: { days: UpDay[] }) {
       ) : (
         <p className="text-sm text-muted">
           No upcoming days.{" "}
-          <Link href="/itinerary" className="font-medium text-accent hover:underline">
+          <Link href="/itinerary" className="font-medium text-accent">
             Generate days
           </Link>{" "}
           from your country dates.

@@ -259,7 +259,7 @@ export function ExpenseSheet({
               )}
             </span>
             {currency !== base && (
-              <button type="button" onClick={() => setManualRate((m) => !m)} className="text-xs font-medium text-accent hover:underline">
+              <button type="button" onClick={() => setManualRate((m) => !m)} className="text-xs font-medium text-accent">
                 {manualRate ? "Use live rate" : "Override rate"}
               </button>
             )}

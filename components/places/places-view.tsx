@@ -337,7 +337,7 @@ export function PlacesView({
                 </FilterChip>
               ))}
               {anyFilter && (
-                <button type="button" className="text-[13px] text-accent hover:underline" onClick={() => setFilters({ ...DEFAULT_PLACE_FILTERS, view })}>
+                <button type="button" className="text-[13px] text-accent" onClick={() => setFilters({ ...DEFAULT_PLACE_FILTERS, view })}>
                   Clear filters
                 </button>
               )}
@@ -355,7 +355,7 @@ export function PlacesView({
             <div className="flex flex-col gap-3" data-testid="place-groups">
               {groups.length > 1 && !revealed && (
                 <div className="flex justify-end">
-                  <button type="button" className="text-[13px] text-accent hover:underline" onClick={() => setAllOpen(allOpen ? [] : groups.map((g) => g.country.id))}>
+                  <button type="button" className="text-[13px] text-accent" onClick={() => setAllOpen(allOpen ? [] : groups.map((g) => g.country.id))}>
                     {allOpen ? "Close all countries" : "Open all countries"}
                   </button>
                 </div>
@@ -414,7 +414,7 @@ export function PlacesView({
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted" data-testid="unpinned-count">
                   <MapPinOff className="size-4 shrink-0" />
                   {unpinned === filtered.length ? `None of these ${pluralize(unpinned, "place")} has coordinates.` : `${pluralize(unpinned, "place")} of ${filtered.length} ${unpinned === 1 ? "has" : "have"} no coordinates and ${unpinned === 1 ? "isn't" : "aren't"} on the map.`}
-                  <button type="button" className="text-accent hover:underline" onClick={() => set({ missingPin: true, view: "table" })}>
+                  <button type="button" className="text-accent" onClick={() => set({ missingPin: true, view: "table" })}>
                     Show {unpinned === 1 ? "it" : "them"}
                   </button>
                 </p>

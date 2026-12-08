@@ -270,7 +270,7 @@ export function PlaceDialog({
                     {(lat as number).toFixed(4)}, {(lng as number).toFixed(4)}
                     <button
                       type="button"
-                      className="text-accent hover:underline"
+                      className="text-accent"
                       onClick={() => {
                         setValue("lat", null);
                         setValue("lng", null);

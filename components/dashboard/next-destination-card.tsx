@@ -79,7 +79,7 @@ export function NextDestinationCard({ destination }: { destination: NextDestinat
       {!destination && (
         <p className="border-t border-border pt-3 text-sm text-muted">
           No upcoming destination.{" "}
-          <Link href="/itinerary" className="font-medium text-accent hover:underline">
+          <Link href="/itinerary" className="font-medium text-accent">
             Open the itinerary
           </Link>
         </p>

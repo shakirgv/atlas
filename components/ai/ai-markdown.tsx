@@ -43,7 +43,7 @@ export function AiMarkdown({ children, className }: { children: string; classNam
             }
             const safe = href && /^https?:\/\//i.test(href) ? href : undefined;
             return (
-              <a href={safe} target="_blank" rel="noopener noreferrer nofollow" className="text-accent underline underline-offset-2">
+              <a href={safe} target="_blank" rel="noopener noreferrer nofollow" className="text-accent">
                 {label}
               </a>
             );
@@ -70,7 +70,7 @@ export function SourceLinks({ sources }: { sources: { url: string; title: string
     <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2">
       <p className="text-xs font-medium text-muted">Sources</p>
       {unique.map((s) => (
-        <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 truncate text-xs text-accent hover:underline">
+        <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 truncate text-xs text-accent">
           <ExternalLink className="size-3 shrink-0" /> <span className="truncate">{s.title}</span>
         </a>
       ))}

@@ -167,7 +167,7 @@ export function BudgetCard({ budget, currency, cash, extras }: { budget: BudgetS
   const { local, daily, quick, tripLabel } = extras;
   const none = !budget.totalBudget;
   return (
-    <Panel title="Budget" icon={Wallet} action={<Link href="/budget" className="text-sm font-medium text-accent hover:underline">Details</Link>} className="h-full">
+    <Panel title="Budget" icon={Wallet} action={<Link href="/budget" className="text-sm font-medium text-accent">Details</Link>} className="h-full">
       <div className="flex flex-1 flex-col gap-3">
         <dl className="flex flex-col gap-2 text-sm">
           <Money label="Total budget" value={budget.totalBudget} currency={currency} local={local} empty={none} />

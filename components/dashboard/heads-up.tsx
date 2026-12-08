@@ -94,7 +94,7 @@ function Tasks({ countdown }: { countdown: Countdown }) {
       </button>
       <span className={cn("min-w-0 flex-1 text-sm", t.done && "text-muted line-through")}>
         {t.href && !t.done ? (
-          <Link href={t.href} className="hover:text-accent hover:underline">
+          <Link href={t.href} className="hover:text-accent">
             {t.label}
           </Link>
         ) : (
@@ -114,7 +114,7 @@ function Tasks({ countdown }: { countdown: Countdown }) {
       </ul>
       {!open.length && <p className="text-sm text-muted">Nothing left to do.</p>}
       {finished.length > 0 && (
-        <button type="button" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone} className="mt-2 text-xs font-medium text-accent hover:underline">
+        <button type="button" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone} className="mt-2 text-xs font-medium text-accent">
           {showDone ? "Hide done" : `${finished.length} done`}
         </button>
       )}
@@ -139,7 +139,7 @@ export function HeadsUp({ alerts, weather, countdown }: { alerts: Alert[]; weath
             ))}
           </ul>
           {all.length > SHOWN && (
-            <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className="mt-2 self-start text-xs font-medium text-accent hover:underline">
+            <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className="mt-2 self-start text-xs font-medium text-accent">
               {expanded ? "Show fewer" : `Show ${all.length - SHOWN} more`}
             </button>
           )}

@@ -13,7 +13,7 @@ const buttonVariants = cva(
         ghost: "text-ink hover:bg-ink/5 dark:hover:bg-white/5",
         soft: "bg-accent-soft text-ink hover:bg-accent/20",
         danger: "bg-danger text-white hover:bg-danger/90",
-        link: "text-accent underline-offset-4 hover:underline px-0 h-auto",
+        link: "text-accent px-0 h-auto",
       },
       size: {
         sm: "h-9 px-3 text-[13px]",

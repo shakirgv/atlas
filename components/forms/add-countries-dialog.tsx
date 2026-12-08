@@ -123,7 +123,7 @@ export function AddCountriesDialog({
           {selected.length ? (
             <>
               <span className="num font-medium text-ink">{selected.length}</span> selected ·{" "}
-              <button type="button" onClick={() => setSelected([])} className="font-medium text-accent hover:underline">
+              <button type="button" onClick={() => setSelected([])} className="font-medium text-accent">
                 Clear
               </button>
             </>

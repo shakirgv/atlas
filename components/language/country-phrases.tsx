@@ -57,7 +57,7 @@ function LanguageGroup({ g, kind, showTranslit, multi }: { g: Group; kind: "favo
           <Info className="mt-0.5 size-3.5 shrink-0" /> {speaker.hint}
         </p>
       )}
-      <Link href={`/language/${g.code}`} className="mt-1 inline-block text-sm text-accent hover:underline">
+      <Link href={`/language/${g.code}`} className="mt-1 inline-block text-sm text-accent">
         {g.total ? `Open the ${g.name} phrasebook (${g.total})` : `Start a ${g.name} phrasebook`}
       </Link>
       <FullscreenPhrase phrase={full} speaker={speaker} showTranslit={showTranslit} onClose={() => setFull(null)} />

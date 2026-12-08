@@ -174,7 +174,7 @@ export function Dashboard({
                 <Earth className="size-5 text-accent" /> Your world
               </h2>
             </div>
-            <Link href="/map" className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-full bg-surface/85 px-3 py-1.5 text-sm font-medium text-accent backdrop-blur hover:underline">
+            <Link href="/map" className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-full bg-surface/85 px-3 py-1.5 text-sm font-medium text-accent backdrop-blur">
               Open map <ArrowRight className="size-4" />
             </Link>
             <Link href="/map" aria-label="Open world map" className="relative block h-full min-h-[300px] bg-ocean">
