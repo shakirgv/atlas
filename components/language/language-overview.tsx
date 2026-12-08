@@ -27,7 +27,7 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
         <Goal className="size-5 text-accent" /> Learn {l.goal.target} phrases{alpha !== null ? " + the alphabet" : ""} before {fmtDate(l.goal.departure, "d MMM")}
       </h3>
       <p className="text-sm text-muted">
-        {l.name} for {l.goal.tripTitle} Â· {plan.daysLeft} {pluralize(plan.daysLeft, "day")} left
+        {l.name} for {l.goal.tripTitle} · {plan.daysLeft} {pluralize(plan.daysLeft, "day")} left
       </p>
       <Progress value={(Math.min(plan.learned, plan.target) / plan.target) * 100} color={plan.status === "behind" ? "var(--planned)" : "var(--visited)"} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -40,7 +40,7 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
       {plan.status !== "done" && (
         <p className="text-sm">
           Plan: <span className="font-semibold">{plan.perDay} new phrases a day</span>
-          {l.phraseCount < plan.target ? ` Â· add ${plan.target - l.phraseCount} more phrases to the phrasebook first` : ""}
+          {l.phraseCount < plan.target ? ` · add ${plan.target - l.phraseCount} more phrases to the phrasebook first` : ""}
         </p>
       )}
       <Button size="sm" asChild className="self-start">
@@ -58,7 +58,7 @@ function LanguageCard({ l, today }: { l: LanguageSummary; today: string }) {
         <div>
           <h2 className="text-xl font-semibold">{l.name}</h2>
           <p className="text-xs text-muted">
-            {l.code} Â· {l.script}
+            {l.code} · {l.script}
           </p>
         </div>
         {l.streak > 0 && (
@@ -69,8 +69,8 @@ function LanguageCard({ l, today }: { l: LanguageSummary; today: string }) {
       </div>
       {l.trips.length > 0 && (
         <p className="text-sm">
-          {l.trips[0].title} Â· <span className="text-muted">{countdownLabel(l.trips[0].start)}</span>
-          {l.trips.length > 1 && <span className="text-muted"> Â· +{l.trips.length - 1} more</span>}
+          {l.trips[0].title} · <span className="text-muted">{countdownLabel(l.trips[0].start)}</span>
+          {l.trips.length > 1 && <span className="text-muted"> · +{l.trips.length - 1} more</span>}
         </p>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
@@ -115,7 +115,7 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-2">
         <NativeSelect value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Language to add" className="w-auto">
-          <option value="">Add a languageâ€¦</option>
+          <option value="">Add a language…</option>
           {available.map((c) => (
             <option key={c.code} value={c.code}>
               {c.name}
@@ -192,7 +192,7 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
             <DropdownMenuContent align="start" className="max-h-80 w-60 overflow-y-auto">
               {known.length > 0 && (
                 <>
-                  <DropdownMenuLabel>Known Â· click to study again</DropdownMenuLabel>
+                  <DropdownMenuLabel>Known · click to study again</DropdownMenuLabel>
                   {known.map((l) => (
                     <DropdownMenuItem key={l.code} onSelect={() => setKnown(l.code, l.name, false)}>
                       <Check className="size-4 text-accent" /> {l.name}

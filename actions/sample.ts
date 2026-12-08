@@ -133,7 +133,7 @@ export async function loadSampleData(): Promise<ActionResult<{ tripId: string }>
           { trip_country_id: tc("IT"), name: "Florence", lat: 43.7696, lng: 11.2558, timezone: "Europe/Rome", order_index: 1, status: "planned", arrive_date: d(2), depart_date: d(5), transport_mode: "train", transport_note: "Frecciarossa 9420" },
           { trip_country_id: tc("JP"), name: "Tokyo", lat: 35.6762, lng: 139.6503, timezone: "Asia/Tokyo", order_index: 0, status: "planned", arrive_date: d(6), depart_date: d(12) },
           { trip_country_id: tc("JP"), name: "Kyoto", lat: 35.0116, lng: 135.7681, timezone: "Asia/Tokyo", order_index: 1, status: "planned", arrive_date: d(13), depart_date: d(16), transport_mode: "train", transport_note: "Shinkansen Nozomi" },
-          { trip_country_id: tc("JP"), name: "Naoshima", lat: 34.4602, lng: 133.9959, timezone: "Asia/Tokyo", order_index: 2, status: "planned", arrive_date: d(17), depart_date: d(18), transport_mode: "ferry", transport_note: "Uno Port â†’ Miyanoura" },
+          { trip_country_id: tc("JP"), name: "Naoshima", lat: 34.4602, lng: 133.9959, timezone: "Asia/Tokyo", order_index: 2, status: "planned", arrive_date: d(17), depart_date: d(18), transport_mode: "ferry", transport_note: "Uno Port → Miyanoura" },
         ])
         .select("id, name"),
     );
