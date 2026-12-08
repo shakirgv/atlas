@@ -15,9 +15,15 @@ export function doneForToday(l: DashboardLanguage) {
 
 /** "5 min of Russian today · 12 cards due", with the trip goal's daily plan. Hidden once done for the day. */
 export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]; today: string }) {
-  const open = items.filter((l) => l.goal && !doneForToday(l));
-  if (!open.length) return null;
+  // Only languages with something to study today, nearest trip first; at most two cards, the rest as one link.
+  const all = items
+    .filter((l) => l.goal && !doneForToday(l) && l.dueToday + l.newAvailable > 0)
+    .sort((a, b) => b.dueToday - a.dueToday || a.goal!.departure.localeCompare(b.goal!.departure));
+  if (!all.length) return null;
+  const open = all.slice(0, MAX_CARDS);
+  const rest = all.length - open.length;
   return (
+    <div className="space-y-2">
     <div className={cn("grid gap-4", open.length > 1 && "md:grid-cols-2")}>
       {open.map((l) => {
         const g = l.goal!;
@@ -44,5 +50,13 @@ export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]
         );
       })}
     </div>
+      {rest > 0 && (
+        <Link href="/language" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent">
+          +{pluralize(rest, "more language")} to practise today <ArrowRight className="size-3.5" />
+        </Link>
+      )}
+    </div>
   );
 }
+
+const MAX_CARDS = 2;
