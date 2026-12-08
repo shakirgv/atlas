@@ -9,6 +9,7 @@ export function StatTile({
   value,
   format,
   suffix,
+  sub,
   className,
   tone = "var(--accent)",
 }: {
@@ -17,6 +18,8 @@ export function StatTile({
   value: number;
   format?: (n: number) => string;
   suffix?: React.ReactNode;
+  /** One subtitle line under the number ("of 195", "3 planned"). */
+  sub?: React.ReactNode;
   className?: string;
   tone?: string;
 }) {
@@ -32,6 +35,7 @@ export function StatTile({
         <CountUp value={value} format={format} className="num font-display text-[28px] font-semibold leading-none" />
         {suffix ? <span className="text-sm text-muted">{suffix}</span> : null}
       </div>
+      {sub !== undefined && <p className="-mt-1.5 min-h-4 truncate text-xs text-muted">{sub}</p>}
     </div>
   );
 }

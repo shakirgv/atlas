@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { CircleCheck, Compass, Plane, Sparkles } from "lucide-react";
+import { CircleCheck, Compass, Plane, Sparkles, User } from "lucide-react";
 import { createTrip, updateTrip } from "@/actions/trips";
 import { tripSchema, type z } from "@/lib/validation";
 import type { Trip } from "@/lib/types";
@@ -35,6 +35,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
       start_date: trip?.start_date ?? draft?.start_date ?? "",
       end_date: trip?.end_date ?? draft?.end_date ?? "",
       total_budget: trip?.total_budget ?? "",
+      travellers: trip?.travellers ?? null,
     },
   });
   const { register, handleSubmit, control, formState } = form;
@@ -103,6 +104,18 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
               </>
             );
           }}
+        />
+        <Controller
+          control={control}
+          name="travellers"
+          render={({ field }) => (
+            <label className="flex items-center justify-between gap-4 text-sm">
+              <span className="flex items-center gap-1.5">
+                <User className="size-4 text-muted" /> Travelling solo
+              </span>
+              <Switch checked={field.value === 1} onCheckedChange={(on) => field.onChange(on ? 1 : null)} aria-label="Travelling solo" />
+            </label>
+          )}
         />
         <MoreDetails defaultOpen={Boolean(trip?.description || trip?.total_budget)}>
           <Field label="Total budget (base currency)" htmlFor="trip-budget" error={formState.errors.total_budget?.message}>

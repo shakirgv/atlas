@@ -1,0 +1,37 @@
+/**
+ * The seven continents and which one each country or territory belongs to. The mapping is one data file,
+ * lib/data/continents.json, built from world-countries' regions with the Americas split in two:
+ * "South America" is the South America subregion, everything else in the Americas (Caribbean and Central
+ * America included) is North America.
+ */
+import continentOf from "@/lib/data/continents.json";
+import { COUNTRIES } from "@/lib/countries";
+import { UN_RECOGNISED_CODES } from "@/lib/map-export";
+
+export const SEVEN_CONTINENTS = ["Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America"] as const;
+export type Continent = (typeof SEVEN_CONTINENTS)[number];
+
+const MAP = continentOf as Record<string, Continent>;
+
+export function continentOfCountry(code: string | null | undefined): Continent | null {
+  if (!code) return null;
+  return MAP[code.trim().toUpperCase()] ?? null;
+}
+
+/** True for the 195 UN-recognised countries; false for territories such as Greenland or Hong Kong. */
+export const isUnCountry = (code: string) => UN_RECOGNISED_CODES.has(code);
+
+/** The 195 countries per continent, sorted by name. Antarctica has none. */
+export const UN_COUNTRIES_BY_CONTINENT: Record<Continent, string[]> = Object.fromEntries(
+  SEVEN_CONTINENTS.map((c) => [
+    c,
+    COUNTRIES.filter((x) => isUnCountry(x.cca2) && MAP[x.cca2] === c)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((x) => x.cca2),
+  ]),
+) as Record<Continent, string[]>;
+
+/** All 195, sorted by name. */
+export const UN_COUNTRY_CODES: string[] = COUNTRIES.filter((c) => isUnCountry(c.cca2))
+  .sort((a, b) => a.name.localeCompare(b.name))
+  .map((c) => c.cca2);

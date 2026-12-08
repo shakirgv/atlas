@@ -18,6 +18,7 @@ import { clusterStops, clusterView, focusView, frameView, MAX_ZOOM, visibleRect,
 import { transportMeta, TRANSPORT_META } from "@/lib/transport";
 import { TRANSPORT_MODES, type TransportMode } from "@/lib/types";
 import type { MapCountryState } from "@/lib/map-status";
+import { FILL_OPACITY } from "@/lib/status-palette";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/hooks/use-media-query";
 import type { PhotoBadge } from "@/lib/photo-pins";
@@ -38,6 +39,11 @@ const path = geoPath(projection);
 /** Where the cropped map ends: just south of Cape Horn, leaving Antarctica out. */
 const CROPPED_H = Math.ceil(projection([0, -58])![1]);
 const ANTARCTICA = "010";
+/** The map's own projection, for drawing extra marks over the same shapes (viewBox 960 × 500). */
+export const MAP_SIZE = { width: W, height: H, croppedHeight: CROPPED_H };
+export function projectLngLat(lng: number, lat: number): [number, number] | null {
+  return projection([lng, lat]);
+}
 const SPHERE = path({ type: "Sphere" }) ?? "";
 const GRATICULE = path(geoGraticule10()) ?? "";
 export const SHAPES = FEATURES.map((f: Feature<Geometry>) => {
@@ -135,6 +141,7 @@ export function WorldMap({
   fitRoute = true,
   focus,
   cropSouth,
+  translucent,
 }: {
   states: Record<string, MapCountryState>;
   routes?: RoutePoint[][];
@@ -152,6 +159,8 @@ export function WorldMap({
   focus?: { lat: number; lng: number }[];
   /** Leave out Antarctica and the empty sea around it. */
   cropSouth?: boolean;
+  /** Paint fills at the World Map page's opacity over the land colour, and Dream as a faint grey. */
+  translucent?: boolean;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -239,8 +248,11 @@ export function WorldMap({
     const s = states[code];
     if (!s) return "var(--land)";
     if (!layers[s.status]) return "var(--land)";
-    if (s.display === "ongoing") return "var(--accent)";
-    return GEO_STATUS_META[s.status].color;
+    if (s.display === "ongoing" && !translucent) return "var(--accent)";
+    const color = GEO_STATUS_META[s.status].color;
+    if (!translucent) return color;
+    const pct = Math.round((s.status === "dream" ? FILL_OPACITY / 2 : FILL_OPACITY) * 100);
+    return `color-mix(in srgb, ${color} ${pct}%, var(--land))`;
   };
 
   const arcs = useMemo(() => routes.map((r) => buildRouteLegs(r)), [routes]);
@@ -303,7 +315,7 @@ export function WorldMap({
                 key={s.id}
                 d={s.d}
                 fill={fillFor(s.code)}
-                fillOpacity={st && st.status === "wishlist" ? 0.85 : 1}
+                fillOpacity={st && st.status === "wishlist" && !translucent ? 0.85 : 1}
                 stroke={highlight && s.code === highlight ? "var(--ink)" : "var(--land-stroke)"}
                 strokeWidth={highlight && s.code === highlight ? 1.5 : 0.6}
                 vectorEffect="non-scaling-stroke"

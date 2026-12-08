@@ -1,149 +1,166 @@
 "use client";
-import { CalendarDays, Earth, Flag, Hourglass, MapPin, Plane, Trophy, Wallet, Building2, Globe2 } from "lucide-react";
-import { countryFlag, countryName } from "@/lib/countries";
+import { useCallback, useMemo, useState } from "react";
+import { Building2, CalendarDays, Earth, Flag, Globe2, MapPin, Plane, Share2, Wallet } from "lucide-react";
+import { countryStates, type StatusEntry } from "@/lib/map-status";
 import { formatMoney } from "@/lib/money";
-import { TRIP_STATUS_META } from "@/lib/status";
-import type { TripStatus } from "@/lib/types";
+import { buildModel, calendar, computeStats, statsYears, timeline, type StatsInput, type YearFilter } from "@/lib/stats";
+import { badgeStates } from "@/lib/badges";
 import { pluralize } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { CountUp, PageTransition, Stagger, StaggerItem } from "@/components/common/motion";
 import { StatTile } from "@/components/common/stat-tile";
-import { WorldMap, type MapCountryState } from "@/components/map/world-map";
+import { WorldMap, DEFAULT_LAYERS } from "@/components/map/world-map";
 import { Ring } from "@/components/charts/charts";
-import { Progress } from "@/components/ui/misc";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/misc";
+import { ContinentsCard, DistanceCard, ExtremesCard, RecordsCard, SpendingCard } from "./stats-cards";
+import { CalendarHeatmap, TripsTimeline } from "./stats-charts";
+import { BadgesGrid, FlagCollection } from "./stats-collection";
+import { ShareStatsDialog } from "./share-stats-dialog";
+import { YearFilterControl } from "./year-filter";
 
-export function StatsView(p: {
-  baseCurrency: string;
-  states: Record<string, MapCountryState>;
-  visited: number;
-  planned: number;
-  worldPct: number;
-  worldTotal: number;
-  continents: { name: string; visited: number; total: number }[];
-  continentsCovered: number;
-  citiesVisited: number;
-  cities: number;
-  placesVisited: number;
-  daysOnRoad: number;
-  longestTrip: { id: string; title: string; days: number } | null;
-  mostVisited: { code: string; trips: number; days: number } | null;
-  longestStay: { code: string; days: number } | null;
-  spent: number;
-  spendPerDay: number;
-  trips: number;
-  byStatus: { status: string; count: number }[];
-  visitedList: string[];
-}) {
-  const money = (n: number) => formatMoney(n, p.baseCurrency);
-  if (!p.trips) {
+export function StatsView({ input, initialYear, hasTrips }: { input: StatsInput; initialYear: YearFilter; hasTrips: boolean }) {
+  const model = useMemo(() => buildModel(input), [input]);
+  const years = useMemo(() => statsYears(model), [model]);
+  const [year, setYearState] = useState<YearFilter>(initialYear);
+  const [showDream, setShowDream] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  // The year lives in the URL (?year=2027) so a view can be shared and bookmarked; no server round trip.
+  const setYear = useCallback((y: YearFilter) => {
+    setYearState(y);
+    const url = new URL(window.location.href);
+    if (y === "all") url.searchParams.delete("year");
+    else url.searchParams.set("year", String(y));
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+
+  const v = useMemo(() => computeStats(model, year), [model, year]);
+  const tl = useMemo(() => timeline(model), [model]);
+  const cal = useMemo(() => calendar(model, year), [model, year]);
+  const badges = useMemo(() => badgeStates(model, year), [model, year]);
+  const states = useMemo(() => {
+    // Shared status helper: completed → Visited, planned → Planned, dream trips → Dream (hidden unless switched on).
+    const entries: StatusEntry[] = [
+      ...v.countries.visitedCodes.map((code) => ({ tripId: "done", tripCountryId: `v-${code}`, code, status: "visited", arrive: null, depart: null })),
+      ...v.countries.plannedCodes.map((code) => ({ tripId: "next", tripCountryId: `p-${code}`, code, status: "planned", arrive: null, depart: null })),
+      ...input.stays.filter((s) => model.phaseOf.get(s.tripId) === "dream").map((s) => ({ tripId: s.tripId, tripCountryId: s.id, code: s.code, status: "planned", arrive: null, depart: null })),
+    ];
+    const dreamTrips = new Set(input.trips.filter((t) => model.phaseOf.get(t.id) === "dream").map((t) => t.id));
+    return countryStates(entries, { dreamTrips });
+  }, [v, input, model]);
+  const hasDream = input.trips.some((t) => model.phaseOf.get(t.id) === "dream");
+
+  const money = (n: number) => formatMoney(n, input.currency);
+  const yearLabel = year === "all" ? "All time" : String(year);
+
+  if (!hasTrips) {
     return (
       <PageTransition>
         <PageHeader eyebrow="Overview" title="Travel Stats" />
-        <EmptyState icon={Earth} title="Your stats start with the first trip" description="Mark countries, cities and places as visited and watch the numbers grow." />
+        <EmptyState icon={Earth} title="Your stats start with the first trip" description="Add a trip with dates. Once it's over, its countries, cities and days count here." />
       </PageTransition>
     );
   }
+
+  const c = v.countries;
   return (
     <PageTransition className="flex flex-col gap-6">
-      <PageHeader eyebrow="Overview" title="Travel Stats" description="Lifetime numbers across all your trips." />
+      <PageHeader
+        eyebrow="Overview"
+        title="Travel Stats"
+        description={year === "all" ? "Lifetime numbers from completed trips. Dream trips stay out." : `Your ${year} in numbers. Dream trips stay out.`}
+        actions={
+          <Button variant="secondary" onClick={() => setSharing(true)}>
+            <Share2 /> Share stats
+          </Button>
+        }
+      />
+      <YearFilterControl years={years} value={year} onChange={setYear} />
+
       <div className="grid gap-4 lg:grid-cols-12">
-        <section className="card relative overflow-hidden lg:col-span-8" aria-label="Visited countries map">
+        <section className="card relative overflow-hidden lg:col-span-8" aria-label="Countries map">
           <div className="absolute left-5 top-5 z-10">
             <p className="eyebrow">Countries visited</p>
             <p className="font-display text-[48px] font-semibold leading-none">
-              <CountUp value={p.visited} />
-              <span className="text-2xl text-muted"> / {p.worldTotal}</span>
+              <CountUp value={c.visited} />
+              <span className="text-2xl text-muted"> / 195</span>
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {c.planned} planned{c.territories ? ` · +${pluralize(c.territories, "territory", "territories")}` : ""}
             </p>
           </div>
-          <div className="bg-ocean pt-16">
-            <WorldMap compact fitRoute={false} states={p.states} className="h-[300px] sm:h-[360px]" />
+          {hasDream && (
+            <label className="absolute right-4 top-4 z-10 flex items-center gap-2 rounded-full bg-surface/90 px-3 py-1.5 text-xs text-muted backdrop-blur">
+              Dream trips <Switch checked={showDream} onCheckedChange={setShowDream} aria-label="Show dream trips on the map" />
+            </label>
+          )}
+          <div className="bg-ocean pt-24 sm:pt-16">
+            <WorldMap compact cropSouth translucent fitRoute={false} states={states} layers={{ ...DEFAULT_LAYERS, dream: showDream, route: false }} className="h-[240px] sm:h-[340px]" />
+          </div>
+          <div className="flex flex-wrap gap-3 px-5 py-3 text-xs text-muted">
+            <Legend color="var(--visited)" label="Visited" />
+            <Legend color="var(--planned)" label="Planned" />
+            {showDream && <Legend color="var(--dream)" label="Dream" faint />}
           </div>
         </section>
         <section className="card flex flex-col items-center justify-center gap-3 p-6 text-center lg:col-span-4" aria-label="Share of the world">
           <div className="relative">
-            <Ring value={p.worldPct / 100} size={160} stroke={14} color="var(--accent)" />
+            <Ring value={c.worldPct / 100} size={160} stroke={14} color="var(--accent)" />
             <div className="absolute inset-0 grid place-items-center">
               <div>
-                <CountUp value={p.worldPct} format={(n) => `${n.toFixed(1)}%`} className="num font-display text-[34px] font-semibold" />
+                <CountUp value={c.worldPct} format={(n) => `${n.toFixed(1)}%`} className="num font-display text-[34px] font-semibold" />
                 <p className="text-xs text-muted">of the world</p>
               </div>
             </div>
           </div>
           <p className="text-sm text-muted">
-            {pluralize(p.planned, "more country", "more countries")} planned · {p.continentsCovered} of 6 continents
+            {c.visited} of 195 countries · {v.continentsVisited} of 7 continents
+          </p>
+          <p className="rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent">
+            {v.milestone ? `Next goal: ${pluralize(v.milestone.target, "country", "countries")} · ${v.milestone.toGo} to go` : "Every country visited!"}
           </p>
         </section>
       </div>
+
       <Stagger className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StaggerItem><StatTile icon={Globe2} label="Continents" value={p.continentsCovered} suffix="of 6" /></StaggerItem>
-        <StaggerItem><StatTile icon={Building2} label="Cities visited" value={p.citiesVisited} suffix={`of ${p.cities}`} tone="var(--wishlist)" /></StaggerItem>
-        <StaggerItem><StatTile icon={MapPin} label="Places visited" value={p.placesVisited} tone="var(--visited)" /></StaggerItem>
-        <StaggerItem><StatTile icon={CalendarDays} label="Days on the road" value={p.daysOnRoad} tone="var(--planned)" /></StaggerItem>
-        <StaggerItem><StatTile icon={Wallet} label="Total spent" value={p.spent} format={money} tone="var(--visited)" /></StaggerItem>
-        <StaggerItem><StatTile icon={Hourglass} label="Spend per day" value={p.spendPerDay} format={money} tone="var(--accent)" /></StaggerItem>
-        <StaggerItem><StatTile icon={Plane} label="Trips" value={p.trips} tone="var(--wishlist)" /></StaggerItem>
-        <StaggerItem><StatTile icon={Flag} label="Countries planned" value={p.planned} tone="var(--planned)" /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={Flag} label="Countries" value={c.visited} suffix="/ 195" sub={`${c.planned} planned`} tone="var(--visited)" /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={Globe2} label="Continents" value={v.continentsVisited} suffix="of 7" sub={`${v.continents.filter((x) => !x.visited.length && !x.territoriesVisited.length && x.planned.length).length} more planned`} /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={Building2} label="Cities visited" value={v.cities.visited} sub={`${v.cities.planned} planned`} tone="var(--wishlist)" /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={MapPin} label="Places visited" value={v.places.visited} sub={`${v.places.planned} planned`} tone="var(--visited)" /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={CalendarDays} label="Days on the road" value={v.days.completed} sub={`${v.days.planned} planned`} tone="var(--planned)" /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={Plane} label="Trips" value={v.trips.completed} sub={`${v.trips.planned} planned`} tone="var(--wishlist)" /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={Wallet} label="Total spent" value={v.spending.total} format={money} sub={v.spending.planned ? `${money(v.spending.planned)} planned` : "nothing planned"} tone="var(--visited)" /></StaggerItem>
+        <StaggerItem><StatTile className="h-full" icon={Wallet} label="Spend per day" value={v.spending.perDay} format={money} sub="per day avg" tone="var(--accent)" /></StaggerItem>
       </Stagger>
+
+      <TripsTimeline data={tl} selected={year} />
+
       <div className="grid gap-4 lg:grid-cols-3">
-        <section className="card p-5" aria-label="Records">
-          <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold">
-            <Trophy className="size-5 text-accent" /> Records
-          </h2>
-          <dl className="flex flex-col gap-4">
-            <div>
-              <dt className="eyebrow">Longest trip</dt>
-              <dd className="mt-1 font-display text-lg font-semibold">{p.longestTrip ? `${p.longestTrip.title} · ${p.longestTrip.days} days` : "Add trip dates"}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Most visited country</dt>
-              <dd className="mt-1 font-display text-lg font-semibold">{p.mostVisited ? `${countryFlag(p.mostVisited.code)} ${countryName(p.mostVisited.code)} · ${pluralize(p.mostVisited.trips, "trip")}` : "—"}</dd>
-            </div>
-            <div>
-              <dt className="eyebrow">Longest stay</dt>
-              <dd className="mt-1 font-display text-lg font-semibold">{p.longestStay ? `${countryFlag(p.longestStay.code)} ${countryName(p.longestStay.code)} · ${p.longestStay.days} days` : "—"}</dd>
-            </div>
-          </dl>
-        </section>
-        <section className="card p-5" aria-label="Continents">
-          <h2 className="mb-4 text-xl font-semibold">By continent</h2>
-          <ul className="flex flex-col gap-3.5">
-            {p.continents.filter((c) => c.total > 0).map((c) => (
-              <li key={c.name}>
-                <div className="mb-1.5 flex justify-between text-sm">
-                  <span className="font-medium">{c.name}</span>
-                  <span className="num text-muted">
-                    {c.visited} / {c.total}
-                  </span>
-                </div>
-                <Progress value={(c.visited / c.total) * 100} color="var(--visited)" />
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="card p-5" aria-label="Visited countries">
-          <h2 className="mb-4 text-xl font-semibold">Visited</h2>
-          {p.visitedList.length ? (
-            <ul className="flex flex-wrap gap-1.5">
-              {p.visitedList.map((c) => (
-                <li key={c} className="inline-flex h-8 items-center gap-1.5 rounded-full bg-visited-soft px-3 text-sm">
-                  {countryFlag(c)} {countryName(c)}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted">Mark a country as visited to start the collection.</p>
-          )}
-          <h3 className="mb-2 mt-6 text-sm font-medium text-muted">Trips by status</h3>
-          <ul className="flex flex-wrap gap-1.5">
-            {p.byStatus.filter((s) => s.count).map((s) => (
-              <li key={s.status} className="inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium" style={{ background: TRIP_STATUS_META[s.status as TripStatus].soft }}>
-                {TRIP_STATUS_META[s.status as TripStatus].label} <span className="num">{s.count}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <RecordsCard records={v.records} />
+        <ContinentsCard rows={v.continents} />
+        <DistanceCard distance={v.distance} />
       </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ExtremesCard extremes={v.extremes} />
+        <SpendingCard spending={v.spending} currency={input.currency} />
+      </div>
+
+      <CalendarHeatmap cal={cal} yearLabel={yearLabel} />
+      <BadgesGrid badges={badges} yearLabel={yearLabel} />
+      <FlagCollection flags={v.flags} />
+
+      {sharing && <ShareStatsDialog onOpenChange={setSharing} view={v} badges={badges} states={states} yearLabel={yearLabel} />}
     </PageTransition>
+  );
+}
+
+function Legend({ color, label, faint }: { color: string; label: string; faint?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="size-2.5 rounded-sm" style={{ background: `color-mix(in srgb, ${color} ${faint ? 20 : 40}%, var(--land))`, outline: `1px solid ${color}` }} />
+      {label}
+    </span>
   );
 }

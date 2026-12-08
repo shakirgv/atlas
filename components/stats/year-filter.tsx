@@ -1,0 +1,26 @@
+"use client";
+import type { YearFilter } from "@/lib/stats";
+import { cn } from "@/lib/utils";
+
+/** "All time" plus every year with trips, as a scrollable segmented control. */
+export function YearFilterControl({ years, value, onChange }: { years: number[]; value: YearFilter; onChange: (y: YearFilter) => void }) {
+  const options: { value: YearFilter; label: string }[] = [{ value: "all", label: "All time" }, ...years.map((y) => ({ value: y, label: String(y) }))];
+  return (
+    <div className="-mx-1 overflow-x-auto px-1 pb-1">
+      <div role="radiogroup" aria-label="Year" className="inline-flex rounded-[10px] border border-border bg-surface p-0.5">
+        {options.map((o) => (
+          <button
+            key={String(o.value)}
+            type="button"
+            role="radio"
+            aria-checked={value === o.value}
+            onClick={() => onChange(o.value)}
+            className={cn("num h-8 shrink-0 whitespace-nowrap rounded-[8px] px-3 text-[13px] font-medium text-muted transition-colors hover:text-ink max-md:h-10", value === o.value && "bg-ink text-bg hover:text-bg")}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

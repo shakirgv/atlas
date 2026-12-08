@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { HOME_CITY } from "@/lib/next-destination";
-import { ArrowRight, Earth, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, BarChart3, Earth, Plus, Sparkles } from "lucide-react";
 import type { BudgetSummary } from "@/lib/budget";
 import type { Alert } from "@/lib/alerts";
 import type { CountryVM, MemoryVM } from "@/lib/data";
@@ -133,12 +133,21 @@ export function Dashboard({
             {first ? `, ${first}` : ""}.
           </h1>
         </div>
-        {recap && !recap.prominent && (
-          <Button variant="ghost" size="sm" asChild className="h-9 shrink-0 self-start sm:self-auto">
-            <Link href={`/recap/${recap.year}`}>
-              <Sparkles className="!size-3.5 text-accent" /> {recap.year} recap
-            </Link>
-          </Button>
+        {recap && (
+          <div className="flex shrink-0 gap-1 self-start sm:self-auto">
+            {!recap.prominent && (
+              <Button variant="ghost" size="sm" asChild className="h-9">
+                <Link href={`/recap/${recap.year}`}>
+                  <Sparkles className="!size-3.5 text-accent" /> {recap.year} recap
+                </Link>
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" asChild className="h-9">
+              <Link href={`/stats?year=${recap.year}`}>
+                <BarChart3 className="!size-3.5 text-accent" /> {recap.year} stats
+              </Link>
+            </Button>
+          </div>
         )}
       </div>
 

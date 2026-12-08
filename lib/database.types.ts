@@ -509,14 +509,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "countdown_done": string[],"cover_path": string | null,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"is_sample": boolean,"start_date": string | null,"status": string,"title": string,"total_budget": number | null,"user_id": string
+                    "countdown_done": string[],"cover_path": string | null,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"is_sample": boolean,"start_date": string | null,"status": string,"title": string,"total_budget": number | null,"travellers"?: number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title": string,"total_budget"?: number | null,"user_id"?: string
+                    "countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title": string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
                   }
                   Update: {
-                    "countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title"?: string,"total_budget"?: number | null,"user_id"?: string
+                    "countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title"?: string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     

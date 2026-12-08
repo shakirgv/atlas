@@ -104,6 +104,8 @@ export const tripSchema = z
     start_date: dateStr,
     end_date: dateStr,
     total_budget: optNumber,
+    /** 1 = travelling solo; null = not set. Needs 013_trip_travellers.sql. */
+    travellers: z.number().int().min(1).max(99).nullish(),
   })
   .superRefine(endAfterStart("start_date", "end_date"));
 export type TripInput = z.input<typeof tripSchema>;

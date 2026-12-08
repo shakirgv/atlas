@@ -2,60 +2,79 @@ import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
-import { COUNTRIES, WORLD_COUNTRY_COUNT, getCountry } from "@/lib/countries";
-import { worldShare } from "@/lib/map-export";
-import { daysBetween } from "@/lib/dates";
-import { daysOnTheRoad } from "@/lib/trip";
+import { getRates } from "@/lib/fx";
+import { offsetMinutesAt } from "@/lib/timezones";
+import { tzForCoords } from "@/lib/server/tz-lookup";
+import { buildModel, DEFAULT_HOME, parseYear, statsYears, type StatsInput } from "@/lib/stats";
+import { todayIso } from "@/lib/dates";
 import { StatsView } from "@/components/stats/stats-view";
 
 export const metadata: Metadata = { title: "Travel Stats" };
 
-export default async function StatsPage() {
-  const { supabase, scope } = await getScope();
+/** Money on this page is in AZN. Expenses are stored converted to the base currency; any other base is converted with the cached rates. */
+const STATS_CURRENCY = "AZN";
+
+export default async function StatsPage({ searchParams }: PageProps<"/stats">) {
+  const [{ supabase, scope }, sp] = await Promise.all([getScope(), searchParams]);
   const allIds = scope.trips.map((t) => t.id);
-  const [g, map] = await Promise.all([loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true }), loadMapData(supabase, { ...scope, tripIds: [], isAll: true, activeTrip: null })]);
+  const [g, map] = await Promise.all([
+    loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true }),
+    loadMapData(supabase, { ...scope, tripIds: allIds, isAll: true, activeTrip: null }),
+  ]);
 
-  const visitedCodes = Array.from(new Set(g.countries.filter((c) => c.status === "visited").map((c) => c.code)));
-  const plannedCodes = Array.from(new Set(g.countries.filter((c) => c.status !== "visited").map((c) => c.code))).filter((c) => !visitedCodes.includes(c));
-  const regions = ["Europe", "Asia", "Africa", "Americas", "Oceania", "Antarctic"];
-  const continents = regions.map((r) => ({
-    name: r,
-    visited: visitedCodes.filter((c) => getCountry(c)?.region === r).length,
-    total: COUNTRIES.filter((c) => c.region === r && (c.unMember || c.independent)).length,
-  }));
-  const tripsWithLength = scope.trips.map((t) => ({ id: t.id, title: t.title, days: daysBetween(t.start_date, t.end_date) })).sort((a, b) => b.days - a.days);
-  const counts = new Map<string, number>();
-  g.countries.forEach((c) => counts.set(c.code, (counts.get(c.code) ?? 0) + 1));
-  const daysIn = new Map<string, number>();
-  g.countries.forEach((c) => daysIn.set(c.code, (daysIn.get(c.code) ?? 0) + daysBetween(c.arrive_date, c.depart_date)));
-  const mostVisited = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || (daysIn.get(b[0]) ?? 0) - (daysIn.get(a[0]) ?? 0))[0] ?? null;
-  const longestStay = Array.from(daysIn.entries()).sort((a, b) => b[1] - a[1])[0] ?? null;
-  const spent = g.expenses.filter((e) => e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
-  const road = daysOnTheRoad(g.countries);
-  const byStatus = ["dreaming", "planning", "ongoing", "completed"].map((s) => ({ status: s, count: scope.trips.filter((t) => t.status === s).length }));
+  let rate = 1;
+  let currency = scope.baseCurrency;
+  if (scope.baseCurrency !== STATS_CURRENCY) {
+    const fx = await getRates(scope.baseCurrency);
+    const r = fx?.rates[STATS_CURRENCY];
+    if (r) {
+      rate = r;
+      currency = STATS_CURRENCY;
+    }
+  }
 
-  return (
-    <StatsView
-      baseCurrency={scope.baseCurrency}
-      states={map.states}
-      visited={visitedCodes.length}
-      planned={plannedCodes.length}
-      worldPct={worldShare(visitedCodes)}
-      worldTotal={WORLD_COUNTRY_COUNT}
-      continents={continents}
-      continentsCovered={continents.filter((c) => c.visited > 0).length}
-      citiesVisited={g.cities.filter((c) => c.status === "visited").length}
-      cities={g.cities.length}
-      placesVisited={g.places.filter((p) => p.status === "visited").length}
-      daysOnRoad={road}
-      longestTrip={tripsWithLength[0]?.days ? tripsWithLength[0] : null}
-      mostVisited={mostVisited ? { code: mostVisited[0], trips: mostVisited[1], days: daysIn.get(mostVisited[0]) ?? 0 } : null}
-      longestStay={longestStay && longestStay[1] ? { code: longestStay[0], days: longestStay[1] } : null}
-      spent={spent}
-      spendPerDay={road ? spent / road : 0}
-      trips={scope.trips.length}
-      byStatus={byStatus}
-      visitedList={visitedCodes}
-    />
-  );
+  const st = scope.settings;
+  const home = st?.home_lat != null && st?.home_lng != null ? { name: st.home_city ?? "Home", lat: st.home_lat, lng: st.home_lng } : DEFAULT_HOME;
+  const homeTz = st?.home_timezone ?? tzForCoords(home.lat, home.lng);
+  const tzCache = new Map<string, string | null>();
+  const tzAt = (lat: number | null, lng: number | null, isHome?: boolean) => {
+    if (isHome) return homeTz;
+    if (lat == null || lng == null) return null;
+    const k = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+    if (!tzCache.has(k)) tzCache.set(k, tzForCoords(lat, lng));
+    return tzCache.get(k)!;
+  };
+  const stayCode = new Map(g.countries.map((c) => [c.id, c.code]));
+  const stayTrip = new Map(g.countries.map((c) => [c.id, c.trip_id]));
+  const cityCode = new Map(g.cities.map((c) => [c.id, c.country_code]));
+
+  const input: StatsInput = {
+    today: todayIso(),
+    currency,
+    home,
+    trips: scope.trips.map((t) => ({ id: t.id, title: t.title, status: t.status, start: t.start_date, end: t.end_date, travellers: t.travellers ?? null })),
+    stays: g.countries.map((c) => ({ id: c.id, tripId: c.trip_id, code: c.code, arrive: c.arrive_date, depart: c.depart_date })),
+    cities: g.cities.map((c) => ({ id: c.id, tripId: stayTrip.get(c.trip_country_id) ?? "", stayId: c.trip_country_id, name: c.name, code: c.country_code, lat: c.lat, lng: c.lng, arrive: c.arrive_date, depart: c.depart_date, elevation: null })),
+    places: g.places.map((p) => ({ id: p.id, tripId: stayTrip.get(g.cities.find((c) => c.id === p.city_id)?.trip_country_id ?? "") ?? "", cityId: p.city_id, name: p.name, code: p.country_code })),
+    expenses: g.expenses.map((e) => ({
+      id: e.id,
+      tripId: e.trip_id,
+      code: (e.trip_country_id && stayCode.get(e.trip_country_id)) || (e.city_id && cityCode.get(e.city_id)) || null,
+      category: e.category,
+      kind: e.kind,
+      amount: Number(e.amount_base) * rate,
+      date: e.date,
+    })),
+    legs: map.trips.flatMap((t) =>
+      t.legs.map((l) => {
+        const date = l.date ?? l.from.depart ?? l.to.arrive ?? t.start;
+        const fromTz = tzAt(l.from.lat, l.from.lng, l.from.home);
+        const toTz = tzAt(l.to.lat, l.to.lng, l.to.home);
+        return { tripId: t.id, date, mode: l.mode, km: l.km, fromOffset: fromTz ? offsetMinutesAt(fromTz, date ?? todayIso()) : null, toOffset: toTz ? offsetMinutesAt(toTz, date ?? todayIso()) : null };
+      }),
+    ),
+  };
+  const year = parseYear(sp.year, statsYears(buildModel(input)));
+
+  return <StatsView input={input} initialYear={year} hasTrips={scope.trips.length > 0} />;
 }
