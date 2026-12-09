@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { restorePlaceMustSee, setPlacesMustSee } from "@/actions/places";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, CalendarX2, ChevronDown, ImageOff, Images, CheckSquare, Heart, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Table2, Ticket, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarX2, ChevronDown, ImageOff, Images, CheckSquare, Heart, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Table2, Ticket, Upload, X } from "lucide-react";
 import type { PlaceVM } from "@/lib/data";
 import { PLACE_STATUSES, type PhotoView, type PlaceCategory, type PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
@@ -34,6 +34,7 @@ import { cn, pluralize } from "@/lib/utils";
 import { useSchedulePlace } from "@/components/cities/use-schedule-place";
 import type { DayOption } from "@/lib/city-page";
 import { useStoredChoice } from "@/hooks/use-stored-choice";
+import { ImportDialog } from "./import-dialog";
 import { BulkBar, type BulkDay } from "./bulk-bar";
 import type { CardSize } from "./place-card";
 import { useOpenSections } from "@/hooks/use-open-sections";
@@ -114,6 +115,7 @@ export function PlacesView({
   const [editing, setEditing] = useState<PlaceVM | null>(null);
   const [editSection, setEditSection] = useState<"visit" | null>(null);
   const [coversOpen, setCoversOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   // In the address, so switching between Cards, Table and Map, opening a place, or coming back keeps them.
   // Held back while typing: browsers limit how often the address can change.
@@ -307,12 +309,16 @@ export function PlacesView({
                 <Images /> Manage covers
               </Button>
             )}
+            <Button variant="secondary" onClick={() => setImportOpen(true)}>
+              <Upload /> Import
+            </Button>
             <Button onClick={() => ws.openQuickAdd({ kind: "place", tripCountryId: country !== "all" ? country : undefined, cityId: city !== "all" ? city : undefined })}>
               <Plus /> Add place
             </Button>
           </>
         }
       />
+      {importOpen && <ImportDialog open onOpenChange={setImportOpen} />}
       {coversOpen && <ManageCoversDialog tab="place" tripIds={coverTripIds} onOpenChange={setCoversOpen} />}
       {!places.length ? (
         <EmptyState

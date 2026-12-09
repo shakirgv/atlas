@@ -2,9 +2,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Navigation, Pencil, Phone, Ticket, Timer, Trash2, Wallet } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Heart, Navigation, Pencil, Phone, Ticket, Timer, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { deletePlace, schedulePlace, setPlaceRating, setPlaceStatus } from "@/actions/places";
+import { deletePlace, restorePlaceMustSee, schedulePlace, setPlaceRating, setPlacesMustSee, setPlaceStatus } from "@/actions/places";
 import { fmtDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { PlaceVM } from "@/lib/data";
@@ -263,6 +263,21 @@ export function PlaceDrawerContent({
               </a>
             </Button>
           )}
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-pressed={Boolean(place.must_see)}
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const res = await setPlacesMustSee([place.id], !place.must_see);
+                if (!res.ok) return void toast.error(res.error);
+                toast.success(place.must_see ? "Removed from must-see" : "Marked as must-see", { action: { label: "Undo", onClick: () => void restorePlaceMustSee(res.data.previous) } });
+              })
+            }
+          >
+            <Heart className={cn(place.must_see && "fill-accent text-accent")} /> {place.must_see ? "Must-see" : "Mark as must-see"}
+          </Button>
           <Button size="sm" variant={scheduling ? "primary" : "secondary"} aria-expanded={scheduling} onClick={() => setScheduling((s) => !s)}>
             <CalendarPlus /> Add to itinerary
           </Button>

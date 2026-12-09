@@ -5,6 +5,7 @@ import { placeSchema, type PlaceInput } from "@/lib/validation";
 import { mergedPlacePatch } from "@/lib/place-duplicates";
 import { addMinutes, stopTypeForPlace } from "@/lib/place-list";
 import { cleanupEntityPhotos } from "@/lib/storage";
+import { IMPORT_SOURCE, isDuplicateOf, MAX_IMPORT_ROWS } from "@/lib/google-import";
 import { derivedStatus } from "@/lib/place-status";
 import { syncPlaceStatuses } from "@/lib/server/place-status";
 import { todayIso } from "@/lib/dates";
@@ -409,6 +410,68 @@ export async function createTicketBooking(placeId: string): Promise<ActionResult
     if (link.error && !isMissingSchema(link.error)) throw new Error(link.error.message);
     refreshAll();
     return ok({ bookingId: booking.id, created: true });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** The saved places' names and pins, so an import preview can mark the ones already saved. */
+export async function listPlaceStubs(): Promise<ActionResult<{ city_id: string; name: string; lat: number | null; lng: number | null }[]>> {
+  try {
+    const { supabase } = await requireUser();
+    return ok(must(await supabase.from("places").select("city_id, name, lat, lng").limit(10000)));
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const importRowSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  city_id: z.uuid(),
+  category: z.enum(PLACE_CATEGORIES),
+  lat: z.number().min(-90).max(90).nullable(),
+  lng: z.number().min(-180).max(180).nullable(),
+  address: z.string().trim().max(300).nullish().transform((v) => v || null),
+  url: z.string().trim().max(500).nullish().transform((v) => (v && /^https?:\/\//i.test(v) ? v : null)),
+  note: z.string().trim().max(20000).nullish().transform((v) => v || null),
+});
+export type ImportPlaceRow = z.input<typeof importRowSchema>;
+
+/**
+ * Saves the rows picked in the import preview as Want to go, noting where they came from. A row already saved in
+ * its city is skipped, so running the same import twice adds nothing. The file itself never reaches the server:
+ * only these rows do.
+ */
+export async function importPlaces(rows: ImportPlaceRow[]): Promise<ActionResult<{ imported: number; skippedDuplicates: number; withoutPin: number }>> {
+  try {
+    const { supabase } = await requireUser();
+    const list = z.array(importRowSchema).min(1, "Nothing to import").max(MAX_IMPORT_ROWS, `At most ${MAX_IMPORT_ROWS} rows at a time`).parse(rows);
+    const cityIds = [...new Set(list.map((r) => r.city_id))];
+    const existing = must(await supabase.from("places").select("city_id, name, lat, lng").in("city_id", cityIds).limit(10000));
+    const known = [...existing];
+    const fresh: typeof list = [];
+    let skippedDuplicates = 0;
+    for (const r of list) {
+      if (isDuplicateOf(r, r.city_id, known)) {
+        skippedDuplicates++;
+        continue;
+      }
+      fresh.push(r);
+      known.push({ city_id: r.city_id, name: r.name, lat: r.lat, lng: r.lng });
+    }
+    let withSource = true;
+    for (let i = 0; i < fresh.length; i += 200) {
+      const chunk = fresh.slice(i, i + 200).map((r) => ({ city_id: r.city_id, name: r.name, category: r.category, lat: r.lat, lng: r.lng, address: r.address, url: r.url, notes: r.note, status: "want" }));
+      let res = withSource ? await supabase.from("places").insert(chunk.map((c) => ({ ...c, source: IMPORT_SOURCE })) as never) : { error: { code: "PGRST204", message: "" } };
+      if (res.error && isMissingSchema(res.error)) {
+        // Before 020_place_planning.sql the source has no column of its own, so it goes into the notes.
+        withSource = false;
+        res = await supabase.from("places").insert(chunk.map((c) => ({ ...c, notes: [c.notes, IMPORT_SOURCE].filter(Boolean).join("\n\n") })) as never);
+      }
+      must({ data: true, error: res.error });
+    }
+    refreshAll();
+    return ok({ imported: fresh.length, skippedDuplicates, withoutPin: fresh.filter((r) => r.lat == null || r.lng == null).length });
   } catch (e) {
     return fail(e);
   }
