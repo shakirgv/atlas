@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Banknote, CalendarClock, ChartPie, Coins, Flag, PiggyBank, Plus, Receipt, Target, TrendingUp, Wallet } from "lucide-react";
+import { AlertTriangle, Banknote, CalendarClock, ChartPie, Coins, Flag, PiggyBank, Plus, Receipt, Target, TrendingUp, Wallet } from "lucide-react";
 import { totalOfCaps, type BudgetSummary } from "@/lib/budget";
 import type { CashSummary } from "@/lib/cash";
 import { CashTab } from "@/components/cash/cash-tab";
@@ -35,6 +35,8 @@ export function BudgetView({
   allTrips,
   defaultTripId,
   initialTab,
+  legWarning = null,
+  unpricedLegs = [],
 }: {
   expenses: Expense[];
   summary: BudgetSummary;
@@ -47,6 +49,9 @@ export function BudgetView({
   allTrips: { id: string; title: string }[];
   defaultTripId: string | null;
   initialTab: "overview" | "cash";
+  /** Set when legs into a country or home have no cost yet. */
+  legWarning?: string | null;
+  unpricedLegs?: string[];
 }) {
   const ws = useWorkspace();
   const tabParam = useSectionParam();
@@ -96,6 +101,14 @@ export function BudgetView({
           <CashTab cash={cash} baseCurrency={baseCurrency} trips={allTrips} defaultTripId={defaultTripId} onSpend={(w) => setSpendFrom({ id: w.id, currency: w.currency })} />
         </TabsContent>
         <TabsContent value="overview" className="flex flex-col gap-6">
+      {legWarning && (
+        <p role="status" className="flex items-start gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b57a14] dark:text-planned" />
+          <span>
+            {legWarning} <span className="text-muted">{unpricedLegs.join(", ")}. Add a cost on the country&apos;s Budget tab.</span>
+          </span>
+        </p>
+      )}
       {!expenses.length && !s.totalBudget ? (
         <EmptyState
           icon={Wallet}

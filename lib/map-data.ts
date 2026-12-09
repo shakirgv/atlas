@@ -1,4 +1,5 @@
 import "server-only";
+import { autoGeoStatus } from "@/lib/status";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { Scope } from "@/lib/scope";
 import { countryAnchor, countryFlag, getCountry } from "@/lib/countries";
@@ -25,7 +26,8 @@ export async function loadMapData(supabase: ServerSupabase, scope: Scope) {
     supabase.from("itinerary_items").select("id, day_id, title, type, start_time, done, order_index"),
     supabase.from("bookings").select("id, trip_id, type, title, from_label, to_label, start_at, end_at, confirmation_no, status, city_id"),
   ]);
-  const all = (tcRes.data ?? []) as TripCountry[];
+  // Statuses follow the dates, as on every other page (lib/status.ts autoGeoStatus).
+  const all = ((tcRes.data ?? []) as TripCountry[]).map((c) => ({ ...c, status: autoGeoStatus(c.status, c.arrive_date, c.depart_date) }));
   const cityRows = (cityRes.data ?? []) as City[];
   // The legs are extra detail: if any of these fail, the route still draws from the planned modes.
   const days = (dayRes.data ?? []) as Pick<ItineraryDay, "id" | "date" | "city_id" | "trip_country_id">[];

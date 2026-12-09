@@ -1102,15 +1102,21 @@
       "noMemories": "No memories yet",
       "noMemoriesHint": "Write a few lines and drop in photos — before, during or after.",
       "noDocuments": "No documents for this country",
-      "noDocumentsHint": "Visas, tickets and bookings live here."
+      "noDocumentsHint": "Visas, tickets and bookings live here.",
+      "markVisitedNoDates": "Mark as visited without dates",
+      "markedVisited": "{country} marked as visited",
+      "zoomToCountry": "Zoom to country",
+      "homeNamed": "Home: {name}"
     },
     "editDialog": {
       "title": "Edit {name}",
-      "description": "“Ongoing” is set automatically from the dates.",
+      "description": "The status follows the dates: Planned before the trip, Ongoing during it, Visited after it. Without dates you choose Wishlist or Planned.",
       "arrive": "Arrive",
       "depart": "Depart",
       "budgetCap": "Budget cap ({currency})",
-      "budgetCapHint": "Optional. Shows a progress bar on the budget page."
+      "budgetCapHint": "Optional. Shows a progress bar on the budget page.",
+      "statusFromDates": "The status is set from these dates.",
+      "visitedWithoutDates": "Marked as visited without dates. Choose a status to undo it."
     },
     "addDialog": {
       "title": "Add countries",
@@ -1159,20 +1165,32 @@
       "embassyWebsite": "Embassy website",
       "openWebsite": "Open website",
       "myNotes": "My notes",
-      "myNotesPlaceholder": "Anything you want on the printed card",
       "tippingNotes": {
         "notRequired": "Not required: round up, or leave 5-10% for good service.",
         "appreciated": "Appreciated: about 10% in restaurants if service is not on the bill.",
         "expected": "Expected: 15-20% in restaurants, plus small tips for other services.",
         "notCustomary": "Not customary. Service is usually included or tipping is not expected.",
         "smallWelcome": "Not required, but small tips are welcome for good service."
-      }
+      },
+      "noNotes": "No notes yet.",
+      "editInNotes": "Edit in Notes",
+      "writeInNotes": "Write in Notes",
+      "embassyEmail": "Embassy email",
+      "embassyEmergencyPhone": "Embassy emergency phone",
+      "phone": "Phone",
+      "emergencyPhone": "Emergency phone",
+      "email": "Email",
+      "emergencyPhonePlaceholder": "Duty officer, 24 h",
+      "invalidPhone": "Use digits, +, spaces and dashes only",
+      "invalidEmail": "Enter an email address like name@example.com",
+      "invalidUrl": "Enter a web address like https://example.com"
     },
     "printCard": {
       "back": "Back to Essentials",
       "heading": "{app} · Country card",
       "emergencyNumbers": "Emergency numbers",
-      "noNumbers": "No numbers saved. Check before you travel."
+      "noNumbers": "No numbers saved. Check before you travel.",
+      "embassyEmergency": "Emergency: {phone}"
     },
     "closing": {
       "yesBack": "Yes, I'd come back",
@@ -1224,7 +1242,18 @@
       "underCap": "{amount} under the cap",
       "overCap": "{amount} over the cap",
       "nothingSpent": "Nothing spent yet",
-      "nothingSpentHint": "Log what you spend here as you go."
+      "nothingSpentHint": "Log what you spend here as you go.",
+      "gettingHereBack": "Getting here & back",
+      "wayOut": "Way out",
+      "wayIn": "Way in",
+      "wayHome": "Way home",
+      "fromBooking": "from the booking",
+      "noEstimateYet": "No estimate yet",
+      "legCostLabel": "Estimated cost of {leg}",
+      "saveEstimate": "Save estimate",
+      "estimateAdded": "Estimate added",
+      "enterAmount": "Enter an amount",
+      "unpricedLegs": "{count, plural, one {# leg has} other {# legs have}} no cost. The total may be too low."
     },
     "itineraryTab": {
       "anyTime": "Any time",
@@ -1518,6 +1547,23 @@
       "booking": "Booking",
       "documentTitle": "{name} · Itinerary",
       "alongTheWay": "Along the way"
+    },
+    "itemKinds": {
+      "flight": "Flight",
+      "train": "Train",
+      "bus": "Bus",
+      "ferry": "Ferry",
+      "car": "Car",
+      "walk": "Walk",
+      "checkin": "Hotel check-in",
+      "checkout": "Hotel check-out",
+      "sight": "Sight",
+      "museum": "Museum",
+      "food": "Food",
+      "shopping": "Shopping",
+      "nature": "Nature",
+      "free": "Free time",
+      "other": "Other"
     }
   },
   "dateShift": {
@@ -1915,7 +1961,8 @@
       "attached": "{count} attached",
       "toAttach": "{count} to attach on save",
       "removeToAttach": "Remove receipts to attach"
-    }
+    },
+    "unpricedLegsHint": "{legs}. Add a cost on the country's Budget tab."
   },
   "cash": {
     "txType": {
@@ -2171,7 +2218,9 @@
       "emptyDescription": "Add countries to a trip to track what you need to enter each one.",
       "filter": "Filter countries",
       "noMatch": "Nothing matches this filter."
-    }
+    },
+    "passportAutoLinked": "Linked automatically: your only valid passport.",
+    "passportPreselected": "Preselected: the passport that expires last."
   },
   "vault": {
     "tooManyAttempts": "{minutes, plural, one {Too many wrong PINs. Try again in # minute.} other {Too many wrong PINs. Try again in # minutes.}}",

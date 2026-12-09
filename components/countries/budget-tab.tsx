@@ -13,6 +13,8 @@ import { ExpenseSheet } from "@/components/forms/expense-sheet";
 import { useWorkspace } from "@/components/shell/workspace";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/misc";
+import { LegCostsCard } from "@/components/budget/leg-costs-card";
+import { uncountedLegTotal, unpricedLegs, unpricedWarning, type LegCost } from "@/lib/leg-costs";
 
 function Tile({ label, value, note, children }: { label: string; value: string; note?: string; children?: React.ReactNode }) {
   return (
@@ -76,15 +78,21 @@ function EstimateCard({ group, money, onAdd, onEdit }: { group: EstimateGroup; m
 }
 
 /** The cap, what I expect to spend and what I have spent are three different numbers, so each gets its own tile. */
-export function BudgetTab({ country, cities, expenses, baseCurrency }: { country: CountryVM; cities: CityVM[]; expenses: Expense[]; baseCurrency: string }) {
+export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = [] }: { country: CountryVM; cities: CityVM[]; expenses: Expense[]; baseCurrency: string; legCosts?: LegCost[] }) {
   const ws = useWorkspace();
   const [editing, setEditing] = useState<Expense | null>(null);
   const money = (n: number) => formatMoney(n, baseCurrency);
   const spent = expenses.filter((e) => e.kind === "actual");
   const spentTotal = spent.reduce((s, e) => s + Number(e.amount_base), 0);
-  const estimated = expenses.filter((e) => e.kind === "planned").reduce((s, e) => s + Number(e.amount_base), 0);
+  // Booked legs without an estimate of their own still count toward what the stay will cost.
+  const estimated = expenses.filter((e) => e.kind === "planned").reduce((s, e) => s + Number(e.amount_base), 0) + uncountedLegTotal(legCosts);
+  const legWarning = unpricedWarning(unpricedLegs(legCosts));
   const cap = Number(country.budget ?? 0);
-  const groups = useMemo(() => estimateGroups(expenses, cities), [expenses, cities]);
+  // An estimate that prices a leg is listed under "Getting here & back", not again below.
+  const groups = useMemo(() => {
+    const legExpenseIds = new Set(legCosts.map((l) => l.expenseId).filter(Boolean));
+    return estimateGroups(expenses.filter((e) => !legExpenseIds.has(e.id)), cities);
+  }, [expenses, cities, legCosts]);
   const addEstimate = (group: EstimateGroup) =>
     ws.openQuickAdd({ kind: "expense", tripCountryId: country.id, preset: { kind: "planned", cityId: group.cityId, category: group.cityId ? "food" : "flights" } });
   const left = cap - estimated;
@@ -92,7 +100,9 @@ export function BudgetTab({ country, cities, expenses, baseCurrency }: { country
     <>
       <div className="grid gap-4 sm:grid-cols-3">
         <Tile label="Budget cap" value={cap ? money(cap) : "Not set"} note={cap ? undefined : "Set it under Edit details"} />
-        <Tile label="Estimated costs" value={money(estimated)} note={cap && estimated ? (left >= 0 ? `${money(left)} under the cap` : `${money(-left)} over the cap`) : undefined} />
+        <Tile label="Estimated costs" value={money(estimated)} note={cap && estimated ? (left >= 0 ? `${money(left)} under the cap` : `${money(-left)} over the cap`) : undefined}>
+          {legWarning && <p className="mt-1 text-xs text-[#b57a14] dark:text-planned">{legWarning}</p>}
+        </Tile>
         <Tile label="Spent" value={money(spentTotal)} note={cap ? `${Math.round((spentTotal / cap) * 100)}% of the cap` : undefined}>
           {cap > 0 && <Progress className="mt-2" value={(spentTotal / cap) * 100} color={spentTotal > cap ? "var(--danger)" : "var(--visited)"} />}
         </Tile>
@@ -100,6 +110,7 @@ export function BudgetTab({ country, cities, expenses, baseCurrency }: { country
       <div className="mt-6">
         <SectionTitle>Estimated costs</SectionTitle>
         <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="estimate-groups">
+          <LegCostsCard legs={legCosts} money={money} tripId={country.trip_id} tripCountryId={country.id} baseCurrency={baseCurrency} fallbackDate={country.arrive_date} />
           {groups.map((g) => (
             <EstimateCard key={g.cityId ?? "country"} group={g} money={money} onAdd={() => addEstimate(g)} onEdit={setEditing} />
           ))}

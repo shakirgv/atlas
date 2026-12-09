@@ -3,6 +3,7 @@ import type { Alert } from "@/lib/alerts";
 import { fmtDate, toDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { bookingDate, isStayBooking, matchStopsToBookings, modeInTitle, stopClass, type TimelineDay, type TimelineStop } from "@/lib/timeline";
+import { unpricedLegs, unpricedWarning, type LegCost } from "@/lib/leg-costs";
 import type { Booking, DocumentRow, PackingItem, Trip, TripCountry } from "@/lib/types";
 
 type Dated = Pick<TripCountry, "trip_id" | "arrive_date" | "depart_date">;
@@ -56,10 +57,12 @@ export type TripCheckInput = {
   budget: { total: number; planned: number };
   currency: string;
   cityName?: (id: string | null) => string | null;
+  /** Legs into each country and home; an unpriced one makes the estimates look lower than they are. */
+  legCosts?: LegCost[];
 };
 
 /** Readiness checks for one trip that hasn't ended yet. Weather is checked in the browser, where it loads. */
-export function tripChecks({ today, trip, departure, end, documents, bookings, days, stops, packing, budget, currency, cityName }: TripCheckInput): Alert[] {
+export function tripChecks({ today, trip, departure, end, documents, bookings, days, stops, packing, budget, currency, cityName, legCosts = [] }: TripCheckInput): Alert[] {
   if (trip.status === "completed" || (end && end < today)) return [];
   const out: Alert[] = [];
 
@@ -108,6 +111,11 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
       href: "/budget",
       action: "Budget",
     });
+  }
+
+  const unpriced = unpricedLegs(legCosts);
+  if (unpriced) {
+    out.push({ id: "leg-costs", level: "warning", kind: "budget", title: unpricedWarning(unpriced)!, detail: legCosts.filter((l) => l.amount == null).slice(0, 3).map((l) => l.label).join(", "), href: "/budget", action: "Budget" });
   }
 
   const insured = documents.some((d) => d.type === "insurance" && (!d.trip_id || d.trip_id === trip.id) && (!d.expiry_date || d.expiry_date >= (departure ?? today)));

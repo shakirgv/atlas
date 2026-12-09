@@ -1,4 +1,5 @@
 "use client";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -40,6 +41,7 @@ export function TripHero({
   map: React.ReactNode;
   isActive: boolean;
 }) {
+  usePageTitle(trip.title);
   const ws = useWorkspace();
   const router = useRouter();
   const [dialog, setDialog] = useState<"edit" | "link" | "story" | "export" | null>(null);

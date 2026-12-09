@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Compass, Search } from "lucide-react";
 import { titleForPath } from "@/lib/nav";
+import { useCurrentPageTitle } from "@/hooks/use-page-title";
 import { Kbd } from "@/components/ui/misc";
 import { QuickAddMenu } from "./quick-add-menu";
 import { TripSwitcher } from "./trip-switcher";
@@ -14,7 +15,8 @@ import { AskAiButton } from "@/components/ai/ai-panel";
 export function Topbar() {
   const pathname = usePathname();
   const ws = useWorkspace();
-  const title = titleForPath(pathname);
+  const own = useCurrentPageTitle();
+  const title = own ?? titleForPath(pathname);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 72);

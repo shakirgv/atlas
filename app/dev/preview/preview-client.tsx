@@ -368,16 +368,16 @@ export function PreviewClient({ liveClimate, liveForecast }: { liveClimate: { ba
           <EntryTable rows={ENTRY.rows} />
         </Section>
         <Section title="Entry tab: 45 planned, 30 allowed">
-          <EntryTab tripCountryId="00000000-0000-0000-0000-000000000000" arrive={ENTRY.arrive} depart={ENTRY.depart} requirement={ENTRY_REQUIREMENT} passportCountry="AZ" passportExpiry={null} documents={[{ id: "doc", title: "Japan eVisa", type: "visa" }]} />
+          <EntryTab tripCountryId="00000000-0000-0000-0000-000000000000" arrive={ENTRY.arrive} depart={ENTRY.depart} requirement={ENTRY_REQUIREMENT} passportCountry="AZ" passportExpiry={null} documents={[{ id: "doc", title: "Japan eVisa", type: "visa", expiry_date: null }]} />
         </Section>
         <Section title="Entry tab: empty, no passport set">
           <EntryTab tripCountryId="00000000-0000-0000-0000-000000000000" arrive={ENTRY.arrive} depart={ENTRY.depart} requirement={null} passportCountry={null} passportExpiry={null} documents={[]} />
         </Section>
         <Section title="Essentials: Japan with my edits">
-          <EssentialsTab code="JP" countryId="preview" override={{ tipping: "Never tip, it can confuse staff.", embassy_name: "Embassy of Azerbaijan in Tokyo", embassy_phone: "+81 3 0000 0000", embassy_url: "https://example.org" }} />
+          <EssentialsTab notes={"Carry cash for small shops.\nIC card works on trains."} onEditNotes={() => {}} code="JP" countryId="preview" override={{ tipping: "Never tip, it can confuse staff.", embassy_name: "Embassy of Azerbaijan in Tokyo", embassy_phone: "+81 3 0000 0000", embassy_url: "https://example.org" }} />
         </Section>
         <Section title="Essentials: no baseline (Antarctica)">
-          <EssentialsTab code="AQ" countryId="preview" override={null} />
+          <EssentialsTab code="AQ" countryId="preview" override={null} notes={null} onEditNotes={() => {}} />
         </Section>
       </main>
       </ConfirmProvider>

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { createPlaceFromStop, deleteStop, toggleStop, updateStop } from "@/actions/itinerary";
 import { STOP_TYPES, type ItineraryItem, type StopType } from "@/lib/types";
 import { STOP_TYPE_META } from "@/lib/icons";
+import { itemIconMeta } from "@/lib/item-icons";
 import { fmtTime } from "@/lib/dates";
 import type { PlaceVM } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -44,8 +45,8 @@ export function StopRow({
   const [pending, start] = useTransition();
   const confirm = useConfirm();
   const [draft, setDraft] = useState({ title: item.title, type: item.type as StopType, start_time: fmtTime(item.start_time), end_time: fmtTime(item.end_time), place_id: item.place_id ?? "", notes: item.notes ?? "" });
-  const meta = STOP_TYPE_META[item.type as StopType] ?? STOP_TYPE_META.activity;
   const place = places.find((p) => p.id === item.place_id);
+  const meta = itemIconMeta(item, place?.category);
 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, success?: string) =>
     start(async () => {

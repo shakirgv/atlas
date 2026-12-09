@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { BadgeCheck, CalendarCheck, ExternalLink, FileText, ListChecks, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +7,7 @@ import { markEntryVerified, saveEntryRequirement } from "@/actions/entry";
 import { countryFlag, countryName } from "@/lib/countries";
 import { safeUrl } from "@/lib/country-info";
 import { fmtDate, todayIso } from "@/lib/dates";
-import { ENTRY_STATUS_META, entryStatus, entryWarnings, IATA_TRAVEL_CENTRE, isEntryReady, parseChecklist, REQUIREMENT_META, requirementType, starterChecklist, suggestedApplyBy, validityRuleApplies, type ChecklistItem } from "@/lib/entry";
+import { ENTRY_STATUS_META, entryStatus, passportToLink, entryWarnings, IATA_TRAVEL_CENTRE, isEntryReady, parseChecklist, REQUIREMENT_META, requirementType, starterChecklist, suggestedApplyBy, validityRuleApplies, type ChecklistItem } from "@/lib/entry";
 import { ENTRY_STATUSES, REQUIREMENT_TYPES, type EntryRequirement, type EntryStatus, type RequirementType, type ValidityRuleFrom } from "@/lib/types";
 import type { EntryPatch } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ function toDraft(r: EntryRequirement | null | undefined): Draft {
   };
 }
 
-export type EntryDocument = { id: string; title: string; type: string };
+export type EntryDocument = { id: string; title: string; type: string; expiry_date: string | null };
 
 export function EntryTab({
   tripCountryId,
@@ -63,11 +63,20 @@ export function EntryTab({
   passportExpiry: string | null;
   documents: EntryDocument[];
 }) {
-  const [req, setReq] = useState<Draft>(() => toDraft(requirement));
+  const today = todayIso();
+  // A single valid passport is linked by itself; with several, the one that expires last is preselected.
+  const autoPassport = passportToLink(documents, depart ?? today);
+  const [req, setReq] = useState<Draft>(() => {
+    const d = toDraft(requirement);
+    return d.document_id || !autoPassport ? d : { ...d, document_id: autoPassport.doc.id };
+  });
+  const autoLinked = !requirement?.document_id && autoPassport && req.document_id === autoPassport.doc.id;
+  const linkedDoc = documents.find((d) => d.id === req.document_id) ?? null;
+  // The expiry shown and checked is the linked passport's, when a passport is linked.
+  const expiry = linkedDoc?.type === "passport" ? linkedDoc.expiry_date : passportExpiry;
   const [newItem, setNewItem] = useState("");
   const [pending, start] = useTransition();
-  const today = todayIso();
-  const warnings = entryWarnings(req, { arrive, depart, today, passportExpiry, passportCountry });
+  const warnings = entryWarnings(req, { arrive, depart, today, passportExpiry: expiry, passportCountry });
   const ready = isEntryReady(req, warnings);
   const passport = passportCountry?.trim() || null;
   const officialHref = safeUrl(req.official_url) ?? IATA_TRAVEL_CENTRE;
@@ -90,6 +99,15 @@ export function EntryTab({
       }
     });
   };
+
+  // Keep the automatic link once there is a saved requirement to hold it.
+  const persistAuto = Boolean(requirement && autoLinked);
+  useEffect(() => {
+    // The draft already shows it; this only stores it.
+    if (persistAuto && autoPassport) void saveEntryRequirement(tripCountryId, { document_id: autoPassport.doc.id } as EntryPatch);
+    // Once, on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const changeType = (type: RequirementType) => {
     const patch: Partial<Draft> = { requirement_type: type };
@@ -191,7 +209,7 @@ export function EntryTab({
               Nothing here is pre-filled: rules change and depend on your passport, so you enter them from an official source.
               {req.last_verified_on ? ` Last verified ${fmtDate(req.last_verified_on)}.` : " Not verified yet."}
             </p>
-            {passportExpiry && <p className="mt-0.5 text-xs text-muted">Your passport expires {fmtDate(passportExpiry)}.</p>}
+            {expiry && <p className="mt-0.5 text-xs text-muted">Your passport expires {fmtDate(expiry)}.</p>}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button variant="secondary" size="sm" asChild>
@@ -368,6 +386,7 @@ export function EntryTab({
                 </option>
               ))}
             </NativeSelect>
+            {autoLinked && <p className="text-xs text-muted">{autoPassport!.several ? "Preselected: the passport that expires last." : "Linked automatically: your only valid passport."}</p>}
             {req.document_id ? (
               <Button variant="secondary" size="sm" asChild className="self-start">
                 <Link href={`/documents?open=${req.document_id}`}>

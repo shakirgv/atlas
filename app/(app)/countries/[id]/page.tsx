@@ -7,6 +7,8 @@ import { climateStopsFor, tripRoute } from "@/lib/server/route-data";
 import { latestPassport } from "@/lib/entry";
 import { placeLinks } from "@/lib/place-duplicates";
 import { hotelNames } from "@/lib/closing-notes";
+import { homeOf, tripLegs } from "@/lib/trip-route";
+import { countryLegs, legCosts, mapLegs } from "@/lib/leg-costs";
 
 export const metadata: Metadata = { title: "Country" };
 
@@ -25,10 +27,16 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
   const dayIds = new Set(days.map((d) => d.id));
   const passport = latestPassport(g.documents);
   const countryDocuments = g.documents.filter((d) => d.trip_country_id === id || (d.trip_id === tc.trip_id && !d.trip_country_id));
+  const tripCountries = g.countries.filter((c) => c.trip_id === tc.trip_id);
+  const legsAll = tripLegs({ countries: tripCountries, cities: g.cities, days: g.days, items: g.items, bookings: g.bookings, home: homeOf(scope.settings) });
+  const ownLegs = countryLegs(legsAll, id);
+  const legCostRows = legCosts(ownLegs, g.expenses.filter((e) => e.trip_country_id === id), g.bookings, scope.baseCurrency);
   const route = tripRoute(tc.trip_id, g.countries, g.cities, scope.settings);
   const [{ data: infoOverride }, attribution, review] = await Promise.all([supabase.from("country_info_overrides").select("*").eq("country_code", country.code).maybeSingle(), coverAttribution(supabase, country.cover_path), supabase.from("country_reviews").select("*").eq("trip_country_id", id).maybeSingle()]);
   return (
     <CountryDetail
+      legCosts={legCostRows}
+      mapLegs={mapLegs(ownLegs)}
       legs={route.legs.filter((l) => l.tripCountryId === id)}
       climateStops={climateStopsFor(route.stops, id)}
       infoOverride={infoOverride}
@@ -36,7 +44,7 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
         requirement: g.entries.find((e) => e.trip_country_id === id) ?? null,
         passportCountry: scope.settings?.passport_country ?? null,
         passportExpiry: passport?.expiry_date ?? null,
-        documents: g.documents.map((d) => ({ id: d.id, title: d.title, type: d.type })),
+        documents: g.documents.map((d) => ({ id: d.id, title: d.title, type: d.type, expiry_date: d.expiry_date })),
       }}
       country={country}
       attribution={attribution}

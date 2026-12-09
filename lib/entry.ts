@@ -202,3 +202,14 @@ export function entryOverview(countries: CountryLite[], entries: RowFacts[], ctx
   const urgency = (r: EntryRow) => (r.warnings[0] ? RANK[r.warnings[0].level] : r.ready ? 4 : 3);
   return rows.sort((a, b) => urgency(a) - urgency(b) || (a.arrive ?? "9999").localeCompare(b.arrive ?? "9999", "en"));
 }
+
+/**
+ * The passport to link on the Entry tab: the only valid one, or the one that expires last when
+ * there are several. Valid means not expired by the end of the stay (or today, without dates).
+ */
+export function passportToLink<T extends { id: string; type: string; expiry_date: string | null }>(documents: T[], until: string): { doc: T; several: boolean } | null {
+  const valid = documents.filter((d) => d.type === "passport" && (!d.expiry_date || d.expiry_date >= until));
+  if (!valid.length) return null;
+  const doc = [...valid].sort((a, b) => (a.expiry_date ?? "9999").localeCompare(b.expiry_date ?? "9999")).at(-1)!;
+  return { doc, several: valid.length > 1 };
+}

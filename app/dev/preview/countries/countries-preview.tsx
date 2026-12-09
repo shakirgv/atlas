@@ -92,6 +92,7 @@ export function CountriesPreview({ view, tab, entry, expiry, rule }: CountriesPr
             {view === "list" && <CountriesView countries={COUNTRIES} cityCounts={{ jp: 2, it: 1 }} stats={itineraryStats([...DAYS, { ...DAYS[0]!, id: "blank", trip_country_id: "it", title: null }], ITEMS)} trips={[{ id: "t", title: "World Tour" }]} singleTrip />}
             {view === "detail" && (
               <CountryDetail
+        legCosts={[]}
                 legs={[]}
                 climateStops={[]}
                 infoOverride={null}

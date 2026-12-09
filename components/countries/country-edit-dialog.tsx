@@ -24,6 +24,9 @@ export const GEO_STATUS_OPTIONS = [
   { value: "visited" as const, label: "Visited", icon: CircleCheck, color: "var(--visited)" },
 ];
 
+/** A country's status follows its dates, so only these two are ever chosen by hand. */
+const CHOOSABLE_STATUS = GEO_STATUS_OPTIONS.filter((o) => o.value !== "visited");
+
 export function CountryEditDialog({ open, onOpenChange, country, name, baseCurrency, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; country: TripCountry; name: string; baseCurrency: string; onSaved?: (status: Out["status"]) => void }) {
   const [pending, start] = useTransition();
   const form = useForm<In, unknown, Out>({
@@ -55,7 +58,7 @@ export function CountryEditDialog({ open, onOpenChange, country, name, baseCurre
       open={open}
       onOpenChange={onOpenChange}
       title={`Edit ${name}`}
-      description="“Ongoing” is set automatically from the dates."
+      description="The status follows the dates: Planned before the trip, Ongoing during it, Visited after it. Without dates you choose Wishlist or Planned."
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
@@ -76,9 +79,13 @@ export function CountryEditDialog({ open, onOpenChange, country, name, baseCurre
             <Controller control={control} name="depart_date" render={({ field }) => <DatePartsField id="c-depart" label="Depart" value={field.value} onChange={field.onChange} invalid={Boolean(formState.errors.depart_date)} />} />
           </Field>
         </div>
-        <Field label="Status">
-          <Controller control={control} name="status" render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={GEO_STATUS_OPTIONS} />} />
-        </Field>
+        {arrive && depart && arrive !== INCOMPLETE_DATE && depart !== INCOMPLETE_DATE ? (
+          <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">The status is set from these dates.</p>
+        ) : (
+          <Field label="Status" hint={country.status === "visited" ? "Marked as visited without dates. Choose a status to undo it." : undefined}>
+            <Controller control={control} name="status" render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={CHOOSABLE_STATUS} />} />
+          </Field>
+        )}
         <Controller
           control={control}
           name="transport_mode"

@@ -8,9 +8,11 @@ import {
   CalendarClock,
   CalendarDays,
   Camera,
+  CircleCheck,
   Coins,
   FileText,
   Globe2,
+  Home,
   Info,
   Languages,
   Landmark,
@@ -26,7 +28,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteTripCountry, saveCountryNotes } from "@/actions/countries";
+import { deleteTripCountry, saveCountryNotes, setCountryStatus } from "@/actions/countries";
 import { getCountry } from "@/lib/countries";
 import { daysBetween, durationLabel, fmtRange, todayIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -35,7 +37,8 @@ import type { DocumentRow, Expense, ItineraryDay, ItineraryItem } from "@/lib/ty
 import { passportProblem } from "@/lib/entry";
 import type { PlaceLinks } from "@/lib/place-duplicates";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
-import { pluralize } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
+import { useStuck } from "@/hooks/use-stuck";
 import { CitySortGrid } from "@/components/countries/city-sort-grid";
 import { CoverActions } from "@/components/cover/cover-actions";
 import { EmptyState } from "@/components/common/empty-state";
@@ -56,6 +59,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkspace } from "@/components/shell/workspace";
 import { CountryEditDialog } from "./country-edit-dialog";
 import type { LegView } from "@/lib/server/route-data";
+import type { LegCost, MapLeg } from "@/lib/leg-costs";
+import { transportMeta } from "@/lib/transport";
+import type { MapMarker } from "@/components/map/map";
 import { JetLagChip } from "@/components/route/jetlag-chip";
 import { TransportChip } from "@/components/route/transport-chip";
 import { zoneCity } from "@/lib/timezones";
@@ -66,11 +72,13 @@ import { EssentialsTab } from "./essentials-tab";
 import { EntryTab, type EntryDocument } from "@/components/entry/entry-tab";
 import { EntryWarningChip } from "@/components/entry/entry-chips";
 import { listReturnHref } from "@/hooks/use-list-return";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { BudgetTab } from "./budget-tab";
 import { ItineraryTab } from "./itinerary-tab";
 import { PlacesTab } from "./places-tab";
 import type { CountryReview, EntryRequirement } from "@/lib/types";
 import { hasLeft } from "@/lib/closing-notes";
+import { combinedNotes } from "@/lib/country-notes";
 import { DateShiftDialog } from "@/components/route/date-shift-dialog";
 import { ClosingNotesCard, ClosingNotesDialog } from "./closing-notes";
 
@@ -88,6 +96,8 @@ const TABS = [
 ];
 
 export function CountryDetail({
+  legCosts,
+  mapLegs = [],
   legs,
   climateStops,
   infoOverride,
@@ -108,6 +118,9 @@ export function CountryDetail({
   openEdit,
   closing,
 }: {
+  legCosts: LegCost[];
+  /** The way in and, for the last country, the way home, drawn dashed on the map. */
+  mapLegs?: MapLeg[];
   legs: LegView[];
   climateStops: ClimateStop[];
   infoOverride: InfoOverride;
@@ -130,6 +143,7 @@ export function CountryDetail({
   closing: { available: boolean; review: CountryReview | null; hotels: string[] };
 }) {
   const ws = useWorkspace();
+  usePageTitle(country.name);
   const router = useRouter();
   const confirm = useConfirm();
   const [tab, setTab] = useState(TABS.some((t) => t.value === initialTab) ? initialTab : "overview");
@@ -142,13 +156,30 @@ export function CountryDetail({
   const spent = expenses.filter((e) => e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
   const cap = Number(country.budget ?? 0);
   const citiesWithDays = cities.filter((c) => days.some((d) => d.city_id === c.id)).length;
+  const notes = combinedNotes(country.notes, infoOverride?.notes);
   const nights = daysBetween(country.arrive_date, country.depart_date);
-  const markers = cities.filter((c) => c.lat != null && c.lng != null).map((c, i) => ({ id: c.id, lat: c.lat!, lng: c.lng!, label: c.name, number: i + 1 }));
+  const cityMarkers: MapMarker[] = cities.filter((c) => c.lat != null && c.lng != null).map((c, i) => ({ id: c.id, lat: c.lat!, lng: c.lng!, label: c.name, number: i + 1 }));
+  // Home (or the previous country) and a transport icon halfway along each leg in and out.
+  const legEnds = new Map<string, MapMarker>();
+  for (const l of mapLegs) {
+    for (const end of [l.from, l.to]) {
+      if (cityMarkers.some((m) => m.label === end.name)) continue;
+      legEnds.set(end.name, { id: `end:${end.name}`, lat: end.lat, lng: end.lng, label: end.home ? `Home: ${end.name}` : end.name, icon: end.home ? <Home /> : <MapPin /> });
+    }
+  }
+  const legIcons: MapMarker[] = mapLegs.map((l) => {
+    const Icon = transportMeta(l.mode).icon;
+    return { id: `leg:${l.key}`, lat: (l.from.lat + l.to.lat) / 2, lng: (l.from.lng + l.to.lng) / 2, label: `${l.from.name} → ${l.to.name}`, icon: <Icon /> };
+  });
+  const markers = [...cityMarkers, ...legEnds.values(), ...legIcons];
+  const mapLines = mapLegs.map((l) => ({ id: l.key, from: [l.from.lat, l.from.lng] as [number, number], to: [l.to.lat, l.to.lng] as [number, number] }));
 
   const legIn = legs.find((l) => l.fromTripCountryId !== country.id) ?? null;
   const passportIssue = passportProblem(entry.requirement, { arrive: country.arrive_date, depart: country.depart_date, today: todayIso(), passportExpiry: entry.passportExpiry, passportCountry: entry.passportCountry });
   const tabsRoot = useRef<HTMLDivElement>(null);
   const tabsList = useRef<HTMLDivElement>(null);
+  const tabsBar = useRef<HTMLDivElement>(null);
+  const tabsStuck = useStuck(tabsBar);
 
   // On a phone the tabs scroll sideways: keep the open one in view, including when the page opens on it.
   useEffect(() => {
@@ -163,7 +194,7 @@ export function CountryDetail({
     const root = tabsRoot.current;
     const list = tabsList.current;
     if (root && list) {
-      const stuckAt = parseFloat(getComputedStyle(list).top) || 0;
+      const stuckAt = parseFloat(getComputedStyle(tabsBar.current ?? list).top) || 0;
       const top = root.getBoundingClientRect().top;
       if (top < stuckAt) window.scrollBy({ top: top - stuckAt });
     }
@@ -182,6 +213,15 @@ export function CountryDetail({
       router.push("/countries");
     });
   };
+
+  const markVisited = () =>
+    start(async () => {
+      const res = await setCountryStatus(country.id, "visited");
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(`${country.name} marked as visited`);
+      // Marking it visited is the moment of leaving, so that's when the notes get asked for.
+      if (closing.available && !closing.review?.completed_at) setClosingOpen(true);
+    });
 
   const facts = [
     { icon: Landmark, label: "Capital", value: info?.capital.join(", ") || "—" },
@@ -244,6 +284,11 @@ export function CountryDetail({
                 <DropdownMenuItem onSelect={() => setShifting(true)}>
                   <CalendarClock /> Shift dates from here
                 </DropdownMenuItem>
+                {!(country.arrive_date && country.depart_date) && country.status !== "visited" && (
+                  <DropdownMenuItem onSelect={markVisited}>
+                    <CircleCheck /> Mark as visited without dates
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => setClosingOpen(true)}>
                   <BookOpenCheck /> Closing notes
                 </DropdownMenuItem>
@@ -277,19 +322,30 @@ export function CountryDetail({
 
       <Tabs ref={tabsRoot} value={tab} onValueChange={changeTab}>
         {/* Just under the top bar, which is 56px tall and 64px from md up. */}
-        <TabsList ref={tabsList} aria-label="Country sections" className="sticky top-14 z-20 bg-bg md:top-16">
-          {TABS.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>
-              <t.icon /> {t.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div ref={tabsBar} className={cn("sticky top-14 z-20 -mx-4 bg-bg px-4 pb-2 pt-1 transition-shadow md:top-16 md:-mx-8 md:px-8", tabsStuck && "border-b border-border shadow-[0_6px_12px_-10px_rgb(0_0_0/.3)]")}>
+          <TabsList ref={tabsList} aria-label="Country sections">
+            {TABS.map((t) => (
+              <TabsTrigger key={t.value} value={t.value}>
+                <t.icon /> {t.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
 
         <TabsContent value="overview">
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
               <section className="card overflow-hidden">
-                <MapView className="h-72" markers={markers} polyline emptyLabel="Add cities to pin them here" onMarkerClick={(id) => router.push(`/cities/${id}`)} />
+                <MapView
+                  className="h-72"
+                  markers={cityMarkers.length ? markers : []}
+                  polyline
+                  lines={mapLines}
+                  hideLabels={cities.map((c) => c.name)}
+                  zoomTo={mapLines.length ? { label: "Zoom to country", ids: cityMarkers.map((m) => m.id) } : undefined}
+                  emptyLabel="Add cities to pin them here"
+                  onMarkerClick={(id) => cityMarkers.some((m) => m.id === id) && router.push(`/cities/${id}`)}
+                />
                 <div className="flex flex-col gap-2 p-5">
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-medium">Planning progress</span>
@@ -352,7 +408,7 @@ export function CountryDetail({
         </TabsContent>
 
         <TabsContent value="essentials">
-          <EssentialsTab code={country.code} countryId={country.id} override={infoOverride} />
+          <EssentialsTab code={country.code} countryId={country.id} override={infoOverride} notes={notes} onEditNotes={() => changeTab("notes")} />
         </TabsContent>
 
         <TabsContent value="cities">
@@ -375,7 +431,7 @@ export function CountryDetail({
         </TabsContent>
 
         <TabsContent value="budget">
-          <BudgetTab country={country} cities={cities} expenses={expenses} baseCurrency={baseCurrency} />
+          <BudgetTab country={country} cities={cities} expenses={expenses} baseCurrency={baseCurrency} legCosts={legCosts} />
         </TabsContent>
 
         <TabsContent value="memories">
@@ -423,7 +479,7 @@ export function CountryDetail({
         </TabsContent>
 
         <TabsContent value="notes">
-          <NotesEditor initial={country.notes} onSave={(v) => saveCountryNotes(country.id, v)} />
+          <NotesEditor initial={notes} onSave={(v) => saveCountryNotes(country.id, v)} />
         </TabsContent>
       </Tabs>
       {editOpen && (

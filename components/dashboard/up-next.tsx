@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { CalendarClock, MapPin } from "lucide-react";
 import { fmtDate, todayIso } from "@/lib/dates";
-import { BOOKING_TYPE_META, STOP_TYPE_META } from "@/lib/icons";
+import { BOOKING_TYPE_META } from "@/lib/icons";
+import { itemIconMeta } from "@/lib/item-icons";
 import type { TimelineEntry } from "@/lib/timeline";
-import type { BookingType, StopType } from "@/lib/types";
+import type { BookingType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Panel } from "./panel";
 
@@ -15,7 +16,7 @@ const MAX_PER_DAY = 5;
 const BADGE_CLASS = { confirmed: "bg-visited-soft text-visited", booked: "bg-visited-soft text-visited", pending: "bg-planned-soft text-ink" };
 
 function Entry({ e }: { e: TimelineEntry }) {
-  const meta = e.bookingId ? BOOKING_TYPE_META[e.type as BookingType] : STOP_TYPE_META[e.type as StopType];
+  const meta = e.bookingId ? BOOKING_TYPE_META[e.type as BookingType] : itemIconMeta(e);
   const Icon = meta?.icon ?? MapPin;
   return (
     <li className={cn("flex min-w-0 items-start gap-1.5 text-xs text-muted", e.done && "line-through opacity-70")}>

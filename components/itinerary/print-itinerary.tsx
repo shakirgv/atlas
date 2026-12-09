@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Building2, CalendarRange, Flag, Globe2, Printer } from "lucide-react";
 import type { CountryVM, PlaceVM } from "@/lib/data";
-import type { Booking, ItineraryDay, ItineraryItem, StopType, Trip } from "@/lib/types";
-import { STOP_TYPE_META, BOOKING_TYPE_META } from "@/lib/icons";
+import type { Booking, ItineraryDay, ItineraryItem, Trip } from "@/lib/types";
+import { BOOKING_TYPE_META } from "@/lib/icons";
+import { itemIconMeta } from "@/lib/item-icons";
 import { fmtDate, fmtRange, fmtTime } from "@/lib/dates";
 import { APP_NAME } from "@/lib/config";
 import { PRINT_OPTIONS, printHeading, selectPrintDays, type PrintOptions, type PrintScope, type PrintSelection } from "@/lib/print-itinerary";
@@ -225,7 +226,7 @@ export function PrintItinerary({
                           </td>
                           <td className="py-1.5 align-top">
                             <span className="font-medium">{s.title}</span>
-                            <span className="ml-2 text-xs text-[#61656e]">{STOP_TYPE_META[s.type as StopType]?.label}</span>
+                            <span className="ml-2 text-xs text-[#61656e]">{itemIconMeta(s).label}</span>
                             {options.addresses && s.place?.address && <span className="block text-xs text-[#61656e]">{s.place.address}</span>}
                             {options.notes && s.notes && <span className="block whitespace-pre-wrap text-xs text-[#61656e]">{s.notes}</span>}
                           </td>

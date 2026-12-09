@@ -6,12 +6,14 @@ import { toast } from "sonner";
 import { saveCountryInfo, type CountryInfoPatch } from "@/actions/country-info";
 import { getCountry } from "@/lib/countries";
 import { EXTRAS_REVIEWED } from "@/lib/country-extras";
-import { mergeCountryInfo, parsePlugs, safeUrl, tapWaterLabel, telHref, type InfoOverride, type InfoTextField, type Merged } from "@/lib/country-info";
+import { contactProblem, isEmail, mailHref, mergeCountryInfo, parsePlugs, safeUrl, tapWaterLabel, telHref, type InfoOverride, type InfoTextField, type Merged } from "@/lib/country-info";
 import { fmtDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { CountryPhraseList } from "@/components/language/country-phrases";
+import { Markdown } from "@/components/common/markdown";
+import { notesPreview } from "@/lib/country-notes";
 
 function EditedDot({ edited }: { edited: boolean }) {
   if (!edited) return null;
@@ -43,6 +45,7 @@ function EditableValue({
   render,
   toDraft,
   saving,
+  validate,
 }: {
   label: string;
   merged: Merged<string> | Merged<string[]>;
@@ -52,11 +55,17 @@ function EditableValue({
   render?: (value: string) => React.ReactNode;
   toDraft?: (value: string) => string;
   saving: boolean;
+  /** Checked on save: a message keeps the field open and nothing is saved. */
+  validate?: (draft: string) => string | null;
 }) {
   const current = Array.isArray(merged.value) ? merged.value.join(", ") : (merged.value ?? "");
   const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const commit = () => {
     if (draft === null) return;
+    const problem = validate?.(draft) ?? null;
+    setError(problem);
+    if (problem) return;
     if (draft.trim() !== current) onSave(draft);
     setDraft(null);
   };
@@ -66,6 +75,7 @@ function EditableValue({
       value: draft,
       placeholder,
       "aria-label": label,
+      "aria-invalid": error ? true : undefined,
       onBlur: commit,
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft(e.target.value),
     };
@@ -76,7 +86,12 @@ function EditableValue({
           commit();
         }}
       >
-        {multiline ? <Textarea rows={4} {...shared} /> : <Input {...shared} onKeyDown={(e) => e.key === "Escape" && setDraft(null)} />}
+        {multiline ? <Textarea rows={4} {...shared} /> : <Input {...shared} onKeyDown={(e) => e.key === "Escape" && (setDraft(null), setError(null))} />}
+        {error && (
+          <p role="alert" className="mt-1 text-xs text-danger">
+            {error}
+          </p>
+        )}
       </form>
     );
   }
@@ -99,6 +114,36 @@ function EditableValue({
   );
 }
 
+/** Read-only start of the country notes. They are edited in one place, the Notes tab. */
+export function NotesPreview({ notes, onEdit, lines = 6 }: { notes: string | null; onEdit: () => void; lines?: number }) {
+  const { text, more } = notesPreview(notes, lines);
+  return (
+    <div className="flex flex-col gap-2">
+      {text ? (
+        <div className="relative">
+          <Markdown className="text-sm">{text}</Markdown>
+          {more && <span className="text-sm text-muted">…</span>}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">No notes yet.</p>
+      )}
+      <button type="button" onClick={onEdit} className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-medium text-accent">
+        <Pencil className="size-3.5" /> {text ? "Edit in Notes" : "Write in Notes"}
+      </button>
+    </div>
+  );
+}
+
+function ContactLink({ href, text }: { href: string | null; text: string }) {
+  return href ? (
+    <a href={href} className="font-medium text-accent">
+      {text}
+    </a>
+  ) : (
+    <>{text}</>
+  );
+}
+
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 border-t border-border pt-2.5 first:border-t-0 first:pt-0">
@@ -116,7 +161,7 @@ const EMERGENCY: { field: InfoTextField; label: string }[] = [
 ];
 
 /** Country tab "Essentials": bundled facts, world-countries data and my own edits on one screen. */
-export function EssentialsTab({ code, countryId, override }: { code: string; countryId: string; override: InfoOverride }) {
+export function EssentialsTab({ code, countryId, override, notes, onEditNotes }: { code: string; countryId: string; override: InfoOverride; notes: string | null; onEditNotes: () => void }) {
   const info = getCountry(code);
   const [own, setOwn] = useState<InfoOverride>(override);
   const [pending, start] = useTransition();
@@ -133,7 +178,7 @@ export function EssentialsTab({ code, countryId, override }: { code: string; cou
       }
     });
   };
-  const field = (name: InfoTextField, label: string, opts?: { multiline?: boolean; placeholder?: string; render?: (v: string) => React.ReactNode }) => (
+  const field = (name: InfoTextField, label: string, opts?: { multiline?: boolean; placeholder?: string; render?: (v: string) => React.ReactNode; validate?: (v: string) => string | null }) => (
     <EditableValue label={label} merged={merged[name]} saving={pending} onSave={(v) => save({ [name]: v })} {...opts} />
   );
   const reviewed = fmtDate(`${EXTRAS_REVIEWED}-01`, "MMMM yyyy");
@@ -243,23 +288,28 @@ export function EssentialsTab({ code, countryId, override }: { code: string; cou
           <p className="text-xs text-muted">Your home country&apos;s embassy, entered by you.</p>
           <Row label="Name">{field("embassy_name", "Embassy name")}</Row>
           <Row label="Phone">
-            {field("embassy_phone", "Embassy phone", {
-              render: (v) => {
-                const href = telHref(v);
-                return href ? (
-                  <a href={href} className="font-medium text-accent">
-                    {v}
-                  </a>
-                ) : (
-                  v
-                );
-              },
-            })}
+            {field("embassy_phone", "Embassy phone", { placeholder: "+7 495 000 00 00", validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
+          </Row>
+          <Row label="Emergency phone">
+            {field("embassy_emergency_phone", "Embassy emergency phone", { placeholder: "Duty officer, 24 h", validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
+          </Row>
+          <Row label="Email">
+            <EditableValue
+              label="Embassy email"
+              merged={merged.embassy_email}
+              saving={pending}
+              placeholder="consul@example.com"
+              validate={(v) => contactProblem("email", v)}
+              // An email saved in the phone field before is cleared once it has a field of its own.
+              onSave={(v) => save({ embassy_email: v, ...(own?.embassy_phone && isEmail(own.embassy_phone) ? { embassy_phone: null } : {}) })}
+              render={(v) => <ContactLink href={mailHref(v)} text={v} />}
+            />
           </Row>
           <Row label="Address">{field("embassy_address", "Embassy address", { multiline: true })}</Row>
           <Row label="Website">
             {field("embassy_url", "Embassy website", {
               placeholder: "https://",
+              validate: (v) => contactProblem("url", v),
               render: (v) => {
                 const href = safeUrl(v);
                 return href ? (
@@ -275,7 +325,7 @@ export function EssentialsTab({ code, countryId, override }: { code: string; cou
         </SectionCard>
 
         <SectionCard icon={NotebookPen} title="My notes" className="md:col-span-2 lg:col-span-3">
-          {field("notes", "My notes", { multiline: true, placeholder: "Anything you want on the printed card" })}
+          <NotesPreview notes={notes} onEdit={onEditNotes} />
         </SectionCard>
       </div>
     </div>

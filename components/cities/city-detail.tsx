@@ -1,4 +1,5 @@
 "use client";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { useState, useTransition } from "react";
 import { CountryPhraseList } from "@/components/language/country-phrases";
 import Link from "next/link";
@@ -59,6 +60,7 @@ export function CityDetail({
   previousStop: string | null;
   isFirstStop: boolean;
 }) {
+  usePageTitle(city.name);
   const ws = useWorkspace();
   const router = useRouter();
   const confirm = useConfirm();

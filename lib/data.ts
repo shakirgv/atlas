@@ -1,7 +1,7 @@
 import "server-only";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { countryFlag, countryName, getCountry } from "@/lib/countries";
-import { displayStatus } from "@/lib/status";
+import { autoGeoStatus, displayStatus } from "@/lib/status";
 import { signPhotoPaths, withPhotoUrls } from "@/lib/storage";
 import { getVaultState } from "@/lib/vault";
 import { maskDocument } from "@/lib/vault-mask";
@@ -147,11 +147,12 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
     const code = t.country_code.trim();
     return {
       ...t,
+      status: autoGeoStatus(t.status, t.arrive_date, t.depart_date),
       code,
       name: countryName(code),
       flag: countryFlag(code),
       region: getCountry(code)?.region ?? "",
-      display: displayStatus(t.status, t.arrive_date, t.depart_date),
+      display: displayStatus(autoGeoStatus(t.status, t.arrive_date, t.depart_date), t.arrive_date, t.depart_date),
       cover_url: u(t.cover_path),
       trip_title: tripTitle.get(t.trip_id) ?? "",
     };

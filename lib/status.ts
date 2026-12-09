@@ -1,5 +1,5 @@
 import type { DisplayStatus, GeoStatus, PlaceStatus, TripStatus } from "@/lib/types";
-import { isOngoing } from "@/lib/dates";
+import { isOngoing, todayIso } from "@/lib/dates";
 
 /** Country statuses, plus the map-only Dream (a country in a dream trip, see lib/map-status.ts). */
 export const GEO_STATUS_META: Record<DisplayStatus | "dream", { label: string; color: string; soft: string }> = {
@@ -32,6 +32,16 @@ export function displayStatus(
   const s = (status as GeoStatus) ?? "planned";
   if (s !== "visited" && isOngoing(arrive, depart)) return "ongoing";
   return s;
+}
+
+/**
+ * A country stop's status follows its dates: past is Visited, today within the dates is Ongoing
+ * (see displayStatus), future is Planned. Only a stop without full dates keeps what was chosen:
+ * Wishlist, Planned, or Visited for an old trip whose dates were never recorded.
+ */
+export function autoGeoStatus(stored: string, arrive: string | null | undefined, depart: string | null | undefined, today = todayIso()): GeoStatus {
+  if (arrive && depart) return depart < today ? "visited" : "planned";
+  return (["wishlist", "planned", "visited"] as const).includes(stored as GeoStatus) ? (stored as GeoStatus) : "planned";
 }
 
 /** Map priority when a country appears in several trips: visited > planned > wishlist. */

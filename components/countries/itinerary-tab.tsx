@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { ArrowRight, Building2, CalendarDays, CalendarRange, ChevronDown } from "lucide-react";
 import { durationLabel, fmtDate, fmtTime } from "@/lib/dates";
 import { groupDaysByCity, stopTime } from "@/lib/itinerary-days";
-import { STOP_TYPE_META } from "@/lib/icons";
+import { itemIconMeta } from "@/lib/item-icons";
 import type { CityVM, CountryVM, PlaceVM } from "@/lib/data";
-import type { ItineraryDay, ItineraryItem, StopType } from "@/lib/types";
+import type { ItineraryDay, ItineraryItem } from "@/lib/types";
 import { cn, pluralize } from "@/lib/utils";
 import { setUrlParam, useOpenSections } from "@/hooks/use-open-sections";
 import { EmptyState } from "@/components/common/empty-state";
@@ -42,8 +42,8 @@ function DayRow({ day, stops, cityName, places, plannerHref, open, onToggle }: {
           {stops.length ? (
             <ol className="flex flex-col gap-2.5">
               {stops.map((s) => {
-                const meta = STOP_TYPE_META[s.type as StopType] ?? STOP_TYPE_META.activity;
                 const place = places.find((p) => p.id === s.place_id);
+                const meta = itemIconMeta(s, place?.category);
                 return (
                   <li key={s.id} className="flex items-start gap-3 text-sm">
                     <span className="num w-24 shrink-0 pt-px text-xs text-muted">{stopTime(s.start_time, s.end_time) || "Any time"}</span>

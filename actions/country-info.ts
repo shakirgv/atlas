@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { getCountry } from "@/lib/countries";
-import { safeUrl } from "@/lib/country-info";
+import { EMAIL_RE, PHONE_RE, safeUrl } from "@/lib/country-info";
 import { fail, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
 
@@ -28,7 +28,9 @@ const patchSchema = z
     tap_water: text(500),
     sim_tips: text(1000),
     embassy_name: text(200),
-    embassy_phone: text(60),
+    embassy_phone: text(60).refine((v) => !v || PHONE_RE.test(v), "Use digits, +, spaces and dashes only"),
+    embassy_email: text(200).refine((v) => !v || EMAIL_RE.test(v), "Enter an email address"),
+    embassy_emergency_phone: text(60).refine((v) => !v || PHONE_RE.test(v), "Use digits, +, spaces and dashes only"),
     embassy_address: text(400),
     embassy_url: text(500).refine((v) => !v || safeUrl(v), "Enter a web address"),
     notes: text(5000),

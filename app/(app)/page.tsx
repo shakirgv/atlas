@@ -1,3 +1,4 @@
+import { tripLegCosts } from "@/lib/leg-costs";
 import { getScope, pickDefaultTrip } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
@@ -114,6 +115,7 @@ export default async function DashboardPage() {
   const over = Boolean(span.end && span.end < today) || trip?.status === "completed";
   const tripStops = g.items.filter((i) => tripDayIds.has(i.day_id));
   const tripCities = g.cities.filter((c) => tripCountryIds.has(c.trip_country_id));
+  const legsOfTrip = tripLegs({ countries: tripCountries, cities: tripCities, days: tripDays, items: tripStops, bookings: tripBookings, home: homeOf(scope.settings) });
   // The same figure as the trip's own page and its card.
   const prep =
     trip && !over
@@ -127,7 +129,7 @@ export default async function DashboardPage() {
           bookings: tripBookings,
           packing: tripPacking,
           documents: g.documents,
-          legs: tripLegs({ countries: tripCountries, cities: tripCities, days: tripDays, items: tripStops, bookings: tripBookings, home: homeOf(scope.settings) }),
+          legs: legsOfTrip,
         }).percent
       : null;
   const budgetExtras = {
@@ -139,7 +141,7 @@ export default async function DashboardPage() {
   };
   const checks =
     trip && tripBudget
-      ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: tripStops, packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName })
+      ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: tripStops, packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName, legCosts: tripLegCosts(legsOfTrip, tripExpenses, tripBookings, scope.baseCurrency) })
       : [];
 
   return (
