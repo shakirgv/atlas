@@ -26,29 +26,55 @@ function thin(points: { latitude: number; longitude: number }[]): [number, numbe
   return out;
 }
 
-/** The status of the last refused call, reported so a missing Routing API permission shows. */
+/** What each key and service answered last, by name only, so a missing permission can be traced. */
+const tried = new Map<string, number>();
 let lastStatus: number | null = null;
 
-/** Keys to try in order: a key without the Routing API (403) hands over to the next. */
-const routingKeys = () => [...new Set([process.env.TOMTOM_ROUTING_KEY, process.env.TOMTOM_API_KEY, process.env.NEXT_PUBLIC_TOMTOM_MAP_KEY].map((k) => k?.trim()).filter((k): k is string => Boolean(k)))];
-let keyIndex = 0;
+type Service = "genesis" | "orbis";
+/** Keys by name, in order: a dedicated routing key first. A key without the Routing API (403) hands over to the next. */
+const routingKeys = () => {
+  const named = [
+    ["TOMTOM_ROUTING_KEY", process.env.TOMTOM_ROUTING_KEY],
+    ["TOMTOM_API_KEY", process.env.TOMTOM_API_KEY],
+    ["NEXT_PUBLIC_TOMTOM_MAP_KEY", process.env.NEXT_PUBLIC_TOMTOM_MAP_KEY],
+  ] as const;
+  const seen = new Set<string>();
+  return named.flatMap(([name, v]) => {
+    const key = v?.trim();
+    if (!key || seen.has(key)) return [];
+    seen.add(key);
+    return [{ name, key }];
+  });
+};
+/** Each key on the classic Routing API, then on Orbis: keys made in TomTom's newer portal may only have Orbis. */
+const candidates = () => routingKeys().flatMap((k) => (["genesis", "orbis"] as const).map((service) => ({ ...k, service })));
+let working = 0;
 
 async function routeAny(from: [number, number], to: [number, number], mode: "pedestrian" | "car"): Promise<RouteResult | null> {
-  const keys = routingKeys();
-  for (let i = keyIndex; i < keys.length; i++) {
+  const list = candidates();
+  for (let i = working; i < list.length; i++) {
+    const c = list[i]!;
     try {
-      const r = await route(keys[i]!, from, to, mode);
-      keyIndex = i;
+      const r = await route(c.key, c.service, from, to, mode);
+      tried.set(`${c.name}/${c.service}`, 200);
+      working = i;
       return r;
     } catch (e) {
-      if ((e as Error).message !== "403" || i === keys.length - 1) throw e;
+      const status = Number((e as Error).message);
+      if (status) tried.set(`${c.name}/${c.service}`, status);
+      // Refused or not understood: the next key or service may work. Anything else (a limit, a timeout) is final for now.
+      if (![400, 401, 403, 404].includes(status) || i === list.length - 1) throw e;
     }
   }
   throw new Error("no key");
 }
 
-async function route(key: string, from: [number, number], to: [number, number], mode: "pedestrian" | "car"): Promise<RouteResult | null> {
-  const url = `https://api.tomtom.com/routing/1/calculateRoute/${from[0]},${from[1]}:${to[0]},${to[1]}/json?key=${key}&travelMode=${mode}&routeType=fastest&traffic=false&routeRepresentation=polyline`;
+async function route(key: string, service: Service, from: [number, number], to: [number, number], mode: "pedestrian" | "car"): Promise<RouteResult | null> {
+  const locs = `${from[0]},${from[1]}:${to[0]},${to[1]}`;
+  const url =
+    service === "genesis"
+      ? `https://api.tomtom.com/routing/1/calculateRoute/${locs}/json?key=${key}&travelMode=${mode}&routeType=fastest&traffic=false&routeRepresentation=polyline`
+      : `https://api.tomtom.com/maps/orbis/routing/calculateRoute/${locs}/json?key=${key}&apiVersion=2&travelMode=${mode}&routeRepresentation=polyline`;
   const res = await fetch(url, { signal: AbortSignal.timeout(6000), cache: "no-store" });
   if (!res.ok) {
     lastStatus = res.status;
@@ -89,7 +115,8 @@ export async function POST(req: Request) {
         }
       }),
     );
-    return NextResponse.json({ results, failed, ...(failed.some(Boolean) && lastStatus ? { upstream: lastStatus } : {}) });
+    const refused = failed.some(Boolean);
+    return NextResponse.json({ results, failed, ...(refused && lastStatus ? { upstream: lastStatus, tried: Object.fromEntries(tried) } : {}) });
   } catch (e) {
     return apiError(e);
   }
