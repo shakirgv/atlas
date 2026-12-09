@@ -2214,7 +2214,7 @@
       "byBus": "by bus",
       "set": "set",
       "changeHint": "Change how you get here",
-      "explain": "How do you get here? Routing has walking and driving only, so set metro or bus times yourself.",
+      "explain": "How do you get here? The time fills in for the way you pick; change it if you know better.",
       "way": "Way",
       "modeWalk": "Walk",
       "modeMetro": "Metro",
@@ -2222,7 +2222,9 @@
       "modeBus": "Bus",
       "minutes": "Minutes",
       "useEstimate": "Use estimate",
-      "minutesInvalid": "Enter minutes, 0 to 1440"
+      "minutesInvalid": "Enter minutes, 0 to 1440",
+      "working": "Working out the time…",
+      "transitEstimate": "Estimated from the distance, with walking and waiting"
     },
     "issues": {
       "count": "{count, plural, one {# issue} other {# issues}}",

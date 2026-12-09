@@ -32,6 +32,24 @@ export const OVERRIDE_MODES = ["walk", "metro", "taxi", "bus"] as const;
 export type OverrideMode = (typeof OVERRIDE_MODES)[number];
 export const OVERRIDE_LABEL: Record<OverrideMode, string> = { walk: "walk", metro: "by metro", taxi: "by taxi", bus: "by bus" };
 
+/**
+ * How long a way of getting there takes. Walking and taxi use the routing answer when there is one (a taxi adds
+ * 5 minutes to be picked up); routing has no public transport, so metro and bus are worked out from the distance:
+ * 10 minutes to the station, waiting and out again plus 30 km/h for the metro, 8 minutes plus 15 km/h for a bus.
+ */
+export function modeMinutes(mode: OverrideMode, km: number, routed: { walk?: number | null; car?: number | null } = {}): number {
+  switch (mode) {
+    case "walk":
+      return routed.walk ?? Math.max(1, Math.round((km / 5) * 60));
+    case "taxi":
+      return (routed.car ?? Math.round((km / 25) * 60)) + 5;
+    case "metro":
+      return Math.round(10 + (km / 30) * 60);
+    case "bus":
+      return Math.round(8 + (km / 15) * 60);
+  }
+}
+
 export type Leg = {
   /** The row this leg leads to. */
   toKey: string;
@@ -53,6 +71,8 @@ export type Connector = {
   /** From the routing service, not a straight-line guess. */
   routed: boolean;
   mode: RouteMode | OverrideMode;
+  /** The leg it stands for: a new way of getting there is worked out from it. */
+  leg?: Pick<Leg, "from" | "to" | "km">;
 };
 
 /** The hotel booking for a date: the one slept in that night, else the one checked out of that morning. */
@@ -97,10 +117,10 @@ export function connectorFor(leg: Leg, routes: Map<string, RouteResult | null>, 
   if (override?.travel_mode && (OVERRIDE_MODES as readonly string[]).includes(override.travel_mode)) {
     const mode = override.travel_mode as OverrideMode;
     const minutes = override.travel_minutes ?? routed?.minutes ?? estimateMinutes(leg.km);
-    return { minutes, meters: routed?.meters ?? null, label: OVERRIDE_LABEL[mode], manual: true, routed: false, mode };
+    return { minutes, meters: routed?.meters ?? null, label: OVERRIDE_LABEL[mode], manual: true, routed: false, mode, leg: { from: leg.from, to: leg.to, km: leg.km } };
   }
   const minutes = routed?.minutes ?? estimateMinutes(leg.km);
-  return { minutes, meters: routed?.meters ?? Math.round(leg.km * 1000), label: leg.mode === "pedestrian" ? "walk" : "by car/taxi", manual: false, routed: Boolean(routed), mode: leg.mode };
+  return { minutes, meters: routed?.meters ?? Math.round(leg.km * 1000), label: leg.mode === "pedestrian" ? "walk" : "by car/taxi", manual: false, routed: Boolean(routed), mode: leg.mode, leg: { from: leg.from, to: leg.to, km: leg.km } };
 }
 
 /** "650 m", "4.2 km". */

@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { AlertTriangle, ArrowDown, ArrowUpDown, CalendarClock, Clock, Footprints, Loader2, Pencil, Sunrise, Wallet, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { updateStop } from "@/actions/itinerary";
-import { distanceLabel, OVERRIDE_MODES, type BarBlock, type Connector, type Issue, type IssueFix, type OverrideMode } from "@/lib/day-schedule";
+import { distanceLabel, modeMinutes, OVERRIDE_MODES, type BarBlock, type Connector, type Issue, type IssueFix, type OverrideMode } from "@/lib/day-schedule";
 import { durationLabel, fromMinutes } from "@/lib/day-plan";
 import { formatHours } from "@/lib/place-visit";
 import { cn, pluralize } from "@/lib/utils";
@@ -19,6 +19,32 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
   const [mode, setMode] = useState<OverrideMode>(connector.manual ? (connector.mode as OverrideMode) : connector.mode === "pedestrian" ? "walk" : "taxi");
   const [minutes, setMinutes] = useState(String(connector.minutes));
   const [pending, start] = useTransition();
+  const [working, setWorking] = useState(false);
+
+  // A new way of getting there fills in its own time: walking and taxi from the routing service, metro and bus from the distance.
+  const pickMode = async (next: OverrideMode) => {
+    setMode(next);
+    const leg = connector.leg;
+    if (!leg) return;
+    const estimate = modeMinutes(next, leg.km);
+    setMinutes(String(estimate));
+    if (next !== "walk" && next !== "taxi") return;
+    setWorking(true);
+    try {
+      const res = await fetch("/api/route", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ legs: [{ from: [leg.from.lat, leg.from.lng], to: [leg.to.lat, leg.to.lng], mode: next === "walk" ? "pedestrian" : "car" }] }),
+      });
+      const json = res.ok ? ((await res.json()) as { results?: ({ minutes: number } | null)[] }) : null;
+      const routed = json?.results?.[0]?.minutes;
+      if (routed) setMinutes((cur) => (cur === String(estimate) ? String(modeMinutes(next, leg.km, next === "walk" ? { walk: routed } : { car: routed })) : cur));
+    } catch {
+      // The distance estimate stays.
+    } finally {
+      setWorking(false);
+    }
+  };
   const text = `${connector.minutes} min ${connector.label}${connector.meters ? ` · ${distanceLabel(connector.meters)}` : ""}`;
 
   const save = (patch: { travel_mode: OverrideMode | null; travel_minutes: number | null }) =>
@@ -51,9 +77,9 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
             </button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-64 p-3" onClick={(e) => e.stopPropagation()}>
-            <p className="mb-2 text-xs text-muted">How do you get here? Routing has walking and driving only, so set metro or bus times yourself.</p>
+            <p className="mb-2 text-xs text-muted">How do you get here? The time fills in for the way you pick; change it if you know better.</p>
             <div className="flex gap-2">
-              <NativeSelect value={mode} onChange={(e) => setMode(e.target.value as OverrideMode)} aria-label="Way" className="flex-1">
+              <NativeSelect value={mode} onChange={(e) => void pickMode(e.target.value as OverrideMode)} aria-label="Way" className="flex-1">
                 {OVERRIDE_MODES.map((m) => (
                   <option key={m} value={m}>
                     {m === "walk" ? "Walk" : m === "metro" ? "Metro" : m === "taxi" ? "Taxi" : "Bus"}
@@ -62,13 +88,16 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
               </NativeSelect>
               <Input value={minutes} onChange={(e) => setMinutes(e.target.value)} inputMode="numeric" aria-label="Minutes" className="w-20 tabular-nums" />
             </div>
+            <p className="mt-1 h-4 text-[11px] text-muted" aria-live="polite">
+              {working ? "Working out the time…" : mode === "metro" || mode === "bus" ? "Estimated from the distance, with walking and waiting" : ""}
+            </p>
             <div className="mt-2 flex justify-between gap-2">
               <Button size="sm" variant="ghost" disabled={pending || !connector.manual} onClick={() => save({ travel_mode: null, travel_minutes: null })}>
                 Use estimate
               </Button>
               <Button
                 size="sm"
-                disabled={pending}
+                disabled={pending || working}
                 onClick={() => {
                   const n = Number(minutes);
                   if (!Number.isInteger(n) || n < 0 || n > 1440) return void toast.error("Enter minutes, 0 to 1440");

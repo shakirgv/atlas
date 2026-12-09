@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedDays, connectorFor, dayBar, dayHotel, dayIssues, dayLegs, distanceLabel, estimateMinutes, legMode, type Connector } from "@/lib/day-schedule";
+import { closedDays, connectorFor, modeMinutes, dayBar, dayHotel, dayIssues, dayLegs, distanceLabel, estimateMinutes, legMode, type Connector } from "@/lib/day-schedule";
 import { planDay, type PlanPlace, type PlanStop } from "@/lib/day-plan";
 import { optimizeDay, sequentialTimes } from "@/lib/optimize";
 
@@ -159,5 +159,16 @@ describe("sequentialTimes", () => {
     expect(times.get("1")).toEqual({ start: "10:00", end: "11:00" });
     expect(times.has("2")).toBe(false);
     expect(times.get("3")).toEqual({ start: "12:45", end: "13:15" });
+  });
+});
+
+describe("modeMinutes", () => {
+  it("fills in each way of getting there", () => {
+    expect(modeMinutes("walk", 1.5)).toBe(18);
+    expect(modeMinutes("walk", 1.5, { walk: 16 })).toBe(16);
+    expect(modeMinutes("taxi", 5, { car: 12 })).toBe(17);
+    expect(modeMinutes("taxi", 5)).toBe(17);
+    expect(modeMinutes("metro", 6)).toBe(22);
+    expect(modeMinutes("bus", 3)).toBe(20);
   });
 });
