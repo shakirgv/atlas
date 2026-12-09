@@ -3,12 +3,16 @@ import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
 import { coverAttribution, loadGraph } from "@/lib/data";
 import { CountryDetail } from "@/components/countries/country-detail";
-import { climateStopsFor, tripRoute } from "@/lib/server/route-data";
+import { climateStopsFor, countryTimezone, homeStop, tripRoute } from "@/lib/server/route-data";
+import { getRates } from "@/lib/fx";
+import { destinationCurrency } from "@/lib/good-to-know";
+import { HOME_CITY } from "@/lib/next-destination";
+import { documentSlots } from "@/lib/document-slots";
 import { latestPassport } from "@/lib/entry";
 import { placeLinks } from "@/lib/place-duplicates";
 import { hotelNames } from "@/lib/closing-notes";
 import { homeOf, tripLegs } from "@/lib/trip-route";
-import { countryLegs, legCosts, mapLegs, stopLegPrices } from "@/lib/leg-costs";
+import { countryLegs, legCosts, legLabel, mapLegs, stopLegPrices } from "@/lib/leg-costs";
 
 export const metadata: Metadata = { title: "Country" };
 
@@ -33,7 +37,27 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
   const legCostRows = legCosts(ownLegs, g.expenses.filter((e) => e.trip_country_id === id), g.bookings, scope.baseCurrency, stopLegPrices(tripCountries));
   const trip = scope.trips.find((t) => t.id === tc.trip_id);
   const route = tripRoute(tc.trip_id, g.countries, g.cities, scope.settings);
-  const [{ data: infoOverride }, attribution, review] = await Promise.all([supabase.from("country_info_overrides").select("*").eq("country_code", country.code).maybeSingle(), coverAttribution(supabase, country.cover_path), supabase.from("country_reviews").select("*").eq("trip_country_id", id).maybeSingle()]);
+  const [{ data: infoOverride }, attribution, review, rates] = await Promise.all([
+    supabase.from("country_info_overrides").select("*").eq("country_code", country.code).maybeSingle(),
+    coverAttribution(supabase, country.cover_path),
+    supabase.from("country_reviews").select("*").eq("trip_country_id", id).maybeSingle(),
+    getRates(scope.baseCurrency),
+  ]);
+  const localCode = destinationCurrency(country.code);
+  const rate = localCode && localCode !== scope.baseCurrency ? (rates?.rates[localCode] ?? null) : null;
+  const home = homeStop(scope.settings);
+  const requirement = g.entries.find((e) => e.trip_country_id === id) ?? null;
+  const slots = documentSlots({
+    documents: g.documents,
+    passport,
+    tripId: tc.trip_id,
+    tripCountryId: id,
+    start: trip?.start_date ?? country.arrive_date,
+    end: trip?.end_date ?? country.depart_date,
+    legs: ownLegs.map((l) => ({ key: l.key, label: legLabel(l), bookingTitle: l.bookingTitle, toName: l.to.name, fromName: l.from.name })),
+    bookings: g.bookings.filter((b) => b.trip_id === tc.trip_id),
+    entry: requirement,
+  });
   return (
     <CountryDetail
       legCosts={legCostRows}
@@ -48,7 +72,7 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
       climateStops={climateStopsFor(route.stops, id)}
       infoOverride={infoOverride}
       entry={{
-        requirement: g.entries.find((e) => e.trip_country_id === id) ?? null,
+        requirement,
         passportCountry: scope.settings?.passport_country ?? null,
         passportExpiry: passport?.expiry_date ?? null,
         documents: g.documents.map((d) => ({ id: d.id, title: d.title, type: d.type, expiry_date: d.expiry_date })),
@@ -66,6 +90,14 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
       passportId={passport?.id ?? null}
       placeLinks={placeLinks(g.items, g.memories)}
       baseCurrency={scope.baseCurrency}
+      fx={rate ? { rate, code: localCode!, approximate: Boolean(rates?.approximate) } : null}
+      zones={{
+        cities: cities.map((c) => ({ name: c.name, tz: c.timezone })),
+        countryTz: countryTimezone(country.code, cities),
+        homeTz: home?.tz ?? HOME_CITY.tz,
+        homeName: home?.name ?? HOME_CITY.name,
+      }}
+      slots={slots}
       initialTab={typeof sp.tab === "string" ? sp.tab : "overview"}
       openEdit={sp.edit === "1"}
       closing={{ available: !review.error, review: review.data, hotels: hotelNames(g.bookings.filter((b) => b.trip_country_id === id), g.places.filter((p) => cityIds.has(p.city_id))) }}

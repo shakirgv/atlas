@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entryOverview, entryStatus, entryWarnings, isEntryReady, latestPassport, latestPassportExpiry, passportProblem, parseChecklist, requirementType, starterChecklist, suggestedApplyBy } from "@/lib/entry";
+import { entryOverview, entryStatus, entryWarnings, isEntryReady, needsReverify, latestPassport, latestPassportExpiry, passportProblem, parseChecklist, requirementType, starterChecklist, suggestedApplyBy } from "@/lib/entry";
 import { buildAlerts, entryAlerts } from "@/lib/alerts";
 import { entryPatchSchema } from "@/lib/validation";
 
@@ -31,14 +31,23 @@ describe("entry warnings", () => {
     expect(entryWarnings({ status: "not_checked" }, near)[0]!.level).toBe("warning");
   });
 
-  it("asks to re-check after 90 days or never, within 180 days of arrival", () => {
+  it("asks to re-verify after 60 days or never, within 180 days of arrival", () => {
     const near = { arrive: "2027-06-30", depart: "2027-07-05", today };
     const base = { status: "not_needed" };
-    expect(entryWarnings(base, near)[0]).toMatchObject({ id: "recheck", level: "info" });
-    // 3 Oct to 1 Jan is exactly 90 days.
-    expect(entryWarnings({ ...base, last_verified_on: "2026-10-03" }, near)).toEqual([]);
-    expect(ids(entryWarnings({ ...base, last_verified_on: "2026-10-02" }, near))).toEqual(["recheck"]);
+    expect(entryWarnings(base, near)[0]).toMatchObject({ id: "recheck", level: "warning", label: "Re-verify entry rules" });
+    // 2 Nov to 1 Jan is exactly 60 days.
+    expect(entryWarnings({ ...base, last_verified_on: "2026-11-02" }, near)).toEqual([]);
+    expect(ids(entryWarnings({ ...base, last_verified_on: "2026-11-01" }, near))).toEqual(["recheck"]);
     expect(entryWarnings(base, { arrive: "2027-07-01", depart: "2027-07-05", today })).toEqual([]);
+  });
+
+  it("asks to re-verify close to departure when the last check was more than 30 days before it", () => {
+    const soon = { arrive: "2027-01-20", depart: "2027-01-25", today };
+    const base = { status: "not_needed" };
+    // Checked 50 days before departure: fine until departure is 30 days away, then stale.
+    expect(ids(entryWarnings({ ...base, last_verified_on: "2026-12-01" }, soon))).toEqual(["recheck"]);
+    expect(entryWarnings({ ...base, last_verified_on: "2026-12-22" }, soon)).toEqual([]);
+    expect(needsReverify("2026-12-01", "2027-03-01", today)).toBe(false);
   });
 
   it("flags a visa window that does not cover the stay", () => {
@@ -103,7 +112,7 @@ describe("entry warnings", () => {
   it("stays quiet once the stay is over and lists danger first", () => {
     expect(entryWarnings({ allowed_stay_days: 1 }, { arrive: "2026-01-01", depart: "2026-02-01", today })).toEqual([]);
     const w = entryWarnings({ status: "not_needed", allowed_stay_days: 30 }, stay);
-    expect(w.map((x) => x.level)).toEqual(["danger", "info"]);
+    expect(w.map((x) => x.level)).toEqual(["danger", "warning"]);
   });
 
   it("skips arrival rules while the stay is under way", () => {
@@ -170,7 +179,7 @@ describe("overview and dashboard", () => {
     );
     const alerts = entryAlerts(rows);
     expect(alerts).toHaveLength(1);
-    expect(alerts[0]).toMatchObject({ level: "info", title: "Re-check entry rules for 2 countries" });
+    expect(alerts[0]).toMatchObject({ level: "warning", title: "Re-verify entry rules for 2 countries" });
   });
 
   it("merges into the heads-up list sorted by severity", () => {

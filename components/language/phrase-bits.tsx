@@ -129,7 +129,7 @@ export function FullscreenPhrase({ phrase, speaker, showTranslit, onClose }: { p
 }
 
 /** Compact phrase line for Essentials, SOS and city pages. */
-export function PhraseLine({ phrase, speaker, showTranslit, onFullscreen }: { phrase: Phrase; speaker: Speaker; showTranslit: boolean; onFullscreen: (p: Phrase) => void }) {
+export function PhraseLine({ phrase, speaker, showTranslit, onFullscreen, extra }: { phrase: Phrase; speaker: Speaker; showTranslit: boolean; onFullscreen: (p: Phrase) => void; /** More buttons, such as edit and delete. */ extra?: React.ReactNode }) {
   return (
     <li className="flex items-start gap-2 py-2">
       <div className="min-w-0 flex-1">
@@ -144,6 +144,7 @@ export function PhraseLine({ phrase, speaker, showTranslit, onFullscreen }: { ph
       <Button variant="ghost" size="icon-sm" aria-label="Show full-screen" title="Show full-screen" onClick={() => onFullscreen(phrase)}>
         <Maximize2 />
       </Button>
+      {extra}
     </li>
   );
 }

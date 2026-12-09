@@ -16,6 +16,7 @@ export default async function CardPreviewPage({ searchParams }: PageProps<"/dev/
       <PrintCountryCard
         code="JP"
         countryId="preview"
+        phrases={[]}
         notes={long ? "Long notes line.\n".repeat(30) : "Carry cash."}
         override={{
           embassy_name: "Embassy of the Republic of Azerbaijan in Japan",

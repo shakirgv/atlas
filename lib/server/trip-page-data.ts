@@ -29,6 +29,7 @@ export async function loadTripPage(supabase: ServerSupabase, scope: Scope, trip:
     documents: true,
     bookings: true,
     packing: true,
+    entries: true,
     places: overview,
     memories: overview ? { limit: 3 } : false,
     covers: overview ? "countries" : "none",

@@ -114,6 +114,24 @@ export function passportProblem(req: EntryFacts | null | undefined, ctx: { arriv
   return null;
 }
 
+/** Rules checked more than this many days before departure are checked again once departure is this close. */
+export const REVERIFY_BEFORE_DEPARTURE = 30;
+/** Rules checked longer ago than this are always checked again, within 180 days of arrival. */
+export const REVERIFY_MAX_AGE = 60;
+
+/**
+ * Entry rules go stale: re-verify when the last check is older than 60 days, or when departure is
+ * within 30 days and the last check was more than 30 days before it. Never verified counts as stale.
+ */
+export function needsReverify(lastVerified: string | null | undefined, arrive: string | null, today: string) {
+  if (!arrive) return false;
+  const arriveIn = days(today, arrive);
+  if (arriveIn < 0 || arriveIn > 180) return false;
+  if (!lastVerified) return true;
+  if (days(lastVerified, today) > REVERIFY_MAX_AGE) return true;
+  return arriveIn <= REVERIFY_BEFORE_DEPARTURE && days(lastVerified, arrive) > REVERIFY_BEFORE_DEPARTURE;
+}
+
 export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive: string | null; depart: string | null; today: string; passportExpiry?: string | null; passportCountry?: string | null }): EntryWarning[] {
   const { arrive, depart, today } = ctx;
   const end = depart ?? arrive;
@@ -139,9 +157,8 @@ export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive:
   if (status === "not_checked" && upcoming && arriveIn <= 120) out.push({ id: "not_checked", level: "warning", label: `Not checked, arriving in ${arriveIn} day${arriveIn === 1 ? "" : "s"}` });
 
   // An approved visa is already in hand, so asking to re-check the rules is only noise.
-  const verifiedAgo = req?.last_verified_on ? days(req.last_verified_on, today) : null;
-  if (status !== "approved" && status !== "not_checked" && upcoming && arriveIn <= 180 && (verifiedAgo === null || verifiedAgo > 90)) {
-    out.push({ id: "recheck", level: "info", label: "Re-check requirements" });
+  if (status !== "approved" && status !== "not_checked" && upcoming && needsReverify(req?.last_verified_on, arrive, today)) {
+    out.push({ id: "recheck", level: "warning", label: "Re-verify entry rules" });
   }
 
   // Visa-free entry has no visa window. Dates left from before the type changed are folded away, so they don't count.

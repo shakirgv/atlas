@@ -291,6 +291,11 @@
       "span": "{days} · {nights}",
       "from": "From {date}",
       "until": "Until {date}"
+    },
+    "progress": {
+      "docsAllSaved": "Every required document is saved",
+      "docsMissingOne": "Missing: {document}",
+      "docsMissingMany": "{count, plural, one {# required document missing} other {# required documents missing}}"
     }
   },
   "common": {
@@ -755,7 +760,8 @@
     "sqlStepEnrichment": "Background enrichment needs one SQL step: run {file} in the Supabase SQL editor.",
     "sqlStepTitle": "One more SQL step",
     "sqlStepFeature": "This feature needs {file}. Open the Supabase SQL editor, paste the file, run it, then reload.",
-    "migration017": "The trip details for getting here need one more SQL step: run supabase/migrations/017_country_leg.sql in the Supabase SQL editor, then try again."
+    "migration017": "The trip details for getting here need one more SQL step: run supabase/migrations/017_country_leg.sql in the Supabase SQL editor, then try again.",
+    "migration018": "The Payments card needs one more SQL step: run supabase/migrations/018_country_payments.sql in the Supabase SQL editor, then try again."
   },
   "validation": {
     "emailInvalid": "Enter a valid email",
@@ -994,16 +1000,22 @@
       "passportTooSoon": "{document} expires too soon for {trip}",
       "passportTooSoonBody": "Expires {expiry} — many countries require 6 months after {end}.",
       "visaAndEntry": "Visa and entry",
-      "recheckOne": "Re-check entry rules for {country}",
-      "recheckMany": "{count, plural, one {Re-check entry rules for # country} other {Re-check entry rules for # countries}}",
-      "recheckBody": "Last verified over 90 days ago, or never",
+      "recheckOne": "Re-verify entry rules for {country}",
+      "recheckMany": "{count, plural, one {Re-verify entry rules for # country} other {Re-verify entry rules for # countries}}",
+      "recheckBody": "Last verified over 60 days ago, more than 30 days before departure, or never",
       "timeShift": "Big time shift arriving in {place}",
       "documentExpired": "{document} has expired",
       "expiryDate": "Expiry date {date}",
       "countryNoDates": "{country} has no dates",
       "countriesNoDates": "{count, plural, one {# country has no dates} other {# countries have no dates}}",
       "overBudget": "{country} is over budget",
-      "capSpent": "{percent}% of the cap spent"
+      "capSpent": "{percent}% of the cap spent",
+      "reverifyAction": "Re-verify",
+      "docsMissingOne": "Missing for {trip}: {document}",
+      "docsMissingMany": "{count, plural, one {# required document missing for {trip}} other {# required documents missing for {trip}}}",
+      "openDocuments": "Open documents",
+      "insuranceGap": "Travel insurance doesn't cover all of {trip}",
+      "openDocument": "Open document"
     },
     "countdownTasks": {
       "insurance": "Buy travel insurance",
@@ -1107,7 +1119,26 @@
       "markVisitedNoDates": "Mark as visited without dates",
       "markedVisited": "{country} marked as visited",
       "zoomToCountry": "Zoom to country",
-      "homeNamed": "Home: {name}"
+      "homeNamed": "Home: {name}",
+      "time": "Time",
+      "sameAsHome": "Same as {home}",
+      "diffFromHome": "{diff} from {home}",
+      "exchangeRate": "Exchange rate",
+      "rateLine": "1 {base} ≈ {amount} {code}",
+      "approximate": "(approximate)",
+      "entry": "Entry",
+      "bestSeason": "Best season",
+      "notes": "Notes",
+      "budget": "Budget",
+      "openBudget": "Open budget",
+      "budgetBarLabel": "Spent {spent}, estimated {estimated}, cap {cap}",
+      "budgetBarLabelNoCap": "Spent {spent}, estimated {estimated}",
+      "spent": "Spent",
+      "estimated": "Estimated",
+      "cap": "Cap",
+      "capNotSet": "Not set",
+      "overCap": "The estimate is {amount} over the cap.",
+      "reverify": "Re-verify entry rules"
     },
     "editDialog": {
       "title": "Edit {name}",
@@ -1207,14 +1238,55 @@
       "emergencyPhonePlaceholder": "Duty officer, 24 h",
       "invalidPhone": "Use digits, +, spaces and dashes only",
       "invalidEmail": "Enter an email address like name@example.com",
-      "invalidUrl": "Enter a web address like https://example.com"
+      "invalidUrl": "Enter a web address like https://example.com",
+      "timeZone": "Time zone",
+      "zoneTime": "{city} time",
+      "sameAsHome": "same as {home}",
+      "diffFromHome": "{diff} from {home}",
+      "localTimeIn": "Local time in {city}",
+      "noZone": "Add a city to see its time zone.",
+      "payments": "Payments",
+      "cardsAccepted": "Cards accepted",
+      "cardsPlaceholder": "yes, limited or no",
+      "cardNetworks": "Card networks",
+      "cardNetworksPlaceholder": "Which cards work, e.g. Visa, Mastercard, Mir",
+      "cash": "Cash",
+      "cashPlaceholder": "How much cash you need",
+      "atms": "ATMs",
+      "atmsPlaceholder": "Fees, which banks work",
+      "cashToBring": "Cash to bring",
+      "cashToBringPlaceholder": "e.g. USD or EUR",
+      "cardsYes": "Accepted almost everywhere",
+      "cardsLimited": "Accepted in places, carry cash too",
+      "cardsNo": "Not accepted, carry cash",
+      "offlineCopy": "Offline: showing the copy saved on this device.",
+      "noPhrases": "No {language} phrases yet.",
+      "addEssentials": "{count, plural, one {Add # essential phrase} other {Add # essential phrases}}",
+      "essentialsAdded": "{count, plural, one {Added # phrase to the {language} phrasebook} other {Added # phrases to the {language} phrasebook}}",
+      "addPhrase": "Add phrase",
+      "newPhrase": "New {language} phrase",
+      "editPhrase": "Edit phrase",
+      "editPhraseLabel": "Edit “{phrase}”",
+      "deletePhraseLabel": "Delete “{phrase}”",
+      "deletePhraseTitle": "Delete “{phrase}”?",
+      "deletePhraseBody": "It is removed from the {language} phrasebook everywhere, including the Language page.",
+      "deletePhraseAction": "Delete phrase",
+      "phraseSaved": "Phrase saved",
+      "phraseAdded": "Phrase added",
+      "phraseDeleted": "Phrase deleted",
+      "openPhrasebook": "Open the {language} phrasebook ({count})",
+      "startPhrasebook": "Start a {language} phrasebook"
     },
     "printCard": {
       "back": "Back to Essentials",
       "heading": "{app} · Country card",
       "emergencyNumbers": "Emergency numbers",
       "noNumbers": "No numbers saved. Check before you travel.",
-      "embassyEmergency": "Emergency: {phone}"
+      "embassyEmergency": "Emergency: {phone}",
+      "payments": "Payments",
+      "paymentsCards": "Cards: {value}",
+      "paymentsBring": "Bring: {value}",
+      "phrasebook": "Phrasebook"
     },
     "closing": {
       "yesBack": "Yes, I'd come back",
@@ -1260,7 +1332,7 @@
     "budgetTab": {
       "countryCostsHint": "Costs not tied to one city, such as international flights.",
       "countryCosts": "Country-level costs",
-      "addEstimateFor": "Add estimate for {name}",
+      "addEstimateFor": "Add estimate for {city}",
       "setUnderEdit": "Set it under Edit details",
       "estimatedCosts": "Estimated costs",
       "underCap": "{amount} under the cap",
@@ -1278,7 +1350,27 @@
       "estimateAdded": "Estimate added",
       "enterAmount": "Enter an amount",
       "unpricedLegs": "{count, plural, one {# leg has} other {# legs have}} no cost. The total may be too low.",
-      "fromStop": "from How do I get here"
+      "fromStop": "from How do I get here",
+      "localAmount": "≈ {amount} {code}",
+      "summary": "Summary",
+      "whereItGoes": "Where the estimate goes",
+      "averagePerDay": "Average per day",
+      "byCategoryLabel": "Estimated costs by category",
+      "noEstimatesBar": "Add estimates to see where the money goes.",
+      "byCity": "By city",
+      "byCategory": "By category",
+      "estimatesByCity": "Estimates by city",
+      "searchCities": "Search cities",
+      "sortCities": "Sort cities",
+      "sortRoute": "Route order",
+      "sortTotal": "Highest total",
+      "city": "City",
+      "total": "Total",
+      "allCities": "All cities",
+      "noCityEstimates": "No estimates for {city} yet.",
+      "noCityMatch": "No city matches “{query}”.",
+      "noCityEstimatesTitle": "No city estimates yet",
+      "noCityEstimatesBody": "Add an estimate to a city to see it here."
     },
     "itineraryTab": {
       "anyTime": "Any time",
@@ -1345,7 +1437,37 @@
       "stepEstimates": "Add estimates",
       "stepDocuments": "Link documents",
       "stepOf": "{done} of {total}",
-      "addCityFirst": "Add a city first"
+      "addCityFirst": "Add a city first",
+      "reverify": "Re-verify entry rules"
+    },
+    "memoriesTab": {
+      "grid": "Grid",
+      "timeline": "Timeline",
+      "filterCity": "Filter by city",
+      "allCities": "All cities",
+      "hasPhotos": "Has photos",
+      "photoCount": "{count, plural, one {# photo} other {# photos}}",
+      "untitled": "Untitled",
+      "elsewhere": "Elsewhere",
+      "noMatchTitle": "No memories match",
+      "noMatchBody": "Try another city, or show memories without photos too."
+    },
+    "documentsTab": {
+      "required": "Required for this trip",
+      "filledOf": "{filled} of {total}",
+      "missing": "Missing",
+      "tickedOnEntry": "Ticked on the Entry tab",
+      "filled": "Filled",
+      "done": "Done",
+      "upload": "Upload",
+      "uploadSlot": "Upload {slot}",
+      "slotPassport": "Passport",
+      "slotInsurance": "Travel insurance",
+      "slotTicket": "Ticket: {leg}",
+      "slotStay": "Accommodation: {name}",
+      "slotVisa": "Visa",
+      "passportShort": "Expires less than 6 months after the trip ends",
+      "insuranceGap": "Doesn't cover all trip dates"
     }
   },
   "cities": {
@@ -1726,7 +1848,15 @@
       "snow": "Snow",
       "thunderstorm": "Thunderstorm",
       "unknown": "Unknown"
-    }
+    },
+    "stayTemps": "{min} to {max} °C",
+    "wetDaysStay": "{count, plural, one {≈# rain or snow day} other {≈# rain or snow days}}",
+    "daylight": "{duration} daylight",
+    "daylightDuration": "{hours} h {minutes} m",
+    "sunTimes": "({sunrise}–{sunset})",
+    "polarNight": "Polar night",
+    "midnightSun": "Midnight sun",
+    "noDates": "No dates"
   },
   "bookings": {
     "subtitleCount": "{count, plural, one {# booking · shown in the itinerary on its date} other {# bookings · shown in the itinerary on their dates}}",
@@ -2207,7 +2337,7 @@
       "applyToday": "Apply today",
       "applyBy": "Apply by {date}",
       "notCheckedArriving": "{days, plural, one {Not checked, arriving in # day} other {Not checked, arriving in # days}}",
-      "recheck": "Re-check requirements",
+      "recheck": "Re-verify entry rules",
       "visaNotCover": "Visa does not cover your dates",
       "passport": "Passport: {problem}"
     },
@@ -2269,7 +2399,11 @@
       "noMatch": "Nothing matches this filter."
     },
     "passportAutoLinked": "Linked automatically: your only valid passport.",
-    "passportPreselected": "Preselected: the passport that expires last."
+    "passportPreselected": "Preselected: the passport that expires last.",
+    "reverifyTitle": "Re-verify entry rules.",
+    "reverifyLast": "Last verified {date}; rules can change before you leave.",
+    "reverifyNever": "They have never been verified.",
+    "officialSourceShort": "Official source"
   },
   "vault": {
     "tooManyAttempts": "{minutes, plural, one {Too many wrong PINs. Try again in # minute.} other {Too many wrong PINs. Try again in # minutes.}}",

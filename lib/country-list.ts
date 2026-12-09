@@ -1,4 +1,5 @@
-import { daysBetween } from "@/lib/dates";
+import { daysBetween, todayIso } from "@/lib/dates";
+import { needsReverify } from "@/lib/entry";
 import { matchesName } from "@/lib/normalize-name";
 import type { DisplayStatus } from "@/lib/types";
 
@@ -122,6 +123,8 @@ export type CountryCardStats = {
   /** The stop's budget cap; null = none set. */
   cap: number | null;
   entry: EntryBadge;
+  /** The entry rules are due for another check (see needsReverify). */
+  reverify: boolean;
   prep: CardPrep;
 };
 
@@ -132,8 +135,11 @@ type StatsInput = {
   items: { day_id: string }[];
   places: { city_id: string }[];
   expenses: { kind: string; trip_country_id: string | null; amount_base: number | string }[];
-  entries: { trip_country_id: string; requirement_type: string; status: string; document_id: string | null }[];
+  entries: { trip_country_id: string; requirement_type: string; status: string; document_id: string | null; last_verified_on?: string | null }[];
   documents: { trip_country_id: string | null }[];
+  /** Required document slots per stop, filled / total (lib/document-slots). Without it, any linked document counts. */
+  slots?: Record<string, { filled: number; total: number }>;
+  today?: string;
 };
 
 const ENTRY_LABEL: Record<string, string> = {
@@ -156,12 +162,13 @@ export function entryBadge(req: { requirement_type: string; status: string } | n
  * How ready one stop is, from four checks of equal weight: cities with days planned, entry verified,
  * estimates added, documents linked. Never 100% while a check is open.
  */
-export function countryPrep(p: { cities: number; citiesPlanned: number; entryVerified: boolean; estimates: boolean; documents: boolean }): CardPrep {
+export function countryPrep(p: { cities: number; citiesPlanned: number; entryVerified: boolean; estimates: boolean; documents: boolean | { filled: number; total: number } }): CardPrep {
+  const docs = typeof p.documents === "boolean" ? { share: Number(p.documents), detail: "" } : { share: p.documents.total ? p.documents.filled / p.documents.total : 1, detail: `${p.documents.filled} of ${p.documents.total}` };
   const checks = [
     { label: "Plan days in each city", share: p.cities ? p.citiesPlanned / p.cities : 0, detail: p.cities ? `${p.citiesPlanned} of ${p.cities}` : "Add a city first" },
     { label: "Verify entry", share: Number(p.entryVerified), detail: "" },
     { label: "Add estimates", share: Number(p.estimates), detail: "" },
-    { label: "Link documents", share: Number(p.documents), detail: "" },
+    { label: "Link documents", share: docs.share, detail: docs.detail },
   ];
   const open = checks.filter((c) => c.share < 1);
   const raw = Math.round((checks.reduce((s, c) => s + c.share, 0) / checks.length) * 100);
@@ -186,12 +193,13 @@ export function countryCardStats(input: StatsInput): Record<string, CountryCardS
       estimated: estimates.reduce((s, e) => s + Number(e.amount_base), 0),
       cap: c.budget != null && Number(c.budget) > 0 ? Number(c.budget) : null,
       entry: badge,
+      reverify: ["approved", "not_checked"].includes(req?.status ?? "not_checked") ? false : needsReverify(req?.last_verified_on, c.arrive_date, input.today ?? todayIso()),
       prep: countryPrep({
         cities: cityIds.length,
         citiesPlanned: cityIds.filter((id) => plannedCities.has(id)).length,
         entryVerified: badge.tone === "good",
         estimates: estimates.length > 0,
-        documents: Boolean(req?.document_id) || input.documents.some((d) => d.trip_country_id === c.id),
+        documents: input.slots?.[c.id] ?? (Boolean(req?.document_id) || input.documents.some((d) => d.trip_country_id === c.id)),
       }),
     };
   }

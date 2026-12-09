@@ -1,17 +1,19 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { Car, Coins, ExternalLink, Info, Landmark, Loader2, NotebookPen, Pencil, Phone, Plug, Plus, Printer, Siren } from "lucide-react";
+import { Car, Clock, Coins, CreditCard, ExternalLink, Info, Landmark, Loader2, NotebookPen, Pencil, Phone, Plug, Plus, Printer, Siren } from "lucide-react";
 import { toast } from "sonner";
 import { saveCountryInfo, type CountryInfoPatch } from "@/actions/country-info";
 import { getCountry } from "@/lib/countries";
 import { EXTRAS_REVIEWED } from "@/lib/country-extras";
-import { contactProblem, isEmail, mailHref, mergeCountryInfo, parsePlugs, safeUrl, tapWaterLabel, telHref, type InfoOverride, type InfoTextField, type Merged } from "@/lib/country-info";
+import { cardsLabel, contactProblem, isEmail, mailHref, mergeCountryInfo, parsePlugs, safeUrl, tapWaterLabel, telHref, type InfoOverride, type InfoTextField, type Merged } from "@/lib/country-info";
 import { fmtDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { CountryPhraseList } from "@/components/language/country-phrases";
+import { CountryPhrasebook } from "@/components/language/country-phrasebook";
+import { formatHourDiff, formatLocalTime, offsetMinutesAt, zoneCity } from "@/lib/timezones";
 import { Markdown } from "@/components/common/markdown";
 import { notesPreview } from "@/lib/country-notes";
 
@@ -153,6 +155,46 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
+export type ZoneInfo = { cities: { name: string; tz: string | null }[]; countryTz: string | null; homeTz: string | null; homeName: string };
+
+/** Each zone the stay's cities use, its difference from home and the time there now. */
+function TimeZoneCard({ zones }: { zones: ZoneInfo }) {
+  // The clock starts after mount, so the server and the browser render the same first frame.
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    tick();
+    const id = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const byZone = new Map<string, string[]>();
+  for (const c of zones.cities) if (c.tz) byZone.set(c.tz, [...(byZone.get(c.tz) ?? []), c.name]);
+  if (!byZone.size && zones.countryTz) byZone.set(zones.countryTz, []);
+  return (
+    <SectionCard icon={Clock} title="Time zone">
+      {byZone.size ? (
+        [...byZone.entries()].map(([tz, names]) => {
+          const diff = zones.homeTz ? (offsetMinutesAt(tz, now ?? undefined) - offsetMinutesAt(zones.homeTz, now ?? undefined)) / 60 : null;
+          return (
+            <Row key={tz} label={names.length ? names.join(", ") : zoneCity(tz)}>
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                <span>
+                  {zoneCity(tz)} time{diff !== null && <span className="text-muted"> · {diff === 0 ? `same as ${zones.homeName}` : `${formatHourDiff(diff)} from ${zones.homeName}`}</span>}
+                </span>
+                <span className="num font-display text-lg font-semibold" aria-label={`Local time in ${zoneCity(tz)}`}>
+                  {now ? formatLocalTime(tz, now) : "--:--"}
+                </span>
+              </span>
+            </Row>
+          );
+        })
+      ) : (
+        <p className="text-sm text-muted">Add a city to see its time zone.</p>
+      )}
+    </SectionCard>
+  );
+}
+
 const EMERGENCY: { field: InfoTextField; label: string }[] = [
   { field: "emergency_general", label: "General" },
   { field: "emergency_police", label: "Police" },
@@ -161,7 +203,7 @@ const EMERGENCY: { field: InfoTextField; label: string }[] = [
 ];
 
 /** Country tab "Essentials": bundled facts, world-countries data and my own edits on one screen. */
-export function EssentialsTab({ code, countryId, override, notes, onEditNotes }: { code: string; countryId: string; override: InfoOverride; notes: string | null; onEditNotes: () => void }) {
+export function EssentialsTab({ code, countryId, override, notes, onEditNotes, zones }: { code: string; countryId: string; override: InfoOverride; notes: string | null; onEditNotes: () => void; zones: ZoneInfo }) {
   const info = getCountry(code);
   const [own, setOwn] = useState<InfoOverride>(override);
   const [pending, start] = useTransition();
@@ -198,8 +240,9 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes }:
         </Button>
       </div>
 
-      <div className="grid items-start gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <SectionCard icon={Siren} title="Emergency" className="md:col-span-2 lg:col-span-1">
+      {/* Masonry: short cards such as Power fill the gaps under long ones. */}
+      <div className="columns-1 gap-5 md:columns-2 lg:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid">
+        <SectionCard icon={Siren} title="Emergency">
           {emergency.length > 0 && (
             <ul className="grid grid-cols-2 gap-2">
               {emergency.map((e) => {
@@ -232,10 +275,11 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes }:
           </details>
         </SectionCard>
 
-        <div className="flex flex-col gap-5 md:col-span-2 lg:col-span-3 lg:grid lg:grid-cols-2">
-          <CountryPhraseList cca2={code} kind="emergency" />
-          <CountryPhraseList cca2={code} kind="favorites" title="Phrasebook" />
-        </div>
+        <TimeZoneCard zones={zones} />
+
+        <CountryPhrasebook cca2={code} />
+
+        <CountryPhraseList cca2={code} kind="emergency" />
 
         <SectionCard icon={Plug} title="Power">
           <Row label="Plug types">
@@ -265,6 +309,14 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes }:
             <span className="text-sm">{info?.currencies.map((c) => `${c.name} (${c.code}${c.symbol ? ` · ${c.symbol}` : ""})`).join(", ") || "Unknown"}</span>
           </Row>
           <Row label="Tipping">{field("tipping", "Tipping", { multiline: true })}</Row>
+        </SectionCard>
+
+        <SectionCard icon={CreditCard} title="Payments">
+          <Row label="Cards accepted">{field("payments_cards", "Cards accepted", { placeholder: "yes, limited or no", render: (v) => cardsLabel(v) })}</Row>
+          <Row label="Card networks">{field("payments_networks", "Card networks", { multiline: true, placeholder: "Which cards work, e.g. Visa, Mastercard, Mir" })}</Row>
+          <Row label="Cash">{field("payments_cash", "Cash", { multiline: true, placeholder: "How much cash you need" })}</Row>
+          <Row label="ATMs">{field("payments_atm", "ATMs", { multiline: true, placeholder: "Fees, which banks work" })}</Row>
+          <Row label="Cash to bring">{field("payments_cash_currency", "Cash to bring", { placeholder: "e.g. USD or EUR" })}</Row>
         </SectionCard>
 
         <SectionCard icon={Phone} title="Communication">
@@ -324,10 +376,11 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes }:
           </Row>
         </SectionCard>
 
-        <SectionCard icon={NotebookPen} title="My notes" className="md:col-span-2 lg:col-span-3">
-          <NotesPreview notes={notes} onEdit={onEditNotes} />
-        </SectionCard>
       </div>
+
+      <SectionCard icon={NotebookPen} title="My notes">
+        <NotesPreview notes={notes} onEdit={onEditNotes} />
+      </SectionCard>
     </div>
   );
 }

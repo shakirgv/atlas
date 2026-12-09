@@ -35,6 +35,8 @@ type Graph = Parameters<typeof rowsByTrip<
 >>[0] & {
   trips: (ProgressInput["trip"] & { title: string; created_at: string; archived_at?: string | null; cover_path: string | null })[];
   documents: ProgressInput["documents"];
+  /** Present when the caller loaded what the "Required for this trip" slots need. */
+  slotData?: NonNullable<ProgressInput["slotData"]>;
 };
 
 /** One card per trip, and the storage path of the picture each one shows. */
@@ -62,7 +64,7 @@ export function listItems(graph: Graph, today: string, home: LegHome) {
       // A dream has no date to count down to.
       countdown: status === "dreaming" ? null : tripCountdown(trip, today),
       budget: tripBudget(trip, rows.countries) || null,
-      prep: status === "completed" ? null : prepSummary(progressFor(trip, rows, graph.documents, today, home)),
+      prep: status === "completed" ? null : prepSummary(progressFor(trip, rows, graph.documents, today, home, graph.slotData)),
     };
   });
   return { items, coverPaths };

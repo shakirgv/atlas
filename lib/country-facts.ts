@@ -23,6 +23,21 @@ export type CountryFacts = {
   language?: string;
   phrases?: Phrase[];
   emergency?: { general?: string; police?: string; ambulance?: string; fire?: string };
+  /** When to go, in a few words, e.g. "May to September". */
+  bestSeason?: string;
+  /** Baseline for the Essentials "Payments" card, written for an Azerbaijani traveller. */
+  payments?: CountryPayments;
+};
+
+export type CardAcceptance = "yes" | "limited" | "no";
+
+export type CountryPayments = {
+  /** Whether my cards are accepted. */
+  cards?: CardAcceptance;
+  networks?: string;
+  cash?: string;
+  atm?: string;
+  cashCurrency?: string;
 };
 
 export const COUNTRY_FACTS: Record<string, CountryFacts> = {
@@ -38,6 +53,14 @@ export const COUNTRY_FACTS: Record<string, CountryFacts> = {
       { english: "Help!", local: "Көмектесіңіз!", say: "ko-mek-te-si-niz" },
     ],
     emergency: { general: "112", police: "102", ambulance: "103", fire: "101" },
+    bestSeason: "May to September",
+    payments: {
+      cards: "yes",
+      networks: "Visa and Mastercard work widely; Kaspi QR is everywhere",
+      cash: "Useful at bazaars, small shops and in the countryside",
+      atm: "Easy to find in cities; check your bank's fee per withdrawal",
+      cashCurrency: "KZT, or USD to exchange",
+    },
   },
   RU: {
     currency: "RUB",
@@ -51,6 +74,23 @@ export const COUNTRY_FACTS: Record<string, CountryFacts> = {
       { english: "Help!", local: "Помогите!", say: "pa-ma-gi-tye" },
     ],
     emergency: { general: "112", police: "102", ambulance: "103", fire: "101" },
+    bestSeason: "May to September",
+    payments: {
+      cards: "no",
+      networks: "Only Mir and Russian cards work. Azerbaijani Visa and Mastercard cards don't work",
+      cash: "Bring cash for the whole stay",
+      atm: "Foreign cards don't work at Russian ATMs",
+      cashCurrency: "USD or EUR, exchanged at banks",
+    },
+  },
+  IN: {
+    bestSeason: "October to March",
+  },
+  GE: {
+    bestSeason: "May to June and September to October",
+  },
+  TR: {
+    bestSeason: "April to June and September to October",
   },
 };
 

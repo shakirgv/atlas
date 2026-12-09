@@ -38,7 +38,7 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
   const out: Alert[] = [];
   for (const r of rows) {
     for (const w of r.warnings) {
-      if (w.id === "passport" || w.level === "info") continue;
+      if (w.id === "passport" || w.id === "recheck" || w.level === "info") continue;
       out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title: `${r.flag} ${r.name}: ${w.label}`, detail: "Visa and entry", href: `/countries/${r.tripCountryId}?tab=entry` });
     }
   }
@@ -46,11 +46,13 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
   if (recheck.length) {
     out.push({
       id: "entry-recheck",
-      level: "info",
+      level: "warning",
       kind: "entry",
-      title: recheck.length === 1 ? `Re-check entry rules for ${recheck[0]!.name}` : `Re-check entry rules for ${recheck.length} countries`,
-      detail: "Last verified over 90 days ago, or never",
-      href: "/documents?tab=entry",
+      title: recheck.length === 1 ? `Re-verify entry rules for ${recheck[0]!.name}` : `Re-verify entry rules for ${recheck.length} countries`,
+      detail: "Last verified over 60 days ago, more than 30 days before departure, or never",
+      // One country opens its Entry tab, where "Check official sources" and "Mark as verified today" are.
+      href: recheck.length === 1 ? `/countries/${recheck[0]!.tripCountryId}?tab=entry` : "/documents?tab=entry",
+      action: recheck.length === 1 ? "Re-verify" : undefined,
     });
   }
   return out;

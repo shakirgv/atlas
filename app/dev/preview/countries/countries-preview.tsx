@@ -94,6 +94,9 @@ export function CountriesPreview({ view, tab, entry, expiry, rule }: CountriesPr
               <CountryDetail
         legCosts={[]}
                 legs={[]}
+                fx={{ rate: 88, code: "JPY", approximate: false }}
+                zones={{ cities: [{ name: "Tokyo", tz: "Asia/Tokyo" }], countryTz: "Asia/Tokyo", homeTz: "Asia/Baku", homeName: "Baku" }}
+                slots={[]}
                 climateStops={[]}
                 infoOverride={null}
                 entry={{ requirement, passportCountry: "AZ", passportExpiry: expiry, documents: [] }}

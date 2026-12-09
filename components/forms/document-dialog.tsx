@@ -26,7 +26,10 @@ function fmtSize(n: number) {
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`;
 }
 
-export function DocumentDialog({ open, onOpenChange, document }: { open: boolean; onOpenChange: (o: boolean) => void; document?: DocumentRow | null }) {
+/** How a new document starts when opened for one slot, such as "Travel insurance" for a trip. */
+export type DocumentPreset = { type?: string; title?: string; tripId?: string; tripCountryId?: string };
+
+export function DocumentDialog({ open, onOpenChange, document, preset }: { open: boolean; onOpenChange: (o: boolean) => void; document?: DocumentRow | null; preset?: DocumentPreset }) {
   const ws = useWorkspace();
   const [pending, start] = useTransition();
   const [file, setFile] = useState<File | null>(null);
@@ -36,10 +39,10 @@ export function DocumentDialog({ open, onOpenChange, document }: { open: boolean
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(documentSchema),
     values: {
-      title: document?.title ?? "",
-      type: (document?.type as Out["type"]) ?? "passport",
-      trip_id: document?.trip_id ?? (ws.isAll ? "" : (ws.activeTripId ?? "")),
-      trip_country_id: document?.trip_country_id ?? "",
+      title: document?.title ?? preset?.title ?? "",
+      type: (document?.type as Out["type"]) ?? (preset?.type as Out["type"] | undefined) ?? "passport",
+      trip_id: document?.trip_id ?? preset?.tripId ?? (ws.isAll ? "" : (ws.activeTripId ?? "")),
+      trip_country_id: document?.trip_country_id ?? preset?.tripCountryId ?? "",
       issue_date: document?.issue_date ?? "",
       expiry_date: document?.expiry_date ?? "",
       reference_no: document?.reference_no ?? "",

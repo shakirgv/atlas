@@ -28,7 +28,7 @@ export type ClimateMonth = { month: number; tmax: number; tmin: number; precip: 
 export type Verdict = "very_hot" | "freezing" | "cold" | "rainy" | "hot" | "good";
 export type VerdictTone = "good" | "info" | "warning" | "danger";
 export type ForecastDay = { date: string; code: number; tmax: number; tmin: number; rainChance: number | null };
-export type ClimateStop = { name: string; lat: number; lng: number; arrive: string | null; depart: string | null };
+export type ClimateStop = { name: string; lat: number; lng: number; arrive: string | null; depart: string | null; /** IANA zone, for local sunrise and sunset. */ tz?: string | null };
 
 /** Worst first. A month takes the first verdict it matches; a longer stay takes its worst month. */
 const VERDICT_ORDER: Verdict[] = ["very_hot", "freezing", "cold", "rainy", "hot", "good"];
@@ -95,6 +95,36 @@ export function worstVerdict(stops: ClimateStop[], data: Record<string, ClimateM
     return v ? [{ ...v, stop }] : [];
   });
   return found.sort((a, b) => VERDICT_ORDER.indexOf(a.verdict) - VERDICT_ORDER.indexOf(b.verdict))[0] ?? null;
+}
+
+export type StayClimate = { tmin: number; tmax: number; wetDays: number; nights: number };
+
+/**
+ * Typical numbers for the stay itself: min and max averaged over its days, and the wet (rain or snow)
+ * days expected while there, each day taking its month's normals. One known date counts as one day.
+ */
+export function climateForStay(months: ClimateMonth[], arrive: string | null | undefined, depart: string | null | undefined): StayClimate | null {
+  const a = arrive ?? depart;
+  const b = depart ?? arrive;
+  if (!a || !b) return null;
+  let tmin = 0;
+  let tmax = 0;
+  let wet = 0;
+  let n = 0;
+  const start = Date.parse(`${a}T00:00:00Z`);
+  const end = Math.max(start, Date.parse(`${b}T00:00:00Z`));
+  for (let t = start; t <= end && n < 400; t += 86_400_000) {
+    const d = new Date(t);
+    const m = months.find((x) => x.month === d.getUTCMonth() + 1);
+    if (!m) return null;
+    const inMonth = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    tmin += m.tmin;
+    tmax += m.tmax;
+    wet += m.wetDays / inMonth;
+    n++;
+  }
+  if (!n) return null;
+  return { tmin: Math.round(tmin / n), tmax: Math.round(tmax / n), wetDays: Math.round(wet), nights: Math.max(0, n - 1) };
 }
 
 export function verdictReason(m: ClimateMonth) {

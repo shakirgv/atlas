@@ -93,7 +93,7 @@ export function routesForTrips(tripIds: string[], countries: CountryVM[], cities
 export function climateStopsFor(stops: Stop[], tripCountryId: string): ClimateStop[] {
   return stops
     .filter((s) => s.tripCountryId === tripCountryId && s.lat != null && s.lng != null)
-    .map((s) => ({ name: s.name, lat: s.lat!, lng: s.lng!, arrive: s.arrive, depart: s.depart }));
+    .map((s) => ({ name: s.name, lat: s.lat!, lng: s.lng!, arrive: s.arrive, depart: s.depart, tz: s.tz }));
 }
 
 /** The leg that enters a trip country (from home or from the previous country). */

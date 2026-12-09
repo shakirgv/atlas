@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { getCountry } from "@/lib/countries";
 import { EMAIL_RE, PHONE_RE, safeUrl } from "@/lib/country-info";
-import { fail, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_018, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
 
 /** Blank means "no override", which falls back to the bundled baseline. */
@@ -34,6 +34,11 @@ const patchSchema = z
     embassy_address: text(400),
     embassy_url: text(500).refine((v) => !v || safeUrl(v), "Enter a web address"),
     notes: text(5000),
+    payments_cards: text(200),
+    payments_networks: text(500),
+    payments_cash: text(500),
+    payments_atm: text(500),
+    payments_cash_currency: text(100),
   })
   .partial()
   .strict();
@@ -46,7 +51,11 @@ export async function saveCountryInfo(code: string, patch: CountryInfoPatch): Pr
     const { supabase, user } = await requireUser();
     const cca2 = z.string().length(2).parse(code).toUpperCase();
     if (!getCountry(cca2)) throw new Error("Unknown country");
-    must(await supabase.from("country_info_overrides").upsert({ user_id: user.id, country_code: cca2, ...patchSchema.parse(patch) }, { onConflict: "user_id,country_code" }));
+    const fields = patchSchema.parse(patch);
+    const res = await supabase.from("country_info_overrides").upsert({ user_id: user.id, country_code: cca2, ...fields }, { onConflict: "user_id,country_code" });
+    // Before migration 018 the payment columns don't exist; every other field still saves.
+    if (res.error && isMissingSchema(res.error) && Object.keys(fields).some((k) => k.startsWith("payments_"))) throw new Error(MIGRATION_018);
+    must(res);
     refreshAll();
     return ok();
   } catch (e) {

@@ -9,7 +9,9 @@ import {
   CalendarDays,
   Camera,
   CircleCheck,
+  Clock,
   Coins,
+  Leaf,
   FileText,
   Globe2,
   Home,
@@ -27,6 +29,14 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { budgetBar, budgetTotals, localAmount } from "@/lib/country-budget";
+import { countryFacts } from "@/lib/country-facts";
+import { entryBadge } from "@/lib/country-list";
+import type { DocSlot } from "@/lib/document-slots";
+import { formatHourDiff, offsetMinutesAt } from "@/lib/timezones";
+import { MemoriesTab } from "./memories-tab";
+import { DocumentsTab } from "./documents-tab";
+import { NotesPreview, type ZoneInfo } from "./essentials-tab";
 import { toast } from "sonner";
 import { deleteTripCountry, saveCountryNotes, setCountryStatus } from "@/actions/countries";
 import { getCountry } from "@/lib/countries";
@@ -34,9 +44,8 @@ import { daysBetween, durationLabel, fmtRange, todayIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { CityVM, CountryVM, MemoryVM, PlaceVM } from "@/lib/data";
 import type { DocumentRow, Expense, ItineraryDay, ItineraryItem } from "@/lib/types";
-import { passportProblem } from "@/lib/entry";
+import { entryWarnings, passportProblem } from "@/lib/entry";
 import type { PlaceLinks } from "@/lib/place-duplicates";
-import { DOCUMENT_TYPE_META } from "@/lib/icons";
 import { cn, pluralize } from "@/lib/utils";
 import { useStuck } from "@/hooks/use-stuck";
 import { CitySortGrid } from "@/components/countries/city-sort-grid";
@@ -48,8 +57,6 @@ import { PageTransition } from "@/components/common/motion";
 import { NotesEditor } from "@/components/common/notes-editor";
 import { SectionTitle } from "@/components/common/page-header";
 import { GeoStatusChip } from "@/components/common/status-chip";
-import { ExpiryChip } from "@/components/documents/expiry-chip";
-import { MemoryMini } from "@/components/memories/memory-mini";
 import { MapView } from "@/components/map/map";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
@@ -70,7 +77,6 @@ import { CityVerdicts } from "@/components/climate/city-verdicts";
 import type { InfoOverride } from "@/lib/country-info";
 import { EssentialsTab } from "./essentials-tab";
 import { EntryTab, type EntryDocument } from "@/components/entry/entry-tab";
-import { EntryWarningChip } from "@/components/entry/entry-chips";
 import { listReturnHref } from "@/hooks/use-list-return";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { BudgetTab } from "./budget-tab";
@@ -118,6 +124,9 @@ export function CountryDetail({
   initialTab,
   openEdit,
   closing,
+  fx,
+  zones,
+  slots,
 }: {
   legCosts: LegCost[];
   editContext?: CountryEditContext;
@@ -143,6 +152,10 @@ export function CountryDetail({
   initialTab: string;
   openEdit: boolean;
   closing: { available: boolean; review: CountryReview | null; hotels: string[] };
+  /** How much of the local currency one unit of the base currency buys, from the cached daily rate. */
+  fx: { rate: number; code: string; approximate: boolean } | null;
+  zones: ZoneInfo;
+  slots: DocSlot[];
 }) {
   const ws = useWorkspace();
   usePageTitle(country.name);
@@ -155,8 +168,8 @@ export function CountryDetail({
   const [, start] = useTransition();
   const info = getCountry(country.code);
   const money = (n: number) => formatMoney(n, baseCurrency);
-  const spent = expenses.filter((e) => e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
-  const cap = Number(country.budget ?? 0);
+  const totals = budgetTotals(expenses, legCosts, country.budget);
+  const bar = budgetBar(totals);
   const citiesWithDays = cities.filter((c) => days.some((d) => d.city_id === c.id)).length;
   const notes = combinedNotes(country.notes, infoOverride?.notes);
   const nights = daysBetween(country.arrive_date, country.depart_date);
@@ -177,6 +190,14 @@ export function CountryDetail({
   const mapLines = mapLegs.map((l) => ({ id: l.key, from: [l.from.lat, l.from.lng] as [number, number], to: [l.to.lat, l.to.lng] as [number, number] }));
 
   const legIn = legs.find((l) => l.fromTripCountryId !== country.id) ?? null;
+  const entryNow = entryWarnings(entry.requirement, { arrive: country.arrive_date, depart: country.depart_date, today: todayIso(), passportExpiry: entry.passportExpiry, passportCountry: entry.passportCountry });
+  const reverify = entryNow.some((w) => w.id === "recheck");
+  const badge = entryBadge(entry.requirement);
+  const facts1 = countryFacts(country.code);
+  // The difference on the arrival day, so a clock change before the trip is already counted.
+  const at = country.arrive_date ? new Date(`${country.arrive_date}T12:00:00Z`) : new Date();
+  const zone = zones.cities.find((c) => c.tz)?.tz ?? zones.countryTz;
+  const hourDiff = zone && zones.homeTz ? (offsetMinutesAt(zone, at) - offsetMinutesAt(zones.homeTz, at)) / 60 : null;
   const passportIssue = passportProblem(entry.requirement, { arrive: country.arrive_date, depart: country.depart_date, today: todayIso(), passportExpiry: entry.passportExpiry, passportCountry: entry.passportCountry });
   const tabsRoot = useRef<HTMLDivElement>(null);
   const tabsList = useRef<HTMLDivElement>(null);
@@ -311,9 +332,6 @@ export function CountryDetail({
         <h1 className="mt-3 text-[40px] font-semibold leading-none sm:text-[56px]">{country.name}</h1>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-white/85">
           <span>{fmtRange(country.arrive_date, country.depart_date)} · {durationLabel(country.arrive_date, country.depart_date, days.length)}</span>
-          {info?.capital[0] && <span>Capital {info.capital[0]}</span>}
-          {info?.currencies[0] && <span>{info.currencies[0].code}</span>}
-          {info?.languages.length ? <span>{info.languages.slice(0, 2).join(", ")}</span> : null}
         </p>
         <div className="mt-4">
           <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)} className="border-white/20 bg-white/15 text-white backdrop-blur hover:bg-white/25">
@@ -379,20 +397,77 @@ export function CountryDetail({
               )}
               {(hasLeft(country) || country.status === "visited" || closing.review?.completed_at) && <ClosingNotesCard review={closing.review} stayed={nights} available={closing.available} onEdit={() => setClosingOpen(true)} />}
               <CityVerdicts stops={climateStops} />
-              {cap > 0 && (
-                <section className="card p-5">
-                  <SectionTitle>Budget cap</SectionTitle>
-                  <div className="flex items-baseline justify-between">
-                    <span className="num font-display text-2xl font-semibold">{money(spent)}</span>
-                    <span className="num text-sm text-muted">of {money(cap)}</span>
+              {(totals.cap > 0 || totals.estimated > 0 || totals.spent > 0) && (
+                <section className="card p-5" aria-label="Budget">
+                  <SectionTitle action={<Button size="sm" variant="ghost" onClick={() => changeTab("budget")}>Open budget</Button>}>Budget</SectionTitle>
+                  <div className="relative">
+                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`Spent ${money(totals.spent)}, estimated ${money(totals.estimated)}${totals.cap ? `, cap ${money(totals.cap)}` : ""}`}>
+                      <span className={cn(bar.over ? "bg-danger" : "bg-visited")} style={{ width: `${bar.spent}%` }} />
+                      <span className={cn(bar.over ? "bg-danger/45" : "bg-visited/40")} style={{ width: `${bar.estimated}%` }} />
+                    </div>
+                    {bar.cap !== null && <span className="absolute -top-1 h-5 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${bar.cap}%` }} title="Budget cap" aria-hidden />}
                   </div>
-                  <Progress className="mt-2" value={(spent / cap) * 100} color={spent > cap ? "var(--danger)" : "var(--visited)"} />
+                  <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
+                    {[
+                      { label: "Spent", value: totals.spent },
+                      { label: "Estimated", value: totals.estimated, danger: bar.over },
+                      { label: "Cap", value: totals.cap },
+                    ].map((n) => (
+                      <div key={n.label}>
+                        <dt className="text-xs text-muted">{n.label}</dt>
+                        <dd className={cn("num font-semibold", n.danger && "text-danger")}>{n.label === "Cap" && !n.value ? "Not set" : money(n.value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {bar.over && <p className="mt-2 text-xs font-medium text-danger">The estimate is {money(totals.estimated - totals.cap)} over the cap.</p>}
                 </section>
               )}
             </div>
             <section className="card min-w-0 p-5 lg:col-span-5">
               <SectionTitle>Quick facts</SectionTitle>
               <dl className="flex flex-col divide-y divide-border">
+                {hourDiff !== null && (
+                  <div className="flex items-start gap-3 py-3">
+                    <Clock className="mt-0.5 size-4 shrink-0 text-accent" />
+                    <dt className="w-28 shrink-0 text-sm text-muted">Time</dt>
+                    <dd className="num text-sm">{hourDiff === 0 ? `Same as ${zones.homeName}` : `${formatHourDiff(hourDiff)} from ${zones.homeName}`}</dd>
+                  </div>
+                )}
+                {fx && (
+                  <div className="flex items-start gap-3 py-3">
+                    <Coins className="mt-0.5 size-4 shrink-0 text-accent" />
+                    <dt className="w-28 shrink-0 text-sm text-muted">Exchange rate</dt>
+                    <dd className="num text-sm">
+                      1 {baseCurrency} {localAmount(1, fx.rate, fx.code)}
+                      {fx.approximate && <span className="ml-1 text-xs text-muted">(approximate)</span>}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex items-start gap-3 py-3">
+                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" />
+                  <dt className="w-28 shrink-0 text-sm text-muted">Entry</dt>
+                  <dd className="flex flex-wrap gap-1.5 text-sm">
+                    <button
+                      type="button"
+                      onClick={() => changeTab("entry")}
+                      className={cn("inline-flex h-6 items-center rounded-full px-2 text-xs font-medium", badge.tone === "good" ? "bg-visited-soft" : badge.tone === "bad" ? "bg-danger-soft" : "bg-surface-2 text-muted")}
+                    >
+                      {badge.label}
+                    </button>
+                    {reverify && (
+                      <button type="button" onClick={() => changeTab("entry")} className="inline-flex h-6 items-center rounded-full bg-planned-soft px-2 text-xs font-medium">
+                        Re-verify entry rules
+                      </button>
+                    )}
+                  </dd>
+                </div>
+                {facts1.bestSeason && (
+                  <div className="flex items-start gap-3 py-3">
+                    <Leaf className="mt-0.5 size-4 shrink-0 text-accent" />
+                    <dt className="w-28 shrink-0 text-sm text-muted">Best season</dt>
+                    <dd className="text-sm">{facts1.bestSeason}</dd>
+                  </div>
+                )}
                 {facts.map((f) => (
                   <div key={f.label} className="flex items-start gap-3 py-3">
                     <f.icon className="mt-0.5 size-4 shrink-0 text-accent" />
@@ -401,6 +476,12 @@ export function CountryDetail({
                   </div>
                 ))}
               </dl>
+              <div className="mt-2 border-t border-border pt-3">
+                <h3 className="mb-1 flex items-center gap-2 text-sm font-medium">
+                  <NotebookPen className="size-4 text-accent" /> Notes
+                </h3>
+                <NotesPreview notes={notes} lines={3} onEdit={() => changeTab("notes")} />
+              </div>
             </section>
           </div>
         </TabsContent>
@@ -410,7 +491,7 @@ export function CountryDetail({
         </TabsContent>
 
         <TabsContent value="essentials">
-          <EssentialsTab code={country.code} countryId={country.id} override={infoOverride} notes={notes} onEditNotes={() => changeTab("notes")} />
+          <EssentialsTab code={country.code} countryId={country.id} override={infoOverride} notes={notes} onEditNotes={() => changeTab("notes")} zones={zones} />
         </TabsContent>
 
         <TabsContent value="cities">
@@ -433,51 +514,15 @@ export function CountryDetail({
         </TabsContent>
 
         <TabsContent value="budget">
-          <BudgetTab country={country} cities={cities} expenses={expenses} baseCurrency={baseCurrency} legCosts={legCosts} />
+          <BudgetTab country={country} cities={cities} expenses={expenses} baseCurrency={baseCurrency} legCosts={legCosts} fx={fx} />
         </TabsContent>
 
         <TabsContent value="memories">
-          <SectionTitle action={<Button size="sm" onClick={() => ws.openQuickAdd({ kind: "memory", tripCountryId: country.id })}><Plus /> New memory</Button>}>{pluralize(memories.length, "memory", "memories")}</SectionTitle>
-          {memories.length ? (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {memories.map((m) => (
-                <MemoryMini key={m.id} m={m} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState icon={Camera} title="No memories yet" description="Write a few lines and drop in photos — before, during or after." />
-          )}
+          <MemoriesTab countryId={country.id} memories={memories} cities={cities} />
         </TabsContent>
 
         <TabsContent value="documents">
-          <SectionTitle action={<Button size="sm" onClick={() => ws.openQuickAdd("document")}><Plus /> Upload</Button>}>{pluralize(documents.length, "document")}</SectionTitle>
-          {documents.length ? (
-            <ul className="card divide-y divide-border">
-              {documents.map((d) => {
-                const meta = DOCUMENT_TYPE_META[d.type as keyof typeof DOCUMENT_TYPE_META] ?? DOCUMENT_TYPE_META.other;
-                const issue = d.id === passportId ? passportIssue : null;
-                return (
-                  <li key={d.id}>
-                    <Link href={`/documents?open=${d.id}`} className="flex items-center gap-3 p-4 hover:bg-ink/[0.03]">
-                      <span className="grid size-10 place-items-center rounded-xl bg-surface-2 ring-1 ring-border">
-                        <meta.icon className="size-5 text-accent" />
-                      </span>
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate font-medium">{d.title}</span>
-                        <span className="text-xs text-muted">{meta.label}{d.reference_no ? ` · ${d.reference_no}` : ""}</span>
-                      </span>
-                      <span className="flex shrink-0 flex-col items-end gap-1">
-                        {issue && <EntryWarningChip warning={{ id: "passport", ...issue }} />}
-                        <ExpiryChip expiry={d.expiry_date} />
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <EmptyState compact icon={FileText} title="No documents for this country" description="Visas, tickets and bookings live here." />
-          )}
+          <DocumentsTab tripId={country.trip_id} tripCountryId={country.id} slots={slots} documents={documents} passportId={passportId} passportIssue={passportIssue} />
         </TabsContent>
 
         <TabsContent value="notes">

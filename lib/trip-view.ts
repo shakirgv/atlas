@@ -70,6 +70,7 @@ export function progressFor(
   documents: ProgressInput["documents"],
   today: string,
   home: LegHome,
+  slotData?: ProgressInput["slotData"],
 ): TripProgress {
   return tripProgress({
     today,
@@ -82,6 +83,7 @@ export function progressFor(
     packing: rows.packing,
     documents,
     legs: tripLegs({ countries: rows.countries, cities: rows.cities, days: rows.days, items: rows.items, bookings: rows.bookings, home }),
+    slotData,
   });
 }
 

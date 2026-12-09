@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
 import { getCountry } from "@/lib/countries";
-import { mergeCountryInfo, tapWaterLabel, type InfoOverride } from "@/lib/country-info";
+import { cardsLabel, mergeCountryInfo, tapWaterLabel, type InfoOverride } from "@/lib/country-info";
+import type { CountryPhrases } from "@/actions/language";
 import { Button } from "@/components/ui/button";
 
 function Fact({ label, value }: { label: string; value: string | null | undefined }) {
@@ -17,7 +18,7 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 /** One-page card: stays on a single A4 sheet, so long free text is clamped when printed. */
-export function PrintCountryCard({ code, countryId, override, notes }: { code: string; countryId: string; override: InfoOverride; notes: string | null }) {
+export function PrintCountryCard({ code, countryId, override, notes, phrases }: { code: string; countryId: string; override: InfoOverride; notes: string | null; phrases: CountryPhrases["languages"] }) {
   const info = getCountry(code);
   const m = mergeCountryInfo(code, override);
   const numbers = [
@@ -78,7 +79,37 @@ export function PrintCountryCard({ code, countryId, override, notes }: { code: s
         <dl className="mt-5 grid gap-4 border-t border-[#E7E1D6] pt-5 sm:grid-cols-2 print:grid-cols-2">
           <Fact label="Embassy" value={embassy || null} />
           <Fact label="Tipping" value={m.tipping.value} />
+          <Fact
+            label="Payments"
+            value={[cardsLabel(m.payments_cards.value) && `Cards: ${cardsLabel(m.payments_cards.value)}`, m.payments_networks.value, m.payments_cash.value, m.payments_atm.value, m.payments_cash_currency.value && `Bring: ${m.payments_cash_currency.value}`].filter(Boolean).join("\n") || null}
+          />
         </dl>
+
+        {phrases.some((g) => g.phrasebook.length) && (
+          <section className="print-break mt-5 border-t border-[#E7E1D6] pt-5" aria-label="Phrasebook">
+            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">Phrasebook</h2>
+            {phrases
+              .filter((g) => g.phrasebook.length)
+              .map((g) => (
+                <div key={g.code} className="mt-2">
+                  {phrases.length > 1 && <h3 className="text-sm font-semibold">{g.name}</h3>}
+                  <table className="mt-1 w-full text-sm">
+                    <tbody>
+                      {g.phrasebook.map((p) => (
+                        <tr key={p.id} className="border-b border-[#E7E1D6] last:border-0">
+                          <td className="py-1 pr-3 text-[#61656e]">{p.english}</td>
+                          <td lang={p.language} className="py-1 pr-3 font-medium">
+                            {p.local_text}
+                          </td>
+                          <td className="py-1 text-[#61656e]">{p.transliteration}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+          </section>
+        )}
 
         {notes && (
           <section className="mt-5 border-t border-[#E7E1D6] pt-5" aria-label="Notes">

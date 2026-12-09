@@ -190,6 +190,24 @@ export function EntryTab({
 
   return (
     <div className="flex flex-col gap-5">
+      {warnings.some((w) => w.id === "recheck") && (
+        <div role="status" className="flex flex-col gap-3 rounded-xl bg-planned-soft p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm">
+            <span className="font-semibold">Re-verify entry rules.</span>{" "}
+            {req.last_verified_on ? `Last verified ${fmtDate(req.last_verified_on)}; rules can change before you leave.` : "They have never been verified."}
+          </p>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button variant="secondary" size="sm" asChild>
+              <a href={officialHref} target="_blank" rel="noopener noreferrer">
+                <ExternalLink /> Official source
+              </a>
+            </Button>
+            <Button size="sm" onClick={verify} disabled={pending}>
+              {pending ? <Loader2 className="animate-spin" /> : <CalendarCheck />} Mark as verified today
+            </Button>
+          </div>
+        </div>
+      )}
       <section className="card flex flex-col gap-3 p-5" aria-label="Entry summary">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">

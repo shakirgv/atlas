@@ -1,4 +1,5 @@
 import { countryExtras } from "@/lib/country-extras";
+import { countryFacts } from "@/lib/country-facts";
 import type { CountryInfoOverride } from "@/lib/types";
 
 /** Text fields I can override. Keys match the columns of `country_info_overrides`. */
@@ -19,6 +20,11 @@ export const INFO_TEXT_FIELDS = [
   "embassy_address",
   "embassy_url",
   "notes",
+  "payments_cards",
+  "payments_networks",
+  "payments_cash",
+  "payments_atm",
+  "payments_cash_currency",
 ] as const;
 export type InfoTextField = (typeof INFO_TEXT_FIELDS)[number];
 
@@ -30,6 +36,7 @@ export type InfoOverride = Partial<Pick<CountryInfoOverride, InfoTextField | "pl
 /** Layers the bundled baseline with my overrides. A blank override falls back to the baseline. */
 export function mergeCountryInfo(code: string, override: InfoOverride): MergedInfo {
   const base = countryExtras(code);
+  const pay = countryFacts(code).payments;
   const pick = (field: InfoTextField, baseline: string | null | undefined): Merged<string> => {
     const own = override?.[field]?.trim();
     return own ? { value: own, edited: true } : { value: baseline ?? null, edited: false };
@@ -52,6 +59,11 @@ export function mergeCountryInfo(code: string, override: InfoOverride): MergedIn
     embassy_address: pick("embassy_address", null),
     embassy_url: pick("embassy_url", null),
     notes: pick("notes", null),
+    payments_cards: pick("payments_cards", pay?.cards),
+    payments_networks: pick("payments_networks", pay?.networks),
+    payments_cash: pick("payments_cash", pay?.cash),
+    payments_atm: pick("payments_atm", pay?.atm),
+    payments_cash_currency: pick("payments_cash_currency", pay?.cashCurrency),
     plugs: plugs ? { value: plugs, edited: true } : { value: base?.plugs ?? null, edited: false },
     driving: base?.driving ?? null,
   };
@@ -88,6 +100,17 @@ const TAP_LABELS: Record<string, string> = {
   caution: "Check locally, bottled is often safer",
   unsafe: "Not recommended, drink bottled or filtered",
 };
+
+const CARD_LABELS: Record<string, string> = {
+  yes: "Accepted almost everywhere",
+  limited: "Accepted in places, carry cash too",
+  no: "Not accepted, carry cash",
+};
+
+/** "yes" / "limited" / "no", or my own words. */
+export function cardsLabel(value: string | null) {
+  return value ? (CARD_LABELS[value] ?? value) : null;
+}
 
 export function tapWaterLabel(value: string | null) {
   return value ? (TAP_LABELS[value] ?? value) : null;

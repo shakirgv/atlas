@@ -57,7 +57,7 @@ export function tripPageModel({
     placeCounts,
     dayCounts,
   });
-  const progress = status === "completed" ? null : progressFor(trip, g, g.documents, today, place);
+  const progress = status === "completed" ? null : progressFor(trip, g, g.documents, today, place, { documents: g.documents, bookings: g.bookings, entries: g.entries });
 
   const big = route.stops.length > COMPACT_ROUTE_OVER;
   const days = daysBetween(trip.start_date, trip.end_date);

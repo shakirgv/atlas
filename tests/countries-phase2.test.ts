@@ -48,7 +48,7 @@ describe("all trips", () => {
     expect(filterCountries(list, f, {}).map((x) => x.code)).toEqual(["IN", "RU"]);
   });
   it("adds up a merged card", () => {
-    const base = { cities: 2, days: 3, places: 1, estimated: 100, cap: null, entry: entryBadge(null), prep: countryPrep({ cities: 0, citiesPlanned: 0, entryVerified: false, estimates: false, documents: false }) };
+    const base = { cities: 2, days: 3, places: 1, estimated: 100, cap: null, entry: entryBadge(null), reverify: false, prep: countryPrep({ cities: 0, citiesPlanned: 0, entryVerified: false, estimates: false, documents: false }) };
     expect(mergeCardStats({ a: base, b: { ...base, cap: 500 } }, "a", ["a", "b"])).toMatchObject({ cities: 4, days: 6, estimated: 200, cap: 500 });
   });
 });

@@ -374,10 +374,10 @@ export function PreviewClient({ liveClimate, liveForecast }: { liveClimate: { ba
           <EntryTab tripCountryId="00000000-0000-0000-0000-000000000000" arrive={ENTRY.arrive} depart={ENTRY.depart} requirement={null} passportCountry={null} passportExpiry={null} documents={[]} />
         </Section>
         <Section title="Essentials: Japan with my edits">
-          <EssentialsTab notes={"Carry cash for small shops.\nIC card works on trains."} onEditNotes={() => {}} code="JP" countryId="preview" override={{ tipping: "Never tip, it can confuse staff.", embassy_name: "Embassy of Azerbaijan in Tokyo", embassy_phone: "+81 3 0000 0000", embassy_url: "https://example.org" }} />
+          <EssentialsTab zones={{ cities: [{ name: "Tokyo", tz: "Asia/Tokyo" }], countryTz: "Asia/Tokyo", homeTz: "Asia/Baku", homeName: "Baku" }} notes={"Carry cash for small shops.\nIC card works on trains."} onEditNotes={() => {}} code="JP" countryId="preview" override={{ tipping: "Never tip, it can confuse staff.", embassy_name: "Embassy of Azerbaijan in Tokyo", embassy_phone: "+81 3 0000 0000", embassy_url: "https://example.org" }} />
         </Section>
         <Section title="Essentials: no baseline (Antarctica)">
-          <EssentialsTab code="AQ" countryId="preview" override={null} notes={null} onEditNotes={() => {}} />
+          <EssentialsTab code="AQ" countryId="preview" override={null} notes={null} onEditNotes={() => {}} zones={{ cities: [], countryTz: null, homeTz: "Asia/Baku", homeName: "Baku" }} />
         </Section>
       </main>
       </ConfirmProvider>

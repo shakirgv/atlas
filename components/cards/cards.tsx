@@ -59,7 +59,10 @@ export function CountryCard({ c, cityCount, dayCount, showTrip, extra }: { c: Co
               )}
             </div>
             <div className="flex items-center justify-between gap-3 text-xs">
-              <span className={cn("shrink-0 font-medium", s.entry.tone === "good" ? "text-visited" : s.entry.tone === "bad" ? "text-danger" : "text-muted")}>{s.entry.label}</span>
+              <span className="flex min-w-0 shrink-0 flex-col">
+                <span className={cn("font-medium", s.entry.tone === "good" ? "text-visited" : s.entry.tone === "bad" ? "text-danger" : "text-muted")}>{s.entry.label}</span>
+                {s.reverify && <span className="font-medium text-[#b57a14] dark:text-planned">Re-verify entry rules</span>}
+              </span>
               <span className="flex min-w-0 flex-1 items-center justify-end gap-2" title={s.prep.open.length ? `Still to do: ${s.prep.open.map((o) => (o.detail ? `${o.label} (${o.detail})` : o.label)).join(", ")}` : "Every step is done."}>
                 <span className="num shrink-0">Prep {s.prep.percent}%</span>
                 <Progress className="h-1.5 max-w-20" value={s.prep.percent} />

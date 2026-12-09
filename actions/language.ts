@@ -13,6 +13,7 @@ import { anthropic, extract, recordUsage, toAiError } from "@/lib/ai/client";
 import { guardAi } from "@/lib/ai/settings";
 import { AiError } from "@/lib/ai/errors";
 import { languagesForCountry, toCard, toSettings } from "@/lib/server/language";
+import { essentialRank, isEssential, missingEssentials } from "@/lib/language/essentials";
 
 
 function check<T>(r: { data: T; error: { message: string; code?: string } | null }): NonNullable<T> {
@@ -488,7 +489,21 @@ export async function practiceTurn(input: z.input<typeof practiceInput>): Promis
 // ---------------------------------------------------------------------------
 // Views for country Essentials, SOS and city pages
 // ---------------------------------------------------------------------------
-export type CountryPhrases = { languages: { code: string; name: string; favorites: Phrase[]; emergency: Phrase[]; total: number }[]; showTranslit: boolean; migrationNeeded: boolean };
+export type CountryPhrases = {
+  languages: {
+    code: string;
+    name: string;
+    favorites: Phrase[];
+    emergency: Phrase[];
+    total: number;
+    /** The Essentials phrasebook card: the traveller's essentials and my favorites, essentials first. */
+    phrasebook: Phrase[];
+    /** Bundled essentials not in the phrasebook yet; 0 when none are bundled for the language. */
+    missingEssentials: number;
+  }[];
+  showTranslit: boolean;
+  migrationNeeded: boolean;
+};
 
 /** The shared phrases for a country's languages: favorites (or the first few) and the Emergency category for SOS. */
 export async function phrasesForCountry(cca2: string): Promise<ActionResult<CountryPhrases>> {
@@ -503,11 +518,37 @@ export async function phrasesForCountry(cca2: string): Promise<ActionResult<Coun
       languages: codes.map((code) => {
         const mine = all.filter((p) => p.language === code);
         const favs = mine.filter((p) => p.favorite);
-        return { code, name: languageName(code), favorites: (favs.length ? favs : mine.filter((p) => p.category !== "Emergency")).slice(0, 12), emergency: mine.filter((p) => p.category === "Emergency"), total: mine.length };
+        const book = mine.filter((p) => p.favorite || isEssential(p.english)).sort((a, b) => essentialRank(a.english) - essentialRank(b.english));
+        return {
+          code,
+          name: languageName(code),
+          favorites: (favs.length ? favs : mine.filter((p) => p.category !== "Emergency")).slice(0, 12),
+          emergency: mine.filter((p) => p.category === "Emergency"),
+          total: mine.length,
+          phrasebook: book.slice(0, 40),
+          missingEssentials: missingEssentials(code, mine).length,
+        };
       }),
       showTranslit: settings.data?.show_translit !== false,
       migrationNeeded: false,
     });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Saves the bundled essentials a language's phrasebook is missing, as favorites so every view shows them. */
+export async function addEssentialPhrases(lang: string): Promise<ActionResult<{ added: number }>> {
+  try {
+    const { supabase } = await requireUser();
+    const c = code.parse(lang);
+    await ensureLanguage(supabase, c);
+    const have = check(await supabase.from("phrases").select("english").eq("language", c));
+    const drafts = missingEssentials(c, have);
+    if (!drafts.length) return ok({ added: 0 });
+    check(await supabase.from("phrases").insert(drafts.map((d) => ({ language: c, ...draftSchema.parse(d), favorite: true, verified: false }))));
+    refresh(c);
+    return ok({ added: drafts.length });
   } catch (e) {
     return fail(e);
   }

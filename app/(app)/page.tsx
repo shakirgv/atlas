@@ -4,7 +4,8 @@ import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
 import { isDreamTrip } from "@/lib/map-status";
 import { buildAlerts } from "@/lib/alerts";
-import { entryOverview, latestPassportExpiry } from "@/lib/entry";
+import { entryOverview, latestPassport, latestPassportExpiry } from "@/lib/entry";
+import { tripDocumentSlots } from "@/lib/document-slots";
 import { summarizeBudget } from "@/lib/budget";
 import { daysBetween, daysUntil, todayIso } from "@/lib/dates";
 import { Dashboard } from "@/components/dashboard/dashboard";
@@ -130,6 +131,7 @@ export default async function DashboardPage() {
           packing: tripPacking,
           documents: g.documents,
           legs: legsOfTrip,
+          slotData: { documents: g.documents, bookings: tripBookings, entries: g.entries },
         }).percent
       : null;
   const budgetExtras = {
@@ -143,6 +145,25 @@ export default async function DashboardPage() {
     trip && tripBudget
       ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: tripStops, packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName, legCosts: tripLegCosts(legsOfTrip, tripExpenses, tripBookings, scope.baseCurrency, stopLegPrices(g.countries)) })
       : [];
+
+  // Heads-up: the "Required for this trip" slots still empty, and insurance that leaves days uncovered.
+  if (trip && !over) {
+    const slots = tripDocumentSlots({ trip, countries: tripCountries, documents: g.documents, passport: latestPassport(g.documents), bookings: tripBookings, entries: g.entries, legs: legsOfTrip });
+    const missing = tripCountries.flatMap((c) => (slots[c.id] ?? []).filter((x) => !x.done).map((x) => ({ ...x, countryId: c.id })));
+    if (missing.length) {
+      checks.push({
+        id: `docs-missing-${trip.id}`,
+        level: "warning",
+        kind: "document",
+        title: missing.length === 1 ? `Missing for ${trip.title}: ${missing[0]!.label}` : `${missing.length} required documents missing for ${trip.title}`,
+        detail: [...new Set(missing.map((x) => x.label.replace(/:.*$/, "")))].slice(0, 4).join(", "),
+        href: `/countries/${missing[0]!.countryId}?tab=documents`,
+        action: "Open documents",
+      });
+    }
+    const gap = Object.values(slots).flat().find((x) => x.key === "insurance" && x.warning);
+    if (gap) checks.push({ id: `insurance-gap-${trip.id}`, level: "warning", kind: "insurance", title: `Travel insurance doesn't cover all of ${trip.title}`, detail: gap.doc?.title ?? "Travel insurance", href: gap.doc ? `/documents?open=${gap.doc.id}` : "/documents", action: "Open document" });
+  }
 
   return (
     <Dashboard

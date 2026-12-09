@@ -7,6 +7,8 @@ import { datesInRange, daysBetween, fmtShort, shiftIso, toDate } from "@/lib/dat
 import { isDreamTrip } from "@/lib/map-status";
 import { bookingDate, isStayBooking, type TimelineBooking } from "@/lib/timeline";
 import type { TripLeg } from "@/lib/trip-legs";
+import { slotCounts, tripDocumentSlots } from "@/lib/document-slots";
+import { latestPassport } from "@/lib/entry";
 
 export type StepKey = "countries" | "cities" | "dates" | "days" | "budget" | "booking" | "packing" | "documents";
 /** `not_due`: it can't be judged yet, so it counts neither for nor against. */
@@ -47,6 +49,11 @@ export type ProgressInput = {
   packing: { packed: boolean }[];
   documents: { type: string; trip_id: string | null; expiry_date: string | null }[];
   legs: TripLeg[];
+  /**
+   * With it, "Upload documents" counts each stop's "Required for this trip" slots (lib/document-slots),
+   * the same ones its Documents tab shows. Without it, only passport and insurance are checked.
+   */
+  slotData?: Pick<Parameters<typeof tripDocumentSlots>[0], "documents" | "bookings" | "entries">;
 };
 
 const gapDays = (from: string, to: string) => differenceInCalendarDays(toDate(to)!, toDate(from)!);
@@ -237,6 +244,22 @@ export function tripProgress(input: ProgressInput): TripProgress {
     });
 
     // 8. Documents
+    if (input.slotData) {
+      const sd = input.slotData;
+      const slots = tripDocumentSlots({ trip, countries, documents: sd.documents, passport: latestPassport(sd.documents), bookings: sd.bookings, entries: sd.entries, legs });
+      const all = Object.values(slots).flat();
+      const { filled, total } = slotCounts(all);
+      const missing = all.filter((x) => !x.done);
+      add({
+        key: "documents",
+        label: "Upload documents",
+        state: stateOf(filled, total),
+        hint: !missing.length ? "Every required document is saved" : missing.length === 1 ? `Missing: ${missing[0]!.label}` : `${missing.length} required documents missing`,
+        count: { done: filled, total },
+        href: `${base}?tab=documents`,
+        issues: missing.slice(0, 6).map((x) => x.label),
+      });
+    } else {
     const passport = documents.some((d) => d.type === "passport" && d.expiry_date);
     const insured = documents.some((d) => d.type === "insurance" && (!d.trip_id || d.trip_id === trip.id) && (!d.expiry_date || d.expiry_date >= (departure ?? today)));
     const saved = Number(passport) + Number(insured);
@@ -248,6 +271,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
       count: { done: saved, total: 2 },
       href: `${base}?tab=documents`,
     });
+    }
   }
 
   const asked = isDreamTrip(trip) ? steps.filter((s) => DREAM_STEPS.includes(s.key)) : steps;
