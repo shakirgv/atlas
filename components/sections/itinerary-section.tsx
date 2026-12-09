@@ -28,11 +28,11 @@ export async function ItinerarySection({ supabase, scope, tripIds, showTripName,
     : [];
   const bookings = selected ? g.bookings.filter((b) => b.trip_country_id === selected.id || (b.trip_id === selected.trip_id && !b.trip_country_id)) : [];
   // A date two consecutive cities share is a travel day; the day card names both.
-  const travel: Record<string, string> = {};
+  const travel: Record<string, { label: string; fromId: string; toId: string }> = {};
   if (selected) {
     const tripCountries = g.countries.filter((c) => c.trip_id === selected.trip_id);
     const stops = buildStops(tripCountries, g.cities.filter((c) => tripCountries.some((tc) => tc.id === c.trip_country_id)));
-    for (const [date, t] of travelDays(stops.map((s) => ({ id: s.id, name: s.name, arrive: s.arrive, depart: s.depart })))) travel[date] = travelDayLabel(t);
+    for (const [date, t] of travelDays(stops.map((s) => ({ id: s.id, name: s.name, arrive: s.arrive, depart: s.depart })))) travel[date] = { label: travelDayLabel(t), fromId: t.from.id, toId: t.to.id };
   }
   const initialDayId = typeof day === "string" ? day : null;
   const withDays = new Set(g.days.map((d) => d.trip_country_id));

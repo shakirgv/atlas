@@ -6,11 +6,13 @@ import { DndContext, DragOverlay, KeyboardSensor, MeasuringStrategy, PointerSens
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { CalendarDays, Flag, GripVertical, List, MapPinned, Plus, Printer, Rows3 } from "lucide-react";
 import { toast } from "sonner";
-import { reorderStops } from "@/actions/itinerary";
+import { linkStopsToBookings, reorderStops } from "@/actions/itinerary";
 import type { CityVM, CountryVM, PlaceVM } from "@/lib/data";
-import type { Booking, ItineraryDay, ItineraryItem, PlaceCategory } from "@/lib/types";
-import { PLACE_CATEGORY_META } from "@/lib/icons";
+import type { Booking, ItineraryDay, ItineraryItem } from "@/lib/types";
+import { cityStayPlace, geoQueries, legendKinds, locateEntry, planDay, type EntryLocation, type PlanCity, type PlanEntry, type PlanStop } from "@/lib/day-plan";
+import { ITEM_KIND_META } from "@/lib/item-icons";
 import { fmtDate, fmtRange, todayIso } from "@/lib/dates";
+import { usePlanGeocode } from "@/hooks/use-plan-geocode";
 import { pluralize } from "@/lib/utils";
 import { setUrlParam, useOpenSections, useViewParam } from "@/hooks/use-open-sections";
 import { EmptyState } from "@/components/common/empty-state";
@@ -23,12 +25,14 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/misc";
 import { useWorkspace } from "@/components/shell/workspace";
-import { CompactDayRow, DayCard } from "./day-card";
+import { CompactDayRow, DayCard, type TravelInfo } from "./day-card";
 import { CountryPicker, JumpToDay, type CountryLite } from "./planner-pickers";
-import type { StopPin } from "./stop-row";
+import type { PinState } from "./stop-row";
 
 const VIEWS = ["detailed", "compact"] as const;
-type Pin = StopPin & { lat: number; lng: number; title: string };
+
+/** Links found once per visit: a stop matched to a booking is saved as linked, so it stays one row. */
+let linkingDone = false;
 
 // A stop leaving an open day moves every day below it, so drop targets are measured throughout the drag.
 const MEASURING = { droppable: { strategy: MeasuringStrategy.Always } };
@@ -54,8 +58,8 @@ export function ItineraryPlanner({
   initialDayId,
   showTripName,
 }: {
-  /** Travel-day routes by date. */
-  travel?: Record<string, string>;
+  /** Travel days by date: the route label and the two cities. */
+  travel?: Record<string, TravelInfo>;
   countries: CountryLite[];
   country: CountryVM | null;
   days: ItineraryDay[];
@@ -165,29 +169,101 @@ export function ItineraryPlanner({
   const selectedDay = days.find((d) => d.id === selected) ?? null;
   const cityName = useCallback((id: string | null) => cities.find((c) => c.id === id)?.name ?? null, [cities]);
   const dayIdsWithStops = useMemo(() => items.map((i) => i.day_id), [items]);
+  const placeById = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]);
+  const travelFor = useCallback((d: ItineraryDay) => (d.date ? (travel[d.date.slice(0, 10)] ?? null) : null), [travel]);
 
-  // Every day's stops that have coordinates, numbered as they appear on that day's map.
-  const pinsByDay = useMemo(() => {
-    const placeById = new Map(places.map((p) => [p.id, p]));
-    const out = new Map<string, Map<string, Pin>>();
-    for (const [dayId, list] of Object.entries(byDay)) {
-      const pins = new Map<string, Pin>();
-      for (const it of list) {
-        const place = it.place_id ? placeById.get(it.place_id) : undefined;
-        if (place?.lat == null || place.lng == null) continue;
-        const color = (PLACE_CATEGORY_META[place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other).color;
-        pins.set(it.id, { number: pins.size + 1, color, lat: place.lat, lng: place.lng, title: it.title });
+  // Every day as one list of stops and bookings, numbered the same way in the list and on the map.
+  const plans = useMemo(() => {
+    const out = new Map<string, PlanEntry[]>();
+    for (const d of days) out.set(d.id, planDay({ day: d, stops: (byDay[d.id] ?? []) as PlanStop[], bookings, places: placeById, cityName }));
+    return out;
+  }, [days, byDay, bookings, placeById, cityName]);
+
+  // The day's city, and on a travel day both.
+  const dayCities = useCallback(
+    (d: ItineraryDay): PlanCity[] => {
+      const t = travelFor(d);
+      const ids = t ? [t.fromId, t.toId] : [d.city_id];
+      return ids.flatMap((id) => cities.filter((c) => c.id === id));
+    },
+    [cities, travelFor],
+  );
+  const contextFor = useCallback(
+    (d: ItineraryDay) => ({ date: d.date, cities: dayCities(d), stayPlace: cityStayPlace(places, d.city_id), places: placeById }),
+    [dayCities, places, placeById],
+  );
+
+  // Airports, stations and hotel addresses are looked up only for the days in view.
+  const lookupDays = useMemo(() => days.filter((d) => d.id === selected || (!compact && openDays.has(d.id))), [days, selected, compact, openDays]);
+  const queries = useMemo(() => lookupDays.flatMap((d) => geoQueries(plans.get(d.id) ?? [], contextFor(d))), [lookupDays, plans, contextFor]);
+  const { geocoded } = usePlanGeocode(queries);
+
+  const locations = useMemo(() => {
+    const out = new Map<string, Map<string, EntryLocation & { state: PinState }>>();
+    for (const d of days) {
+      const ctx = { ...contextFor(d), geocoded };
+      const m = new Map<string, EntryLocation & { state: PinState }>();
+      for (const e of plans.get(d.id) ?? []) {
+        const loc = locateEntry(e, ctx);
+        const waiting = !loc.pin && geoQueries([e], ctx).some((q) => !geocoded.has(q.key));
+        m.set(e.key, { ...loc, state: loc.pin ? "pinned" : waiting ? "pending" : "none" });
       }
-      out.set(dayId, pins);
+      out.set(d.id, m);
     }
     return out;
-  }, [byDay, places]);
+  }, [days, plans, contextFor, geocoded]);
+
+  const selectedEntries = useMemo(() => plans.get(selected ?? "") ?? [], [plans, selected]);
+  const selectedLocations = locations.get(selected ?? "");
   const markers = useMemo(
     () =>
-      [...(pinsByDay.get(selected ?? "") ?? [])].map(([id, p]) => ({ id, lat: p.lat, lng: p.lng, label: `${p.number}. ${p.title}`, number: p.number, color: p.color, active: id === activeStop })),
-    [pinsByDay, selected, activeStop],
+      selectedEntries.flatMap((e) => {
+        const pin = selectedLocations?.get(e.key)?.pin;
+        if (!pin) return [];
+        return [{ id: e.key, lat: pin.lat, lng: pin.lng, label: `${e.number}. ${e.title}`, number: e.number, color: ITEM_KIND_META[e.kind].color, active: e.key === activeStop }];
+      }),
+    [selectedEntries, selectedLocations, activeStop],
   );
+  const legend = useMemo(() => legendKinds(selectedEntries), [selectedEntries]);
   const selectedCity = cities.find((c) => c.id === selectedDay?.city_id);
+
+  // Stops that match a booking but aren't linked yet get linked, once per visit. Nothing is deleted.
+  useEffect(() => {
+    if (linkingDone) return;
+    const pairs = [...plans.values()].flat().flatMap((e) => (e.stop && e.booking && !e.stop.booking_id ? [{ stopId: e.stop.id, bookingId: e.booking.id }] : []));
+    if (!pairs.length) return;
+    linkingDone = true;
+    void linkStopsToBookings(pairs);
+  }, [plans]);
+
+  const dayRefs = useMemo(() => days.map((d) => ({ id: d.id, label: `Day ${d.day_number}`, date: d.date })), [days]);
+
+  const moveStop = (itemId: string, toDay: string) => {
+    const from = Object.keys(byDay).find((k) => byDay[k]!.some((i) => i.id === itemId));
+    if (!from || from === toDay) return;
+    const item = byDay[from]!.find((i) => i.id === itemId)!;
+    const target = byDay[toDay] ?? [];
+    const next = { ...byDay, [from]: byDay[from]!.filter((i) => i.id !== itemId), [toDay]: [...target, { ...item, day_id: toDay }] };
+    setByDay(next);
+    const updates = [toDay, from].flatMap((d) => next[d]!.map((i, idx) => ({ id: i.id, day_id: d, order_index: idx })));
+    const to = days.find((d) => d.id === toDay);
+    start(async () => {
+      const res = await reorderStops(updates);
+      if (!res.ok) {
+        toast.error(res.error);
+        setByDay(group(days, items));
+        return;
+      }
+      toast.success(`Moved to Day ${to?.day_number ?? ""}`, {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            void reorderStops(byDay[from]!.map((i, idx) => ({ id: i.id, day_id: from, order_index: idx }))).then((r) => (r.ok ? toast.success("Undone") : toast.error(r.error)));
+          },
+        },
+      });
+    });
+  };
 
   const selectDay = (id: string) => {
     if (id !== selected) {
@@ -247,7 +323,15 @@ export function ItineraryPlanner({
     );
   }
 
-  const bookingsFor = (d: ItineraryDay) => bookings.filter((b) => d.date && b.start_at?.slice(0, 10) === d.date);
+  const cityPlaces = (d: ItineraryDay) => {
+    const t = travelFor(d);
+    const ids = new Set(t && d.both_cities ? [t.fromId, t.toId] : [d.city_id]);
+    return places.filter((p) => ids.has(p.city_id));
+  };
+  const nearOf = (d: ItineraryDay) => {
+    const c = cities.find((x) => x.id === d.city_id);
+    return c?.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : null;
+  };
 
   return (
     <PageTransition>
@@ -320,24 +404,26 @@ export function ItineraryPlanner({
                   return (
                     <li key={d.id}>
                       {compact && !expanded ? (
-                        <CompactDayRow day={d} travel={d.date ? (travel[d.date.slice(0, 10)] ?? null) : null} cityName={cityName(d.city_id)} stops={byDay[d.id]?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} />
+                        <CompactDayRow day={d} travel={travelFor(d)} cityName={cityName(d.city_id)} stops={plans.get(d.id)?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} />
                       ) : (
                         <DayCard
                           day={d}
-                          items={byDay[d.id] ?? []}
+                          entries={plans.get(d.id) ?? []}
                           cities={cities}
-                          places={places}
-                          bookings={bookingsFor(d)}
+                          places={cityPlaces(d)}
+                          near={nearOf(d)}
+                          pinState={(key) => locations.get(d.id)?.get(key)?.state ?? "none"}
+                          otherDays={dayRefs.filter((x) => x.id !== d.id)}
                           allDays={days}
                           bigTimeShift={shiftDayIds.includes(d.id)}
-                          travel={d.date ? (travel[d.date.slice(0, 10)] ?? null) : null}
+                          travel={travelFor(d)}
                           selected={selected === d.id}
                           open={expanded}
                           highlightedStop={activeStop}
-                          pins={pinsByDay.get(d.id)}
                           onSelect={() => selectDay(d.id)}
                           onToggle={compact ? () => setFolded(true) : () => toggleDay(d.id)}
-                          onFocusStop={(itemId) => focusStop(d.id, itemId)}
+                          onFocusStop={(key) => focusStop(d.id, key)}
+                          onMoveStop={moveStop}
                           onLocalChange={(itemId, patch) =>
                             setByDay((prev) => ({ ...prev, [d.id]: (prev[d.id] ?? []).map((i) => (i.id === itemId ? { ...i, ...patch } : i)) }))
                           }
@@ -373,11 +459,16 @@ export function ItineraryPlanner({
                 <div className="min-w-0">
                   <p className="eyebrow truncate">
                     Day map
-                    {selectedDay ? ` · ${[selectedDay.date ? fmtDate(selectedDay.date, "EEE dd MMM") : null, selectedCity?.name, markers.length ? pluralize(markers.length, "pin") : null].filter(Boolean).join(" · ")}` : ""}
+                    {selectedDay ? ` · ${[selectedDay.date ? fmtDate(selectedDay.date, "EEE dd MMM") : null, travelFor(selectedDay)?.label ?? selectedCity?.name].filter(Boolean).join(" · ")}` : ""}
                   </p>
                   <p className="truncate font-display text-lg font-semibold">
                     {selectedDay ? `Day ${selectedDay.day_number}${selectedDay.title ? ` · ${selectedDay.title}` : ""}` : "Select a day"}
                   </p>
+                  {selectedDay && (
+                    <p className="text-xs tabular-nums text-muted" data-testid="map-count">
+                      {pluralize(selectedEntries.length, "stop")} · {markers.length} on map
+                    </p>
+                  )}
                 </div>
                 <MapPinned className="size-5 shrink-0 text-accent" />
               </div>
@@ -385,11 +476,22 @@ export function ItineraryPlanner({
                 className="h-[320px] lg:h-[calc(100dvh-11rem)] lg:max-h-[760px]"
                 markers={markers}
                 polyline
+                hidePoi
                 onMarkerClick={onMarkerClick}
                 focus={focus}
                 fitKey={`${selected}-${markers.map((m) => m.id).join(",")}`}
                 emptyLabel={selectedCity ? `Link stops to places in ${selectedCity.name} to map this day` : "Link stops to places with coordinates to see them here"}
               />
+              {legend.length > 0 && (
+                <ul className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-4 py-2.5 text-xs text-muted" aria-label="Map legend">
+                  {legend.map((l) => (
+                    <li key={l.kind} className="inline-flex items-center gap-1.5">
+                      <span className="size-2.5 rounded-full" style={{ background: l.color }} aria-hidden />
+                      {l.label}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </aside>
         </div>

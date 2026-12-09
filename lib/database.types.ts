@@ -283,14 +283,14 @@ isOneToOne: false
                   ]
                 },"itinerary_days": {
                   Row: {
-                    "city_id": string | null,"created_at": string,"date": string | null,"day_number": number,"id": string,"notes": string | null,"title": string | null,"trip_country_id": string,"user_id": string
+                    "city_id": string | null,"created_at": string,"date": string | null,"day_number": number,"id": string,"notes": string | null,"title": string | null,"trip_country_id": string,"user_id": string,"both_cities"?: boolean,"auto_time"?: boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id"?: string | null,"created_at"?: string,"date"?: string | null,"day_number": number,"id"?: string,"notes"?: string | null,"title"?: string | null,"trip_country_id": string,"user_id"?: string
+                    "city_id"?: string | null,"created_at"?: string,"date"?: string | null,"day_number": number,"id"?: string,"notes"?: string | null,"title"?: string | null,"trip_country_id": string,"user_id"?: string,"both_cities"?: boolean,"auto_time"?: boolean
                   }
                   Update: {
-                    "city_id"?: string | null,"created_at"?: string,"date"?: string | null,"day_number"?: number,"id"?: string,"notes"?: string | null,"title"?: string | null,"trip_country_id"?: string,"user_id"?: string
+                    "city_id"?: string | null,"created_at"?: string,"date"?: string | null,"day_number"?: number,"id"?: string,"notes"?: string | null,"title"?: string | null,"trip_country_id"?: string,"user_id"?: string,"both_cities"?: boolean,"auto_time"?: boolean
                   }
                   Relationships: [
                     {
@@ -309,14 +309,14 @@ isOneToOne: false
                   ]
                 },"itinerary_items": {
                   Row: {
-                    "created_at": string,"day_id": string,"done": boolean,"end_time": string | null,"id": string,"notes": string | null,"order_index": number,"place_id": string | null,"start_time": string | null,"title": string,"type": string,"user_id": string,"duration_minutes"?: number | null
+                    "created_at": string,"day_id": string,"done": boolean,"end_time": string | null,"id": string,"notes": string | null,"order_index": number,"place_id": string | null,"start_time": string | null,"title": string,"type": string,"user_id": string,"duration_minutes"?: number | null,"booking_id"?: string | null,"keep_time"?: boolean,"kind"?: string | null,"fixed_time"?: boolean,"travel_mode"?: string | null,"travel_minutes"?: number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"day_id": string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title": string,"type"?: string,"user_id"?: string,"duration_minutes"?: number | null
+                    "created_at"?: string,"day_id": string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title": string,"type"?: string,"user_id"?: string,"duration_minutes"?: number | null,"booking_id"?: string | null,"keep_time"?: boolean,"kind"?: string | null,"fixed_time"?: boolean,"travel_mode"?: string | null,"travel_minutes"?: number | null
                   }
                   Update: {
-                    "created_at"?: string,"day_id"?: string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title"?: string,"type"?: string,"user_id"?: string,"duration_minutes"?: number | null
+                    "created_at"?: string,"day_id"?: string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title"?: string,"type"?: string,"user_id"?: string,"duration_minutes"?: number | null,"booking_id"?: string | null,"keep_time"?: boolean,"kind"?: string | null,"fixed_time"?: boolean,"travel_mode"?: string | null,"travel_minutes"?: number | null
                   }
                   Relationships: [
                     {

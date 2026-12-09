@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ITEM_KINDS } from "@/lib/item-icons";
 import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
@@ -235,11 +236,26 @@ export const stopSchema = z.object({
 });
 export type StopInput = z.input<typeof stopSchema>;
 
+/** Planner fields of a stop (021_itinerary_planning.sql). Saved apart, so a stop still saves before that file runs. */
+export const stopPlanSchema = z.object({
+  kind: z.enum(ITEM_KINDS).nullable(),
+  fixed_time: z.boolean(),
+  keep_time: z.boolean(),
+  booking_id: z.uuid().nullable(),
+  travel_mode: z.enum(["walk", "metro", "taxi", "bus"]).nullable(),
+  travel_minutes: z.number().int().min(0).max(1440).nullable(),
+  duration_minutes: z.number().int().min(5).max(1440).nullable(),
+});
+export type StopPlanInput = z.input<typeof stopPlanSchema>;
+
 export const daySchema = z.object({
   title: optText(160),
   notes: optText(10000),
   city_id: optUuid,
   date: dateStr,
+  // 021_itinerary_planning.sql
+  both_cities: z.boolean().optional(),
+  auto_time: z.boolean().optional(),
 });
 
 export const expenseSchema = z.object({

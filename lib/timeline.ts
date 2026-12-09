@@ -6,7 +6,7 @@ import type { Booking, ItineraryDay, ItineraryItem } from "@/lib/types";
  * describe the same event show once, with the booking's details. Pure, so any page can use it.
  */
 
-export type TimelineStop = Pick<ItineraryItem, "id" | "day_id" | "title" | "type" | "start_time" | "done" | "order_index">;
+export type TimelineStop = Pick<ItineraryItem, "id" | "day_id" | "title" | "type" | "start_time" | "done" | "order_index"> & { booking_id?: string | null };
 export type TimelineBooking = Pick<Booking, "id" | "type" | "title" | "from_label" | "to_label" | "start_at" | "end_at" | "confirmation_no" | "status" | "city_id">;
 export type TimelineDay = Pick<ItineraryDay, "id" | "date" | "city_id">;
 
@@ -33,6 +33,9 @@ const STAY_TYPES = new Set(["hotel", "hostel", "apartment"]);
 const TRANSPORT_TYPES = new Set(["flight", "train", "bus", "ferry", "car"]);
 
 export const isStayBooking = (b: Pick<Booking, "type">) => STAY_TYPES.has(b.type);
+
+/** A stop and a booking more than this far apart are different events. */
+export const MATCH_WINDOW_MINUTES = 180;
 
 /** Words that say what kind of thing it is, not which one. */
 const GENERIC = new Set(
@@ -93,14 +96,14 @@ function matchScore(stop: TimelineStop, b: TimelineBooking, part: Part, ctx: Con
 
   if (cls === "stay") {
     if (!isStayBooking(b) || (part === "end") !== isCheckoutTitle(stop.title)) return null;
-    if (apart !== null && apart > 240) return null;
+    if (apart !== null && apart > MATCH_WINDOW_MINUTES) return null;
     const cities = new Set([...words(ctx.cityName(b.city_id)), ...words(ctx.cityName(ctx.cityId))]);
     const mine = distinct(stop.title, cities);
     const theirs = distinct(text, cities);
     if (mine.size && theirs.size && !shared(mine, theirs)) return null;
     // Another city's hotel, unless the stop names that city.
     if (part === "start" && ctx.cityId && b.city_id && ctx.cityId !== b.city_id && !shared(distinct(stop.title), new Set(words(ctx.cityName(b.city_id))))) return null;
-    return apart ?? 240;
+    return apart ?? MATCH_WINDOW_MINUTES;
   }
 
   if (part === "end") return null;
@@ -112,7 +115,7 @@ function matchScore(stop: TimelineStop, b: TimelineBooking, part: Part, ctx: Con
     if (!TRANSPORT_TYPES.has(b.type)) return null;
     const mode = modeInTitle(stop.title);
     if (mode && mode !== b.type) return null;
-    if (apart !== null && apart > 90) return null;
+    if (apart !== null && apart > MATCH_WINDOW_MINUTES) return null;
     if (common) return common >= Math.min(2, mine.size, theirs.size) ? (apart ?? 90) : null;
     // No words in common (airport codes, flight numbers): only the same minute, or a bare "Flight", will do.
     if (apart === 0 && (mode === b.type || stop.title.includes("→"))) return 0;
@@ -150,6 +153,20 @@ export function matchStopsToBookings(
   }
   const out = new Map<string, BookingMatch>();
   const taken = new Set<string>();
+  // A stop already linked to a booking keeps it, whatever the words and times say.
+  for (const stop of stops) {
+    const day = dayById.get(stop.day_id);
+    const booking = stop.booking_id ? bookings.find((b) => b.id === stop.booking_id && b.status !== "cancelled") : undefined;
+    if (!booking || !day?.date) continue;
+    const startsHere = bookingDate(booking.start_at) === day.date;
+    const endsHere = isStayBooking(booking) && bookingDate(booking.end_at) === day.date;
+    const part: Part = endsHere && (!startsHere || isCheckoutTitle(stop.title)) ? "end" : "start";
+    if (!startsHere && !endsHere) continue;
+    const slot = `${booking.id}:${part}`;
+    if (taken.has(slot)) continue;
+    out.set(stop.id, { booking, part });
+    taken.add(slot);
+  }
   for (const c of candidates.sort((a, b) => a.score - b.score)) {
     const slot = `${c.booking.id}:${c.part}`;
     if (out.has(c.stopId) || taken.has(slot)) continue;

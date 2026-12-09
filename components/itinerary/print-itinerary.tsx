@@ -4,9 +4,10 @@ import Link from "next/link";
 import { ArrowLeft, Building2, CalendarRange, Flag, Globe2, Printer } from "lucide-react";
 import type { CountryVM, PlaceVM } from "@/lib/data";
 import type { Booking, ItineraryDay, ItineraryItem, Trip } from "@/lib/types";
-import { BOOKING_TYPE_META } from "@/lib/icons";
-import { itemIconMeta } from "@/lib/item-icons";
-import { fmtDate, fmtRange, fmtTime } from "@/lib/dates";
+import { ITEM_KIND_META } from "@/lib/item-icons";
+import { planDay } from "@/lib/day-plan";
+import { timeBlock } from "@/components/itinerary/stop-row";
+import { fmtDate, fmtRange } from "@/lib/dates";
 import { APP_NAME } from "@/lib/config";
 import { PRINT_OPTIONS, printHeading, selectPrintDays, type PrintOptions, type PrintScope, type PrintSelection } from "@/lib/print-itinerary";
 import { pluralize } from "@/lib/utils";
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Segmented, Switch } from "@/components/ui/misc";
 
-type PrintDay = { day: ItineraryDay; city: string | null; stops: (ItineraryItem & { place: PlaceVM | null })[]; bookings: Booking[] };
+type PrintDay = { day: ItineraryDay; city: string | null; travel: string | null; stops: ItineraryItem[]; bookings: Booking[] };
 type PrintCity = { id: string; name: string; trip_country_id: string; arrive_date: string | null; depart_date: string | null };
 
 const OPTION_LABELS: Record<keyof PrintOptions, string> = { addresses: "Addresses", notes: "Notes", checkboxes: "Checkboxes" };
@@ -40,6 +41,7 @@ export function PrintItinerary({
   countries,
   cities,
   days,
+  places,
   initialSelection,
   initialOptions,
 }: {
@@ -47,6 +49,7 @@ export function PrintItinerary({
   countries: CountryVM[];
   cities: PrintCity[];
   days: PrintDay[];
+  places: PlaceVM[];
   initialSelection: PrintSelection;
   initialOptions: PrintOptions;
 }) {
@@ -58,6 +61,7 @@ export function PrintItinerary({
     const ids = new Set(selectPrintDays(days.map((d) => d.day), sel).map((d) => d.id));
     return days.filter((d) => ids.has(d.day.id));
   }, [days, sel]);
+  const placeById = useMemo(() => new Map(places.map((p) => [p.id, p])), [places]);
   const country = countries.find((c) => c.id === sel.countryId) ?? null;
   const city = cities.find((c) => c.id === sel.cityId) ?? null;
   const cityCountry = city ? (countries.find((c) => c.id === city.trip_country_id) ?? null) : null;
@@ -198,45 +202,44 @@ export function PrintItinerary({
             )}
             {!list.length && <p className="mt-2 text-sm text-[#61656e]">No days planned yet.</p>}
             <ol className="mt-4 flex flex-col gap-5">
-              {list.map(({ day, city: cityName, stops, bookings }) => (
-                <li key={day.id} className="print-break border-l-2 border-[#E8532F] pl-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[#E8532F]">
-                    Day {day.day_number}
-                    {day.date ? ` · ${fmtDate(day.date, "EEEE, dd MMM yyyy")}` : ""}
-                    {cityName ? ` · ${cityName}` : ""}
-                  </p>
-                  {day.title && <p className="mt-0.5 font-display text-lg font-semibold">{day.title}</p>}
-                  {options.notes && day.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-[#61656e]">{day.notes}</p>}
-                  <table className="mt-2 w-full text-sm">
-                    <tbody>
-                      {bookings.map((b) => (
-                        <tr key={b.id} className="border-t border-[#E7E1D6]">
-                          <td className="w-24 py-1.5 pr-3 align-top font-mono text-xs">{b.start_at?.slice(11, 16)}</td>
-                          <td className="py-1.5 align-top" colSpan={options.checkboxes ? 2 : 1}>
-                            <b>{BOOKING_TYPE_META[b.type as keyof typeof BOOKING_TYPE_META]?.label ?? "Booking"}:</b> {b.title}
-                            {b.confirmation_no ? <span className="ml-2 font-mono text-xs">#{b.confirmation_no}</span> : null}
-                          </td>
-                        </tr>
-                      ))}
-                      {stops.map((s) => (
-                        <tr key={s.id} className="border-t border-[#E7E1D6]">
-                          <td className="w-24 py-1.5 pr-3 align-top font-mono text-xs">
-                            {fmtTime(s.start_time) || "—"}
-                            {s.end_time ? `–${fmtTime(s.end_time)}` : ""}
-                          </td>
-                          <td className="py-1.5 align-top">
-                            <span className="font-medium">{s.title}</span>
-                            <span className="ml-2 text-xs text-[#61656e]">{itemIconMeta(s).label}</span>
-                            {options.addresses && s.place?.address && <span className="block text-xs text-[#61656e]">{s.place.address}</span>}
-                            {options.notes && s.notes && <span className="block whitespace-pre-wrap text-xs text-[#61656e]">{s.notes}</span>}
-                          </td>
-                          {options.checkboxes && <td className="w-6 py-1.5 align-top">{s.done ? "✓" : "☐"}</td>}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </li>
-              ))}
+              {list.map(({ day, city: cityName, travel, stops, bookings }) => {
+                // One row for a stop and the booking it describes, as in the planner.
+                const entries = planDay({ day, stops, bookings, places: placeById });
+                return (
+                  <li key={day.id} className="print-break border-l-2 border-[#E8532F] pl-4">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#E8532F]">
+                      Day {day.day_number}
+                      {day.date ? ` · ${fmtDate(day.date, "EEEE, dd MMM yyyy")}` : ""}
+                      {travel ? ` · ${travel}` : cityName ? ` · ${cityName}` : ""}
+                      {travel && <span className="ml-2 rounded-full border border-[#E8532F] px-1.5 py-px text-[10px] normal-case tracking-normal">Travel day</span>}
+                    </p>
+                    {day.title && <p className="mt-0.5 font-display text-lg font-semibold">{day.title}</p>}
+                    {options.notes && day.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-[#61656e]">{day.notes}</p>}
+                    <table className="mt-2 w-full text-sm">
+                      <tbody>
+                        {entries.map((e) => {
+                          const address = e.place?.address ?? (e.booking && (e.kind === "checkin" || e.kind === "checkout") ? e.booking.to_label : null);
+                          return (
+                            <tr key={e.key} className="border-t border-[#E7E1D6]">
+                              <td className="w-8 py-1.5 pr-2 align-top text-xs tabular-nums text-[#61656e]">{e.number}</td>
+                              <td className="w-32 py-1.5 pr-3 align-top text-xs tabular-nums">{timeBlock(e.start, e.end) || "—"}</td>
+                              <td className="py-1.5 align-top">
+                                <span className="font-medium">{e.title}</span>
+                                <span className="ml-2 text-xs text-[#61656e]">{ITEM_KIND_META[e.kind].label}</span>
+                                {e.badge && <span className="ml-2 text-xs text-[#61656e]">· {e.badge === "confirmed" ? "Confirmed" : e.badge === "pending" ? "Pending" : "Booked"}</span>}
+                                {e.booking?.confirmation_no ? <span className="ml-2 text-xs tabular-nums">#{e.booking.confirmation_no}</span> : null}
+                                {options.addresses && address && <span className="block text-xs text-[#61656e]">{address}</span>}
+                                {options.notes && e.stop?.notes && <span className="block whitespace-pre-wrap text-xs text-[#61656e]">{e.stop.notes}</span>}
+                              </td>
+                              {options.checkboxes && <td className="w-6 py-1.5 align-top">{e.stop ? (e.stop.done ? "✓" : "☐") : ""}</td>}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </li>
+                );
+              })}
             </ol>
           </section>
         ))}

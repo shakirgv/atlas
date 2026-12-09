@@ -2052,11 +2052,12 @@
       "timeShiftTip": "Big time shift. Consider a light first day.",
       "notesPlaceholder": "Notes for the day",
       "notesLabel": "Day notes",
-      "noStops": "No stops yet — type one below or drag one here.",
-      "addStopPlaceholder": "Add a stop — e.g. “10:00 Senso-ji temple”",
+      "noStops": "No stops yet. Type one below or drag one here.",
+      "addStopPlaceholder": "Add a stop, e.g. 10:00 Place name",
       "addStopLabel": "Add a stop to day {number}",
       "progress": "{done}/{total} done",
-      "untitled": "Untitled day"
+      "untitled": "Untitled day",
+      "bothCities": "Both: {route}"
     },
     "stop": {
       "updated": "Stop updated",
@@ -2077,7 +2078,37 @@
       "unlinked": "Unlinked",
       "delete": "Delete stop",
       "deleteTitle": "Delete “{title}”?",
-      "removed": "Stop removed"
+      "removed": "Stop removed",
+      "type": "Type",
+      "name": "Name",
+      "startPlaceholder": "Start",
+      "endPlaceholder": "Optional",
+      "noEndTime": "No end time",
+      "customType": "custom type",
+      "fromPlace": "{kind} (from place)",
+      "fixedTime": "Fixed time",
+      "fixed": "Fixed",
+      "fixedHint": "Fixed time: Optimize leaves it where it is",
+      "custom": "custom",
+      "customHint": "Type picked by hand",
+      "newPlace": "New place",
+      "useHhmm": "Use HH:MM for times",
+      "titleRequired": "Title is required",
+      "noLocation": "No location",
+      "noLocationAdd": "No location · Add",
+      "numberNoLocation": "Stop {number}, no location",
+      "addLocation": "Add location",
+      "located": "Located at {name}",
+      "bookingSays": "Booking says {time}",
+      "useBookingTime": "Use booking time",
+      "keepTime": "Keep {time}",
+      "movedToTime": "Moved to {time}",
+      "moveToDay": "Move to day…",
+      "movedToDay": "Moved to Day {number}",
+      "fromBookings": "From Bookings: edit it there",
+      "badgeConfirmed": "Confirmed",
+      "badgeBooked": "Booked",
+      "badgePending": "Pending"
     },
     "generate": {
       "added": "{count, plural, one {Added # day} other {Added # days}}",
@@ -2114,7 +2145,8 @@
       "noDays": "No days planned yet.",
       "booking": "Booking",
       "documentTitle": "{name} · Itinerary",
-      "alongTheWay": "Along the way"
+      "alongTheWay": "Along the way",
+      "travelDay": "Travel day"
     },
     "itemKinds": {
       "flight": "Flight",
@@ -2134,7 +2166,24 @@
       "other": "Other"
     },
     "travelDay": "Travel day",
-    "travelDayRoute": "Travel day: {route}"
+    "travelDayRoute": "Travel day: {route}",
+    "mapCount": "{stops, plural, one {# stop} other {# stops}} · {mapped} on map",
+    "mapLegend": "Map legend",
+    "travelDayHint": "Travel day: you move between two cities",
+    "migration021": "The planner's new stop details need one more SQL step: run supabase/migrations/021_itinerary_planning.sql in the Supabase SQL editor, then try again.",
+    "placePicker": {
+      "noPlaceSearch": "No place · search to link one",
+      "searchIn": "Search places in {city}…",
+      "search": "Search places…",
+      "searching": "Searching…",
+      "typeToSearch": "Type a name to search the map.",
+      "noMatch": "No place matches.",
+      "noPlace": "No place",
+      "myPlacesIn": "My places in {city}",
+      "myPlaces": "My places",
+      "onTheMap": "On the map",
+      "noPin": "No pin"
+    }
   },
   "dateShift": {
     "longerOrShorter": "The stay got longer or shorter",
