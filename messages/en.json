@@ -1786,7 +1786,17 @@
       "inItinerary": "In your itinerary",
       "openInPlanner": "Open {day} in the planner",
       "deletePlace": "Delete place",
-      "deleted": "Place deleted"
+      "deleted": "Place deleted",
+      "openingHours": "Opening hours",
+      "visitTime": "Visit time",
+      "cost": "Cost",
+      "tickets": "Tickets",
+      "phone": "Phone",
+      "link": "Link",
+      "addDetails": "Add details",
+      "nearby": "Nearby on your plan",
+      "walk": "≈ {minutes} min walk",
+      "ticketLine": "{price, select, none {Ticket needed} other {Ticket needed · {price}}} · {booked, select, yes {booked} other {not booked}}"
     },
     "form": {
       "newPlace": "New place",
@@ -1860,6 +1870,12 @@
     },
     "mapPopup": {
       "categoryCity": "{category} · {city}"
+    },
+    "duration": {
+      "minutes": "{minutes} min",
+      "hours": "{hours} h",
+      "hoursMinutes": "{hours} h {minutes} min",
+      "halfDay": "Half day"
     }
   },
   "itinerary": {

@@ -2,10 +2,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Navigation, Pencil, Trash2, Wallet } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Navigation, Pencil, Phone, Ticket, Timer, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { deletePlace, schedulePlace, setPlaceRating, setPlaceStatus } from "@/actions/places";
 import { fmtDate } from "@/lib/dates";
+import { formatMoney } from "@/lib/money";
 import type { PlaceVM } from "@/lib/data";
 import { directionsUrl, hasPin, stopTimeLabel, suggestedDay } from "@/lib/place-list";
 import { PLACE_STATUSES, type PhotoView, type PlaceCategory, type PlaceStatus } from "@/lib/types";
@@ -13,6 +14,7 @@ import { PLACE_CATEGORY_META } from "@/lib/icons";
 import { PLACE_STATUS_META } from "@/lib/status";
 import { cn, gradientFor } from "@/lib/utils";
 import { plannedBecause, visitCheck, type PlaceDayRef } from "@/lib/place-status";
+import { formatDuration, nearbyPlaces } from "@/lib/place-visit";
 import { usePlaceMoney } from "@/hooks/use-place-money";
 import { CostText, RatingStars, VisitPrompt } from "@/components/places/place-bits";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -38,6 +40,20 @@ export type PlaceStop = {
 
 /** A day of the place's own country, offered by Add to itinerary. */
 export type PlaceDayOption = { id: string; day_number: number; date: string | null; city_id: string | null; city_name: string; title: string | null };
+
+/** The ticket line: "Ticket needed · €12 · not booked". Nothing when none is needed. */
+function ticketLabel(p: PlaceVM) {
+  if (!p.ticket_needed) return null;
+  return ["Ticket needed", p.ticket_price != null ? formatMoney(Number(p.ticket_price), p.cost_currency ?? "USD") : null, p.ticket_booked ? "booked" : "not booked"].filter(Boolean).join(" · ");
+}
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url.replace(/^https?:\/\//, "");
+  }
+};
 
 const dayHref = (countryId: string, dayId: string) => `/itinerary?country=${countryId}&day=${dayId}`;
 
@@ -122,6 +138,8 @@ export function PlaceDrawerContent({
   scheduleDays = [],
   today,
   onEdit,
+  allPlaces = [],
+  onOpenPlace = () => {},
   onDeleted,
 }: {
   place: PlaceVM;
@@ -133,7 +151,10 @@ export function PlaceDrawerContent({
   /** Every day this place is on, for the Planned reason and the "Did you visit it?" prompt. */
   scheduleDays?: PlaceDayRef[];
   today: string;
-  onEdit: () => void;
+  onEdit: (section?: "visit") => void;
+  /** Every place in view, so the ones close by can be listed. */
+  allPlaces?: PlaceVM[];
+  onOpenPlace?: (id: string) => void;
   onDeleted: () => void;
 }) {
   const [pending, start] = useTransition();
@@ -149,22 +170,33 @@ export function PlaceDrawerContent({
       if (!res.ok) toast.error(res.error ?? "Failed");
     });
 
-  const details = [
-    place.address && { icon: MapPin, key: "address", body: <dd>{place.address}</dd> },
-    place.opening_hours && { icon: Clock, key: "hours", body: <dd>{place.opening_hours}</dd> },
-    cost && { icon: Wallet, key: "cost", body: <dd><CostText parts={cost} /></dd> },
-    place.url && {
+  const hasHours = Boolean(place.opening_hours);
+  const hasDuration = Boolean(place.visit_minutes);
+  const hasLink = Boolean(place.url);
+  const hasNotes = Boolean(place.notes);
+  const ticket = ticketLabel(place);
+  const rows = [
+    hasHours && { icon: Clock, key: "hours", label: "Opening hours", body: <dd>{place.opening_hours}</dd> },
+    hasDuration && { icon: Timer, key: "duration", label: "Visit time", body: <dd>{formatDuration(place.visit_minutes!)}</dd> },
+    cost && { icon: Wallet, key: "cost", label: "Cost", body: <dd><CostText parts={cost} /></dd> },
+    ticket && { icon: Ticket, key: "ticket", label: "Tickets", body: <dd>{ticket}</dd> },
+    place.phone && { icon: Phone, key: "phone", label: "Phone", body: <dd><a href={`tel:${place.phone}`} className="text-accent">{place.phone}</a></dd> },
+    hasLink && {
       icon: ExternalLink,
       key: "link",
+      label: "Link",
       body: (
         <dd className="min-w-0">
-          <a href={place.url} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
-            {place.url.replace(/^https?:\/\//, "")}
+          <a href={place.url!} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
+            {hostOf(place.url!)}
           </a>
         </dd>
       ),
     },
-  ].filter(Boolean) as { icon: typeof MapPin; key: string; body: React.ReactNode }[];
+  ].filter(Boolean) as { icon: typeof MapPin; key: string; label: string; body: React.ReactNode }[];
+  // One link for everything still empty, instead of a row of blanks.
+  const missing = !hasHours || !hasDuration || !cost || !hasLink || !hasNotes;
+  const nearby = nearbyPlaces(place, allPlaces);
 
   return (
     <div className="flex flex-col">
@@ -202,7 +234,7 @@ export function PlaceDrawerContent({
       )}
       <div className="flex flex-col gap-5 p-5">
         <div className="flex flex-wrap gap-2" data-testid="place-actions">
-          <Button size="sm" variant="secondary" onClick={onEdit}>
+          <Button size="sm" variant="secondary" onClick={() => onEdit()}>
             <Pencil /> Edit details
           </Button>
           {pinned && (
@@ -265,17 +297,31 @@ export function PlaceDrawerContent({
             </div>
           )}
         </div>
-        {details.length > 0 && (
+        {place.address && (
+          <dl className="text-sm" data-testid="place-address">
+            <div className="flex gap-3">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-accent" />
+              <dd>{place.address}</dd>
+            </div>
+          </dl>
+        )}
+        {pinned && <MapView hidePoi className="h-44 rounded-xl" markers={[{ id: place.id, lat: place.lat!, lng: place.lng!, label: place.name, color: meta.color, glyph: "" }]} zoom={15} />}
+        {rows.length > 0 && (
           <dl className="flex flex-col gap-3 text-sm" data-testid="place-details">
-            {details.map((d) => (
+            {rows.map((d) => (
               <div key={d.key} className="flex gap-3">
-                <d.icon className="mt-0.5 size-4 shrink-0 text-accent" />
+                <d.icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+                <span className="sr-only">{d.label}</span>
                 {d.body}
               </div>
             ))}
           </dl>
         )}
-        {pinned && <MapView className="h-44 rounded-xl" markers={[{ id: place.id, lat: place.lat!, lng: place.lng!, label: place.name, color: meta.color, glyph: "" }]} zoom={15} />}
+        {missing && (
+          <button type="button" onClick={() => onEdit("visit")} className="self-start text-[13px] font-medium text-accent" data-testid="add-details">
+            Add details
+          </button>
+        )}
         {stops.length > 0 && (
           <div>
             <p className="eyebrow mb-2">In your itinerary</p>
@@ -295,6 +341,25 @@ export function PlaceDrawerContent({
                       </span>
                       <ChevronRight className="size-4 shrink-0 text-muted" />
                     </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+        {nearby.length > 0 && (
+          <div>
+            <p className="eyebrow mb-2">Nearby on your plan</p>
+            <ul className="flex flex-col gap-1" data-testid="place-nearby">
+              {nearby.map((n) => {
+                const nm = PLACE_CATEGORY_META[n.place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
+                return (
+                  <li key={n.place.id}>
+                    <button type="button" onClick={() => onOpenPlace(n.place.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-ink/5">
+                      <nm.icon className="size-4 shrink-0" style={{ color: nm.color }} />
+                      <span className="min-w-0 flex-1 truncate font-medium">{n.place.name}</span>
+                      <span className="num shrink-0 text-xs text-muted">≈ {n.minutes} min walk</span>
+                    </button>
                   </li>
                 );
               })}

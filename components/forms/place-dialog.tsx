@@ -61,6 +61,7 @@ export function PlaceDialog({
   cityId,
   tripCountryId,
   onSaved,
+  openSection,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -69,6 +70,8 @@ export function PlaceDialog({
   /** The country the dialog starts on, when no city is given (a country filter or page). */
   tripCountryId?: string | null;
   onSaved?: (id: string) => void;
+  /** Opens the dialog with this section expanded (the drawer's "Add details" link). */
+  openSection?: "visit" | null;
 }) {
   const ws = useWorkspace();
   const router = useRouter();
@@ -352,6 +355,7 @@ export function PlaceDialog({
               </span>
               <MapView
                 allowEmpty
+                hidePoi
                 className="h-52 rounded-xl"
                 markers={markers}
                 center={markers[0] ? [markers[0].lat, markers[0].lng] : near ? [near.lat, near.lng] : undefined}
@@ -366,7 +370,7 @@ export function PlaceDialog({
             </div>
           </FormSection>
 
-          <FormSection title="Visit details" summary={visitSummary} icon={NotebookPen} defaultOpen={Boolean(place)} forceOpen={Boolean(errors.url || errors.cost_estimate || errors.rating || errors.opening_hours || errors.notes)}>
+          <FormSection title="Visit details" summary={visitSummary} icon={NotebookPen} defaultOpen={Boolean(place) || openSection === "visit"} forceOpen={Boolean(errors.url || errors.cost_estimate || errors.rating || errors.opening_hours || errors.notes)}>
             {status === "visited" && <Field label="Rating">
               <Controller
                 control={control}

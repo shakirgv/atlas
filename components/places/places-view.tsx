@@ -89,6 +89,7 @@ export function PlacesView({
   const set = (patch: Partial<PlaceListFilters>) => setFilters((f) => ({ ...f, ...patch }));
   const { query, country, city, category, status, view } = filters;
   const [editing, setEditing] = useState<PlaceVM | null>(null);
+  const [editSection, setEditSection] = useState<"visit" | null>(null);
   const [coversOpen, setCoversOpen] = useState(false);
 
   // In the address, so switching between Cards, Table and Map, opening a place, or coming back keeps them.
@@ -418,6 +419,7 @@ export function PlacesView({
               )}
               <MapView
                 cluster
+                hidePoi
                 className="h-[62vh] min-h-96 rounded-[16px] border border-border"
                 markers={filtered.filter(hasPin).map((p) => {
                   const m = PLACE_CATEGORY_META[p.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
@@ -459,15 +461,18 @@ export function PlacesView({
             country={openCountry}
             scheduleDays={schedule[open.id] ?? []}
             today={today}
-            onEdit={() => {
+            allPlaces={places}
+            onOpenPlace={(id) => setOpen(id)}
+            onEdit={(section) => {
               setEditing(open);
+              setEditSection(section ?? null);
               setOpen(null);
             }}
             onDeleted={() => setOpen(null)}
           />
         )}
       </ResponsiveSheet>
-      {editing && <PlaceDialog open onOpenChange={(o) => !o && setEditing(null)} place={editing} />}
+      {editing && <PlaceDialog open onOpenChange={(o) => !o && setEditing(null)} place={editing} openSection={editSection} />}
     </PageTransition>
   );
 }

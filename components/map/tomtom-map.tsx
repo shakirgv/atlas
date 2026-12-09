@@ -42,6 +42,8 @@ export type MapProps = {
   lines?: MapLine[];
   /** Basemap place labels with these names are hidden, so they don't sit under our own markers. */
   hideLabels?: string[];
+  /** Hides the basemap's own points of interest (their icons and labels), so only our pins mark places. */
+  hidePoi?: boolean;
   /** Adds a button that frames only these markers (the country), while the first view frames everything. */
   zoomTo?: { label: string; ids: string[] };
   /** Points to frame while there are no markers: one point centers on it, several are fitted (a city, or a country's cities). */
@@ -70,6 +72,24 @@ function drawLines(map: MapLibreMap, lines: MapLine[]) {
   else map.addSource(LEGS, { type: "geojson", data });
   if (!map.getLayer(LEGS)) {
     map.addLayer({ id: LEGS, type: "line", source: LEGS, layout: { "line-cap": "round" }, paint: { "line-color": "#4B7BA8", "line-width": 2, "line-opacity": 0.8, "line-dasharray": [1.5, 2.5] } });
+  }
+}
+
+const poiVisibility = new WeakMap<MapLibreMap, Map<string, unknown>>();
+const POI_LAYER = /poi/i;
+
+/** Hides every basemap POI symbol layer, or puts them back as the style had them. */
+function setBasemapPoi(map: MapLibreMap, hidden: boolean) {
+  let saved = poiVisibility.get(map);
+  if (!saved) poiVisibility.set(map, (saved = new Map()));
+  for (const layer of map.getStyle()?.layers ?? []) {
+    if (layer.type !== "symbol" || !POI_LAYER.test(layer.id)) continue;
+    if (!saved.has(layer.id)) saved.set(layer.id, map.getLayoutProperty(layer.id, "visibility") ?? "visible");
+    try {
+      map.setLayoutProperty(layer.id, "visibility", (hidden ? "none" : saved.get(layer.id)) as never);
+    } catch {
+      // A layer that can't be switched keeps showing.
+    }
   }
 }
 
@@ -162,7 +182,7 @@ function drawRoute(map: MapLibreMap, markers: MapMarker[], on: boolean) {
 }
 
 /** MapLibre on TomTom's vector map, light or dark with the app. Load via next/dynamic with ssr:false. */
-export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick, center, zoom = 12, className, fitKey, focus, cluster, lines = [], hideLabels = [], zoomTo, frame }: MapProps) {
+export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick, center, zoom = 12, className, fitKey, focus, cluster, lines = [], hideLabels = [], hidePoi = false, zoomTo, frame }: MapProps) {
   const [initial] = useState(() => ({
     center: center ?? (markers[0] ? ([markers[0].lat, markers[0].lng] as [number, number]) : ([20, 10] as [number, number])),
     zoom: toMapZoom(markers.length || center ? zoom : 2),
@@ -170,10 +190,10 @@ export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick
   // A focused marker keeps its label open until the map is clicked.
   const [dismissed, setDismissed] = useState<number | null>(null);
   const tip = focus && focus.nonce !== dismissed ? focus.id : null;
-  const route = useRef({ markers, polyline: Boolean(polyline), lines, hideLabels });
+  const route = useRef({ markers, polyline: Boolean(polyline), lines, hideLabels, hidePoi });
   const focusNonce = useRef<number | null>(null);
   useEffect(() => {
-    route.current = { markers, polyline: Boolean(polyline), lines, hideLabels };
+    route.current = { markers, polyline: Boolean(polyline), lines, hideLabels, hidePoi };
     focusNonce.current = focus?.nonce ?? null;
   });
   const { container, map } = useBaseMap({
@@ -186,19 +206,22 @@ export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick
     onStyle: (m) => {
       // A new style has its own layers: forget the labels saved from the old one.
       originalFields.delete(m);
+      poiVisibility.delete(m);
       drawRoute(m, route.current.markers, route.current.polyline);
       drawLines(m, route.current.lines);
       hidePlaceLabels(m, route.current.hideLabels);
+      setBasemapPoi(m, route.current.hidePoi);
     },
   });
 
-  const routeKey = (polyline ? markers.map((m) => `${m.lng},${m.lat}`).join("|") : "") + JSON.stringify(lines) + hideLabels.join("|");
+  const routeKey = (polyline ? markers.map((m) => `${m.lng},${m.lat}`).join("|") : "") + JSON.stringify(lines) + hideLabels.join("|") + (hidePoi ? "|poi" : "");
   useEffect(() => {
     if (!map) return;
     const run = () => {
       drawRoute(map, route.current.markers, route.current.polyline);
       drawLines(map, route.current.lines);
       hidePlaceLabels(map, route.current.hideLabels);
+      setBasemapPoi(map, route.current.hidePoi);
     };
     if (map.isStyleLoaded()) run();
     else map.once("style.load", run);
