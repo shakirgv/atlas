@@ -310,6 +310,12 @@ export function CityDetail({
             <div className="min-w-0 max-lg:order-2">
               <CityLegsCard cityId={city.id} arrival={arrival} departure={departure} bookings={bookings} transfers={transfers} onEditArrival={() => setEditOpen(true)} />
             </div>
+            <section className="min-w-0 max-lg:order-11" aria-labelledby="notes-title">
+              <SectionTitle>
+                <span id="notes-title">Notes</span>
+              </SectionTitle>
+              <NotesEditor initial={city.notes} onSave={(v) => saveCityNotes(city.id, v)} placeholder={`Neighbourhoods, transport tips, what to try in ${city.name}…`} />
+            </section>
           </div>
           <aside className="max-lg:contents lg:col-span-4 lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
             {city.lat != null && city.lng != null && (
@@ -340,12 +346,6 @@ export function CityDetail({
         </DragOverlay>
       </DndContext>
 
-      <section aria-labelledby="notes-title">
-        <SectionTitle>
-          <span id="notes-title">Notes</span>
-        </SectionTitle>
-        <NotesEditor initial={city.notes} onSave={(v) => saveCityNotes(city.id, v)} placeholder={`Neighbourhoods, transport tips, what to try in ${city.name}…`} />
-      </section>
       {editOpen && <CityEditDialog open onOpenChange={setEditOpen} city={city} previousStop={previousStop} isFirstStop={isFirstStop} context={editContext} />}
     </PageTransition>
   );
