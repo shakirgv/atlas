@@ -334,11 +334,11 @@ export function PlacesView({
       ) : (
         <>
           <div className="mb-3 flex flex-col gap-2 lg:flex-row">
-            <div className="relative flex-1">
+            <div className="relative flex-1 lg:w-64 lg:flex-none">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
               <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder="Search places" className="pl-9" aria-label="Search places" />
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:min-w-0 lg:flex-1">
               {countries.length > 1 && (
                 <NativeSelect value={country} onChange={(e) => setFilters((f) => withCountry(f, e.target.value, cities))} aria-label="Country" className="sm:w-44">
                   <option value="all">All countries</option>
