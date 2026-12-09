@@ -66,7 +66,14 @@ export function findDuplicatePlaces<T extends Candidate>(places: T[]): T[][] {
 export function similarPlaces<T extends Candidate>(draft: { name: string; city_id: string; lat?: number | null; lng?: number | null }, places: T[], exceptId?: string | null): T[] {
   if (!draft.name.trim() || !draft.city_id) return [];
   const candidate: Candidate = { id: "__draft__", city_id: draft.city_id, name: draft.name, lat: draft.lat ?? null, lng: draft.lng ?? null };
-  return places.filter((p) => p.id !== exceptId && p.city_id === draft.city_id && looksAlike(candidate, p));
+  return places.filter((p) => p.id !== exceptId && p.city_id === draft.city_id && (looksAlike(candidate, p) || pinsOverlap(candidate, p)));
+}
+
+/** Two pins this close are the same spot, whatever the names say. */
+export const SAME_SPOT_KM = 0.1;
+
+function pinsOverlap(a: Candidate, b: Candidate) {
+  return a.lat != null && a.lng != null && b.lat != null && b.lng != null && haversineKm({ lat: a.lat, lng: a.lng }, { lat: b.lat, lng: b.lng }) <= SAME_SPOT_KM;
 }
 
 export type PlaceLinks = { stops: number; memories: number };

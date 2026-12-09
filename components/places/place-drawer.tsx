@@ -2,9 +2,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Navigation, Pencil, Star, Trash2, Wallet } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Heart, Navigation, Pencil, Phone, Ticket, Timer, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { deletePlace, schedulePlace, setPlaceRating, setPlaceStatus } from "@/actions/places";
+import { deletePlace, restorePlaceMustSee, schedulePlace, setPlaceRating, setPlacesMustSee, setPlaceStatus } from "@/actions/places";
 import { fmtDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { PlaceVM } from "@/lib/data";
@@ -13,6 +13,11 @@ import { PLACE_STATUSES, type PhotoView, type PlaceCategory, type PlaceStatus } 
 import { PLACE_CATEGORY_META } from "@/lib/icons";
 import { PLACE_STATUS_META } from "@/lib/status";
 import { cn, gradientFor } from "@/lib/utils";
+import { plannedBecause, visitCheck, type PlaceDayRef } from "@/lib/place-status";
+import { formatDuration, nearbyPlaces } from "@/lib/place-visit";
+import { usePlaceMoney } from "@/hooks/use-place-money";
+import { CostText, RatingStars, VisitPrompt } from "@/components/places/place-bits";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Cover } from "@/components/common/cover";
 import { CoverActions } from "@/components/cover/cover-actions";
 import { Markdown } from "@/components/common/markdown";
@@ -35,6 +40,20 @@ export type PlaceStop = {
 
 /** A day of the place's own country, offered by Add to itinerary. */
 export type PlaceDayOption = { id: string; day_number: number; date: string | null; city_id: string | null; city_name: string; title: string | null };
+
+/** The ticket line: "Ticket needed · €12 · not booked". Nothing when none is needed. */
+function ticketLabel(p: PlaceVM) {
+  if (!p.ticket_needed) return null;
+  return ["Ticket needed", p.ticket_price != null ? formatMoney(Number(p.ticket_price), p.cost_currency ?? "USD") : null, p.ticket_booked ? "booked" : "not booked"].filter(Boolean).join(" · ");
+}
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url.replace(/^https?:\/\//, "");
+  }
+};
 
 const dayHref = (countryId: string, dayId: string) => `/itinerary?country=${countryId}&day=${dayId}`;
 
@@ -116,7 +135,11 @@ export function PlaceDrawerContent({
   stops,
   days = [],
   country = null,
+  scheduleDays = [],
+  today,
   onEdit,
+  allPlaces = [],
+  onOpenPlace = () => {},
   onDeleted,
 }: {
   place: PlaceVM;
@@ -125,12 +148,21 @@ export function PlaceDrawerContent({
   stops: PlaceStop[];
   days?: PlaceDayOption[];
   country?: { id: string; name: string } | null;
-  onEdit: () => void;
+  /** Every day this place is on, for the Planned reason and the "Did you visit it?" prompt. */
+  scheduleDays?: PlaceDayRef[];
+  today: string;
+  onEdit: (section?: "visit") => void;
+  /** Every place in view, so the ones close by can be listed. */
+  allPlaces?: PlaceVM[];
+  onOpenPlace?: (id: string) => void;
   onDeleted: () => void;
 }) {
   const [pending, start] = useTransition();
   const [scheduling, setScheduling] = useState(false);
   const meta = PLACE_CATEGORY_META[place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
+  const money = usePlaceMoney();
+  const cost = money.parts(place);
+  const check = visitCheck(place.status, scheduleDays, today);
   const pinned = hasPin(place);
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
@@ -138,22 +170,52 @@ export function PlaceDrawerContent({
       if (!res.ok) toast.error(res.error ?? "Failed");
     });
 
-  const details = [
-    place.address && { icon: MapPin, key: "address", body: <dd>{place.address}</dd> },
-    place.opening_hours && { icon: Clock, key: "hours", body: <dd>{place.opening_hours}</dd> },
-    place.cost_estimate != null && { icon: Wallet, key: "cost", body: <dd className="num">≈ {formatMoney(Number(place.cost_estimate), place.cost_currency ?? "USD")}</dd> },
-    place.url && {
+  const hasHours = Boolean(place.opening_hours);
+  const hasDuration = Boolean(place.visit_minutes);
+  const hasLink = Boolean(place.url);
+  const hasNotes = Boolean(place.notes);
+  const ticket = ticketLabel(place);
+  const rows = [
+    hasHours && { icon: Clock, key: "hours", label: "Opening hours", body: <dd>{place.opening_hours}</dd> },
+    hasDuration && { icon: Timer, key: "duration", label: "Visit time", body: <dd>{formatDuration(place.visit_minutes!)}</dd> },
+    cost && { icon: Wallet, key: "cost", label: "Cost", body: <dd><CostText parts={cost} /></dd> },
+    ticket && {
+      icon: Ticket,
+      key: "ticket",
+      label: "Tickets",
+      body: (
+        <dd className="flex flex-col gap-0.5">
+          <span>{ticket}</span>
+          {place.ticket_url && (
+            <a href={place.ticket_url} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
+              {hostOf(place.ticket_url)}
+            </a>
+          )}
+          {place.ticket_booking_id && (
+            <Link href="/bookings" className="text-accent">
+              Open booking
+            </Link>
+          )}
+        </dd>
+      ),
+    },
+    place.phone && { icon: Phone, key: "phone", label: "Phone", body: <dd><a href={`tel:${place.phone}`} className="text-accent">{place.phone}</a></dd> },
+    hasLink && {
       icon: ExternalLink,
       key: "link",
+      label: "Link",
       body: (
         <dd className="min-w-0">
-          <a href={place.url} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
-            {place.url.replace(/^https?:\/\//, "")}
+          <a href={place.url!} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
+            {hostOf(place.url!)}
           </a>
         </dd>
       ),
     },
-  ].filter(Boolean) as { icon: typeof MapPin; key: string; body: React.ReactNode }[];
+  ].filter(Boolean) as { icon: typeof MapPin; key: string; label: string; body: React.ReactNode }[];
+  // One link for everything still empty, instead of a row of blanks.
+  const missing = !hasHours || !hasDuration || !cost || !hasLink || !hasNotes;
+  const nearby = nearbyPlaces(place, allPlaces);
 
   return (
     <div className="flex flex-col">
@@ -191,7 +253,7 @@ export function PlaceDrawerContent({
       )}
       <div className="flex flex-col gap-5 p-5">
         <div className="flex flex-wrap gap-2" data-testid="place-actions">
-          <Button size="sm" variant="secondary" onClick={onEdit}>
+          <Button size="sm" variant="secondary" onClick={() => onEdit()}>
             <Pencil /> Edit details
           </Button>
           {pinned && (
@@ -201,6 +263,21 @@ export function PlaceDrawerContent({
               </a>
             </Button>
           )}
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-pressed={Boolean(place.must_see)}
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const res = await setPlacesMustSee([place.id], !place.must_see);
+                if (!res.ok) return void toast.error(res.error);
+                toast.success(place.must_see ? "Removed from must-see" : "Marked as must-see", { action: { label: "Undo", onClick: () => void restorePlaceMustSee(res.data.previous) } });
+              })
+            }
+          >
+            <Heart className={cn(place.must_see && "fill-accent text-accent")} /> {place.must_see ? "Must-see" : "Mark as must-see"}
+          </Button>
           <Button size="sm" variant={scheduling ? "primary" : "secondary"} aria-expanded={scheduling} onClick={() => setScheduling((s) => !s)}>
             <CalendarPlus /> Add to itinerary
           </Button>
@@ -208,45 +285,77 @@ export function PlaceDrawerContent({
         {scheduling && <AddToItinerary place={place} days={days} country={country} onDone={() => setScheduling(false)} />}
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Status">
-            {PLACE_STATUSES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={place.status === s}
-                disabled={pending}
-                onClick={() => run(() => setPlaceStatus(place.id, s as PlaceStatus))}
-                className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium",
-                  place.status === s ? "border-transparent text-ink" : "border-border text-muted hover:text-ink",
-                )}
-                style={place.status === s ? { background: PLACE_STATUS_META[s].soft } : undefined}
-              >
-                <span className="size-2 rounded-full" style={{ background: PLACE_STATUS_META[s].color }} />
-                {PLACE_STATUS_META[s].label}
-              </button>
-            ))}
+            {PLACE_STATUSES.map((s) => {
+              const planned = s === "planned";
+              const chip = (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={place.status === s}
+                  aria-disabled={planned || undefined}
+                  disabled={pending}
+                  onClick={() => {
+                    if (planned) return;
+                    // Planned follows the itinerary, so a place on a day can't be set back to Want to go from here.
+                    if (s === "want" && place.status === "planned") return void toast.info(`${plannedBecause(scheduleDays)}. Take it off the day to make it Want to go.`);
+                    run(() => setPlaceStatus(place.id, s as PlaceStatus));
+                  }}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium",
+                    planned && "cursor-default",
+                    place.status === s ? "border-transparent text-ink" : "border-border text-muted hover:text-ink",
+                    planned && place.status !== s && "opacity-60",
+                  )}
+                  style={place.status === s ? { background: PLACE_STATUS_META[s].soft } : undefined}
+                >
+                  <span className="size-2 rounded-full" style={{ background: PLACE_STATUS_META[s].color }} />
+                  {PLACE_STATUS_META[s].label}
+                </button>
+              );
+              return planned ? (
+                <Tooltip key={s} content={scheduleDays.length ? plannedBecause(scheduleDays) : "Planned once it is on a day of your itinerary"}>
+                  {chip}
+                </Tooltip>
+              ) : (
+                chip
+              );
+            })}
           </div>
-          <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={place.rating === n} aria-label={`${n} stars`} onClick={() => run(() => setPlaceRating(place.id, place.rating === n ? null : n))} className="grid size-9 place-items-center rounded-lg hover:bg-ink/5">
-                <Star className={cn("size-5", (place.rating ?? 0) >= n ? "fill-planned text-planned" : "text-border")} />
-              </button>
-            ))}
-            <span className="ml-2 text-xs text-muted">{place.rating ? `${place.rating}/5` : "Not rated"}</span>
-          </div>
+          {check && <VisitPrompt place={place} day={check} />}
+          {place.status === "visited" && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[13px] font-medium">{place.rating ? "Your rating" : "Rate it"}</span>
+              <RatingStars value={place.rating} disabled={pending} onChange={(n) => run(() => setPlaceRating(place.id, n))} />
+              {place.rating ? <span className="text-xs text-muted">{place.rating}/5</span> : null}
+            </div>
+          )}
         </div>
-        {details.length > 0 && (
+        {place.address && (
+          <dl className="text-sm" data-testid="place-address">
+            <div className="flex gap-3">
+              <MapPin className="mt-0.5 size-4 shrink-0 text-accent" />
+              <dd>{place.address}</dd>
+            </div>
+          </dl>
+        )}
+        {pinned && <MapView hidePoi className="h-44 rounded-xl" markers={[{ id: place.id, lat: place.lat!, lng: place.lng!, label: place.name, color: meta.color, glyph: "" }]} zoom={15} />}
+        {rows.length > 0 && (
           <dl className="flex flex-col gap-3 text-sm" data-testid="place-details">
-            {details.map((d) => (
+            {rows.map((d) => (
               <div key={d.key} className="flex gap-3">
-                <d.icon className="mt-0.5 size-4 shrink-0 text-accent" />
+                <d.icon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
+                <span className="sr-only">{d.label}</span>
                 {d.body}
               </div>
             ))}
           </dl>
         )}
-        {pinned && <MapView className="h-44 rounded-xl" markers={[{ id: place.id, lat: place.lat!, lng: place.lng!, label: place.name, color: meta.color, glyph: "" }]} zoom={15} />}
+        {missing && (
+          <button type="button" onClick={() => onEdit("visit")} className="self-start text-[13px] font-medium text-accent" data-testid="add-details">
+            Add details
+          </button>
+        )}
         {stops.length > 0 && (
           <div>
             <p className="eyebrow mb-2">In your itinerary</p>
@@ -266,6 +375,25 @@ export function PlaceDrawerContent({
                       </span>
                       <ChevronRight className="size-4 shrink-0 text-muted" />
                     </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+        {nearby.length > 0 && (
+          <div>
+            <p className="eyebrow mb-2">Nearby on your plan</p>
+            <ul className="flex flex-col gap-1" data-testid="place-nearby">
+              {nearby.map((n) => {
+                const nm = PLACE_CATEGORY_META[n.place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
+                return (
+                  <li key={n.place.id}>
+                    <button type="button" onClick={() => onOpenPlace(n.place.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-ink/5">
+                      <nm.icon className="size-4 shrink-0" style={{ color: nm.color }} />
+                      <span className="min-w-0 flex-1 truncate font-medium">{n.place.name}</span>
+                      <span className="num shrink-0 text-xs text-muted">≈ {n.minutes} min walk</span>
+                    </button>
                   </li>
                 );
               })}

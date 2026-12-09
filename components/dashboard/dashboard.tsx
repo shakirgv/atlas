@@ -18,6 +18,7 @@ import { ClosingPrompt, type ClosingCountry } from "@/components/countries/closi
 import { NextDestinationCard, type NextDestinationData } from "./next-destination-card";
 import { OnThisDay } from "./on-this-day";
 import { BudgetCard, type BudgetExtras } from "./budget-card";
+import { VisitPrompt } from "@/components/places/place-bits";
 import { HeadsUp, type Countdown } from "./heads-up";
 import { NextStopHero } from "./next-stop-hero";
 import type { WeatherStop } from "./weather-tile";
@@ -58,6 +59,7 @@ export function Dashboard({
   coldCheck,
   setup,
   closing,
+  visitChecks = [],
   destination,
   languages,
   today,
@@ -84,6 +86,8 @@ export function Dashboard({
   /** The destination whose weather the heads-up list checks for frost. */
   coldCheck: WeatherStop | null;
   setup: { missingHome: boolean; missingPassport: boolean };
+  /** Planned places whose day has passed: "Did you visit it?". */
+  visitChecks?: { place: { id: string; name: string }; day: { dayId: string; dayNumber: number; date: string | null } }[];
   closing: { country: ClosingCountry; places: { name: string; status: string }[]; hotels: string[] } | null;
   destination: NextDestinationData | null;
   languages: DashboardLanguage[];
@@ -152,6 +156,13 @@ export function Dashboard({
       </div>
 
       <SetupBanner {...setup} />
+      {visitChecks.length > 0 && (
+        <div className="mb-4 grid gap-3 md:grid-cols-2" data-testid="visit-checks">
+          {visitChecks.map((v) => (
+            <VisitPrompt key={`${v.place.id}-${v.day.dayId}`} place={v.place} day={v.day} />
+          ))}
+        </div>
+      )}
       {closing && <ClosingPrompt key={closing.country.id} {...closing} />}
       <LanguageGoalCards items={languages} today={today} />
 

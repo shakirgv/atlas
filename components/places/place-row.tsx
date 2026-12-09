@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useTransition } from "react";
 import { CircleCheck, Star } from "lucide-react";
 import { toast } from "sonner";
-import { setPlaceStatus } from "@/actions/places";
+import { restorePlaceStatuses, setPlaceStatus } from "@/actions/places";
 import type { PlaceVM } from "@/lib/data";
 import type { PlaceCategory, PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
@@ -11,22 +11,33 @@ import { cn, gradientFor } from "@/lib/utils";
 import { PlaceStatusChip } from "@/components/common/status-chip";
 import { Tooltip } from "@/components/ui/tooltip";
 
-export function MarkVisitedButton({ place, className }: { place: { id: string; status: string }; className?: string }) {
+export function MarkVisitedButton({ place, className }: { place: { id: string; name?: string; status: string }; className?: string }) {
   const [pending, start] = useTransition();
   const visited = place.status === "visited";
+  const label = visited ? "Visited · click to undo" : "Mark as visited";
   return (
-    <Tooltip content={visited ? "Mark as not visited" : "Mark visited"}>
+    <Tooltip content={label}>
       <button
         type="button"
         aria-pressed={visited}
-        aria-label={visited ? "Mark as not visited" : "Mark visited"}
+        aria-label={label}
         disabled={pending}
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
           start(async () => {
-            const res = await setPlaceStatus(place.id, visited ? "planned" : "visited");
-            if (!res.ok) toast.error(res.error);
+            const res = await setPlaceStatus(place.id, visited ? "want" : "visited");
+            if (!res.ok) return void toast.error(res.error);
+            const { previous } = res.data;
+            toast.success(visited ? "Marked as not visited" : `${place.name ? `${place.name} marked` : "Marked"} as visited`, {
+              action: {
+                label: "Undo",
+                onClick: () => {
+                  // Straight back to what it was, whatever the itinerary says now.
+                  void restorePlaceStatuses({ [place.id]: previous }).then((r) => (r.ok ? toast.success("Undone") : toast.error(r.error)));
+                },
+              },
+            });
           });
         }}
         className={cn(
@@ -60,7 +71,7 @@ export function PlaceRow({ place, href, flagged }: { place: PlaceVM; href?: stri
         <span className="truncate font-medium">{place.name}</span>
         <span className="flex items-center gap-1.5 truncate text-xs text-muted">
           <meta.icon className="size-3.5" style={{ color: meta.color }} /> {meta.label} · {place.city_name}
-          {place.rating ? (
+          {place.status === "visited" && place.rating ? (
             <span className="flex items-center gap-0.5">
               · <Star className="size-3 fill-planned text-planned" /> {place.rating}
             </span>

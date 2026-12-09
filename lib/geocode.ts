@@ -3,6 +3,7 @@
  * Runs on the server only (it reads TOMTOM_API_KEY); `fetcher` is injectable for tests.
  */
 import { USER_AGENT } from "@/lib/config";
+import { formatOpeningHours, normalizeWebsite, type TomTomHours } from "@/lib/poi";
 
 export type GeoResult = {
   id: string;
@@ -14,6 +15,11 @@ export type GeoResult = {
   city: string | null;
   address: string | null;
   kind: string | null;
+  /** Point-of-interest details, when the provider has them (TomTom does). */
+  categories?: string[];
+  phone?: string | null;
+  url?: string | null;
+  hours?: string | null;
 };
 
 export type GeoQuery = {
@@ -22,6 +28,8 @@ export type GeoQuery = {
   country?: string;
   lat?: number;
   lng?: number;
+  /** Ask for points of interest near the point, with their phone, website and opening hours. */
+  poi?: boolean;
 };
 
 export type GeoProvider = "tomtom" | "photon" | "nominatim";
@@ -51,7 +59,7 @@ export type TomTomResult = {
   id: string;
   entityType?: string;
   position: { lat: number; lon: number };
-  poi?: { name?: string; categories?: string[] };
+  poi?: { name?: string; categories?: string[]; classifications?: { code?: string }[]; phone?: string; url?: string; openingHours?: TomTomHours };
   address?: {
     streetName?: string;
     municipality?: string;
@@ -98,6 +106,7 @@ export function fromTomTom(r: TomTomResult): GeoResult | null {
     city,
     address: freeform,
     kind: r.poi?.categories?.[0] ?? (r.entityType ? r.entityType.toLowerCase() : r.type.toLowerCase()),
+    ...(r.poi ? { categories: [...(r.poi.categories ?? []), ...(r.poi.classifications ?? []).map((c) => c.code ?? "")].filter(Boolean), phone: r.poi.phone?.trim() || null, url: normalizeWebsite(r.poi.url), hours: formatOpeningHours(r.poi.openingHours) } : {}),
   };
 }
 
@@ -115,6 +124,12 @@ export function tomtomUrl(input: GeoQuery, key: string): URL {
   if (input.lat !== undefined && input.lng !== undefined) {
     url.searchParams.set("lat", String(input.lat));
     url.searchParams.set("lon", String(input.lng));
+    // A place search near a city stays near it.
+    if (input.poi) url.searchParams.set("radius", "30000");
+  }
+  if (input.poi) {
+    url.searchParams.set("idxSet", "POI");
+    url.searchParams.set("openingHours", "nextSevenDays");
   }
   return url;
 }

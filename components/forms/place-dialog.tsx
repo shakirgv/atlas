@@ -1,15 +1,19 @@
 "use client";
 import type React from "react";
-import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CopyCheck, Loader2, MapPin, NotebookPen, Search, Star } from "lucide-react";
+import { CopyCheck, Heart, Loader2, MapPin, NotebookPen, Search, Star, Ticket } from "lucide-react";
 import { toast } from "sonner";
-import { createPlace, loadCityPlaces, updatePlace } from "@/actions/places";
+import { createPlace, createTicketBooking, loadCityDays, loadCityPlaces, updatePlace } from "@/actions/places";
 import { placeSchema, type z } from "@/lib/validation";
+import { mapPoiCategory } from "@/lib/poi";
+import { DURATION_PRESETS, defaultVisitMinutes, formatDuration } from "@/lib/place-visit";
+import { fmtDate } from "@/lib/dates";
+import { PICKABLE_STATUSES } from "@/lib/place-status";
 import { similarPlaces } from "@/lib/place-duplicates";
-import { PLACE_CATEGORIES, PLACE_STATUSES, type Place, type PlaceStatus } from "@/lib/types";
+import { PLACE_CATEGORIES, type Place, type PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
 import { PLACE_STATUS_META } from "@/lib/status";
 import { CURRENCIES } from "@/lib/money";
@@ -17,11 +21,14 @@ import { primaryCurrency } from "@/lib/countries";
 import { todayIso } from "@/lib/dates";
 import { centroid, cityAfterCountryChange, citiesOf, dialogCountries, initialLocation, locationPoints } from "@/lib/place-location";
 import { cn } from "@/lib/utils";
+import { usePlaceMoney } from "@/hooks/use-place-money";
+import { CostText } from "@/components/places/place-bits";
 import { useAutoCover } from "@/hooks/use-auto-cover";
 import { useGeocode } from "@/hooks/use-geocode";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Combobox } from "@/components/ui/combobox";
+import { Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { MapView } from "@/components/map/map";
 import { useWorkspace } from "@/components/shell/workspace";
@@ -30,6 +37,14 @@ import { ChoiceChips, FormSection, SubmitButton } from "./form-bits";
 type In = z.input<typeof placeSchema>;
 type Out = z.output<typeof placeSchema>;
 type Saved = { id: string; name: string; city_id: string; lat: number | null; lng: number | null; status: string; address: string | null };
+
+const MIGRATION_PLANNING_NOTE = "Saved. The visit time, ticket and must-see details need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then save again.";
+
+/** The category a search result carries, in our words. */
+const categoryLabel = (r: { categories?: string[]; kind: string | null }) => {
+  const c = mapPoiCategory([...(r.categories ?? []), r.kind]);
+  return c ? PLACE_CATEGORY_META[c].label : null;
+};
 
 const filled = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== "";
 
@@ -56,6 +71,7 @@ export function PlaceDialog({
   cityId,
   tripCountryId,
   onSaved,
+  openSection,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -64,6 +80,8 @@ export function PlaceDialog({
   /** The country the dialog starts on, when no city is given (a country filter or page). */
   tripCountryId?: string | null;
   onSaved?: (id: string) => void;
+  /** Opens the dialog with this section expanded (the drawer's "Add details" link). */
+  openSection?: "visit" | null;
 }) {
   const ws = useWorkspace();
   const router = useRouter();
@@ -71,6 +89,7 @@ export function PlaceDialog({
   const [pending, start] = useTransition();
   const [query, setQuery] = useState("");
   const autoCover = useAutoCover();
+  const money = usePlaceMoney();
   // Country first, then its cities. A place being edited, a city or a country in view decide where it starts.
   const countries = useMemo(() => dialogCountries(ws.countries, ws.activeTripId, ws.isAll), [ws.countries, ws.activeTripId, ws.isAll]);
   const start0 = useMemo(
@@ -93,7 +112,7 @@ export function PlaceDialog({
       name: place?.name ?? "",
       city_id: start0.cityId,
       category: (place?.category as Out["category"]) ?? "sight",
-      status: (place?.status as Out["status"]) ?? "want",
+      status: place?.status === "visited" ? "visited" : "want",
       lat: place?.lat ?? null,
       lng: place?.lng ?? null,
       address: place?.address ?? "",
@@ -103,6 +122,16 @@ export function PlaceDialog({
       cost_currency: place?.cost_currency ?? "",
       opening_hours: place?.opening_hours ?? "",
       notes: place?.notes ?? "",
+      must_see: place?.must_see ?? false,
+      visit_minutes: place?.visit_minutes ?? (place ? null : defaultVisitMinutes("sight")),
+      ticket_needed: place?.ticket_needed ?? false,
+      ticket_price: place?.ticket_price ?? "",
+      ticket_booked: place?.ticket_booked ?? false,
+      ticket_url: place?.ticket_url ?? "",
+      phone: place?.phone ?? "",
+      source: place?.source ?? "",
+      add_to_day: "",
+      add_time: "",
     },
   });
   const { register, handleSubmit, control, setValue, watch, formState } = form;
@@ -116,13 +145,20 @@ export function PlaceDialog({
   const url = watch("url");
   const notes = watch("notes");
   const rating = watch("rating");
+  const status = watch("status");
+  const visitMinutes = watch("visit_minutes");
+  const ticketNeeded = watch("ticket_needed");
+  const ticketBooked = watch("ticket_booked");
+  const addToDay = watch("add_to_day");
+  const mustSee = watch("must_see");
+  const costCur = watch("cost_currency");
   const country = countryList.find((c) => c.id === countryId);
   const countryCities = useMemo(() => citiesOf(ws.cities, countryId), [ws.cities, countryId]);
   const city = countryCities.find((c) => c.id === selectedCityId);
   // Search and the pin map follow the city; with only a country they cover its cities.
   const points = useMemo(() => locationPoints(ws.cities, countryId, city ? selectedCityId : ""), [ws.cities, countryId, city, selectedCityId]);
   const near = useMemo(() => centroid(points), [points]);
-  const { results, loading } = useGeocode(query, { near, country: country?.country_code ?? null, enabled: open && !place && Boolean(country) });
+  const { results, loading } = useGeocode(query, { near, country: country?.country_code ?? null, enabled: open && !place && Boolean(country), poi: true });
   const pinned = typeof lat === "number" && typeof lng === "number";
 
   // Adding only: a similar name already saved in this city is offered instead of a second copy.
@@ -132,6 +168,30 @@ export function PlaceDialog({
     () => (place ? [] : similarPlaces({ name: typed, city_id: selectedCityId, lat: pinned ? lat : null, lng: pinned ? lng : null }, saved).slice(0, 3)),
     [place, typed, selectedCityId, saved, pinned, lat, lng],
   );
+
+  const [dupDismissed, setDupDismissed] = useState(false);
+  // Itinerary days in the chosen city, for "Add to day". Loaded once per city.
+  const [daysByCity, setDaysByCity] = useState<Record<string, { id: string; day_number: number; date: string | null }[]>>({});
+  useEffect(() => {
+    if (!open || !city || !selectedCityId || daysByCity[selectedCityId]) return;
+    let alive = true;
+    void loadCityDays(selectedCityId).then((res) => {
+      if (alive && res.ok) setDaysByCity((m) => ({ ...m, [selectedCityId]: res.data }));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, city, selectedCityId, daysByCity]);
+  const cityDays = useMemo(() => daysByCity[selectedCityId] ?? [], [daysByCity, selectedCityId]);
+  // A day from another city is no longer on offer.
+  useEffect(() => {
+    if (addToDay && cityDays.length && !cityDays.some((d) => d.id === addToDay)) setValue("add_to_day", "");
+  }, [addToDay, cityDays, setValue]);
+  const durationTouched = useRef(false);
+  const pickCategory = (c: Out["category"]) => {
+    setValue("category", c);
+    if (!place && !durationTouched.current) setValue("visit_minutes", defaultVisitMinutes(c));
+  };
 
   const openExisting = (id: string) => {
     onOpenChange(false);
@@ -158,14 +218,25 @@ export function PlaceDialog({
       const res = place ? await updatePlace(place.id, values) : await createPlace(values);
       if (!res.ok) return void toast.error(res.error);
       toast.success(place ? "Place updated" : "Place added");
-      if (!place && res.data && typeof res.data === "object" && "id" in res.data) {
-        autoCover("place", [res.data.id]);
-        onSaved?.(res.data.id);
+      if (res.data?.needsMigration) toast.warning(MIGRATION_PLANNING_NOTE);
+      if (res.data?.dayError) toast.error(res.data.dayError);
+      const newId = !place ? (res.data as { id?: string } | undefined)?.id : undefined;
+      if (newId) {
+        autoCover("place", [newId]);
+        onSaved?.(newId);
       }
       setQuery("");
       onOpenChange(false);
     }),
   );
+  const [bookingPending, startBooking] = useTransition();
+  const makeBooking = () =>
+    startBooking(async () => {
+      if (!place) return;
+      const res = await createTicketBooking(place.id);
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(res.data.created ? "Booking created" : "Already booked", { action: { label: "Open booking", onClick: () => router.push("/bookings") } });
+    });
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     if (!countryId) setCountryError(true);
     return submit(e);
@@ -173,9 +244,11 @@ export function PlaceDialog({
 
   const locationSummary = [filled(address) ? String(address) : "No address", pinned ? "Pinned" : "No pin"].join(" · ");
   const visitSummary =
-    [rating ? `★ ${rating}` : null, filled(hours) ? "Hours" : null, filled(cost) ? "Cost" : null, filled(url) ? "Link" : null, filled(notes) ? "Notes" : null].filter(Boolean).join(" · ") ||
+    [status === "visited" && rating ? `★ ${rating}` : null, visitMinutes ? formatDuration(Number(visitMinutes)) : null, filled(hours) ? "Hours" : null, filled(cost) ? "Cost" : null, filled(url) ? "Link" : null, filled(notes) ? "Notes" : null].filter(Boolean).join(" · ") ||
     "Rating, opening hours, cost, link and notes";
   const errors = formState.errors;
+  const liveAmount = Number(String(cost ?? "").replace(",", "."));
+  const livePart = filled(cost) && Number.isFinite(liveAmount) ? money.parts({ cost_estimate: liveAmount, cost_currency: costCur || null, country_code: city?.country_code ?? null }) : null;
 
   return (
     <ResponsiveDialog
@@ -212,17 +285,25 @@ export function PlaceDialog({
                         type="button"
                         className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-ink/5 dark:hover:bg-white/5"
                         onClick={() => {
+                          const cat = mapPoiCategory([...(r.categories ?? []), r.kind]);
                           setValue("name", r.name, { shouldValidate: true });
                           setValue("address", r.address ?? r.label);
                           setValue("lat", r.lat);
                           setValue("lng", r.lng);
+                          if (cat) pickCategory(cat);
+                          if (r.hours) setValue("opening_hours", r.hours);
+                          if (r.url) setValue("url", r.url);
+                          if (r.phone) setValue("phone", r.phone);
+                          setDupDismissed(false);
                           setQuery("");
                         }}
                       >
                         <MapPin className="mt-0.5 size-4 shrink-0 text-accent" />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-medium">{r.name}</span>
-                          <span className="block truncate text-xs text-muted">{r.label}</span>
+                          <span className="block truncate text-xs text-muted">
+                            {[categoryLabel(r), r.address ?? r.label].filter(Boolean).join(" · ")}
+                          </span>
                         </span>
                       </button>
                     </li>
@@ -234,29 +315,32 @@ export function PlaceDialog({
           <Field label="Name" htmlFor="place-name" error={errors.name?.message}>
             <Input id="place-name" placeholder="Place name" {...register("name")} />
           </Field>
-          {similar.length > 0 && (
+          {similar.length > 0 && !dupDismissed && (
             <div className="flex flex-col gap-2 rounded-xl border border-planned/40 bg-planned-soft p-3" role="status" data-testid="similar-places">
-              <p className="flex items-center gap-2 text-sm font-medium">
-                <CopyCheck className="size-4 shrink-0 text-ink" /> Possible duplicate in {city?.name ?? "this city"}
-              </p>
               <ul className="flex flex-col gap-1.5">
                 {similar.map((p) => (
-                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface/70 px-2.5 py-2">
-                    <span className="min-w-0 text-sm">
-                      <span className="font-medium">{p.name}</span>
-                      <span className="text-muted">
-                        {" · "}
-                        {PLACE_STATUS_META[p.status as PlaceStatus]?.label ?? p.status}
-                        {p.address ? ` · ${p.address}` : ""}
+                  <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2 text-sm">
+                      <CopyCheck className="size-4 shrink-0" />
+                      <span className="min-w-0">
+                        Looks like &lsquo;<span className="font-medium">{p.name}</span>&rsquo; is already saved
+                        <span className="text-muted">
+                          {" · "}
+                          {PLACE_STATUS_META[p.status as PlaceStatus]?.label ?? p.status}
+                        </span>
                       </span>
                     </span>
-                    <Button type="button" size="sm" variant="secondary" onClick={() => openExisting(p.id)}>
-                      Use existing place
-                    </Button>
+                    <span className="flex gap-1.5">
+                      <Button type="button" size="sm" variant="secondary" onClick={() => openExisting(p.id)}>
+                        Open it
+                      </Button>
+                      <Button type="button" size="sm" variant="ghost" onClick={() => setDupDismissed(true)}>
+                        Add anyway
+                      </Button>
+                    </span>
                   </li>
                 ))}
               </ul>
-              <p className="text-xs text-muted">Or keep going to save it as a separate place.</p>
             </div>
           )}
           <Field label="Country" htmlFor="place-country" error={countryError && !countryId ? "Choose a country" : undefined}>
@@ -298,19 +382,37 @@ export function PlaceDialog({
                 <ChoiceChips
                   name="Category"
                   value={field.value}
-                  onChange={field.onChange}
+                  onChange={(v) => pickCategory(v as Out["category"])}
                   options={PLACE_CATEGORIES.map((c) => ({ value: c, label: PLACE_CATEGORY_META[c].label, icon: PLACE_CATEGORY_META[c].icon, color: PLACE_CATEGORY_META[c].color }))}
                 />
               )}
             />
           </Field>
-          <Field label="Status">
+          <Field label="Status" hint={place?.status === "planned" ? "Planned automatically: it is on a day of your itinerary." : "Planned is set automatically when it goes on a day."}>
             <Controller
               control={control}
               name="status"
-              render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={PLACE_STATUSES.map((s) => ({ value: s, label: PLACE_STATUS_META[s].label }))} />}
+              render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={PICKABLE_STATUSES.map((s) => ({ value: s, label: PLACE_STATUS_META[s].label }))} />}
             />
           </Field>
+          {city && (
+            <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2" data-testid="add-to-day">
+              <Field label="Add to day" htmlFor="place-day" hint={cityDays.length ? undefined : `No itinerary days in ${city.name} yet.`}>
+                <NativeSelect id="place-day" {...register("add_to_day")}>
+                  <option value="">Not yet</option>
+                  {cityDays.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      Day {d.day_number}
+                      {d.date ? ` · ${fmtDate(d.date, "EEE d MMM")}` : ""}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+              <Field label="Time" htmlFor="place-time">
+                <Input id="place-time" type="time" disabled={!addToDay} {...register("add_time")} />
+              </Field>
+            </div>
+          )}
 
           <FormSection title="Location" summary={locationSummary} icon={MapPin} defaultOpen={Boolean(place)} forceOpen={Boolean(errors.address || errors.lat || errors.lng)}>
             <Field label="Address" htmlFor="place-address" error={errors.address?.message}>
@@ -339,6 +441,7 @@ export function PlaceDialog({
               </span>
               <MapView
                 allowEmpty
+                hidePoi
                 className="h-52 rounded-xl"
                 markers={markers}
                 center={markers[0] ? [markers[0].lat, markers[0].lng] : near ? [near.lat, near.lng] : undefined}
@@ -353,8 +456,8 @@ export function PlaceDialog({
             </div>
           </FormSection>
 
-          <FormSection title="Visit details" summary={visitSummary} icon={NotebookPen} defaultOpen={Boolean(place)} forceOpen={Boolean(errors.url || errors.cost_estimate || errors.rating || errors.opening_hours || errors.notes)}>
-            <Field label="Rating">
+          <FormSection title="Visit details" summary={visitSummary} icon={NotebookPen} defaultOpen={Boolean(place) || openSection === "visit"} forceOpen={Boolean(errors.url || errors.cost_estimate || errors.rating || errors.opening_hours || errors.notes)}>
+            {status === "visited" && <Field label="Rating">
               <Controller
                 control={control}
                 name="rating"
@@ -376,13 +479,53 @@ export function PlaceDialog({
                   </div>
                 )}
               />
+            </Field>}
+            <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] font-medium">
+              <span className="flex items-center gap-2">
+                <Heart className={cn("size-4", mustSee ? "fill-accent text-accent" : "text-muted")} /> Must-see
+              </span>
+              <Switch checked={Boolean(mustSee)} onCheckedChange={(v) => setValue("must_see", v, { shouldDirty: true })} aria-label="Must-see" />
+            </label>
+            <Field label="Visit time">
+              <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Visit time">
+                {DURATION_PRESETS.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={Number(visitMinutes) === m}
+                    onClick={() => {
+                      durationTouched.current = true;
+                      setValue("visit_minutes", Number(visitMinutes) === m ? null : m, { shouldDirty: true });
+                    }}
+                    className={cn("h-8 rounded-full border px-3 text-[13px] font-medium", Number(visitMinutes) === m ? "border-ink bg-ink text-bg" : "border-border text-ink/80 hover:border-ink/30")}
+                  >
+                    {formatDuration(m)}
+                  </button>
+                ))}
+                <span className="flex items-center gap-1.5">
+                  <Input
+                    inputMode="numeric"
+                    aria-label="Custom visit time in minutes"
+                    placeholder="Custom"
+                    className="h-8 w-24"
+                    value={visitMinutes != null && !(DURATION_PRESETS as readonly number[]).includes(Number(visitMinutes)) ? String(visitMinutes) : ""}
+                    onChange={(e) => {
+                      durationTouched.current = true;
+                      setValue("visit_minutes", e.target.value.trim() ? e.target.value.replace(/\D/g, "") : null, { shouldDirty: true, shouldValidate: true });
+                    }}
+                  />
+                  <span className="text-xs text-muted">min</span>
+                </span>
+              </div>
+              {errors.visit_minutes?.message && <p className="text-xs text-danger">{String(errors.visit_minutes.message)}</p>}
             </Field>
             <Field label="Opening hours" htmlFor="place-hours" error={errors.opening_hours?.message}>
-              <Input id="place-hours" placeholder="09:00–17:00, closed Mon" {...register("opening_hours")} />
+              <Input id="place-hours" placeholder="Opening hours" {...register("opening_hours")} />
             </Field>
             <div className="grid grid-cols-[1fr_120px] gap-3">
               <Field label="Cost estimate" htmlFor="place-cost" error={errors.cost_estimate?.message}>
-                <Input id="place-cost" inputMode="decimal" placeholder="25" {...register("cost_estimate")} />
+                <Input id="place-cost" inputMode="decimal" placeholder="Amount" {...register("cost_estimate")} />
               </Field>
               <Field label="Currency" htmlFor="place-cur">
                 <NativeSelect id="place-cur" {...register("cost_currency")}>
@@ -395,9 +538,52 @@ export function PlaceDialog({
                 </NativeSelect>
               </Field>
             </div>
+            {livePart && (
+              <p className="-mt-2 text-xs text-muted" data-testid="live-base" aria-live="polite">
+                <CostText parts={livePart} />
+              </p>
+            )}
             <Field label="Link" htmlFor="place-url" error={errors.url?.message}>
               <Input id="place-url" type="url" placeholder="https://" {...register("url")} />
             </Field>
+            <Field label="Phone" htmlFor="place-phone" error={errors.phone?.message}>
+              <Input id="place-phone" type="tel" {...register("phone")} />
+            </Field>
+            <div className="flex flex-col gap-3 rounded-xl border border-border p-3" data-testid="ticket-block">
+              <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] font-medium">
+                <span className="flex items-center gap-2">
+                  <Ticket className="size-4 text-accent" /> Ticket needed
+                </span>
+                <Switch checked={Boolean(ticketNeeded)} onCheckedChange={(v) => setValue("ticket_needed", v, { shouldDirty: true })} aria-label="Ticket needed" />
+              </label>
+              {ticketNeeded && (
+                <>
+                  <Field label="Ticket price" htmlFor="place-ticket-price" error={errors.ticket_price?.message}>
+                    <Input id="place-ticket-price" inputMode="decimal" placeholder="Amount" {...register("ticket_price")} />
+                  </Field>
+                  <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] font-medium">
+                    Booked
+                    <Switch checked={Boolean(ticketBooked)} onCheckedChange={(v) => setValue("ticket_booked", v, { shouldDirty: true })} aria-label="Booked" />
+                  </label>
+                  <Field label="Booking link" htmlFor="place-ticket-url" error={errors.ticket_url?.message}>
+                    <Input id="place-ticket-url" type="url" placeholder="https://" {...register("ticket_url")} />
+                  </Field>
+                  {ticketBooked && place && !place.ticket_booking_id && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button type="button" size="sm" variant="secondary" disabled={formState.isDirty || bookingPending} onClick={makeBooking}>
+                        {bookingPending && <Loader2 className="animate-spin" />} Create booking
+                      </Button>
+                      <span className="text-xs text-muted">{formState.isDirty ? "Save your changes first." : "Adds it to Bookings, linked to this place and its day."}</span>
+                    </div>
+                  )}
+                  {place?.ticket_booking_id && (
+                    <a href="/bookings" className="text-[13px] font-medium text-accent">
+                      Open booking
+                    </a>
+                  )}
+                </>
+              )}
+            </div>
             <Field label="Notes" htmlFor="place-notes" error={errors.notes?.message}>
               <Textarea id="place-notes" {...register("notes")} />
             </Field>

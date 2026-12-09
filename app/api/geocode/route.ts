@@ -14,6 +14,7 @@ const params = z.object({
     .optional(),
   lat: z.coerce.number<string>().min(-90).max(90).optional(),
   lng: z.coerce.number<string>().min(-180).max(180).optional(),
+  poi: z.enum(["1"]).optional(),
 });
 
 const cache = new Map<string, { at: number; results: GeoResult[]; provider: GeoProvider | null }>();
@@ -31,12 +32,13 @@ export async function GET(req: Request) {
       country: sp.get("country") ?? undefined,
       lat: sp.get("lat") ?? undefined,
       lng: sp.get("lng") ?? undefined,
+      poi: sp.get("poi") ?? undefined,
     });
     const key = JSON.stringify(input).toLowerCase();
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < TTL) return NextResponse.json({ results: hit.results, provider: hit.provider });
 
-    const out = await searchPlaces(input, { tomtomKey: process.env.TOMTOM_API_KEY });
+    const out = await searchPlaces({ ...input, poi: input.poi === "1" }, { tomtomKey: process.env.TOMTOM_API_KEY });
     if (out.error) return NextResponse.json({ results: [], error: out.error, provider: null }, { status: 200 });
     cache.set(key, { at: Date.now(), results: out.results, provider: out.provider });
     return NextResponse.json({ results: out.results, provider: out.provider });

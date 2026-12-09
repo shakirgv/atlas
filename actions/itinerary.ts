@@ -6,6 +6,7 @@ import type { ServerSupabase } from "@/lib/supabase/server";
 import { daySchema, stopSchema, type StopInput } from "@/lib/validation";
 import { datesInRange, shiftIso } from "@/lib/dates";
 import { MAX_GENERATED_DAYS, planMissingDays } from "@/lib/itinerary-days";
+import { syncPlaceStatuses } from "@/lib/server/place-status";
 import { fail, must, mustMaybe, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult, City, ItineraryDay, PlaceCategory, StopType } from "@/lib/types";
 
@@ -109,6 +110,7 @@ export async function addStop(dayId: string, input: StopInput): Promise<ActionRe
         .select("id")
         .single(),
     );
+    await syncPlaceStatuses(supabase, [data.place_id]);
     refreshAll();
     return ok({ id: row.id });
   } catch (e) {
@@ -120,7 +122,10 @@ export async function updateStop(id: string, input: Partial<StopInput>): Promise
   try {
     const { supabase } = await requireUser();
     const data = stopSchema.partial().parse(input);
-    must(await supabase.from("itinerary_items").update(data).eq("id", z.uuid().parse(id)));
+    const sid = z.uuid().parse(id);
+    const before = "place_id" in data ? must(await supabase.from("itinerary_items").select("place_id").eq("id", sid).single()).place_id : null;
+    must(await supabase.from("itinerary_items").update(data).eq("id", sid));
+    await syncPlaceStatuses(supabase, [before, data.place_id]);
     refreshAll();
     return ok();
   } catch (e) {
@@ -142,7 +147,10 @@ export async function toggleStop(id: string, done: boolean): Promise<ActionResul
 export async function deleteStop(id: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
-    must(await supabase.from("itinerary_items").delete().eq("id", z.uuid().parse(id)));
+    const sid = z.uuid().parse(id);
+    const stop = mustMaybe(await supabase.from("itinerary_items").select("place_id").eq("id", sid).maybeSingle());
+    must(await supabase.from("itinerary_items").delete().eq("id", sid));
+    await syncPlaceStatuses(supabase, [stop?.place_id]);
     refreshAll();
     return ok();
   } catch (e) {
@@ -241,7 +249,9 @@ export async function deleteDay(dayId: string): Promise<ActionResult> {
     const { supabase } = await requireUser();
     const did = z.uuid().parse(dayId);
     const day = must(await supabase.from("itinerary_days").select("trip_country_id").eq("id", did).single());
+    const held = must(await supabase.from("itinerary_items").select("place_id").eq("day_id", did));
     must(await supabase.from("itinerary_days").delete().eq("id", did));
+    await syncPlaceStatuses(supabase, held.map((i) => i.place_id));
     const rest = must(await supabase.from("itinerary_days").select("id, day_number").eq("trip_country_id", day.trip_country_id).order("day_number"));
     if (rest.some((d, i) => d.day_number !== i + 1)) await renumber(supabase, rest.map((d, i) => ({ id: d.id, day_number: i + 1 })));
     refreshAll();

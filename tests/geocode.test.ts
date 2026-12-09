@@ -25,7 +25,7 @@ const city: TomTomResult = {
 
 describe("TomTom → GeoResult", () => {
   it("takes a POI's name, freeform address, country code and city", () => {
-    expect(fromTomTom(poi)).toEqual({
+    expect(fromTomTom(poi)).toMatchObject({
       id: "tabc123",
       name: "Tokyo Tower",
       label: "Tokyo Tower, Minato, Tokyo, Japan",
