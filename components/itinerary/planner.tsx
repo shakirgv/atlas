@@ -4,12 +4,16 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, KeyboardSensor, MeasuringStrategy, PointerSensor, TouchSensor, closestCorners, useSensor, useSensors, type DragEndEvent, type DragOverEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { CalendarDays, Flag, GripVertical, List, MapPinned, Plus, Printer, Rows3 } from "lucide-react";
+import { ArrowUpDown, CalendarDays, Flag, GripVertical, Hotel, List, MapPinned, Plus, Printer, Rows3 } from "lucide-react";
 import { toast } from "sonner";
-import { linkStopsToBookings, reorderStops } from "@/actions/itinerary";
+import { linkStopsToBookings, reorderStops, saveStops, updateStop, type StopPatch } from "@/actions/itinerary";
 import type { CityVM, CountryVM, PlaceVM } from "@/lib/data";
 import type { Booking, ItineraryDay, ItineraryItem } from "@/lib/types";
-import { cityStayPlace, geoQueries, legendKinds, locateEntry, planDay, type EntryLocation, type PlanCity, type PlanEntry, type PlanStop } from "@/lib/day-plan";
+import { cityStayPlace, fromMinutes, geoQueries, legendKinds, locateEntry, planDay, stayPoint, stayQuery, stopMinutes, toMinutes, type EntryLocation, type LatLng, type PlanCity, type PlanEntry, type PlanStop } from "@/lib/day-plan";
+import { connectorFor, dayBar, dayHotel, dayIssues, dayLegs, estimateMinutes, legKey, legMode, type Connector, type Issue, type IssueFix, type Leg } from "@/lib/day-schedule";
+import { optimizeDay, type OptStop } from "@/lib/optimize";
+import { haversineKm } from "@/lib/utils";
+import { useDayRoutes } from "@/hooks/use-day-routes";
 import { ITEM_KIND_META } from "@/lib/item-icons";
 import { fmtDate, fmtRange, todayIso } from "@/lib/dates";
 import { usePlanGeocode } from "@/hooks/use-plan-geocode";
@@ -28,6 +32,8 @@ import { useWorkspace } from "@/components/shell/workspace";
 import { CompactDayRow, DayCard, type TravelInfo } from "./day-card";
 import { CountryPicker, JumpToDay, type CountryLite } from "./planner-pickers";
 import type { PinState } from "./stop-row";
+import { ConnectorLine, DayBar, IssueList, IssuesChip, OptimizeDialog, OverloadNote, type OptimizePreview } from "./day-extras";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 const VIEWS = ["detailed", "compact"] as const;
 
@@ -195,7 +201,16 @@ export function ItineraryPlanner({
 
   // Airports, stations and hotel addresses are looked up only for the days in view.
   const lookupDays = useMemo(() => days.filter((d) => d.id === selected || (!compact && openDays.has(d.id))), [days, selected, compact, openDays]);
-  const queries = useMemo(() => lookupDays.flatMap((d) => geoQueries(plans.get(d.id) ?? [], contextFor(d))), [lookupDays, plans, contextFor]);
+  const queries = useMemo(
+    () =>
+      lookupDays.flatMap((d) => {
+        const ctx = contextFor(d);
+        const h = dayHotel(bookings, d.date);
+        const hotels = [h.morning, h.night].flatMap((b) => (b ? [stayQuery(b, ctx)] : [])).filter((q) => q !== null);
+        return [...geoQueries(plans.get(d.id) ?? [], ctx), ...hotels];
+      }),
+    [lookupDays, plans, contextFor, bookings],
+  );
   const { geocoded } = usePlanGeocode(queries);
 
   const locations = useMemo(() => {
@@ -213,6 +228,37 @@ export function ItineraryPlanner({
     return out;
   }, [days, plans, contextFor, geocoded]);
 
+  // The way between stops, from the hotel slept in and back to tonight's, for the days in view.
+  const legsByDay = useMemo(() => {
+    const out = new Map<string, { legs: Leg[]; hotel: { start: LatLng | null; end: LatLng | null } }>();
+    for (const d of lookupDays) {
+      const ctx = { ...contextFor(d), geocoded };
+      const h = dayHotel(bookings, d.date);
+      const hotel = { start: h.morning ? stayPoint(h.morning, ctx) : null, end: h.night ? stayPoint(h.night, ctx) : null };
+      const locs = locations.get(d.id);
+      const rows = (plans.get(d.id) ?? []).map((e) => ({ key: e.key, pin: locs?.get(e.key)?.pin ?? null, from: locs?.get(e.key)?.from ?? null, to: locs?.get(e.key)?.to ?? null }));
+      out.set(d.id, { legs: dayLegs(rows, hotel), hotel });
+    }
+    return out;
+  }, [lookupDays, contextFor, geocoded, bookings, locations, plans]);
+  const allLegs = useMemo(() => [...legsByDay.values()].flatMap((x) => x.legs), [legsByDay]);
+  const routes = useDayRoutes(allLegs);
+
+  const timing = useMemo(() => {
+    const out = new Map<string, { connectors: Map<string, Connector>; issues: ReturnType<typeof dayIssues>; bar: ReturnType<typeof dayBar>; walkMeters: number }>();
+    for (const d of days) {
+      const entries = plans.get(d.id) ?? [];
+      const connectors = new Map<string, Connector>();
+      for (const leg of legsByDay.get(d.id)?.legs ?? []) {
+        const stop = entries.find((e) => e.key === leg.toKey)?.stop;
+        connectors.set(leg.toKey, connectorFor(leg, routes, stop));
+      }
+      const walkMeters = [...connectors.values()].reduce((sum, c) => sum + (c.mode === "pedestrian" || c.mode === "walk" ? (c.meters ?? 0) : 0), 0);
+      out.set(d.id, { connectors, issues: dayIssues(entries, connectors, d.date), bar: dayBar(entries, connectors, (e) => ITEM_KIND_META[e.kind].color), walkMeters });
+    }
+    return out;
+  }, [days, plans, legsByDay, routes]);
+
   const selectedEntries = useMemo(() => plans.get(selected ?? "") ?? [], [plans, selected]);
   const selectedLocations = locations.get(selected ?? "");
   const markers = useMemo(
@@ -225,6 +271,19 @@ export function ItineraryPlanner({
     [selectedEntries, selectedLocations, activeStop],
   );
   const legend = useMemo(() => legendKinds(selectedEntries), [selectedEntries]);
+  // The street route when the routing service has answered, else straight lines between the pins.
+  const selectedLegs = legsByDay.get(selected ?? "");
+  const mapPath = useMemo(() => {
+    const legs = selectedLegs?.legs ?? [];
+    if (!legs.some((l) => routes.get(l.key)?.path)) return null;
+    return legs.flatMap((l) => routes.get(l.key)?.path ?? ([[l.from.lng, l.from.lat], [l.to.lng, l.to.lat]] as [number, number][]));
+  }, [selectedLegs, routes]);
+  const hotelMarkers = useMemo(() => {
+    const h = selectedLegs?.hotel;
+    const pts = [h?.start, h?.end].filter((p): p is LatLng => Boolean(p));
+    const unique = pts.filter((p, i) => pts.findIndex((q) => haversineKm(p, q) < 0.03) === i && !markers.some((m) => haversineKm(p, m) < 0.03));
+    return unique.map((p, i) => ({ id: `hotel-${i}`, lat: p.lat, lng: p.lng, label: "Hotel", color: ITEM_KIND_META.checkin.color, badge: <Hotel /> }));
+  }, [selectedLegs, markers]);
   const selectedCity = cities.find((c) => c.id === selectedDay?.city_id);
 
   // Stops that match a booking but aren't linked yet get linked, once per visit. Nothing is deleted.
@@ -235,6 +294,104 @@ export function ItineraryPlanner({
     linkingDone = true;
     void linkStopsToBookings(pairs);
   }, [plans]);
+
+  const patchLocal = (dayId: string, patches: { id: string; patch: Partial<PlanStop> }[]) =>
+    setByDay((prev) => ({ ...prev, [dayId]: (prev[dayId] ?? []).map((i) => ({ ...i, ...(patches.find((p) => p.id === i.id)?.patch ?? {}) })).sort((a, b) => a.order_index - b.order_index) }));
+
+  const fixIssue = (dayId: string, issue: Issue, fix: IssueFix) => {
+    const entries = plans.get(dayId) ?? [];
+    const e = entries.find((x) => x.key === issue.key);
+    if (!e?.stop) return;
+    if (fix.kind === "move") {
+      const shift = e.stop.start_time ? toMinutes(fix.time) - toMinutes(e.stop.start_time) : 0;
+      const end = e.stop.end_time ? fromMinutes(toMinutes(e.stop.end_time) + shift) : null;
+      patchLocal(dayId, [{ id: e.stop.id, patch: { start_time: fix.time, end_time: end } }]);
+      start(async () => {
+        const res = await updateStop(e.stop!.id, { start_time: fix.time, end_time: end });
+        if (!res.ok) toast.error(res.error);
+      });
+    } else if (fix.kind === "swap") {
+      const p = entries.find((x) => x.key === fix.withKey)?.stop;
+      if (!p) return;
+      // The two trade places; each keeps its own length.
+      const a = { start: p.start_time?.slice(0, 5) ?? null, len: stopMinutes(e.stop) };
+      const b = { start: e.stop.start_time?.slice(0, 5) ?? null, len: stopMinutes(p) };
+      const eStart = a.start;
+      const eEnd = eStart && a.len ? fromMinutes(toMinutes(eStart) + a.len) : null;
+      const pStart = eEnd ?? b.start;
+      const pEnd = pStart && b.len ? fromMinutes(toMinutes(pStart) + b.len) : null;
+      const patches: StopPatch[] = [
+        { id: e.stop.id, order_index: p.order_index, start_time: eStart, end_time: eEnd },
+        { id: p.id, order_index: e.stop.order_index, start_time: pStart, end_time: pEnd },
+      ];
+      patchLocal(dayId, patches.map(({ id, ...patch }) => ({ id, patch: patch as Partial<PlanStop> })));
+      start(async () => {
+        const res = await saveStops(patches);
+        if (!res.ok) toast.error(res.error);
+      });
+    }
+  };
+
+  // Optimize order: preview first, apply on demand, undo from the toast.
+  const [optimizing, setOptimizing] = useState<{ dayId: string; preview: OptimizePreview; patches: StopPatch[]; undo: StopPatch[] } | null>(null);
+  const [applying, startApply] = useTransition();
+  const minutesFor = useCallback(
+    (a: LatLng, b: LatLng) => {
+      const km = haversineKm(a, b);
+      return routes.get(legKey(a, b, legMode(km)))?.minutes ?? estimateMinutes(km);
+    },
+    [routes],
+  );
+  const openOptimize = (dayId: string) => {
+    const entries = plans.get(dayId) ?? [];
+    const locs = locations.get(dayId);
+    const stops: OptStop[] = entries.map((e) => {
+      const loc = locs?.get(e.key);
+      const len = e.start && e.end ? toMinutes(e.end) - toMinutes(e.start) : e.stop ? stopMinutes(e.stop, e.place) : null;
+      return { key: e.key, fixed: e.locked || Boolean(e.booking) || Boolean(e.stop?.fixed_time) || !loc?.pin, point: loc?.from ?? loc?.pin ?? null, exit: loc?.to ?? null, start: e.start, minutes: len && len > 0 ? len : null };
+    });
+    const hotel = legsByDay.get(dayId)?.hotel ?? { start: null, end: null };
+    const r = optimizeDay(stops, hotel, minutesFor);
+    const byKey = new Map(entries.map((e) => [e.key, e]));
+    const stopKeys = r.order.filter((k) => byKey.get(k)?.stop);
+    const sortedIndexes = entries.flatMap((e) => (e.stop ? [e.stop.order_index] : [])).sort((a, b) => a - b);
+    const patches: StopPatch[] = stopKeys.map((k, i) => {
+      const t = r.times.get(k);
+      return { id: byKey.get(k)!.stop!.id, order_index: sortedIndexes[i] ?? i, ...(t ? { start_time: t.start, end_time: t.end } : {}) };
+    });
+    const undo: StopPatch[] = entries.flatMap((e) => (e.stop ? [{ id: e.stop.id, order_index: e.stop.order_index, start_time: e.stop.start_time?.slice(0, 5) ?? null, end_time: e.stop.end_time?.slice(0, 5) ?? null }] : []));
+    setOptimizing({
+      dayId,
+      patches,
+      undo,
+      preview: {
+        before: entries.map((e) => ({ key: e.key, title: e.title, number: e.number })),
+        after: r.order.map((k) => ({ key: k, title: byKey.get(k)!.title, time: r.times.get(k)?.start ?? byKey.get(k)!.start })),
+        beforeMinutes: r.beforeMinutes,
+        afterMinutes: r.afterMinutes,
+        changed: r.changed,
+      },
+    });
+  };
+  const applyOptimize = () => {
+    if (!optimizing) return;
+    const { dayId, patches, undo } = optimizing;
+    startApply(async () => {
+      const res = await saveStops(patches);
+      if (!res.ok) return void toast.error(res.error);
+      patchLocal(dayId, patches.map(({ id, ...patch }) => ({ id, patch: patch as Partial<PlanStop> })));
+      setOptimizing(null);
+      toast.success("Day re-ordered", {
+        action: {
+          label: "Undo",
+          onClick: () => {
+            patchLocal(dayId, undo.map(({ id, ...patch }) => ({ id, patch: patch as Partial<PlanStop> })));
+            void saveStops(undo).then((u) => (u.ok ? toast.success("Undone") : toast.error(u.error)));
+          },
+        },
+      });
+    });
+  };
 
   const dayRefs = useMemo(() => days.map((d) => ({ id: d.id, label: `Day ${d.day_number}`, date: d.date })), [days]);
 
@@ -328,6 +485,23 @@ export function ItineraryPlanner({
     const ids = new Set(t && d.both_cities ? [t.fromId, t.toId] : [d.city_id]);
     return places.filter((p) => ids.has(p.city_id));
   };
+  const connectorNodes = (dayId: string) => {
+    const t = timing.get(dayId);
+    if (!t) return undefined;
+    const out = new Map<string, React.ReactNode>();
+    for (const [key, c] of t.connectors) {
+      const stop = plans.get(dayId)?.find((e) => e.key === key)?.stop ?? null;
+      out.set(key, <ConnectorLine connector={c} stopId={stop?.id ?? null} onLocal={(patch) => stop && patchLocal(dayId, [{ id: stop.id, patch }])} />);
+    }
+    return out;
+  };
+  const issueNodes = (dayId: string) => {
+    const t = timing.get(dayId);
+    if (!t) return undefined;
+    const out = new Map<string, React.ReactNode>();
+    for (const [key, list] of t.issues.byKey) out.set(key, <IssueList issues={list} onFix={(i, f) => fixIssue(dayId, i, f)} />);
+    return out;
+  };
   const nearOf = (d: ItineraryDay) => {
     const c = cities.find((x) => x.id === d.city_id);
     return c?.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : null;
@@ -404,7 +578,7 @@ export function ItineraryPlanner({
                   return (
                     <li key={d.id}>
                       {compact && !expanded ? (
-                        <CompactDayRow day={d} travel={travelFor(d)} cityName={cityName(d.city_id)} stops={plans.get(d.id)?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} />
+                        <CompactDayRow day={d} travel={travelFor(d)} cityName={cityName(d.city_id)} stops={plans.get(d.id)?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} extra={<IssuesChip count={timing.get(d.id)?.issues.count ?? 0} className="hidden sm:inline-flex" />} />
                       ) : (
                         <DayCard
                           day={d}
@@ -424,6 +598,20 @@ export function ItineraryPlanner({
                           onToggle={compact ? () => setFolded(true) : () => toggleDay(d.id)}
                           onFocusStop={(key) => focusStop(d.id, key)}
                           onMoveStop={moveStop}
+                          chips={<IssuesChip count={timing.get(d.id)?.issues.count ?? 0} />}
+                          headerExtra={
+                            <>
+                              {!compact && timing.get(d.id) && <DayBar bar={timing.get(d.id)!.bar} />}
+                              {timing.get(d.id)?.issues.overloaded && <OverloadNote minutes={timing.get(d.id)!.issues.overloaded!.minutes} />}
+                            </>
+                          }
+                          connectors={connectorNodes(d.id)}
+                          issues={issueNodes(d.id)}
+                          menuExtra={
+                            <DropdownMenuItem onSelect={() => openOptimize(d.id)} disabled={(plans.get(d.id)?.length ?? 0) < 2}>
+                              <ArrowUpDown /> Optimize order
+                            </DropdownMenuItem>
+                          }
                           onLocalChange={(itemId, patch) =>
                             setByDay((prev) => ({ ...prev, [d.id]: (prev[d.id] ?? []).map((i) => (i.id === itemId ? { ...i, ...patch } : i)) }))
                           }
@@ -474,8 +662,9 @@ export function ItineraryPlanner({
               </div>
               <MapView
                 className="h-[320px] lg:h-[calc(100dvh-11rem)] lg:max-h-[760px]"
-                markers={markers}
+                markers={[...markers, ...hotelMarkers]}
                 polyline
+                path={mapPath}
                 hidePoi
                 onMarkerClick={onMarkerClick}
                 focus={focus}
@@ -497,6 +686,7 @@ export function ItineraryPlanner({
         </div>
         </>
       )}
+      <OptimizeDialog preview={optimizing?.preview ?? null} onClose={() => setOptimizing(null)} onApply={applyOptimize} pending={applying} />
     </PageTransition>
   );
 }

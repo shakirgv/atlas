@@ -2183,7 +2183,50 @@
       "myPlaces": "My places",
       "onTheMap": "On the map",
       "noPin": "No pin"
-    }
+    },
+    "connector": {
+      "line": "{minutes} min {way} · {distance}",
+      "lineNoDistance": "{minutes} min {way}",
+      "estimate": "≈ {text}",
+      "walk": "walk",
+      "byCar": "by car/taxi",
+      "byMetro": "by metro",
+      "byTaxi": "by taxi",
+      "byBus": "by bus",
+      "set": "set",
+      "changeHint": "Change how you get here",
+      "explain": "How do you get here? Routing has walking and driving only, so set metro or bus times yourself.",
+      "way": "Way",
+      "modeWalk": "Walk",
+      "modeMetro": "Metro",
+      "modeTaxi": "Taxi",
+      "modeBus": "Bus",
+      "minutes": "Minutes",
+      "useEstimate": "Use estimate",
+      "minutesInvalid": "Enter minutes, 0 to 1440"
+    },
+    "issues": {
+      "count": "{count, plural, one {# issue} other {# issues}}",
+      "overlap": "Starts before {title} ends ({time})",
+      "tight": "{gap} min to get here; the way takes {travel} min",
+      "closed": "{place} is closed on {weekday}",
+      "moveTo": "Move to {time}",
+      "swap": "Swap with previous",
+      "otherDay": "Move to another day",
+      "overloaded": "Overloaded day: {hours} planned with travel. Move a stop to another day?"
+    },
+    "optimize": {
+      "menu": "Optimize order",
+      "title": "Optimize order",
+      "alreadyBest": "This order already travels least. Bookings and fixed-time stops stay where they are.",
+      "saves": "Saves about {duration} of travel ({before} → {after} min). Bookings and fixed-time stops stay where they are.",
+      "now": "Now",
+      "newOrder": "New order",
+      "apply": "Apply",
+      "applied": "Day re-ordered",
+      "undone": "Undone"
+    },
+    "hotel": "Hotel"
   },
   "dateShift": {
     "longerOrShorter": "The stay got longer or shorter",

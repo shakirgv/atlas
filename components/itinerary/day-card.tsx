@@ -48,6 +48,7 @@ export function DayCard({
   headerExtra,
   bodyExtra,
   menuExtra,
+  chips,
 }: {
   day: ItineraryDay;
   /** The day's stops and bookings as one list, numbered. */
@@ -75,6 +76,8 @@ export function DayCard({
   headerExtra?: React.ReactNode;
   bodyExtra?: React.ReactNode;
   menuExtra?: React.ReactNode;
+  /** Small badges beside the date, shown open or closed ("2 issues"). */
+  chips?: React.ReactNode;
 }) {
   const items = entries.flatMap((e) => (e.stop ? [e.stop] : []));
   const { setNodeRef, isOver } = useDroppable({ id: `day:${day.id}`, data: { type: "day", dayId: day.id } });
@@ -165,6 +168,7 @@ export function DayCard({
                 {day.date ? fmtDate(day.date, "EEEE, dd MMM") : `Day ${day.day_number}`}
                 {isToday && <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">TODAY</span>}
                 {travel && <TravelDayBadge />}
+                {chips}
               </span>
               {!open && title && <span className="mt-0.5 block truncate font-display text-[22px] font-semibold leading-tight">{title}</span>}
               {!open && <span className="mt-1 block truncate text-sm text-muted">{summary}</span>}

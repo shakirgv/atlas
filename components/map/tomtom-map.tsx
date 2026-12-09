@@ -46,6 +46,8 @@ export type MapProps = {
   hidePoi?: boolean;
   /** Adds a button that frames only these markers (the country), while the first view frames everything. */
   zoomTo?: { label: string; ids: string[] };
+  /** The route along streets, [lng, lat] pairs, drawn solid instead of the straight dashed line through the markers. */
+  path?: [number, number][] | null;
   /** Points to frame while there are no markers: one point centers on it, several are fitted (a city, or a country's cities). */
   frame?: { lat: number; lng: number }[];
 };
@@ -158,12 +160,15 @@ function ClusterFace({ count }: { count: number }) {
 }
 
 /** The itinerary's dashed line between stops, drawn under the markers. Added again whenever the style is replaced. */
-function drawRoute(map: MapLibreMap, markers: MapMarker[], on: boolean) {
+function drawRoute(map: MapLibreMap, markers: MapMarker[], on: boolean, path?: [number, number][] | null) {
   // Icon markers (home, a leg's transport) are not stops of the route.
   markers = markers.filter((m) => !m.icon);
-  const data: GeoJSON.Feature<GeoJSON.LineString> = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: markers.map((m) => [m.lng, m.lat]) } };
+  const real = Boolean(path && path.length > 1);
+  const coordinates = real ? path! : markers.map((m) => [m.lng, m.lat]);
+  const data: GeoJSON.Feature<GeoJSON.LineString> = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } };
   const src = map.getSource(ROUTE) as { setData?: (d: GeoJSON.Feature) => void } | undefined;
-  if (!on || markers.length < 2) {
+  if (map.getLayer(ROUTE) && Boolean(map.getLayer(ROUTE)?.metadata) !== real) map.removeLayer(ROUTE);
+  if (!on || coordinates.length < 2) {
     if (map.getLayer(ROUTE)) map.removeLayer(ROUTE);
     if (src) map.removeSource(ROUTE);
     return;
@@ -175,14 +180,15 @@ function drawRoute(map: MapLibreMap, markers: MapMarker[], on: boolean) {
       id: ROUTE,
       type: "line",
       source: ROUTE,
+      metadata: real ? { path: true } : undefined,
       layout: { "line-cap": "round", "line-join": "round" },
-      paint: { "line-color": "#E8532F", "line-width": 3, "line-opacity": 0.85, "line-dasharray": [2, 2.7] },
+      paint: real ? { "line-color": "#E8532F", "line-width": 4, "line-opacity": 0.8 } : { "line-color": "#E8532F", "line-width": 3, "line-opacity": 0.85, "line-dasharray": [2, 2.7] },
     });
   }
 }
 
 /** MapLibre on TomTom's vector map, light or dark with the app. Load via next/dynamic with ssr:false. */
-export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick, center, zoom = 12, className, fitKey, focus, cluster, lines = [], hideLabels = [], hidePoi = false, zoomTo, frame }: MapProps) {
+export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick, center, zoom = 12, className, fitKey, focus, cluster, lines = [], hideLabels = [], hidePoi = false, zoomTo, frame, path = null }: MapProps) {
   const [initial] = useState(() => ({
     center: center ?? (markers[0] ? ([markers[0].lat, markers[0].lng] as [number, number]) : ([20, 10] as [number, number])),
     zoom: toMapZoom(markers.length || center ? zoom : 2),
@@ -190,10 +196,10 @@ export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick
   // A focused marker keeps its label open until the map is clicked.
   const [dismissed, setDismissed] = useState<number | null>(null);
   const tip = focus && focus.nonce !== dismissed ? focus.id : null;
-  const route = useRef({ markers, polyline: Boolean(polyline), lines, hideLabels, hidePoi });
+  const route = useRef({ markers, polyline: Boolean(polyline), lines, hideLabels, hidePoi, path });
   const focusNonce = useRef<number | null>(null);
   useEffect(() => {
-    route.current = { markers, polyline: Boolean(polyline), lines, hideLabels, hidePoi };
+    route.current = { markers, polyline: Boolean(polyline), lines, hideLabels, hidePoi, path };
     focusNonce.current = focus?.nonce ?? null;
   });
   const { container, map } = useBaseMap({
@@ -207,18 +213,18 @@ export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick
       // A new style has its own layers: forget the labels saved from the old one.
       originalFields.delete(m);
       poiVisibility.delete(m);
-      drawRoute(m, route.current.markers, route.current.polyline);
+      drawRoute(m, route.current.markers, route.current.polyline, route.current.path);
       drawLines(m, route.current.lines);
       hidePlaceLabels(m, route.current.hideLabels);
       setBasemapPoi(m, route.current.hidePoi);
     },
   });
 
-  const routeKey = (polyline ? markers.map((m) => `${m.lng},${m.lat}`).join("|") : "") + JSON.stringify(lines) + hideLabels.join("|") + (hidePoi ? "|poi" : "");
+  const routeKey = (polyline ? markers.map((m) => `${m.lng},${m.lat}`).join("|") + (path ? `|p${path.length}:${path[0]?.join(",")}:${path.at(-1)?.join(",")}` : "") : "") + JSON.stringify(lines) + hideLabels.join("|") + (hidePoi ? "|poi" : "");
   useEffect(() => {
     if (!map) return;
     const run = () => {
-      drawRoute(map, route.current.markers, route.current.polyline);
+      drawRoute(map, route.current.markers, route.current.polyline, route.current.path);
       drawLines(map, route.current.lines);
       hidePlaceLabels(map, route.current.hideLabels);
       setBasemapPoi(map, route.current.hidePoi);

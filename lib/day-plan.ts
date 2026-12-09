@@ -274,7 +274,7 @@ export function routeInTitle(title: string): { from: string; to: string } | null
   return from && to ? { from, to } : null;
 }
 
-type LocateContext = {
+export type LocateContext = {
   date: string | null;
   /** The day's city, and on a travel day the other one too. */
   cities: PlanCity[];
@@ -338,6 +338,22 @@ export function locateEntry(e: PlanEntry, ctx: LocateContext): EntryLocation {
     return { pin, from: a ?? pin, to: b ?? pin };
   }
   return { pin: null, from: null, to: null };
+}
+
+/** Where a stay booking is: its own place, else its address once looked up. */
+export function stayQuery(b: Pick<PlanBooking, "to_label" | "place_id">, ctx: Pick<LocateContext, "cities" | "places">): GeoQuery | null {
+  if (b.place_id && point(ctx.places.get(b.place_id))) return null;
+  const address = b.to_label?.trim();
+  if (!address) return null;
+  const near = point(ctx.cities[0]);
+  return { key: geoKey(address, near), q: address, near };
+}
+
+export function stayPoint(b: Pick<PlanBooking, "to_label" | "place_id">, ctx: LocateContext): LatLng | null {
+  const own = b.place_id ? point(ctx.places.get(b.place_id)) : null;
+  if (own) return own;
+  const q = stayQuery(b, ctx);
+  return q ? (ctx.geocoded.get(q.key) ?? null) : null;
 }
 
 /** The stay place of a city to fall back on: a planned or visited one with a pin first. */
