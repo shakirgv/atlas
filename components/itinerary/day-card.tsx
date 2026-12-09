@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { ArrowRightLeft, ChevronDown, Copy, CornerDownLeft, Loader2, MoonStar, MoreHorizontal, NotebookPen, Trash2 } from "lucide-react";
+import { ArrowRightLeft, ChevronDown, Clock, Copy, CornerDownLeft, Loader2, MoonStar, MoreHorizontal, NotebookPen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { addStop, deleteDay, duplicateDay, moveDay, updateDay } from "@/actions/itinerary";
 import { TravelDayBadge } from "@/components/common/travel-day-badge";
@@ -12,6 +12,7 @@ import type { CityVM, PlaceVM } from "@/lib/data";
 import type { Booking, ItineraryDay, ItineraryItem } from "@/lib/types";
 import { BOOKING_TYPE_META } from "@/lib/icons";
 import { cn, pluralize } from "@/lib/utils";
+import { formatHours, LONG_DAY_HOURS, plannedMinutes } from "@/lib/place-visit";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -64,9 +65,11 @@ export function DayCard({
   const inputRef = useRef<HTMLInputElement>(null);
   const isToday = day.date === todayIso();
   const done = items.filter((i) => i.done).length;
+  // The stops' own lengths added up; a day over ten hours of them gets a warning.
+  const planned = plannedMinutes(items);
   const preview = quick.trim() ? parseStop(quick) : null;
   const cityName = cities.find((c) => c.id === day.city_id)?.name;
-  const summary = [cityName, pluralize(items.length, "stop"), bookings.length ? pluralize(bookings.length, "booking") : null, done ? `${done} done` : null].filter(Boolean).join(" · ");
+  const summary = [cityName, pluralize(items.length, "stop"), planned ? `${formatHours(planned)} planned` : null, bookings.length ? pluralize(bookings.length, "booking") : null, done ? `${done} done` : null].filter(Boolean).join(" · ");
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -214,6 +217,13 @@ export function DayCard({
                 </NativeSelect>
               </div>
             </div>
+
+            {planned > LONG_DAY_HOURS * 60 && (
+              <p className="mt-3 flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm text-ink" role="status" data-testid="long-day">
+                <Clock className="size-4 shrink-0 text-[#b57a14] dark:text-planned" />
+                {formatHours(planned)} planned. That is a long day: move something to another day?
+              </p>
+            )}
 
             {bigTimeShift && (
               <p className="mt-3 flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm text-ink">

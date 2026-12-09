@@ -179,7 +179,26 @@ export function PlaceDrawerContent({
     hasHours && { icon: Clock, key: "hours", label: "Opening hours", body: <dd>{place.opening_hours}</dd> },
     hasDuration && { icon: Timer, key: "duration", label: "Visit time", body: <dd>{formatDuration(place.visit_minutes!)}</dd> },
     cost && { icon: Wallet, key: "cost", label: "Cost", body: <dd><CostText parts={cost} /></dd> },
-    ticket && { icon: Ticket, key: "ticket", label: "Tickets", body: <dd>{ticket}</dd> },
+    ticket && {
+      icon: Ticket,
+      key: "ticket",
+      label: "Tickets",
+      body: (
+        <dd className="flex flex-col gap-0.5">
+          <span>{ticket}</span>
+          {place.ticket_url && (
+            <a href={place.ticket_url} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
+              {hostOf(place.ticket_url)}
+            </a>
+          )}
+          {place.ticket_booking_id && (
+            <Link href="/bookings" className="text-accent">
+              Open booking
+            </Link>
+          )}
+        </dd>
+      ),
+    },
     place.phone && { icon: Phone, key: "phone", label: "Phone", body: <dd><a href={`tel:${place.phone}`} className="text-accent">{place.phone}</a></dd> },
     hasLink && {
       icon: ExternalLink,

@@ -5,7 +5,7 @@ import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
 import { isDreamTrip } from "@/lib/map-status";
 import { visitCheck, type PlaceDayRef } from "@/lib/place-status";
-import { buildAlerts } from "@/lib/alerts";
+import { buildAlerts, mustSeeAlerts, ticketAlerts } from "@/lib/alerts";
 import { entryOverview, latestPassport, latestPassportExpiry } from "@/lib/entry";
 import { tripDocumentSlots } from "@/lib/document-slots";
 import { summarizeBudget } from "@/lib/budget";
@@ -182,6 +182,16 @@ export default async function DashboardPage() {
     .sort((a, b) => (b.day.date ?? "").localeCompare(a.day.date ?? ""))
     .slice(0, 4);
 
+  // Tickets still to book, and must-see places not on a day, in trips that are not over.
+  const openTripIds = new Set(g.trips.filter((t) => t.status !== "completed" && !(t.end_date && t.end_date < today)).map((t) => t.id));
+  const tripOfCity = new Map(g.cities.map((c) => [c.id, g.countries.find((k) => k.id === c.trip_country_id)?.trip_id ?? null]));
+  const livePlaces = g.places.filter((p) => openTripIds.has(tripOfCity.get(p.city_id) ?? ""));
+  const scheduledPlaceIds = new Set(daysByPlace.keys());
+  const placeAlerts = [
+    ...ticketAlerts(livePlaces, (id) => (daysByPlace.get(id) ?? []).map((d) => ({ dayNumber: d.dayNumber, date: d.date })), today),
+    ...mustSeeAlerts(livePlaces, scheduledPlaceIds),
+  ];
+
   return (
     <Dashboard
       visitChecks={visitChecks}
@@ -213,7 +223,7 @@ export default async function DashboardPage() {
       budgetExtras={budgetExtras}
       countdown={trip && !over && span.departure ? { tripId: trip.id, departure: span.departure, today, done: tasksDone } : null}
       coldCheck={destination && !destination.isHome ? destination.weather : null}
-      alerts={[...checks, ...buildAlerts({
+      alerts={[...checks, ...placeAlerts, ...buildAlerts({
         documents: g.documents,
         trips: g.trips,
         countries: g.countries,

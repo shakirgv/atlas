@@ -26,6 +26,7 @@ const ACTIONS: Record<Alert["kind"], string> = {
   packing: "Packing",
   insurance: "Documents",
   weather: "Packing",
+  places: "Places",
 };
 
 /** An info item when the arrival day (forecast) or the arrival month (typical) goes below freezing. */

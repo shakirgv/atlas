@@ -8,7 +8,7 @@ import type { LegView } from "@/lib/server/route-data";
 import type { CountryVM } from "@/lib/data";
 import type { DocumentRow, Expense, Trip } from "@/lib/types";
 
-export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" | "booking" | "packing" | "insurance" | "weather"; /** Label of the link, when the kind's usual one doesn't say enough. */ action?: string };
+export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" | "booking" | "packing" | "insurance" | "weather" | "places"; /** Label of the link, when the kind's usual one doesn't say enough. */ action?: string };
 
 /** Passport must be valid 6 months after a trip's end date. */
 export function passportWarnings(documents: DocumentRow[], trips: Trip[]): Alert[] {
@@ -104,4 +104,68 @@ export function buildAlerts({ documents, trips, countries, expenses, entries = [
   }
   const rank = { danger: 0, warning: 1, info: 2 };
   return alerts.sort((a, b) => rank[a.level] - rank[b.level]);
+}
+
+type TicketPlace = { id: string; name: string; ticket_needed?: boolean | null; ticket_booked?: boolean | null; must_see?: boolean | null; city_id: string };
+type PlaceDay = { dayNumber: number; date: string | null };
+
+/** Within this many days a ticket that is not booked is urgent. */
+export const TICKET_URGENT_DAYS = 14;
+
+/**
+ * Tickets still to book, for the heads-up list. A place on a day within two weeks gets its own item (more urgent
+ * the closer the day); the rest fold into one line, "3 tickets to book", that opens the list filtered to them.
+ */
+export function ticketAlerts(places: TicketPlace[], scheduleOf: (id: string) => PlaceDay[], today = todayIso()): Alert[] {
+  const open = places.filter((p) => p.ticket_needed && !p.ticket_booked);
+  const out: Alert[] = [];
+  const rest: TicketPlace[] = [];
+  for (const p of open) {
+    const soon = scheduleOf(p.id)
+      .map((d) => ({ ...d, left: d.date ? daysUntil(d.date, toDate(today)!) : null }))
+      .filter((d): d is PlaceDay & { left: number } => d.left !== null && d.left >= 0 && d.left <= TICKET_URGENT_DAYS)
+      .sort((a, b) => a.left - b.left)[0];
+    if (!soon) {
+      rest.push(p);
+      continue;
+    }
+    out.push({
+      id: `ticket-${p.id}`,
+      level: soon.left <= 3 ? "danger" : "warning",
+      kind: "places",
+      title: `Book tickets for ${p.name}`,
+      detail: `Day ${soon.dayNumber} is ${soon.left === 0 ? "today" : soon.left === 1 ? "tomorrow" : `in ${soon.left} days`}`,
+      href: `/places?open=${p.id}`,
+      action: "Open place",
+    });
+  }
+  if (rest.length) {
+    out.push({
+      id: "tickets-to-book",
+      level: "info",
+      kind: "places",
+      title: pluralize(rest.length, "ticket") + " to book",
+      detail: rest.slice(0, 4).map((p) => p.name).join(", ") + (rest.length > 4 ? "…" : ""),
+      href: "/places?tickets=1",
+      action: "Show places",
+    });
+  }
+  return out;
+}
+
+/** Must-see places that are on no day yet, in a trip that is still ahead. */
+export function mustSeeAlerts(places: TicketPlace[], scheduled: Set<string>): Alert[] {
+  const open = places.filter((p) => p.must_see && !scheduled.has(p.id));
+  if (!open.length) return [];
+  return [
+    {
+      id: "must-see-unscheduled",
+      level: "info",
+      kind: "places",
+      title: `${pluralize(open.length, "must-see place")} not on your itinerary`,
+      detail: open.slice(0, 4).map((p) => p.name).join(", ") + (open.length > 4 ? "…" : ""),
+      href: "/places?must=1&unscheduled=1",
+      action: "Add to day",
+    },
+  ];
 }

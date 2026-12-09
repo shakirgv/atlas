@@ -1866,7 +1866,33 @@
       "statusPlannedAuto": "Planned automatically: it is on a day of your itinerary.",
       "statusPlannedHint": "Planned is set automatically when it goes on a day.",
       "costPlaceholder": "Amount",
-      "needsMigration": "Saved. The visit time, ticket and must-see details need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then save again."
+      "needsMigration": "Saved. The visit time, ticket and must-see details need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then save again.",
+      "addToDay": "Add to day",
+      "notYet": "Not yet",
+      "time": "Time",
+      "noDays": "No itinerary days in {city} yet.",
+      "dayOption": "Day {number}",
+      "mustSee": "Must-see",
+      "visitTime": "Visit time",
+      "customMinutes": "Custom visit time in minutes",
+      "custom": "Custom",
+      "minutesUnit": "min",
+      "phone": "Phone",
+      "ticketNeeded": "Ticket needed",
+      "ticketPrice": "Ticket price",
+      "booked": "Booked",
+      "bookingLink": "Booking link",
+      "createBooking": "Create booking",
+      "saveFirst": "Save your changes first.",
+      "bookingHint": "Adds it to Bookings, linked to this place and its day.",
+      "openBooking": "Open booking",
+      "bookingCreated": "Booking created",
+      "alreadyBooked": "Already booked",
+      "visitSummary": "Rating, opening hours, cost, link and notes",
+      "dupLooksLike": "Looks like ‘{name}’ is already saved",
+      "openIt": "Open it",
+      "addAnyway": "Add anyway",
+      "openingHoursPlaceholder": "Opening hours"
     },
     "mapPopup": {
       "categoryCity": "{category} · {city}"
@@ -1921,7 +1947,29 @@
       "toolbar": "Actions for selected places"
     },
     "mustSeeOn": "Marked as must-see",
-    "mustSeeOff": "Removed from must-see"
+    "mustSeeOff": "Removed from must-see",
+    "alerts": {
+      "bookTickets": "Book tickets for {name}",
+      "dayIs": "{when, select, today {Day {day} is today} tomorrow {Day {day} is tomorrow} other {Day {day} is in {days, plural, one {# day} other {# days}}}}",
+      "ticketsToBook": "{count, plural, one {# ticket} other {# tickets}} to book",
+      "openPlace": "Open place",
+      "showPlaces": "Show places",
+      "mustSeeNotPlanned": "{count, plural, one {# must-see place} other {# must-see places}} not on your itinerary",
+      "addToDay": "Add to day"
+    },
+    "sort": {
+      "default": "Sort: Default",
+      "mustFirst": "Sort: Must-see first",
+      "label": "Sort"
+    },
+    "filters": {
+      "ticketNotBooked": "Ticket not booked",
+      "mustSee": "Must-see"
+    },
+    "day": {
+      "planned": "{hours} planned",
+      "longDay": "{hours} planned. That is a long day: move something to another day?"
+    }
   },
   "itinerary": {
     "emptyTitle": "Add a country to start planning",

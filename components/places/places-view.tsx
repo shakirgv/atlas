@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { restorePlaceMustSee, setPlacesMustSee } from "@/actions/places";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, CalendarX2, ChevronDown, ImageOff, Images, CheckSquare, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Table2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarX2, ChevronDown, ImageOff, Images, CheckSquare, Heart, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Table2, Ticket, X } from "lucide-react";
 import type { PlaceVM } from "@/lib/data";
 import { PLACE_STATUSES, type PhotoView, type PlaceCategory, type PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
@@ -23,10 +23,12 @@ import {
   PAGE_SIZE,
   pageOf,
   selectionRange,
+  sortPlaces,
   toggleId,
   parsePlaceFilters,
   withCountry,
   type PlaceListFilters,
+  type PlaceSort,
 } from "@/lib/place-list";
 import { cn, pluralize } from "@/lib/utils";
 import { useSchedulePlace } from "@/components/cities/use-schedule-place";
@@ -64,6 +66,8 @@ const MORE_FILTERS = [
   { key: "notInItinerary", label: "Not in itinerary", icon: CalendarX2 },
   { key: "missingPin", label: "Missing pin", icon: MapPinOff },
   { key: "missingCover", label: "Missing cover", icon: ImageOff },
+  { key: "ticketsToBook", label: "Ticket not booked", icon: Ticket },
+  { key: "mustSee", label: "Must-see", icon: Heart },
 ] as const;
 
 export function PlacesView({
@@ -133,7 +137,7 @@ export function PlacesView({
 
   const scheduled = useMemo(() => new Set(Object.keys(schedule)), [schedule]);
   const ctx = useMemo(() => ({ cities, scheduled }), [cities, scheduled]);
-  const filtered = useMemo(() => filterPlaceList(places, filters, ctx), [places, filters, ctx]);
+  const filtered = useMemo(() => sortPlaces(filterPlaceList(places, filters, ctx), filters.sort), [places, filters, ctx]);
   const counts = useMemo(() => moreFilterCounts(places, filters, ctx), [places, filters, ctx]);
   const cityOptions = citiesInCountry(cities, country);
   const scoped = useMemo(() => filterPlaceList(places, { ...DEFAULT_PLACE_FILTERS, country, city }, ctx), [places, country, city, ctx]);
@@ -354,6 +358,10 @@ export function PlacesView({
                     {PLACE_STATUS_META[s].label}
                   </option>
                 ))}
+              </NativeSelect>
+              <NativeSelect value={filters.sort} onChange={(e) => set({ sort: e.target.value as PlaceSort })} aria-label="Sort" className="sm:w-40">
+                <option value="default">Sort: Default</option>
+                <option value="must">Sort: Must-see first</option>
               </NativeSelect>
               <Popover>
                 <PopoverTrigger asChild>

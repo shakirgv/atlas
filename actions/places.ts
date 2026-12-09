@@ -354,3 +354,62 @@ export async function deletePlace(id: string): Promise<ActionResult> {
     return fail(e);
   }
 }
+
+/** The itinerary days a new place in this city can go on, for the dialog's "Add to day". */
+export async function loadCityDays(cityId: string): Promise<ActionResult<{ id: string; day_number: number; date: string | null }[]>> {
+  try {
+    const { supabase } = await requireUser();
+    const cid = z.uuid().parse(cityId);
+    const city = must(await supabase.from("cities").select("trip_country_id").eq("id", cid).single());
+    const [days, siblings] = await Promise.all([
+      supabase.from("itinerary_days").select("id, day_number, date, city_id").eq("trip_country_id", city.trip_country_id).order("day_number").then(must),
+      supabase.from("cities").select("id").eq("trip_country_id", city.trip_country_id).then(must),
+    ]);
+    const only = siblings.length === 1;
+    return ok(days.filter((d) => d.city_id === cid || (only && !d.city_id)).map((d) => ({ id: d.id, day_number: d.day_number, date: d.date })));
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * "Create booking" for a place whose ticket is booked: an activity booking linked to the place and to the day it is on,
+ * with the ticket price as its cost. Asking twice returns the booking that already exists.
+ */
+export async function createTicketBooking(placeId: string): Promise<ActionResult<{ bookingId: string; created: boolean }>> {
+  try {
+    const { supabase } = await requireUser();
+    const pid = z.uuid().parse(placeId);
+    const place = must(await supabase.from("places").select("*").eq("id", pid).single());
+    if (place.ticket_booking_id) return ok({ bookingId: place.ticket_booking_id, created: false });
+    const city = must(await supabase.from("cities").select("id, trip_country_id").eq("id", place.city_id).single());
+    const country = must(await supabase.from("trip_countries").select("trip_id").eq("id", city.trip_country_id).single());
+    const items = must(await supabase.from("itinerary_items").select("day_id, start_time").eq("place_id", pid));
+    const days = items.length ? must(await supabase.from("itinerary_days").select("id, date").in("id", items.map((i) => i.day_id))) : [];
+    const today = todayIso();
+    const dated = days.filter((d) => d.date).sort((a, b) => (a.date! >= today ? 0 : 1) - (b.date! >= today ? 0 : 1) || a.date!.localeCompare(b.date!));
+    const day = dated[0] ?? days[0] ?? null;
+    const time = items.find((i) => i.day_id === day?.id)?.start_time?.slice(0, 5) ?? "00:00";
+    const row = {
+      trip_id: country.trip_id,
+      trip_country_id: city.trip_country_id,
+      city_id: city.id,
+      type: "tour",
+      title: place.name,
+      from_label: place.address,
+      start_at: day?.date ? `${day.date}T${time}` : null,
+      cost: place.ticket_price,
+      currency: place.cost_currency,
+      status: "booked",
+    };
+    let res = await supabase.from("bookings").insert({ ...row, place_id: pid, day_id: day?.id ?? null } as never).select("id").single();
+    if (res.error && isMissingSchema(res.error)) res = await supabase.from("bookings").insert(row as never).select("id").single();
+    const booking = must(res);
+    const link = await supabase.from("places").update({ ticket_booked: true, ticket_booking_id: booking.id }).eq("id", pid);
+    if (link.error && !isMissingSchema(link.error)) throw new Error(link.error.message);
+    refreshAll();
+    return ok({ bookingId: booking.id, created: true });
+  } catch (e) {
+    return fail(e);
+  }
+}

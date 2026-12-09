@@ -52,6 +52,9 @@ describe("places list filters in the address", () => {
       notInItinerary: true,
       missingPin: true,
       missingCover: true,
+      ticketsToBook: false,
+      mustSee: false,
+      sort: "default",
       view: "map",
     });
   });
@@ -121,7 +124,7 @@ describe("filtering places", () => {
   });
 
   it("counts each extra filter against what the other filters leave", () => {
-    expect(moreFilterCounts(places, f({ country: "jp", missingPin: true }), ctx)).toEqual({ notInItinerary: 2, missingPin: 1, missingCover: 0 });
+    expect(moreFilterCounts(places, f({ country: "jp", missingPin: true }), ctx)).toEqual({ notInItinerary: 2, missingPin: 1, missingCover: 0, ticketsToBook: 0, mustSee: 0 });
   });
 });
 

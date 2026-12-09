@@ -7,13 +7,13 @@ export type { GeoResult };
 /** Debounced (350ms) search-as-you-type against /api/geocode. */
 export function useGeocode(
   query: string,
-  opts: { layer?: "city" | "any"; country?: string | null; near?: { lat: number; lng: number } | null; enabled?: boolean } = {},
+  opts: { layer?: "city" | "any"; country?: string | null; near?: { lat: number; lng: number } | null; enabled?: boolean; /** Points of interest near `near`, with phone, website and opening hours. */ poi?: boolean } = {},
 ) {
   const [results, setResults] = useState<GeoResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abort = useRef<AbortController | null>(null);
-  const { layer = "any", country, near, enabled = true } = opts;
+  const { layer = "any", country, near, enabled = true, poi = false } = opts;
   const lat = near?.lat;
   const lng = near?.lng;
 
@@ -36,6 +36,7 @@ export function useGeocode(
       try {
         const sp = new URLSearchParams({ q, layer });
         if (country) sp.set("country", country);
+        if (poi) sp.set("poi", "1");
         if (lat !== undefined && lng !== undefined) {
           sp.set("lat", String(lat));
           sp.set("lng", String(lng));
@@ -51,7 +52,7 @@ export function useGeocode(
       }
     }, 350);
     return () => clearTimeout(t);
-  }, [query, layer, country, lat, lng, enabled]);
+  }, [query, layer, country, lat, lng, enabled, poi]);
 
   return { results, loading, error };
 }
