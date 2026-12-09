@@ -181,3 +181,11 @@ export function groupPlacesByCountry<P extends { city_id: string }, C extends { 
     return [{ country, places: own, cities: inCountry }];
   });
 }
+
+/** "10:00" plus 90 minutes is "11:30". A stop that would run past midnight ends at 23:59. */
+export function addMinutes(time: string, minutes: number): string {
+  const [h, m] = time.split(":").map(Number);
+  const total = (h ?? 0) * 60 + (m ?? 0) + minutes;
+  if (total >= 24 * 60) return "23:59";
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}

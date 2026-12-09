@@ -204,6 +204,24 @@ export const placeSchema = z.object({
     .transform((v) => (v ? v : null)),
   opening_hours: optText(300),
   notes: optText(20000),
+  // Planning details (020_place_planning.sql). All optional, so a save that leaves them out changes nothing.
+  must_see: z.boolean().nullish().transform((v) => v === true),
+  visit_minutes: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 5 && v <= 1440), "Use 5 minutes to 24 hours"),
+  ticket_needed: z.boolean().nullish().transform((v) => v === true),
+  ticket_price: optNumber,
+  ticket_booked: z.boolean().nullish().transform((v) => v === true),
+  ticket_url: z
+    .string()
+    .trim()
+    .max(500)
+    .nullish()
+    .transform((v) => (v ? v : null))
+    .refine((v) => !v || /^https?:\/\//i.test(v), "Ticket link must start with http(s)://"),
+  phone: optText(60),
+  source: optText(120),
+  // Not stored on the place: Add to day creates the itinerary stop on save.
+  add_to_day: optUuid,
+  add_time: timeStr,
 });
 export type PlaceInput = z.input<typeof placeSchema>;
 

@@ -3,29 +3,134 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { placeSchema, type PlaceInput } from "@/lib/validation";
 import { mergedPlacePatch } from "@/lib/place-duplicates";
-import { stopTypeForPlace } from "@/lib/place-list";
+import { addMinutes, stopTypeForPlace } from "@/lib/place-list";
 import { cleanupEntityPhotos } from "@/lib/storage";
-import { fail, must, ok, refreshAll } from "@/actions/_util";
+import { derivedStatus } from "@/lib/place-status";
+import { syncPlaceStatuses } from "@/lib/server/place-status";
+import { todayIso } from "@/lib/dates";
+import { fail, isMissingSchema, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult, PlaceStatus } from "@/lib/types";
 import { PLACE_STATUSES } from "@/lib/types";
 
-export async function createPlace(input: PlaceInput): Promise<ActionResult<{ id: string }>> {
+/** The columns 020_place_planning.sql adds. Saved only when they hold something, so an ordinary save never depends on that file. */
+const PLANNING_COLUMNS = ["must_see", "visit_minutes", "ticket_needed", "ticket_price", "ticket_booked", "ticket_url", "phone", "source"] as const;
+type Row = Record<string, unknown>;
+
+function planningFields(data: Row) {
+  const out: Row = {};
+  for (const k of PLANNING_COLUMNS) {
+    const v = data[k];
+    if (v !== undefined && v !== null && v !== false && v !== "") out[k] = v;
+  }
+  return out;
+}
+
+export async function createPlace(input: PlaceInput): Promise<ActionResult<{ id: string; needsMigration?: boolean; dayError?: string }>> {
   try {
     const { supabase } = await requireUser();
-    const data = placeSchema.parse(input);
-    const row = must(await supabase.from("places").insert(data).select("id").single());
+    const { add_to_day, add_time, ...data } = placeSchema.parse(input);
+    const base: Row = Object.fromEntries(Object.entries(data).filter(([k]) => !(PLANNING_COLUMNS as readonly string[]).includes(k)));
+    // A new place is Want to go or Visited; being on a day (below) is what makes it Planned.
+    base.status = data.status === "visited" ? "visited" : "want";
+    const extra = planningFields(data);
+    let needsMigration = false;
+    let res = await supabase.from("places").insert({ ...base, ...extra } as never).select("id").single();
+    if (res.error && isMissingSchema(res.error) && Object.keys(extra).length) {
+      needsMigration = true;
+      res = await supabase.from("places").insert(base as never).select("id").single();
+    }
+    const row = must(res);
+    let dayError: string | null = null;
+    if (add_to_day) {
+      const day = await schedulePlace(row.id, add_to_day, add_time ?? null, data.visit_minutes ?? null);
+      if (!day.ok) dayError = day.error;
+    }
     refreshAll();
-    return ok({ id: row.id });
+    return ok({ id: row.id, needsMigration, ...(dayError ? { dayError } : {}) });
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function updatePlace(id: string, input: PlaceInput): Promise<ActionResult> {
+export async function updatePlace(id: string, input: PlaceInput): Promise<ActionResult<{ needsMigration?: boolean; dayError?: string }>> {
   try {
     const { supabase } = await requireUser();
-    const data = placeSchema.parse(input);
-    must(await supabase.from("places").update(data).eq("id", z.uuid().parse(id)));
+    const pid = z.uuid().parse(id);
+    const { add_to_day, add_time, ...data } = placeSchema.parse(input);
+    const base: Row = Object.fromEntries(Object.entries(data).filter(([k]) => !(PLANNING_COLUMNS as readonly string[]).includes(k)));
+    const scheduled = must(await supabase.from("itinerary_items").select("id").eq("place_id", pid).limit(1)).length > 0;
+    base.status = derivedStatus(data.status, scheduled);
+    // Every planning column is written, so clearing a ticket or the must-see mark sticks.
+    const full: Row = { ...base };
+    for (const k of PLANNING_COLUMNS) full[k] = data[k] ?? (k === "must_see" || k === "ticket_needed" || k === "ticket_booked" ? false : null);
+    let needsMigration = false;
+    let res = await supabase.from("places").update(full as never).eq("id", pid);
+    if (res.error && isMissingSchema(res.error)) {
+      needsMigration = Object.keys(planningFields(data)).length > 0;
+      res = await supabase.from("places").update(base as never).eq("id", pid);
+    }
+    must(res);
+    let dayError: string | undefined;
+    if (add_to_day) {
+      const day = await schedulePlace(pid, add_to_day, add_time ?? null, data.visit_minutes ?? null);
+      if (!day.ok) dayError = day.error;
+    }
+    refreshAll();
+    return ok({ needsMigration, ...(dayError ? { dayError } : {}) });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Sets what a person can set: Want to go or Visited. Planned follows the itinerary, so asking for Want to go
+ * on a place that is on a day leaves it Planned. Returns what it ended up as, and what it was, for Undo.
+ */
+export async function setPlaceStatus(id: string, status: PlaceStatus): Promise<ActionResult<{ status: PlaceStatus; previous: PlaceStatus }>> {
+  try {
+    const { supabase } = await requireUser();
+    const pid = z.uuid().parse(id);
+    const wanted = z.enum(PLACE_STATUSES).parse(status);
+    const place = must(await supabase.from("places").select("status").eq("id", pid).single());
+    const scheduled = must(await supabase.from("itinerary_items").select("id").eq("place_id", pid).limit(1)).length > 0;
+    const next = derivedStatus(wanted, scheduled);
+    if (next !== place.status) must(await supabase.from("places").update({ status: next }).eq("id", pid));
+    refreshAll();
+    return ok({ status: next, previous: place.status as PlaceStatus });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Several places at once (bulk Set status), with each one's earlier status so the whole change can be undone. */
+export async function setPlacesStatus(ids: string[], status: PlaceStatus): Promise<ActionResult<{ previous: Record<string, PlaceStatus> }>> {
+  try {
+    const { supabase } = await requireUser();
+    const list = z.array(z.uuid()).min(1).max(500).parse(ids);
+    const wanted = z.enum(PLACE_STATUSES).parse(status);
+    const places = must(await supabase.from("places").select("id, status").in("id", list));
+    const items = must(await supabase.from("itinerary_items").select("place_id").in("place_id", list));
+    const scheduled = new Set(items.map((i) => i.place_id));
+    const previous: Record<string, PlaceStatus> = {};
+    for (const p of places) {
+      const next = derivedStatus(wanted, scheduled.has(p.id));
+      previous[p.id] = p.status as PlaceStatus;
+      if (next !== p.status) must(await supabase.from("places").update({ status: next }).eq("id", p.id));
+    }
+    refreshAll();
+    return ok({ previous });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Restores earlier statuses (Undo of a bulk change). Each still follows the itinerary. */
+export async function restorePlaceStatuses(previous: Record<string, PlaceStatus>): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const entries = Object.entries(z.record(z.uuid(), z.enum(PLACE_STATUSES)).parse(previous)).slice(0, 500);
+    for (const [id, status] of entries) must(await supabase.from("places").update({ status }).eq("id", id));
+    await syncPlaceStatuses(supabase, entries.map(([id]) => id));
     refreshAll();
     return ok();
   } catch (e) {
@@ -33,10 +138,25 @@ export async function updatePlace(id: string, input: PlaceInput): Promise<Action
   }
 }
 
-export async function setPlaceStatus(id: string, status: PlaceStatus): Promise<ActionResult> {
+/**
+ * "Did you visit it?" after a planned day has passed. Yes makes it Visited. No takes it off the days that have
+ * passed, which puts it back to Want to go unless another day is still ahead.
+ */
+export async function confirmVisit(placeId: string, visited: boolean): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
-    must(await supabase.from("places").update({ status: z.enum(PLACE_STATUSES).parse(status) }).eq("id", z.uuid().parse(id)));
+    const pid = z.uuid().parse(placeId);
+    if (visited) {
+      must(await supabase.from("places").update({ status: "visited" }).eq("id", pid));
+    } else {
+      const items = must(await supabase.from("itinerary_items").select("id, day_id").eq("place_id", pid));
+      const days = items.length ? must(await supabase.from("itinerary_days").select("id, date").in("id", items.map((i) => i.day_id))) : [];
+      const today = todayIso();
+      const past = new Set(days.filter((d) => d.date && d.date < today).map((d) => d.id));
+      const drop = items.filter((i) => past.has(i.day_id)).map((i) => i.id);
+      if (drop.length) must(await supabase.from("itinerary_items").delete().in("id", drop));
+      await syncPlaceStatuses(supabase, [pid]);
+    }
     refreshAll();
     return ok();
   } catch (e) {
@@ -82,6 +202,7 @@ export async function mergePlaces(keepId: string, duplicateIds: string[]): Promi
 
     must(await supabase.from("places").update(mergedPlacePatch(kept, duplicates)).eq("id", keep));
     must(await supabase.from("places").delete().in("id", ids));
+    await syncPlaceStatuses(supabase, [keep]);
     refreshAll();
     return ok({ stops: stops.length, memories: memories.length, photos: photos.length });
   } catch (e) {
@@ -102,9 +223,9 @@ export async function loadCityPlaces(cityId: string): Promise<ActionResult<{ id:
 
 /**
  * Puts a saved place into a day of its own country's itinerary as a linked stop, after the day's other stops.
- * A place only wanted until now is planned once it has a day.
+ * Being on a day makes a place Planned. `durationMinutes` (or the place's own visit time) becomes the stop's length.
  */
-export async function schedulePlace(placeId: string, dayId: string, startTime?: string | null): Promise<ActionResult<{ id: string }>> {
+export async function schedulePlace(placeId: string, dayId: string, startTime?: string | null, durationMinutes?: number | null): Promise<ActionResult<{ id: string }>> {
   try {
     const { supabase } = await requireUser();
     const pid = z.uuid().parse(placeId);
@@ -116,21 +237,20 @@ export async function schedulePlace(placeId: string, dayId: string, startTime?: 
       .or(z.literal(""))
       .transform((v) => v || null)
       .parse(startTime);
-    const place = must(await supabase.from("places").select("id, name, category, status, city_id").eq("id", pid).single());
+    const place = must(await supabase.from("places").select("*").eq("id", pid).single());
     const [day, city] = await Promise.all([
       supabase.from("itinerary_days").select("id, trip_country_id").eq("id", did).single().then(must),
       supabase.from("cities").select("trip_country_id").eq("id", place.city_id).single().then(must),
     ]);
     if (day.trip_country_id !== city.trip_country_id) throw new Error("That day belongs to another country's itinerary.");
     const last = must(await supabase.from("itinerary_items").select("order_index").eq("day_id", did).order("order_index", { ascending: false }).limit(1));
-    const row = must(
-      await supabase
-        .from("itinerary_items")
-        .insert({ day_id: did, title: place.name, type: stopTypeForPlace(place.category), start_time: time, place_id: pid, order_index: (last[0]?.order_index ?? -1) + 1 })
-        .select("id")
-        .single(),
-    );
-    if (place.status === "want") must(await supabase.from("places").update({ status: "planned" }).eq("id", pid));
+    const minutes = z.number().int().min(5).max(1440).nullish().parse(durationMinutes ?? place.visit_minutes ?? null) ?? null;
+    const item = { day_id: did, title: place.name, type: stopTypeForPlace(place.category), start_time: time, end_time: time && minutes ? addMinutes(time, minutes) : null, place_id: pid, order_index: (last[0]?.order_index ?? -1) + 1 };
+    let res = await supabase.from("itinerary_items").insert({ ...item, ...(minutes ? { duration_minutes: minutes } : {}) }).select("id").single();
+    // Before 020_place_planning.sql the length can't be stored; the stop is still added, with an end time when it has a start.
+    if (res.error && isMissingSchema(res.error) && minutes) res = await supabase.from("itinerary_items").insert(item).select("id").single();
+    const row = must(res);
+    await syncPlaceStatuses(supabase, [pid]);
     refreshAll();
     return ok({ id: row.id });
   } catch (e) {
@@ -138,12 +258,13 @@ export async function schedulePlace(placeId: string, dayId: string, startTime?: 
   }
 }
 
-/** Undo for `schedulePlace`: takes the stop back out of its day and gives the place its earlier status. */
-export async function unschedulePlace(stopId: string, placeId: string, previousStatus: PlaceStatus): Promise<ActionResult> {
+/** Undo for `schedulePlace`: takes the stop back out of its day. The place goes back to what the itinerary says. */
+export async function unschedulePlace(stopId: string, placeId: string, _previousStatus?: PlaceStatus): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
-    must(await supabase.from("itinerary_items").delete().eq("id", z.uuid().parse(stopId)).eq("place_id", z.uuid().parse(placeId)));
-    must(await supabase.from("places").update({ status: z.enum(PLACE_STATUSES).parse(previousStatus) }).eq("id", placeId));
+    const pid = z.uuid().parse(placeId);
+    must(await supabase.from("itinerary_items").delete().eq("id", z.uuid().parse(stopId)).eq("place_id", pid));
+    await syncPlaceStatuses(supabase, [pid]);
     refreshAll();
     return ok();
   } catch (e) {

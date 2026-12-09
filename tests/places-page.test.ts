@@ -216,11 +216,13 @@ let placeStatus = "want";
 function client() {
   const from = (table: string) => {
     const call: Call = { table, op: "select", filter: {} };
+    let one = false;
     const result = () => {
-      if (table === "places" && call.op === "select") return { id: "p", name: "Senso-ji", category: "cafe", status: placeStatus, city_id: "tokyo" };
+      // The status sync reads several places at once; the schedule reads one.
+      if (table === "places" && call.op === "select") return one ? { id: "p", name: "Senso-ji", category: "cafe", status: placeStatus, city_id: "tokyo" } : [{ id: P, status: placeStatus }];
       if (table === "itinerary_days") return { id: "d", trip_country_id: dayCountry };
       if (table === "cities") return { trip_country_id: "jp" };
-      if (table === "itinerary_items" && call.op === "select") return [{ order_index: 2 }];
+      if (table === "itinerary_items" && call.op === "select") return [{ order_index: 2, place_id: P }];
       return { id: "new" };
     };
     const chain: Record<string, unknown> = {
@@ -230,7 +232,8 @@ function client() {
       eq: (col: string, v: unknown) => ((call.filter[col] = v), chain),
       order: () => chain,
       limit: () => chain,
-      single: () => chain,
+      in: () => chain,
+      single: () => ((one = true), chain),
       then: (done: (r: unknown) => unknown) => {
         calls.push(call);
         return Promise.resolve({ data: result(), error: null }).then(done);
@@ -259,7 +262,7 @@ describe("Add to itinerary", () => {
 
   it("adds a linked stop after the day's others, at the chosen time", async () => {
     expect(await schedulePlace(P, D, "09:30")).toMatchObject({ ok: true, data: { id: "new" } });
-    expect(calls.find((c) => c.table === "itinerary_items" && c.op === "insert")?.row).toEqual({ day_id: D, title: "Senso-ji", type: "food", start_time: "09:30", place_id: P, order_index: 3 });
+    expect(calls.find((c) => c.table === "itinerary_items" && c.op === "insert")?.row).toEqual({ day_id: D, title: "Senso-ji", type: "food", start_time: "09:30", end_time: null, place_id: P, order_index: 3 });
   });
 
   it("plans a place that was only wanted, and leaves a visited one alone", async () => {

@@ -4,6 +4,7 @@ import { getScope, pickDefaultTrip } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
 import { isDreamTrip } from "@/lib/map-status";
+import { visitCheck, type PlaceDayRef } from "@/lib/place-status";
 import { buildAlerts } from "@/lib/alerts";
 import { entryOverview, latestPassport, latestPassportExpiry } from "@/lib/entry";
 import { tripDocumentSlots } from "@/lib/document-slots";
@@ -166,8 +167,24 @@ export default async function DashboardPage() {
     if (gap) checks.push({ id: `insurance-gap-${trip.id}`, level: "warning", kind: "insurance", title: `Travel insurance doesn't cover all of ${trip.title}`, detail: gap.doc?.title ?? "Travel insurance", href: gap.doc ? `/documents?open=${gap.doc.id}` : "/documents", action: "Open document" });
   }
 
+  // Planned places whose last day has passed, newest first: "Did you visit it?".
+  const dayOfId = new Map(g.days.map((d) => [d.id, d]));
+  const daysByPlace = new Map<string, PlaceDayRef[]>();
+  for (const i of g.items) {
+    const d = i.place_id ? dayOfId.get(i.day_id) : null;
+    if (i.place_id && d) daysByPlace.set(i.place_id, [...(daysByPlace.get(i.place_id) ?? []), { itemId: i.id, dayId: d.id, tripCountryId: d.trip_country_id, dayNumber: d.day_number, date: d.date, startTime: i.start_time }]);
+  }
+  const visitChecks = g.places
+    .flatMap((p) => {
+      const day = visitCheck(p.status, daysByPlace.get(p.id) ?? [], today);
+      return day ? [{ place: { id: p.id, name: p.name }, day: { dayId: day.dayId, dayNumber: day.dayNumber, date: day.date } }] : [];
+    })
+    .sort((a, b) => (b.day.date ?? "").localeCompare(a.day.date ?? ""))
+    .slice(0, 4);
+
   return (
     <Dashboard
+      visitChecks={visitChecks}
       destination={destination}
       today={lang?.today ?? todayDate}
       languages={(lang?.languages ?? []).map((l) => ({ code: l.code, name: l.name, learned: l.learned, phraseCount: l.phraseCount, dueToday: l.dueToday, newAvailable: l.newAvailable, minutesToday: l.minutesToday, goal: l.goal, goalMinutes: l.goal_minutes ?? lang!.settings.goal_minutes }))}

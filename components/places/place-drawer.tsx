@@ -2,17 +2,20 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Navigation, Pencil, Star, Trash2, Wallet } from "lucide-react";
+import { CalendarDays, CalendarPlus, ChevronRight, Clock, ExternalLink, Loader2, MapPin, Navigation, Pencil, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { deletePlace, schedulePlace, setPlaceRating, setPlaceStatus } from "@/actions/places";
 import { fmtDate } from "@/lib/dates";
-import { formatMoney } from "@/lib/money";
 import type { PlaceVM } from "@/lib/data";
 import { directionsUrl, hasPin, stopTimeLabel, suggestedDay } from "@/lib/place-list";
 import { PLACE_STATUSES, type PhotoView, type PlaceCategory, type PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
 import { PLACE_STATUS_META } from "@/lib/status";
 import { cn, gradientFor } from "@/lib/utils";
+import { plannedBecause, visitCheck, type PlaceDayRef } from "@/lib/place-status";
+import { usePlaceMoney } from "@/hooks/use-place-money";
+import { CostText, RatingStars, VisitPrompt } from "@/components/places/place-bits";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Cover } from "@/components/common/cover";
 import { CoverActions } from "@/components/cover/cover-actions";
 import { Markdown } from "@/components/common/markdown";
@@ -116,6 +119,8 @@ export function PlaceDrawerContent({
   stops,
   days = [],
   country = null,
+  scheduleDays = [],
+  today,
   onEdit,
   onDeleted,
 }: {
@@ -125,12 +130,18 @@ export function PlaceDrawerContent({
   stops: PlaceStop[];
   days?: PlaceDayOption[];
   country?: { id: string; name: string } | null;
+  /** Every day this place is on, for the Planned reason and the "Did you visit it?" prompt. */
+  scheduleDays?: PlaceDayRef[];
+  today: string;
   onEdit: () => void;
   onDeleted: () => void;
 }) {
   const [pending, start] = useTransition();
   const [scheduling, setScheduling] = useState(false);
   const meta = PLACE_CATEGORY_META[place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
+  const money = usePlaceMoney();
+  const cost = money.parts(place);
+  const check = visitCheck(place.status, scheduleDays, today);
   const pinned = hasPin(place);
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
@@ -141,7 +152,7 @@ export function PlaceDrawerContent({
   const details = [
     place.address && { icon: MapPin, key: "address", body: <dd>{place.address}</dd> },
     place.opening_hours && { icon: Clock, key: "hours", body: <dd>{place.opening_hours}</dd> },
-    place.cost_estimate != null && { icon: Wallet, key: "cost", body: <dd className="num">≈ {formatMoney(Number(place.cost_estimate), place.cost_currency ?? "USD")}</dd> },
+    cost && { icon: Wallet, key: "cost", body: <dd><CostText parts={cost} /></dd> },
     place.url && {
       icon: ExternalLink,
       key: "link",
@@ -208,33 +219,51 @@ export function PlaceDrawerContent({
         {scheduling && <AddToItinerary place={place} days={days} country={country} onDone={() => setScheduling(false)} />}
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Status">
-            {PLACE_STATUSES.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={place.status === s}
-                disabled={pending}
-                onClick={() => run(() => setPlaceStatus(place.id, s as PlaceStatus))}
-                className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium",
-                  place.status === s ? "border-transparent text-ink" : "border-border text-muted hover:text-ink",
-                )}
-                style={place.status === s ? { background: PLACE_STATUS_META[s].soft } : undefined}
-              >
-                <span className="size-2 rounded-full" style={{ background: PLACE_STATUS_META[s].color }} />
-                {PLACE_STATUS_META[s].label}
-              </button>
-            ))}
+            {PLACE_STATUSES.map((s) => {
+              const planned = s === "planned";
+              const chip = (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={place.status === s}
+                  aria-disabled={planned || undefined}
+                  disabled={pending}
+                  onClick={() => {
+                    if (planned) return;
+                    // Planned follows the itinerary, so a place on a day can't be set back to Want to go from here.
+                    if (s === "want" && place.status === "planned") return void toast.info(`${plannedBecause(scheduleDays)}. Take it off the day to make it Want to go.`);
+                    run(() => setPlaceStatus(place.id, s as PlaceStatus));
+                  }}
+                  className={cn(
+                    "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium",
+                    planned && "cursor-default",
+                    place.status === s ? "border-transparent text-ink" : "border-border text-muted hover:text-ink",
+                    planned && place.status !== s && "opacity-60",
+                  )}
+                  style={place.status === s ? { background: PLACE_STATUS_META[s].soft } : undefined}
+                >
+                  <span className="size-2 rounded-full" style={{ background: PLACE_STATUS_META[s].color }} />
+                  {PLACE_STATUS_META[s].label}
+                </button>
+              );
+              return planned ? (
+                <Tooltip key={s} content={scheduleDays.length ? plannedBecause(scheduleDays) : "Planned once it is on a day of your itinerary"}>
+                  {chip}
+                </Tooltip>
+              ) : (
+                chip
+              );
+            })}
           </div>
-          <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" role="radio" aria-checked={place.rating === n} aria-label={`${n} stars`} onClick={() => run(() => setPlaceRating(place.id, place.rating === n ? null : n))} className="grid size-9 place-items-center rounded-lg hover:bg-ink/5">
-                <Star className={cn("size-5", (place.rating ?? 0) >= n ? "fill-planned text-planned" : "text-border")} />
-              </button>
-            ))}
-            <span className="ml-2 text-xs text-muted">{place.rating ? `${place.rating}/5` : "Not rated"}</span>
-          </div>
+          {check && <VisitPrompt place={place} day={check} />}
+          {place.status === "visited" && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="text-[13px] font-medium">{place.rating ? "Your rating" : "Rate it"}</span>
+              <RatingStars value={place.rating} disabled={pending} onChange={(n) => run(() => setPlaceRating(place.id, n))} />
+              {place.rating ? <span className="text-xs text-muted">{place.rating}/5</span> : null}
+            </div>
+          )}
         </div>
         {details.length > 0 && (
           <dl className="flex flex-col gap-3 text-sm" data-testid="place-details">

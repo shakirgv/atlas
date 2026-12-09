@@ -1736,7 +1736,6 @@
     "notInItinerary": "Not in itinerary",
     "missingPin": "Missing pin",
     "missingCover": "Missing cover",
-    "notRated": "Not rated",
     "allCitiesIn": "All cities in {country}",
     "moreFilters": "More filters",
     "countOf": "{shown} of {total, plural, one {# place} other {# places}}",
@@ -1820,6 +1819,47 @@
       "openingHours": "Opening hours",
       "openingHoursPlaceholder": "09:00–17:00, closed Mon",
       "costEstimate": "Cost estimate"
+    },
+    "markAsVisited": "Mark as visited",
+    "visitedUndo": "Visited · click to undo",
+    "markedVisited": "{name} marked as visited",
+    "markedNotVisited": "Marked as not visited",
+    "undone": "Undone",
+    "plannedBecause": "{days, plural, one {Planned because it's on Day #} other {Planned because it's on Days #}}",
+    "plannedNoDay": "Planned once it is on a day of your itinerary",
+    "plannedStays": "{reason}. Take it off the day to make it Want to go.",
+    "rateIt": "Rate it",
+    "yourRating": "Your rating",
+    "ratedChange": "Rated {rating} of 5. Change rating",
+    "visitPrompt": {
+      "question": "Did you visit {name}?",
+      "plannedFor": "Planned for Day {day}",
+      "yes": "Yes",
+      "no": "No",
+      "skip": "Skip",
+      "markedVisited": "{name} marked as visited",
+      "backToWant": "{name} is back to Want to go"
+    },
+    "cost": {
+      "column": "Cost ({currency})",
+      "approx": "≈ {amount}"
+    },
+    "table": {
+      "place": "Place",
+      "city": "City",
+      "category": "Category",
+      "rating": "Rating",
+      "status": "Status",
+      "visited": "Visited"
+    },
+    "dialog": {
+      "statusPlannedAuto": "Planned automatically: it is on a day of your itinerary.",
+      "statusPlannedHint": "Planned is set automatically when it goes on a day.",
+      "costPlaceholder": "Amount",
+      "needsMigration": "Saved. The visit time, ticket and must-see details need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then save again."
+    },
+    "mapPopup": {
+      "categoryCity": "{category} · {city}"
     }
   },
   "itinerary": {

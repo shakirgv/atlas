@@ -75,14 +75,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "city_id": string | null,"confirmation_no": string | null,"cost": number | null,"created_at": string,"currency": string | null,"document_id": string | null,"end_at": string | null,"from_label": string | null,"id": string,"start_at": string | null,"status": string,"title": string,"to_label": string | null,"trip_country_id": string | null,"trip_id": string,"type": string,"user_id": string
+                    "city_id": string | null,"confirmation_no": string | null,"cost": number | null,"created_at": string,"currency": string | null,"document_id": string | null,"end_at": string | null,"from_label": string | null,"id": string,"start_at": string | null,"status": string,"title": string,"to_label": string | null,"trip_country_id": string | null,"trip_id": string,"type": string,"user_id": string,"place_id"?: string | null,"day_id"?: string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "city_id"?: string | null,"confirmation_no"?: string | null,"cost"?: number | null,"created_at"?: string,"currency"?: string | null,"document_id"?: string | null,"end_at"?: string | null,"from_label"?: string | null,"id"?: string,"start_at"?: string | null,"status"?: string,"title": string,"to_label"?: string | null,"trip_country_id"?: string | null,"trip_id": string,"type"?: string,"user_id"?: string
+                    "city_id"?: string | null,"confirmation_no"?: string | null,"cost"?: number | null,"created_at"?: string,"currency"?: string | null,"document_id"?: string | null,"end_at"?: string | null,"from_label"?: string | null,"id"?: string,"start_at"?: string | null,"status"?: string,"title": string,"to_label"?: string | null,"trip_country_id"?: string | null,"trip_id": string,"type"?: string,"user_id"?: string,"place_id"?: string | null,"day_id"?: string | null
                   }
                   Update: {
-                    "city_id"?: string | null,"confirmation_no"?: string | null,"cost"?: number | null,"created_at"?: string,"currency"?: string | null,"document_id"?: string | null,"end_at"?: string | null,"from_label"?: string | null,"id"?: string,"start_at"?: string | null,"status"?: string,"title"?: string,"to_label"?: string | null,"trip_country_id"?: string | null,"trip_id"?: string,"type"?: string,"user_id"?: string
+                    "city_id"?: string | null,"confirmation_no"?: string | null,"cost"?: number | null,"created_at"?: string,"currency"?: string | null,"document_id"?: string | null,"end_at"?: string | null,"from_label"?: string | null,"id"?: string,"start_at"?: string | null,"status"?: string,"title"?: string,"to_label"?: string | null,"trip_country_id"?: string | null,"trip_id"?: string,"type"?: string,"user_id"?: string,"place_id"?: string | null,"day_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -309,14 +309,14 @@ isOneToOne: false
                   ]
                 },"itinerary_items": {
                   Row: {
-                    "created_at": string,"day_id": string,"done": boolean,"end_time": string | null,"id": string,"notes": string | null,"order_index": number,"place_id": string | null,"start_time": string | null,"title": string,"type": string,"user_id": string
+                    "created_at": string,"day_id": string,"done": boolean,"end_time": string | null,"id": string,"notes": string | null,"order_index": number,"place_id": string | null,"start_time": string | null,"title": string,"type": string,"user_id": string,"duration_minutes"?: number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"day_id": string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title": string,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"day_id": string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title": string,"type"?: string,"user_id"?: string,"duration_minutes"?: number | null
                   }
                   Update: {
-                    "created_at"?: string,"day_id"?: string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title"?: string,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"day_id"?: string,"done"?: boolean,"end_time"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"place_id"?: string | null,"start_time"?: string | null,"title"?: string,"type"?: string,"user_id"?: string,"duration_minutes"?: number | null
                   }
                   Relationships: [
                     {
@@ -441,14 +441,14 @@ isOneToOne: false
                   ]
                 },"places": {
                   Row: {
-                    "address": string | null,"category": string,"city_id": string,"cost_currency": string | null,"cost_estimate": number | null,"cover_path": string | null,"created_at": string,"id": string,"lat": number | null,"lng": number | null,"name": string,"notes": string | null,"opening_hours": string | null,"rating": number | null,"status": string,"url": string | null,"user_id": string,"geocode_attempts": number,"geocode_error": string | null,"geocode_status": string | null,"geocoded_at": string | null,"cover_attempts": number,"cover_checked_at": string | null,"cover_error": string | null,"cover_status": string | null
+                    "address": string | null,"category": string,"city_id": string,"cost_currency": string | null,"cost_estimate": number | null,"cover_path": string | null,"created_at": string,"id": string,"lat": number | null,"lng": number | null,"name": string,"notes": string | null,"opening_hours": string | null,"rating": number | null,"status": string,"url": string | null,"user_id": string,"geocode_attempts": number,"geocode_error": string | null,"geocode_status": string | null,"geocoded_at": string | null,"cover_attempts": number,"cover_checked_at": string | null,"cover_error": string | null,"cover_status": string | null,"must_see"?: boolean,"visit_minutes"?: number | null,"ticket_needed"?: boolean,"ticket_price"?: number | null,"ticket_booked"?: boolean,"ticket_url"?: string | null,"ticket_booking_id"?: string | null,"phone"?: string | null,"source"?: string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"category"?: string,"city_id": string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string,"geocode_attempts"?: number,"geocode_error"?: string | null,"geocode_status"?: string | null,"geocoded_at"?: string | null,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
+                    "address"?: string | null,"category"?: string,"city_id": string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name": string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string,"geocode_attempts"?: number,"geocode_error"?: string | null,"geocode_status"?: string | null,"geocoded_at"?: string | null,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null,"must_see"?: boolean,"visit_minutes"?: number | null,"ticket_needed"?: boolean,"ticket_price"?: number | null,"ticket_booked"?: boolean,"ticket_url"?: string | null,"ticket_booking_id"?: string | null,"phone"?: string | null,"source"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"category"?: string,"city_id"?: string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string,"geocode_attempts"?: number,"geocode_error"?: string | null,"geocode_status"?: string | null,"geocoded_at"?: string | null,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
+                    "address"?: string | null,"category"?: string,"city_id"?: string,"cost_currency"?: string | null,"cost_estimate"?: number | null,"cover_path"?: string | null,"created_at"?: string,"id"?: string,"lat"?: number | null,"lng"?: number | null,"name"?: string,"notes"?: string | null,"opening_hours"?: string | null,"rating"?: number | null,"status"?: string,"url"?: string | null,"user_id"?: string,"geocode_attempts"?: number,"geocode_error"?: string | null,"geocode_status"?: string | null,"geocoded_at"?: string | null,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null,"must_see"?: boolean,"visit_minutes"?: number | null,"ticket_needed"?: boolean,"ticket_price"?: number | null,"ticket_booked"?: boolean,"ticket_url"?: string | null,"ticket_booking_id"?: string | null,"phone"?: string | null,"source"?: string | null
                   }
                   Relationships: [
                     {

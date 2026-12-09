@@ -1,12 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarX2, ChevronDown, ImageOff, Images, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Star, Table2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarX2, ChevronDown, ImageOff, Images, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Table2, X } from "lucide-react";
 import type { PlaceVM } from "@/lib/data";
 import { PLACE_STATUSES, type PhotoView, type PlaceCategory, type PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
 import { PLACE_STATUS_META } from "@/lib/status";
-import { formatMoney } from "@/lib/money";
 import { findDuplicatePlaces, type PlaceLinks } from "@/lib/place-duplicates";
 import {
   citiesInCountry,
@@ -23,12 +22,11 @@ import {
 import { placeCategories } from "@/lib/city-pages";
 import { cn, pluralize } from "@/lib/utils";
 import { useOpenSections } from "@/hooks/use-open-sections";
-import { Cover } from "@/components/common/cover";
+import { usePlaceMoney } from "@/hooks/use-place-money";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { PageTransition, Stagger, StaggerItem } from "@/components/common/motion";
 import { PlaceStatusChip } from "@/components/common/status-chip";
-import { FlagChip } from "@/components/common/flag";
 import { ManageCoversDialog } from "@/components/cover/manage-covers-dialog";
 import { PlaceDialog } from "@/components/forms/place-dialog";
 import { MapView } from "@/components/map/map";
@@ -39,8 +37,13 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useWorkspace } from "@/components/shell/workspace";
 import { DuplicateReview } from "./duplicate-review";
+import type { PlaceDayRef } from "@/lib/place-status";
+import { CostText } from "./place-bits";
+import { PlaceCard } from "./place-card";
 import { MarkVisitedButton, PlaceThumb } from "./place-row";
 import { PlaceDrawerContent, type PlaceDayOption, type PlaceStop } from "./place-drawer";
+
+type TableSortKey = "name" | "cost";
 
 type CityRef = { id: string; name: string; flag: string; trip_country_id: string };
 
@@ -54,7 +57,8 @@ export function PlacesView({
   places,
   countries,
   cities,
-  scheduledIds,
+  schedule,
+  today,
   links,
   open,
   openPhotos,
@@ -66,7 +70,8 @@ export function PlacesView({
   places: PlaceVM[];
   countries: { id: string; name: string; flag: string }[];
   cities: CityRef[];
-  scheduledIds: string[];
+  schedule: Record<string, PlaceDayRef[]>;
+  today: string;
   links: Record<string, PlaceLinks>;
   open: PlaceVM | null;
   openPhotos: PhotoView[];
@@ -76,6 +81,8 @@ export function PlacesView({
   openCountry: { id: string; name: string } | null;
 }) {
   const ws = useWorkspace();
+  const money = usePlaceMoney();
+  const [tableSort, setTableSort] = useState<{ key: TableSortKey | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
   const router = useRouter();
   const params = useSearchParams();
   const [filters, setFilters] = useState<PlaceListFilters>(() => parsePlaceFilters(params, { countryIds: countries.map((c) => c.id), cities }));
@@ -104,7 +111,7 @@ export function PlacesView({
     router.push(`${window.location.pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
 
-  const scheduled = useMemo(() => new Set(scheduledIds), [scheduledIds]);
+  const scheduled = useMemo(() => new Set(Object.keys(schedule)), [schedule]);
   const ctx = useMemo(() => ({ cities, scheduled }), [cities, scheduled]);
   const filtered = useMemo(() => filterPlaceList(places, filters, ctx), [places, filters, ctx]);
   const counts = useMemo(() => moreFilterCounts(places, filters, ctx), [places, filters, ctx]);
@@ -131,60 +138,46 @@ export function PlacesView({
 
   const placeCards = (list: PlaceVM[]) => (
     <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {list.map((p) => {
-        const m = PLACE_CATEGORY_META[p.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
-        return (
-          <StaggerItem key={p.id}>
-            <div role="button" tabIndex={0} onClick={() => setOpen(p.id)} onKeyDown={(e) => e.key === "Enter" && setOpen(p.id)} className="card card-hover block cursor-pointer overflow-hidden text-left">
-              <Cover src={p.cover_url} alt={p.name} seed={p.id} icon={m.icon} className="aspect-[4/3]">
-                <div className="photo-gradient absolute inset-0" />
-                <div className="absolute inset-x-3 top-3 flex items-start justify-between">
-                  {p.country_code ? <FlagChip code={p.country_code} size="sm" onPhoto /> : <span />}
-                  <PlaceStatusChip status={p.status as PlaceStatus} onPhoto size="sm" />
-                </div>
-                <div className="absolute inset-x-3.5 bottom-3 text-white">
-                  <p className="flex items-center gap-1.5 text-xs text-white/85">
-                    <m.icon className="size-3.5" /> {m.label} · {p.city_name}
-                  </p>
-                  <h3 className="line-clamp-2 text-lg font-semibold leading-tight">{p.name}</h3>
-                </div>
-              </Cover>
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-                <span className="flex items-center gap-1 text-sm text-muted">
-                  {p.rating ? (
-                    <>
-                      <Star className="size-3.5 fill-planned text-planned" /> {p.rating}
-                    </>
-                  ) : (
-                    "Not rated"
-                  )}
-                  {p.cost_estimate != null && <span className="num ml-2">≈ {formatMoney(Number(p.cost_estimate), p.cost_currency ?? "USD")}</span>}
-                </span>
-                <MarkVisitedButton place={p} className="size-8" />
-              </div>
-            </div>
-          </StaggerItem>
-        );
-      })}
+      {list.map((p) => (
+        <StaggerItem key={p.id}>
+          <PlaceCard place={p} cost={money.parts(p)} onOpen={() => setOpen(p.id)} />
+        </StaggerItem>
+      ))}
     </Stagger>
   );
 
+  const sortedTable = (list: PlaceVM[]) => {
+    const dir = tableSort.dir === "asc" ? 1 : -1;
+    if (tableSort.key === "cost") return [...list].sort((x, y) => dir * ((money.parts(x)?.baseValue ?? Infinity * dir) - (money.parts(y)?.baseValue ?? Infinity * dir)) || 0);
+    if (tableSort.key === "name") return [...list].sort((x, y) => dir * x.name.localeCompare(y.name));
+    return list;
+  };
+  const sortHead = (key: TableSortKey, label: string, className = "") => (
+    <th className={cn("px-4 py-3 font-medium", className)} aria-sort={tableSort.key === key ? (tableSort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" className="inline-flex items-center gap-1 uppercase tracking-wider hover:text-ink" onClick={() => setTableSort((s) => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: "asc" }))}>
+        {label}
+        {tableSort.key === key && (tableSort.dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />)}
+      </button>
+    </th>
+  );
   const placeTable = (list: PlaceVM[]) => (
     <div className="card overflow-x-auto">
-      <table className="w-full min-w-[640px] text-sm">
+      <table className="w-full min-w-[720px] text-sm">
         <thead className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
           <tr>
-            <th className="px-4 py-3 font-medium">Place</th>
+            {sortHead("name", "Place")}
             <th className="px-4 py-3 font-medium">City</th>
             <th className="px-4 py-3 font-medium">Category</th>
+            {sortHead("cost", `Cost (${ws.baseCurrency})`, "text-right")}
             <th className="px-4 py-3 font-medium">Rating</th>
             <th className="px-4 py-3 font-medium">Status</th>
             <th className="px-4 py-3 text-right font-medium">Visited</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
-          {list.map((p) => {
+          {sortedTable(list).map((p) => {
             const m = PLACE_CATEGORY_META[p.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
+            const cost = money.parts(p);
             return (
               <tr key={p.id} onClick={() => setOpen(p.id)} className="cursor-pointer hover:bg-ink/[0.03]">
                 <td className="px-4 py-2">
@@ -199,7 +192,11 @@ export function PlacesView({
                     <m.icon className="size-4" style={{ color: m.color }} /> {m.label}
                   </span>
                 </td>
-                <td className="num px-4 py-2">{p.rating ? `★ ${p.rating}` : "—"}</td>
+                <td className="px-4 py-2 text-right">
+                  <CostText parts={cost} className="justify-end" />
+                  {!cost && <span className="text-muted">—</span>}
+                </td>
+                <td className="num px-4 py-2">{p.status === "visited" && p.rating ? `★ ${p.rating}` : "—"}</td>
                 <td className="px-4 py-2">
                   <PlaceStatusChip status={p.status as PlaceStatus} size="sm" />
                 </td>
@@ -424,7 +421,24 @@ export function PlacesView({
                 className="h-[62vh] min-h-96 rounded-[16px] border border-border"
                 markers={filtered.filter(hasPin).map((p) => {
                   const m = PLACE_CATEGORY_META[p.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
-                  return { id: p.id, lat: p.lat!, lng: p.lng!, label: p.name, color: m.color, glyph: p.status === "visited" ? "✓" : "" };
+                  const cost = money.parts(p);
+                  return {
+                    id: p.id,
+                    lat: p.lat!,
+                    lng: p.lng!,
+                    label: p.name,
+                    color: m.color,
+                    glyph: p.status === "visited" ? "✓" : "",
+                    popup: (
+                      <div className="flex min-w-36 flex-col gap-0.5 text-sm">
+                        <strong>{p.name}</strong>
+                        <span className="text-xs opacity-80">
+                          {m.label} · {p.city_name}
+                        </span>
+                        {cost && <CostText parts={cost} className="text-xs" />}
+                      </div>
+                    ),
+                  };
                 })}
                 onMarkerClick={(id) => setOpen(id)}
                 emptyLabel="No pins to show here"
@@ -443,6 +457,8 @@ export function PlacesView({
             stops={openStops}
             days={openDays}
             country={openCountry}
+            scheduleDays={schedule[open.id] ?? []}
+            today={today}
             onEdit={() => {
               setEditing(open);
               setOpen(null);

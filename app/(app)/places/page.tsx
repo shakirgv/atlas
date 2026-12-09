@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { coverAttribution, loadEntityPhotos, loadGraph } from "@/lib/data";
 import { placeLinks } from "@/lib/place-duplicates";
+import { todayIso } from "@/lib/dates";
+import type { PlaceDayRef } from "@/lib/place-status";
 import type { ItineraryDay, ItineraryItem } from "@/lib/types";
 import { PlacesView } from "@/components/places/places-view";
 import type { PlaceDayOption, PlaceStop } from "@/components/places/place-drawer";
@@ -73,12 +75,22 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
         .map((d) => ({ id: d.id, day_number: d.day_number, date: d.date, city_id: d.city_id, city_name: d.city_id ? (cityNames.get(d.city_id) ?? "") : "", title: d.title }))
     : [];
 
+  // Every day each place is on, for the card's schedule line, the Planned reason and "Did you visit it?".
+  const allDayById = new Map(g.days.map((d) => [d.id, d]));
+  const schedule: Record<string, PlaceDayRef[]> = {};
+  for (const i of g.items) {
+    const d = i.place_id ? allDayById.get(i.day_id) : null;
+    if (!i.place_id || !d) continue;
+    (schedule[i.place_id] ??= []).push({ itemId: i.id, dayId: d.id, tripCountryId: d.trip_country_id, dayNumber: d.day_number, date: d.date, startTime: i.start_time });
+  }
+
   return (
     <PlacesView
+      today={todayIso()}
+      schedule={schedule}
       places={g.places}
       countries={g.countries.map((c) => ({ id: c.id, name: c.name, flag: c.flag }))}
       cities={g.cities.map((c) => ({ id: c.id, name: c.name, flag: c.flag, trip_country_id: c.trip_country_id }))}
-      scheduledIds={Array.from(new Set(g.items.flatMap((i) => (i.place_id ? [i.place_id] : []))))}
       links={placeLinks(g.items, memoryLinks)}
       open={open}
       openPhotos={photos}

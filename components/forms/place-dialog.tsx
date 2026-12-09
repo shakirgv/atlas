@@ -8,8 +8,9 @@ import { CopyCheck, Loader2, MapPin, NotebookPen, Search, Star } from "lucide-re
 import { toast } from "sonner";
 import { createPlace, loadCityPlaces, updatePlace } from "@/actions/places";
 import { placeSchema, type z } from "@/lib/validation";
+import { PICKABLE_STATUSES } from "@/lib/place-status";
 import { similarPlaces } from "@/lib/place-duplicates";
-import { PLACE_CATEGORIES, PLACE_STATUSES, type Place, type PlaceStatus } from "@/lib/types";
+import { PLACE_CATEGORIES, type Place, type PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
 import { PLACE_STATUS_META } from "@/lib/status";
 import { CURRENCIES } from "@/lib/money";
@@ -17,6 +18,8 @@ import { primaryCurrency } from "@/lib/countries";
 import { todayIso } from "@/lib/dates";
 import { centroid, cityAfterCountryChange, citiesOf, dialogCountries, initialLocation, locationPoints } from "@/lib/place-location";
 import { cn } from "@/lib/utils";
+import { usePlaceMoney } from "@/hooks/use-place-money";
+import { CostText } from "@/components/places/place-bits";
 import { useAutoCover } from "@/hooks/use-auto-cover";
 import { useGeocode } from "@/hooks/use-geocode";
 import { Button } from "@/components/ui/button";
@@ -30,6 +33,8 @@ import { ChoiceChips, FormSection, SubmitButton } from "./form-bits";
 type In = z.input<typeof placeSchema>;
 type Out = z.output<typeof placeSchema>;
 type Saved = { id: string; name: string; city_id: string; lat: number | null; lng: number | null; status: string; address: string | null };
+
+const MIGRATION_PLANNING_NOTE = "Saved. The visit time, ticket and must-see details need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then save again.";
 
 const filled = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== "";
 
@@ -71,6 +76,7 @@ export function PlaceDialog({
   const [pending, start] = useTransition();
   const [query, setQuery] = useState("");
   const autoCover = useAutoCover();
+  const money = usePlaceMoney();
   // Country first, then its cities. A place being edited, a city or a country in view decide where it starts.
   const countries = useMemo(() => dialogCountries(ws.countries, ws.activeTripId, ws.isAll), [ws.countries, ws.activeTripId, ws.isAll]);
   const start0 = useMemo(
@@ -93,7 +99,7 @@ export function PlaceDialog({
       name: place?.name ?? "",
       city_id: start0.cityId,
       category: (place?.category as Out["category"]) ?? "sight",
-      status: (place?.status as Out["status"]) ?? "want",
+      status: place?.status === "visited" ? "visited" : "want",
       lat: place?.lat ?? null,
       lng: place?.lng ?? null,
       address: place?.address ?? "",
@@ -116,6 +122,8 @@ export function PlaceDialog({
   const url = watch("url");
   const notes = watch("notes");
   const rating = watch("rating");
+  const status = watch("status");
+  const costCur = watch("cost_currency");
   const country = countryList.find((c) => c.id === countryId);
   const countryCities = useMemo(() => citiesOf(ws.cities, countryId), [ws.cities, countryId]);
   const city = countryCities.find((c) => c.id === selectedCityId);
@@ -158,9 +166,12 @@ export function PlaceDialog({
       const res = place ? await updatePlace(place.id, values) : await createPlace(values);
       if (!res.ok) return void toast.error(res.error);
       toast.success(place ? "Place updated" : "Place added");
-      if (!place && res.data && typeof res.data === "object" && "id" in res.data) {
-        autoCover("place", [res.data.id]);
-        onSaved?.(res.data.id);
+      if (res.data?.needsMigration) toast.warning(MIGRATION_PLANNING_NOTE);
+      if (res.data?.dayError) toast.error(res.data.dayError);
+      const newId = !place ? (res.data as { id?: string } | undefined)?.id : undefined;
+      if (newId) {
+        autoCover("place", [newId]);
+        onSaved?.(newId);
       }
       setQuery("");
       onOpenChange(false);
@@ -173,9 +184,11 @@ export function PlaceDialog({
 
   const locationSummary = [filled(address) ? String(address) : "No address", pinned ? "Pinned" : "No pin"].join(" · ");
   const visitSummary =
-    [rating ? `★ ${rating}` : null, filled(hours) ? "Hours" : null, filled(cost) ? "Cost" : null, filled(url) ? "Link" : null, filled(notes) ? "Notes" : null].filter(Boolean).join(" · ") ||
+    [status === "visited" && rating ? `★ ${rating}` : null, filled(hours) ? "Hours" : null, filled(cost) ? "Cost" : null, filled(url) ? "Link" : null, filled(notes) ? "Notes" : null].filter(Boolean).join(" · ") ||
     "Rating, opening hours, cost, link and notes";
   const errors = formState.errors;
+  const liveAmount = Number(String(cost ?? "").replace(",", "."));
+  const livePart = filled(cost) && Number.isFinite(liveAmount) ? money.parts({ cost_estimate: liveAmount, cost_currency: costCur || null, country_code: city?.country_code ?? null }) : null;
 
   return (
     <ResponsiveDialog
@@ -304,11 +317,11 @@ export function PlaceDialog({
               )}
             />
           </Field>
-          <Field label="Status">
+          <Field label="Status" hint={place?.status === "planned" ? "Planned automatically: it is on a day of your itinerary." : "Planned is set automatically when it goes on a day."}>
             <Controller
               control={control}
               name="status"
-              render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={PLACE_STATUSES.map((s) => ({ value: s, label: PLACE_STATUS_META[s].label }))} />}
+              render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={PICKABLE_STATUSES.map((s) => ({ value: s, label: PLACE_STATUS_META[s].label }))} />}
             />
           </Field>
 
@@ -354,7 +367,7 @@ export function PlaceDialog({
           </FormSection>
 
           <FormSection title="Visit details" summary={visitSummary} icon={NotebookPen} defaultOpen={Boolean(place)} forceOpen={Boolean(errors.url || errors.cost_estimate || errors.rating || errors.opening_hours || errors.notes)}>
-            <Field label="Rating">
+            {status === "visited" && <Field label="Rating">
               <Controller
                 control={control}
                 name="rating"
@@ -376,13 +389,13 @@ export function PlaceDialog({
                   </div>
                 )}
               />
-            </Field>
+            </Field>}
             <Field label="Opening hours" htmlFor="place-hours" error={errors.opening_hours?.message}>
               <Input id="place-hours" placeholder="09:00–17:00, closed Mon" {...register("opening_hours")} />
             </Field>
             <div className="grid grid-cols-[1fr_120px] gap-3">
               <Field label="Cost estimate" htmlFor="place-cost" error={errors.cost_estimate?.message}>
-                <Input id="place-cost" inputMode="decimal" placeholder="25" {...register("cost_estimate")} />
+                <Input id="place-cost" inputMode="decimal" placeholder="Amount" {...register("cost_estimate")} />
               </Field>
               <Field label="Currency" htmlFor="place-cur">
                 <NativeSelect id="place-cur" {...register("cost_currency")}>
@@ -395,6 +408,11 @@ export function PlaceDialog({
                 </NativeSelect>
               </Field>
             </div>
+            {livePart && (
+              <p className="-mt-2 text-xs text-muted" data-testid="live-base" aria-live="polite">
+                <CostText parts={livePart} />
+              </p>
+            )}
             <Field label="Link" htmlFor="place-url" error={errors.url?.message}>
               <Input id="place-url" type="url" placeholder="https://" {...register("url")} />
             </Field>
