@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
-import { LayoutGrid, Plus, Rows3, Ticket } from "lucide-react";
+import { ChevronDown, ChevronsDownUp, ChevronsUpDown, LayoutGrid, Plus, Rows3, Search, Ticket, X } from "lucide-react";
 import { toast } from "sonner";
 import { deleteBooking } from "@/actions/bookings";
 import type { Booking, DocumentRow, DocumentType } from "@/lib/types";
@@ -9,6 +9,7 @@ import { duplicateDraft } from "@/lib/booking-actions";
 import { BOOKING_GROUP_LABEL, BOOKING_GROUPS, bookingGroup, extrasOf, isCancelled, type BookingGroup, type Endpoint } from "@/lib/booking-model";
 import type { Gap } from "@/lib/booking-gaps";
 import { startUtc } from "@/lib/booking-time";
+import { bookingSearchText, matchesBookingQuery } from "@/lib/booking-search";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { cn, pluralize } from "@/lib/utils";
@@ -24,6 +25,7 @@ import { CheckInNotifier, type CheckInWatch } from "./check-in-notifier";
 import { BookingDialog, type BookingDraft } from "@/components/forms/booking-dialog";
 import { DocumentPreview } from "@/components/documents/documents-view";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
@@ -59,6 +61,17 @@ export function BookingsView({
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
   const [showCancelled, setShowCancelled] = useState(false);
   const [group, setGroup] = useState<BookingGroup | "all">("all");
+  const [query, setQuery] = useState("");
+  const searching = query.trim().length > 0;
+  // Days start collapsed; the ones opened by hand are kept here. A search opens every day it finds.
+  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  const toggleDay = (day: string) =>
+    setOpened((o) => {
+      const next = new Set(o);
+      if (next.has(day)) next.delete(day);
+      else next.add(day);
+      return next;
+    });
   const [mode, setMode] = useViewMode();
   const [viewing, setViewing] = useState<{ view: BookingView; pick: boolean } | null>(null);
   const [, start] = useTransition();
@@ -79,16 +92,18 @@ export function BookingsView({
     },
     [filter, today],
   );
-  // Counts follow the time filter and the cancelled toggle, so each chip says what it would show.
+  const searchText = useMemo(() => new Map(views.map((v) => [v.booking.id, bookingSearchText(v)])), [views]);
+  // Counts follow the time filter, the cancelled toggle and the search, so each chip says what it would show.
   const counts = useMemo(() => {
     const c: Record<BookingGroup | "all", number> = { all: 0, transport: 0, stays: 0, tours: 0, other: 0 };
     for (const v of views) {
       if (!inTime(v) || (!showCancelled && isCancelled(v.booking))) continue;
+      if (searching && !matchesBookingQuery(searchText.get(v.booking.id) ?? "", query)) continue;
       c.all++;
       c[bookingGroup(v.booking.type)]++;
     }
     return c;
-  }, [views, inTime, showCancelled]);
+  }, [views, inTime, showCancelled, searching, searchText, query]);
   const stations = useMemo(() => {
     const seen = new Map<string, { label: string; endpoint: Endpoint | null }>();
     for (const v of views) {
@@ -106,12 +121,13 @@ export function BookingsView({
     () =>
       views
         .filter((v) => inTime(v) && (showCancelled || !isCancelled(v.booking)) && (group === "all" || bookingGroup(v.booking.type) === group))
+        .filter((v) => !searching || matchesBookingQuery(searchText.get(v.booking.id) ?? "", query))
         .sort((a, b) => {
           const ta = startUtc(a.booking, a.zones.start)?.getTime() ?? Infinity;
           const tb = startUtc(b.booking, b.zones.start)?.getTime() ?? Infinity;
           return (ta - tb) * (filter === "past" ? -1 : 1);
         }),
-    [views, filter, showCancelled, group, inTime],
+    [views, filter, showCancelled, group, inTime, searching, searchText, query],
   );
   const groups = useMemo(() => {
     const m = new Map<string, BookingView[]>();
@@ -160,6 +176,22 @@ export function BookingsView({
       ) : (
         <>
           <div className="flex flex-col gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && setQuery("")}
+                placeholder="Search by title, reference, city, airport or date"
+                aria-label="Search bookings"
+                className="pl-9 pr-9"
+              />
+              {query ? (
+                <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink [&_svg]:size-4">
+                  <X />
+                </button>
+              ) : null}
+            </div>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Booking type">
               {(["all", ...BOOKING_GROUPS] as const).map((g) => (
                 <FilterChip key={g} active={group === g} onClick={() => setGroup(g)}>
@@ -194,18 +226,52 @@ export function BookingsView({
             </div>
           </div>
           {!filtered.length ? (
-            <EmptyState compact icon={Ticket} title={`No ${filter === "all" ? "" : `${filter} `}bookings`} />
+            searching ? (
+              <EmptyState compact icon={Search} title={`No bookings match “${query.trim()}”`} description="Try a reference, a city, an airport code or a date like 11 Feb." />
+            ) : (
+              <EmptyState compact icon={Ticket} title={`No ${filter === "all" ? "" : `${filter} `}bookings`} />
+            )
           ) : mode === "table" ? (
             <BookingsTable views={filtered} baseCurrency={baseCurrency} onOpen={edit} onAttachments={openAttachments} />
           ) : (
-            <div className="flex flex-col gap-8">
-              {groups.map(([day, list]) => (
-                <section key={day} aria-label={day}>
-                  <h2 className="mb-3 flex items-baseline gap-3 text-xl font-semibold">
-                    {day === "No date" ? day : fmtDate(day, "EEEE, dd MMM yyyy")}
-                    {day === today && <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">TODAY</span>}
+            <div className="flex flex-col gap-3">
+              {!searching && groups.length > 1 ? (
+                <div className="flex justify-end">
+                  {groups.every(([day]) => opened.has(day)) ? (
+                    <Button variant="ghost" size="sm" onClick={() => setOpened(new Set())}>
+                      <ChevronsDownUp /> Collapse all
+                    </Button>
+                  ) : (
+                    <Button variant="ghost" size="sm" onClick={() => setOpened(new Set(groups.map(([day]) => day)))}>
+                      <ChevronsUpDown /> Expand all
+                    </Button>
+                  )}
+                </div>
+              ) : null}
+              {groups.map(([day, list]) => {
+                const open = searching || opened.has(day);
+                const panel = `bookings-day-${day.replace(/\W/g, "")}`;
+                return (
+                <section key={day} aria-label={day === "No date" ? day : fmtDate(day, "EEEE, dd MMM yyyy")} className="rounded-2xl border border-border bg-surface/50">
+                  <h2>
+                    <button
+                      type="button"
+                      onClick={() => toggleDay(day)}
+                      disabled={searching}
+                      aria-expanded={open}
+                      aria-controls={panel}
+                      className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-left disabled:cursor-default"
+                    >
+                      <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", !open && "-rotate-90")} aria-hidden />
+                      <span className="shrink-0 text-lg font-semibold">{day === "No date" ? day : fmtDate(day, "EEEE, dd MMM yyyy")}</span>
+                      {day === today && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">TODAY</span>}
+                      <span className="num shrink-0 font-sans text-sm font-normal text-muted">{pluralize(list.length, "booking")}</span>
+                      {!open ? <span className="hidden min-w-0 truncate font-sans text-sm font-normal text-muted sm:block">{list.map((v) => v.booking.title).join(" · ")}</span> : null}
+                    </button>
                   </h2>
-                  <Stagger className="grid gap-3 md:grid-cols-2 *:min-w-0">
+                  {open ? (
+                  <div id={panel}>
+                  <Stagger className="grid gap-3 px-3 pb-3 md:grid-cols-2 *:min-w-0">
                     {list.map((v) => (
                       <StaggerItem key={v.booking.id}>
                         <BookingCard
@@ -227,8 +293,11 @@ export function BookingsView({
                       </StaggerItem>
                     ))}
                   </Stagger>
+                  </div>
+                  ) : null}
                 </section>
-              ))}
+                );
+              })}
             </div>
           )}
         </>

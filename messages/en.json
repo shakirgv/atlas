@@ -2678,7 +2678,14 @@
       "tooLong": "That's too long: paste only the booking part",
       "failed": "Couldn't read that confirmation. Fill in the form by hand."
     },
-    "noFile": "No file"
+    "noFile": "No file",
+    "search": {
+      "placeholder": "Search by title, reference, city, airport or date",
+      "label": "Search bookings",
+      "clear": "Clear search",
+      "noMatch": "No bookings match “{query}”",
+      "noMatchHint": "Try a reference, a city, an airport code or a date like 11 Feb."
+    }
   },
   "packing": {
     "createTripFirst": "Create a trip first",

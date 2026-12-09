@@ -11,6 +11,7 @@ import { datesIn, parsedBookingSchema, regexParse } from "@/lib/booking-parse";
 import { checkInLink, findAirline } from "@/lib/airlines";
 import { bookingBaseCost, legCosts } from "@/lib/leg-costs";
 import { buildBookingViews, baseCost } from "@/lib/booking-view";
+import { bookingSearchText, matchesBookingQuery } from "@/lib/booking-search";
 import type { TripLeg } from "@/lib/trip-legs";
 import airports from "@/data/airports.json";
 
@@ -268,5 +269,45 @@ describe("money", () => {
   });
   it("groups types for the filter chips", () => {
     expect(["flight", "car", "hotel", "tour", "other"].map(bookingGroup)).toEqual(["transport", "transport", "stays", "tours", "other"]);
+  });
+});
+
+describe("booking search", () => {
+  const views = buildBookingViews({
+    bookings: [
+      { ...GYD_VKO, id: "f", title: "AZAL Baku → Moscow", details: { carrier: "AZAL", number: "J2 8015" } },
+      booking({ id: "h", type: "hotel", title: "Hotel Metropol", to_label: "Teatralny Proyezd 2", start_at: "2027-02-11T14:00:00+00:00", confirmation_no: "MET-55821", notes: "Late check-in agreed" }),
+    ],
+    ctx: CTX,
+    documents: [],
+    attachments: new Map(),
+    rates: null,
+    baseCurrency: "AZN",
+  });
+  const find = (q: string) => views.filter((v) => matchesBookingQuery(bookingSearchText(v), q)).map((v) => v.booking.id);
+
+  it("finds by title, reference, airport code, carrier, notes and type", () => {
+    expect(find("metropol")).toEqual(["h"]);
+    expect(find("qx4h8t")).toEqual(["f"]);
+    expect(find("MET55821")).toEqual(["h"]);
+    expect(find("vko")).toEqual(["f"]);
+    expect(find("j2 8015")).toEqual(["f"]);
+    expect(find("late check")).toEqual(["h"]);
+    expect(find("hotel")).toEqual(["h"]);
+  });
+  it("finds by date, needs every word, and an empty query shows all", () => {
+    expect(find("11 feb")).toEqual(["f", "h"]);
+    expect(find("february")).toEqual(["f", "h"]);
+    expect(find("azal metropol")).toEqual([]);
+    expect(find("  ")).toEqual(["f", "h"]);
+  });
+});
+
+describe("airport ranking", () => {
+  it("puts military fields below airports with passenger flights", () => {
+    const codes = searchAirports(ROWS, "London", 8).map((a) => a.code);
+    expect(codes).toContain("LHR");
+    // RAF Northolt is either left out or comes last.
+    expect([-1, codes.length - 1]).toContain(codes.indexOf("NHT"));
   });
 });

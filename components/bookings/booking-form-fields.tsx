@@ -2,7 +2,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
 import { FileUp, Link2, Loader2, MapPin, Paperclip, Sparkles, X } from "lucide-react";
-import { airportLine, loadAirports, searchAirports, toAirport, type Airport, type AirportRow } from "@/lib/airports";
+import { airportLine, loadAirports, searchAirports, shortAirportName, toAirport, type Airport, type AirportRow } from "@/lib/airports";
+import { countryName } from "@/lib/countries";
 import type { Endpoint } from "@/lib/booking-model";
 import { zoneLabel } from "@/lib/booking-time";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
@@ -99,8 +100,8 @@ function Suggest<T>({ id, value, onText, options, onPick, placeholder, loading, 
               onMouseEnter={() => setActive(i)}
               className={cn("cursor-pointer rounded-lg px-2.5 py-2 text-sm", i === active && "bg-surface-2")}
             >
-              <span className="block truncate">{o.label}</span>
-              {o.hint ? <span className="block truncate text-xs text-muted">{o.hint}</span> : null}
+              <span className="block break-words">{o.label}</span>
+              {o.hint ? <span className="block break-words text-xs text-muted">{o.hint}</span> : null}
             </li>
           ))}
         </ul>
@@ -113,7 +114,7 @@ function Suggest<T>({ id, value, onText, options, onPick, placeholder, loading, 
 export function AirportField({ id, label, value, endpoint, onChange, autoFocus }: { id: string; label: string; value: string; endpoint: Endpoint | null; onChange: (label: string, endpoint: Endpoint | null) => void; autoFocus?: boolean }) {
   const rows = useAirports();
   const text = value;
-  const options = useMemo(() => (rows && text.trim().length >= 2 && text !== endpoint?.code ? searchAirports(rows, text, 8) : []).map((a) => ({ key: a.code, label: airportLine(a), value: a })), [rows, text, endpoint?.code]);
+  const options = useMemo(() => (rows && text.trim().length >= 2 && text !== endpoint?.code ? searchAirports(rows, text, 8) : []).map((a) => ({ key: a.code, label: `${a.code} · ${shortAirportName(a.name)}`, hint: [a.city, a.country ? countryName(a.country) : null].filter(Boolean).join(", "), value: a })), [rows, text, endpoint?.code]);
   const pick = (a: Airport) => onChange(a.code, { code: a.code, name: a.name, city: a.city, country: a.country, lat: a.lat, lng: a.lng, tz: a.tz });
   return (
     <div>
@@ -133,7 +134,7 @@ export function AirportField({ id, label, value, endpoint, onChange, autoFocus }
         options={options}
         onPick={pick}
       />
-      {endpoint?.name ? <p className="mt-1 truncate text-xs text-muted">{airportLine({ code: endpoint.code ?? "", name: endpoint.name, city: endpoint.city ?? "", country: endpoint.country ?? "" })}</p> : null}
+      {endpoint?.name ? <p className="mt-1 break-words text-xs text-muted">{airportLine({ code: endpoint.code ?? "", name: endpoint.name, city: endpoint.city ?? "", country: endpoint.country ?? "" })}</p> : null}
     </div>
   );
 }

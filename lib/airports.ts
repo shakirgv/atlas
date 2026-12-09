@@ -45,7 +45,9 @@ export function searchAirports(rows: AirportRow[], query: string, limit = 8): Ai
     }
     if (s < 0) continue;
     // Bigger airports first among equals: international ones, then shorter names.
-    const bonus = /international/i.test(r[1]) ? 0 : 0.5;
+    // Military fields, heliports and airstrips last: few bookings ever land there.
+    const minor = /\b(RAF|air ?base|AFB|naval|army|military|heliport|airstrip|airfield)\b/i.test(r[1]);
+    const bonus = minor ? 0.9 : /international/i.test(r[1]) ? 0 : 0.5;
     scored.push({ r, s: s + bonus });
   }
   scored.sort((a, b) => a.s - b.s || a.r[1].length - b.r[1].length);
