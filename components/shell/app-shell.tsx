@@ -11,6 +11,7 @@ import { Topbar } from "./topbar";
 import { WelcomeDialog } from "./welcome-dialog";
 import { QuickAddDialogs } from "./quick-add-dialogs";
 import { AiPanelProvider } from "@/components/ai/ai-panel";
+import { useKeepScrollOnSave } from "@/hooks/use-keep-scroll-on-save";
 import { WorkspaceProvider, type QuickAddKind, type QuickAddRequest, type Workspace } from "./workspace";
 
 export function AppShell({ workspace, sidebarCollapsed, children }: { workspace: Workspace; sidebarCollapsed: boolean; children: React.ReactNode }) {
@@ -18,6 +19,7 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
   const [quick, setQuick] = useState<QuickAddRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { setTheme } = useTheme();
+  useKeepScrollOnSave();
 
   // First load on a new device: adopt the theme saved in Settings.
   useEffect(() => {
