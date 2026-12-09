@@ -10,7 +10,14 @@ export function TransportField({
   noteProps,
   isFirst,
   previousStop,
+  noteLabel = "Transport note",
+  notePlaceholder = "Optional note, e.g. Pegasus PC123, 09:40",
+  children,
 }: {
+  noteLabel?: string;
+  notePlaceholder?: string;
+  /** More fields for the leg, between the mode and the note. */
+  children?: React.ReactNode;
   value: string | null | undefined;
   onChange: (v: string | null) => void;
   noteProps: React.ComponentProps<"input">;
@@ -42,7 +49,8 @@ export function TransportField({
           })}
         </div>
       </Field>
-      <Input aria-label="Transport note" placeholder="Optional note, e.g. Pegasus PC123, 09:40" maxLength={160} {...noteProps} />
+      {children}
+      <Input aria-label={noteLabel} placeholder={notePlaceholder} maxLength={noteProps.maxLength ?? 160} {...noteProps} />
     </div>
   );
 }

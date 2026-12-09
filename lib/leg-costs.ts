@@ -14,7 +14,8 @@ export type LegCost = {
   fromHome: boolean;
   /** In the base currency; null = no estimate yet. */
   amount: number | null;
-  source: "estimate" | "booking" | null;
+  /** `leg`: the price typed into the country's "How do I get here". */
+  source: "estimate" | "booking" | "leg" | null;
   expenseId: string | null;
 };
 
@@ -41,12 +42,22 @@ export function mapLegs(legs: TripLeg[]): MapLeg[] {
 
 const norm = (s: string) => s.replace(/\s+/g, " ").trim().toLowerCase();
 
-export function legCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string): LegCost[] {
+/** The price typed on each stop's way in, by trip country id, in the base currency. */
+export type LegPrices = Record<string, number>;
+
+export function stopLegPrices(countries: { id: string; transport_price?: number | null }[]): LegPrices {
+  return Object.fromEntries(countries.flatMap((c) => (c.transport_price != null ? [[c.id, Number(c.transport_price)]] : [])));
+}
+
+const entersStop = (l: TripLeg) => !l.isReturn && (Boolean(l.from.home) || l.from.tripCountryId !== l.tripCountryId);
+
+export function legCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string, prices: LegPrices = {}): LegCost[] {
   return legs.map((l) => {
     const label = legLabel(l);
     const est = expenses.find((e) => e.kind === "planned" && e.title && norm(e.title) === norm(label));
     const booking = l.bookingTitle ? bookings.find((b) => b.title === l.bookingTitle && b.cost != null && (!b.currency || b.currency === baseCurrency)) : undefined;
-    const amount = est ? Number(est.amount_base) : booking ? Number(booking.cost) : null;
+    const typed = !est && !booking && entersStop(l) && l.tripCountryId ? prices[l.tripCountryId] : undefined;
+    const amount = est ? Number(est.amount_base) : booking ? Number(booking.cost) : (typed ?? null);
     return {
       key: l.key,
       label,
@@ -55,7 +66,7 @@ export function legCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: Boo
       isReturn: l.isReturn,
       fromHome: Boolean(l.from.home),
       amount,
-      source: est ? "estimate" : booking ? "booking" : null,
+      source: est ? "estimate" : booking ? "booking" : typed != null ? "leg" : null,
       expenseId: est?.id ?? null,
     };
   });
@@ -63,7 +74,7 @@ export function legCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: Boo
 
 /** Booked costs that no estimate covers yet: they still belong in the estimated total. */
 export function uncountedLegTotal(costs: LegCost[]) {
-  return costs.filter((c) => c.source === "booking").reduce((s, c) => s + (c.amount ?? 0), 0);
+  return costs.filter((c) => c.source === "booking" || c.source === "leg").reduce((s, c) => s + (c.amount ?? 0), 0);
 }
 
 export function unpricedLegs(costs: LegCost[]) {
@@ -81,6 +92,6 @@ export function crossingLegs(legs: TripLeg[]): TripLeg[] {
 }
 
 /** Leg costs for a whole trip: each leg is priced from the estimates of the country it is listed under. */
-export function tripLegCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string): LegCost[] {
-  return legCosts(crossingLegs(legs), expenses, bookings, baseCurrency);
+export function tripLegCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string, prices: LegPrices = {}): LegCost[] {
+  return legCosts(crossingLegs(legs), expenses, bookings, baseCurrency, prices);
 }

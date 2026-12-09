@@ -52,6 +52,8 @@ export const MIGRATION_011 = "This needs one more SQL step: run supabase/migrati
 
 export const MIGRATION_015 = "Archiving needs one more SQL step: run supabase/migrations/015_trip_archive.sql in the Supabase SQL editor, then try again.";
 
+export const MIGRATION_017 = "The trip details for getting here need one more SQL step: run supabase/migrations/017_country_leg.sql in the Supabase SQL editor, then try again.";
+
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */
 export function refreshAll() {
   revalidatePath("/", "layout");

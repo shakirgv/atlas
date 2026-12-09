@@ -1,4 +1,4 @@
-import { tripLegCosts } from "@/lib/leg-costs";
+import { stopLegPrices, tripLegCosts } from "@/lib/leg-costs";
 import { getScope, pickDefaultTrip } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
@@ -141,7 +141,7 @@ export default async function DashboardPage() {
   };
   const checks =
     trip && tripBudget
-      ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: tripStops, packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName, legCosts: tripLegCosts(legsOfTrip, tripExpenses, tripBookings, scope.baseCurrency) })
+      ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: tripStops, packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName, legCosts: tripLegCosts(legsOfTrip, tripExpenses, tripBookings, scope.baseCurrency, stopLegPrices(g.countries)) })
       : [];
 
   return (

@@ -754,7 +754,8 @@
     "sqlStepArchive": "Archiving needs one more SQL step: run {file} in the Supabase SQL editor, then try again.",
     "sqlStepEnrichment": "Background enrichment needs one SQL step: run {file} in the Supabase SQL editor.",
     "sqlStepTitle": "One more SQL step",
-    "sqlStepFeature": "This feature needs {file}. Open the Supabase SQL editor, paste the file, run it, then reload."
+    "sqlStepFeature": "This feature needs {file}. Open the Supabase SQL editor, paste the file, run it, then reload.",
+    "migration017": "The trip details for getting here need one more SQL step: run supabase/migrations/017_country_leg.sql in the Supabase SQL editor, then try again."
   },
   "validation": {
     "emailInvalid": "Enter a valid email",
@@ -1116,7 +1117,30 @@
       "budgetCap": "Budget cap ({currency})",
       "budgetCapHint": "Optional. Shows a progress bar on the budget page.",
       "statusFromDates": "The status is set from these dates.",
-      "visitedWithoutDates": "Marked as visited without dates. Choose a status to undo it."
+      "visitedWithoutDates": "Marked as visited without dates. Choose a status to undo it.",
+      "dates": "Dates",
+      "outsideTrip": "These dates are outside the trip ({range}).",
+      "overlaps": "Overlaps {country} ({range}).",
+      "legNotes": "Leg notes",
+      "legNotesPlaceholder": "Notes, e.g. seat 14A, baggage included",
+      "from": "From",
+      "to": "To",
+      "cityOrAirport": "City or airport",
+      "carrier": "Carrier",
+      "carrierPlaceholder": "e.g. Aeroflot",
+      "number": "Number",
+      "numberPlaceholder": "Flight or train no.",
+      "departureDate": "Departure date",
+      "departureTime": "Departure time",
+      "arrivalTime": "Arrival time",
+      "price": "Price ({currency})",
+      "booking": "Booking",
+      "bookingStatus": "Booking status",
+      "notBooked": "Not booked",
+      "booked": "Booked",
+      "createBooking": "Create booking",
+      "openBooking": "Open booking",
+      "bookingCreated": "Booking created and linked"
     },
     "addDialog": {
       "title": "Add countries",
@@ -1253,7 +1277,8 @@
       "saveEstimate": "Save estimate",
       "estimateAdded": "Estimate added",
       "enterAmount": "Enter an amount",
-      "unpricedLegs": "{count, plural, one {# leg has} other {# legs have}} no cost. The total may be too low."
+      "unpricedLegs": "{count, plural, one {# leg has} other {# legs have}} no cost. The total may be too low.",
+      "fromStop": "from How do I get here"
     },
     "itineraryTab": {
       "anyTime": "Any time",

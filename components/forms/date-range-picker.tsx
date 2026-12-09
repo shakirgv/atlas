@@ -27,7 +27,11 @@ function Month({
   onPick,
   onHover,
   onKey,
+  min,
+  max,
 }: {
+  min?: string;
+  max?: string;
   month: Date;
   range: Range;
   hover: string;
@@ -61,6 +65,7 @@ function Month({
           const isStart = day === range.start;
           const isEnd = day === range.end;
           const inside = Boolean(range.start && end && day > range.start && day < end);
+          const off = Boolean((min && day < min) || (max && day > max));
           return (
             <button
               key={day}
@@ -69,11 +74,13 @@ function Month({
               tabIndex={day === cursor ? 0 : -1}
               aria-label={format(toDate(day)!, "d MMMM yyyy")}
               aria-pressed={isStart || isEnd || inside}
-              onClick={() => onPick(day)}
+              aria-disabled={off || undefined}
+              onClick={() => !off && onPick(day)}
               onPointerEnter={() => onHover(day)}
               onKeyDown={(e) => onKey(e, day)}
               className={cn(
                 "num h-9 text-sm focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-accent",
+                off && "cursor-not-allowed opacity-30",
                 isStart || isEnd ? "rounded-lg bg-ink font-semibold text-bg" : inside ? "bg-accent-soft" : "rounded-lg hover:bg-ink/5 dark:hover:bg-white/10",
               )}
             >
@@ -90,10 +97,11 @@ function Month({
  * One calendar for both dates: click the start, then the end. Arrows move a day or a week, Home and End
  * the week, Page Up and Down a month (with Shift, a year), Enter picks. The end can't be before the start.
  */
-export function DateRangePicker({ id, value, onChange, defaultOpen = false }: { id: string; value: Range; onChange: (range: Range) => void; defaultOpen?: boolean }) {
+/** `min` and `max` keep the picked days inside a span, such as the trip's dates. */
+export function DateRangePicker({ id, value, onChange, defaultOpen = false, min, max }: { id: string; value: Range; onChange: (range: Range) => void; defaultOpen?: boolean; min?: string; max?: string }) {
   const two = useMediaQuery("(min-width: 640px)", true);
   const [open, setOpen] = useState(defaultOpen);
-  const [cursor, setCursor] = useState(() => value.start || isoDate(new Date()));
+  const [cursor, setCursor] = useState(() => value.start || min || isoDate(new Date()));
   const [view, setView] = useState(() => startOfMonth(toDate(value.start || cursor)!));
   const [hover, setHover] = useState("");
   const root = useRef<HTMLDivElement>(null);
@@ -197,7 +205,7 @@ export function DateRangePicker({ id, value, onChange, defaultOpen = false }: { 
           </div>
           <div className="flex justify-center gap-5">
             {months.map((m) => (
-              <Month key={isoDate(m)} month={m} range={value} hover={hover} cursor={tabStop} onPick={pick} onHover={setHover} onKey={onKey} />
+              <Month key={isoDate(m)} month={m} range={value} hover={hover} cursor={tabStop} onPick={pick} onHover={setHover} onKey={onKey} min={min} max={max} />
             ))}
           </div>
         </div>

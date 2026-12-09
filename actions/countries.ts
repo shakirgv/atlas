@@ -1,11 +1,12 @@
 "use server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
-import { transportMode, tripCountrySchema, type TripCountryInput } from "@/lib/validation";
+import { transportMode, tripCountrySchema, type TripCountryInput, type TripCountryOutput } from "@/lib/validation";
 import { getCountry } from "@/lib/countries";
 import { collectCountryTree } from "@/lib/entities";
 import { cleanupEntityPhotos } from "@/lib/storage";
-import { fail, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_017, must, mustMaybe, ok, refreshAll } from "@/actions/_util";
+import { legBooking } from "@/lib/country-leg";
 import type { ActionResult } from "@/lib/types";
 
 /** Bulk-add countries to a trip in route order. Already-added codes are skipped. */
@@ -28,13 +29,52 @@ export async function addCountries(tripId: string, codes: string[]): Promise<Act
   }
 }
 
+/**
+ * Before 017_country_leg.sql the structured leg columns are missing. An empty leg is then left out, so the
+ * dialog saves as it always did; only filling in the leg needs the SQL step.
+ */
+function splitLeg(data: Out) {
+  const { transport_from, transport_to, transport_carrier, transport_number, transport_depart_date, transport_depart_time, transport_arrive_time, transport_price, transport_booked, ...rest } = data;
+  const empty = [transport_from, transport_to, transport_carrier, transport_number, transport_depart_date, transport_depart_time, transport_arrive_time, transport_price].every((v) => v === null) && !transport_booked;
+  return { rest, empty };
+}
+
+type Out = TripCountryOutput;
+
 export async function updateTripCountry(id: string, input: TripCountryInput): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
     const data = tripCountrySchema.parse(input);
-    must(await supabase.from("trip_countries").update(data).eq("id", z.uuid().parse(id)));
+    const tcId = z.uuid().parse(id);
+    const res = await supabase.from("trip_countries").update(data).eq("id", tcId);
+    if (isMissingSchema(res.error)) {
+      const { rest, empty } = splitLeg(data);
+      if (!empty) return { ok: false, error: MIGRATION_017 };
+      must(await supabase.from("trip_countries").update(rest).eq("id", tcId));
+    } else must(res);
     refreshAll();
     return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Saves the dialog, then turns its leg into a booking and links the two. */
+export async function createLegBooking(id: string, input: TripCountryInput): Promise<ActionResult<{ bookingId: string }>> {
+  try {
+    const { supabase } = await requireUser();
+    const tcId = z.uuid().parse(id);
+    const data = tripCountrySchema.parse(input);
+    const tc = must(await supabase.from("trip_countries").select("trip_id, country_code").eq("id", tcId).single());
+    const settings = mustMaybe(await supabase.from("settings").select("base_currency").maybeSingle());
+    const row = legBooking(data, { tripId: tc.trip_id, tripCountryId: tcId, countryName: getCountry(tc.country_code)?.name ?? tc.country_code, currency: settings?.base_currency ?? "USD" });
+    const saved = await supabase.from("trip_countries").update({ ...data }).eq("id", tcId);
+    if (isMissingSchema(saved.error)) return { ok: false, error: MIGRATION_017 };
+    must(saved);
+    const booking = must(await supabase.from("bookings").insert(row).select("id").single());
+    must(await supabase.from("trip_countries").update({ transport_booking_id: booking.id }).eq("id", tcId));
+    refreshAll();
+    return ok({ bookingId: booking.id });
   } catch (e) {
     return fail(e);
   }

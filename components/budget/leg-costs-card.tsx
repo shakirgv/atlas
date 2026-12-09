@@ -72,7 +72,7 @@ export function LegCostsCard({ legs, money, tripId, tripCountryId, baseCurrency,
                   <span className="text-xs text-muted">
                     {l.isReturn ? "Way home" : l.fromHome ? "Way out" : "Way in"}
                     {l.date ? ` · ${fmtDate(l.date)}` : ""}
-                    {l.source === "booking" ? " · from the booking" : ""}
+                    {l.source === "booking" ? " · from the booking" : l.source === "leg" ? " · from How do I get here" : ""}
                   </span>
                 </span>
               </span>

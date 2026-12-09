@@ -57,7 +57,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Progress } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkspace } from "@/components/shell/workspace";
-import { CountryEditDialog } from "./country-edit-dialog";
+import { CountryEditDialog, type CountryEditContext } from "./country-edit-dialog";
 import type { LegView } from "@/lib/server/route-data";
 import type { LegCost, MapLeg } from "@/lib/leg-costs";
 import { transportMeta } from "@/lib/transport";
@@ -97,6 +97,7 @@ const TABS = [
 
 export function CountryDetail({
   legCosts,
+  editContext,
   mapLegs = [],
   legs,
   climateStops,
@@ -119,6 +120,7 @@ export function CountryDetail({
   closing,
 }: {
   legCosts: LegCost[];
+  editContext?: CountryEditContext;
   /** The way in and, for the last country, the way home, drawn dashed on the map. */
   mapLegs?: MapLeg[];
   legs: LegView[];
@@ -489,6 +491,7 @@ export function CountryDetail({
           country={country}
           name={country.name}
           baseCurrency={baseCurrency}
+          context={editContext}
           onSaved={(status) => {
             // Marking it visited is the moment of leaving, so that's when the notes get asked for.
             if (status === "visited" && country.status !== "visited" && closing.available && !closing.review?.completed_at) setClosingOpen(true);

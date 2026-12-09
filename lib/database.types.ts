@@ -488,14 +488,14 @@ isOneToOne: false
                     
                   ]
                 },"trip_countries": {
-                  Row: {
+                  Row: {"transport_from"?: string | null,"transport_to"?: string | null,"transport_carrier"?: string | null,"transport_number"?: string | null,"transport_depart_date"?: string | null,"transport_depart_time"?: string | null,"transport_arrive_time"?: string | null,"transport_price"?: number | null,"transport_booked"?: boolean,"transport_booking_id"?: string | null,
                     "arrive_date": string | null,"budget": number | null,"country_code": string,"cover_path": string | null,"created_at": string,"depart_date": string | null,"id": string,"notes": string | null,"order_index": number,"status": string,"transport_mode": string | null,"transport_note": string | null,"trip_id": string,"user_id": string,"cover_attempts": number,"cover_checked_at": string | null,"cover_error": string | null,"cover_status": string | null
                   }
                   ComputedFields: never
-                  Insert: {
+                  Insert: {"transport_from"?: string | null,"transport_to"?: string | null,"transport_carrier"?: string | null,"transport_number"?: string | null,"transport_depart_date"?: string | null,"transport_depart_time"?: string | null,"transport_arrive_time"?: string | null,"transport_price"?: number | null,"transport_booked"?: boolean,"transport_booking_id"?: string | null,
                     "arrive_date"?: string | null,"budget"?: number | null,"country_code": string,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_id": string,"user_id"?: string,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
-                  Update: {
+                  Update: {"transport_from"?: string | null,"transport_to"?: string | null,"transport_carrier"?: string | null,"transport_number"?: string | null,"transport_depart_date"?: string | null,"transport_depart_time"?: string | null,"transport_arrive_time"?: string | null,"transport_price"?: number | null,"transport_booked"?: boolean,"transport_booking_id"?: string | null,
                     "arrive_date"?: string | null,"budget"?: number | null,"country_code"?: string,"cover_path"?: string | null,"created_at"?: string,"depart_date"?: string | null,"id"?: string,"notes"?: string | null,"order_index"?: number,"status"?: string,"transport_mode"?: string | null,"transport_note"?: string | null,"trip_id"?: string,"user_id"?: string,"cover_attempts"?: number,"cover_checked_at"?: string | null,"cover_error"?: string | null,"cover_status"?: string | null
                   }
                   Relationships: [

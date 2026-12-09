@@ -118,10 +118,22 @@ export const tripCountrySchema = z
     budget: optNumber,
     notes: optText(20000),
     transport_mode: transportMode,
-    transport_note: optText(160),
+    /** The leg's notes: the old free text lives on here. */
+    transport_note: optText(500),
+    // The structured leg. Needs 017_country_leg.sql.
+    transport_from: optText(160),
+    transport_to: optText(160),
+    transport_carrier: optText(80),
+    transport_number: optText(40),
+    transport_depart_date: dateStr,
+    transport_depart_time: timeStr,
+    transport_arrive_time: timeStr,
+    transport_price: optNumber.refine((v) => v === null || v >= 0, "Use a positive amount"),
+    transport_booked: z.boolean().optional().default(false),
   })
   .superRefine(endAfterStart("arrive_date", "depart_date"));
 export type TripCountryInput = z.input<typeof tripCountrySchema>;
+export type TripCountryOutput = z.output<typeof tripCountrySchema>;
 
 export const citySchema = z
   .object({

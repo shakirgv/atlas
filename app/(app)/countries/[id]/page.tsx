@@ -8,7 +8,7 @@ import { latestPassport } from "@/lib/entry";
 import { placeLinks } from "@/lib/place-duplicates";
 import { hotelNames } from "@/lib/closing-notes";
 import { homeOf, tripLegs } from "@/lib/trip-route";
-import { countryLegs, legCosts, mapLegs } from "@/lib/leg-costs";
+import { countryLegs, legCosts, mapLegs, stopLegPrices } from "@/lib/leg-costs";
 
 export const metadata: Metadata = { title: "Country" };
 
@@ -30,12 +30,19 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
   const tripCountries = g.countries.filter((c) => c.trip_id === tc.trip_id);
   const legsAll = tripLegs({ countries: tripCountries, cities: g.cities, days: g.days, items: g.items, bookings: g.bookings, home: homeOf(scope.settings) });
   const ownLegs = countryLegs(legsAll, id);
-  const legCostRows = legCosts(ownLegs, g.expenses.filter((e) => e.trip_country_id === id), g.bookings, scope.baseCurrency);
+  const legCostRows = legCosts(ownLegs, g.expenses.filter((e) => e.trip_country_id === id), g.bookings, scope.baseCurrency, stopLegPrices(tripCountries));
+  const trip = scope.trips.find((t) => t.id === tc.trip_id);
   const route = tripRoute(tc.trip_id, g.countries, g.cities, scope.settings);
   const [{ data: infoOverride }, attribution, review] = await Promise.all([supabase.from("country_info_overrides").select("*").eq("country_code", country.code).maybeSingle(), coverAttribution(supabase, country.cover_path), supabase.from("country_reviews").select("*").eq("trip_country_id", id).maybeSingle()]);
   return (
     <CountryDetail
       legCosts={legCostRows}
+      editContext={{
+        tripStart: trip?.start_date ?? null,
+        tripEnd: trip?.end_date ?? null,
+        others: tripCountries.filter((c) => c.id !== id).map((c) => ({ id: c.id, name: c.name, arrive_date: c.arrive_date, depart_date: c.depart_date })),
+        booking: (country.transport_booking_id && g.bookings.find((b) => b.id === country.transport_booking_id)) || null,
+      }}
       mapLegs={mapLegs(ownLegs)}
       legs={route.legs.filter((l) => l.tripCountryId === id)}
       climateStops={climateStopsFor(route.stops, id)}

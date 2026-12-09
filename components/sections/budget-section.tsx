@@ -2,7 +2,7 @@ import { summarizeBudget } from "@/lib/budget";
 import { loadGraph } from "@/lib/data";
 import { loadCash } from "@/lib/server/cash";
 import { homeOf, tripLegs } from "@/lib/trip-route";
-import { tripLegCosts, unpricedWarning } from "@/lib/leg-costs";
+import { stopLegPrices, tripLegCosts, unpricedWarning } from "@/lib/leg-costs";
 import { BudgetView } from "@/components/budget/budget-view";
 import type { SectionContext } from "./bookings-section";
 
@@ -16,7 +16,7 @@ export async function BudgetSection({ supabase, scope, tripIds, tripId, tab }: S
     const dayIds = new Set(days.map((d) => d.id));
     const bookings = g.bookings.filter((b) => b.trip_id === t.id);
     const legs = tripLegs({ countries, cities: g.cities.filter((c) => ids.has(c.trip_country_id)), days, items: g.items.filter((i) => dayIds.has(i.day_id)), bookings, home: homeOf(scope.settings) });
-    return tripLegCosts(legs, g.expenses.filter((e) => e.trip_id === t.id), bookings, scope.baseCurrency).filter((l) => l.amount == null);
+    return tripLegCosts(legs, g.expenses.filter((e) => e.trip_id === t.id), bookings, scope.baseCurrency, stopLegPrices(g.countries)).filter((l) => l.amount == null);
   });
   return (
     <BudgetView
