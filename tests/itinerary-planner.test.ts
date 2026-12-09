@@ -125,5 +125,12 @@ describe("print extras", () => {
     expect(f.bbox[0]).toBeLessThan(37.6);
     expect(f.bbox[3]).toBeGreaterThan(55.76);
     expect(mapFrame([], 640, 320)).toBeNull();
+    // Two pins a few hundred metres apart fill the frame instead of sitting in a city-wide view.
+    const near = mapFrame([{ lat: 55.7539, lng: 37.6208 }, { lat: 55.7525, lng: 37.6231 }], 640, 280)!;
+    expect(near.zoom).toBeGreaterThanOrEqual(15);
+    expect(Math.abs(near.points[0]!.x - near.points[1]!.x)).toBeGreaterThan(40);
+    // A whole day across town still fits.
+    const town = mapFrame([{ lat: 55.70, lng: 37.50 }, { lat: 55.80, lng: 37.70 }], 640, 280)!;
+    for (const p of town.points) expect(p.x > 0 && p.x < 640 && p.y > 0 && p.y < 280).toBe(true);
   });
 });

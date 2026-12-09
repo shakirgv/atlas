@@ -109,6 +109,9 @@ export function bookingDetails(b: DetailBooking, stay: boolean): string[] {
 export type MapFrame = {
   /** minLng, minLat, maxLng, maxLat: what the map image shows. */
   bbox: [number, number, number, number];
+  /** The image's centre and zoom (256-pixel tiles): a map image asked for this way shows exactly the box. */
+  center: { lat: number; lng: number };
+  zoom: number;
   /** Each point on a width × height canvas. */
   points: { x: number; y: number }[];
 };
@@ -125,20 +128,25 @@ const unY = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) /
  * The frame of a printed day map: the points with a margin around them, widened to the image's shape so a
  * map image of that box lines up with the points drawn over it.
  */
-export function mapFrame(points: { lat: number; lng: number }[], width: number, height: number, minSpan = 0.00025): MapFrame | null {
+export function mapFrame(points: { lat: number; lng: number }[], width: number, height: number, minSpan = 0.00002, maxZoom = 17): MapFrame | null {
   if (!points.length) return null;
   const xs = points.map((p) => mercX(p.lng));
   const ys = points.map((p) => mercY(p.lat));
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-  let w = Math.max(minSpan, (Math.max(...xs) - Math.min(...xs)) * 1.3);
-  let h = Math.max(minSpan, (Math.max(...ys) - Math.min(...ys)) * 1.3);
-  if (w / h > width / height) h = (w * height) / width;
-  else w = (h * width) / height;
+  // Zoomed to the pins, with room around them for the pin itself; a lone pin or pins a street apart show about a kilometre.
+  let w = Math.max(minSpan, (Math.max(...xs) - Math.min(...xs)) * 1.4);
+  let h = Math.max(minSpan, (Math.max(...ys) - Math.min(...ys)) * 1.4);
+  // The deepest whole zoom level at which the pins still fit; the box then takes exactly the image's size.
+  const zoom = Math.max(1, Math.min(maxZoom, Math.floor(Math.log2(Math.min(width / w, height / h) / 256))));
+  w = width / (256 * 2 ** zoom);
+  h = height / (256 * 2 ** zoom);
   const x0 = cx - w / 2;
   const y0 = cy - h / 2;
   return {
     bbox: [unX(x0), unY(y0 + h), unX(x0 + w), unY(y0)],
+    center: { lat: unY(cy), lng: unX(cx) },
+    zoom,
     points: points.map((p) => ({ x: ((mercX(p.lng) - x0) / w) * width, y: ((mercY(p.lat) - y0) / h) * height })),
   };
 }

@@ -32,7 +32,6 @@ export type PrintEssentials = {
 
 const MAP_KEY = process.env.NEXT_PUBLIC_TOMTOM_MAP_KEY;
 const MAP_W = 640;
-// TomTom sizes a bbox image itself (width and height are refused with bbox); its shape follows the box.
 const MAP_H = 280;
 
 /** A day's stops on a still map: the map image of their box, the route through them and numbered pins. */
@@ -41,8 +40,10 @@ function PrintDayMap({ entries }: { entries: PlanEntry[] }) {
   const [imageFailed, setImageFailed] = useState(false);
   const frame = mapFrame(pins, MAP_W, MAP_H);
   if (!frame) return null;
-  const [w, s, e, n] = frame.bbox.map((v) => v.toFixed(6));
-  const src = MAP_KEY ? `https://api.tomtom.com/map/1/staticimage?key=${MAP_KEY}&format=png&layer=basic&style=main&view=Unified&language=en-GB&bbox=${w},${s},${e},${n}` : null;
+  // TomTom's zoom levels count 512-pixel tiles, so at twice the size the same zoom shows the frame's area, sharp on paper.
+  const src = MAP_KEY
+    ? `https://api.tomtom.com/map/1/staticimage?key=${MAP_KEY}&format=png&layer=basic&style=main&view=Unified&language=en-GB&center=${frame.center.lng.toFixed(6)},${frame.center.lat.toFixed(6)}&zoom=${frame.zoom}&width=${MAP_W * 2}&height=${MAP_H * 2}`
+    : null;
   return (
     <figure className="print-break relative mt-3 overflow-hidden rounded-lg border border-[#E7E1D6] bg-[#F4F1EA]" style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
       {src && !imageFailed && <img src={src} alt="" className="absolute inset-0 size-full" onError={() => setImageFailed(true)} />}
