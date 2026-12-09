@@ -395,7 +395,7 @@ export function PlaceDialog({
               />
             </Field>}
             <Field label="Opening hours" htmlFor="place-hours" error={errors.opening_hours?.message}>
-              <Input id="place-hours" placeholder="09:00–17:00, closed Mon" {...register("opening_hours")} />
+              <Input id="place-hours" placeholder="Opening hours" {...register("opening_hours")} />
             </Field>
             <div className="grid grid-cols-[1fr_120px] gap-3">
               <Field label="Cost estimate" htmlFor="place-cost" error={errors.cost_estimate?.message}>

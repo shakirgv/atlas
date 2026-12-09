@@ -189,3 +189,69 @@ export function addMinutes(time: string, minutes: number): string {
   if (total >= 24 * 60) return "23:59";
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 }
+
+/* ------------------------------------------------------------------ */
+/* Category chips, selection and bulk actions                          */
+/* ------------------------------------------------------------------ */
+
+/** Categories that are left out of the chips while nothing is in them. */
+export const HIDE_WHEN_EMPTY = ["stay", "transport"] as const satisfies readonly PlaceCategory[];
+
+/** How many places each category holds in the current scope: every filter except the category itself. */
+export function categoryCounts<T extends ListPlace>(places: T[], f: PlaceListFilters, ctx: { cities: CityRef[]; scheduled: Set<string> }): Record<PlaceCategory, number> {
+  const base = filterPlaceList(places, { ...f, category: "all" }, ctx);
+  const out = Object.fromEntries(PLACE_CATEGORIES.map((c) => [c, 0])) as Record<PlaceCategory, number>;
+  for (const p of base) if (p.category in out) out[p.category as PlaceCategory]++;
+  return out;
+}
+
+/** The chips to show: every category in the one fixed order. Stay and Transport go while empty, unless chosen. */
+export function chipCategories(counts: Record<PlaceCategory, number>, selected: PlaceCategory | "all"): PlaceCategory[] {
+  return PLACE_CATEGORIES.filter((c) => !(HIDE_WHEN_EMPTY as readonly string[]).includes(c) || counts[c] > 0 || selected === c);
+}
+
+/** Shift-click: every id between the anchor and the target in list order, both included. */
+export function selectionRange(order: string[], anchor: string | null, target: string): string[] {
+  const to = order.indexOf(target);
+  const from = anchor ? order.indexOf(anchor) : -1;
+  if (to < 0) return [];
+  if (from < 0) return [target];
+  const [a, b] = from <= to ? [from, to] : [to, from];
+  return order.slice(a, b + 1);
+}
+
+export function toggleId(selected: Set<string>, id: string): Set<string> {
+  const next = new Set(selected);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
+
+type DayRef = { id: string; trip_country_id: string; city_id: string | null };
+type PlaceCity = { id: string; city_id: string };
+
+/** A day suits a place when it is a day in the place's city (a day with no city counts in a country with one city). */
+export function dayFitsPlace(day: DayRef, place: PlaceCity, cities: { id: string; trip_country_id: string }[]): boolean {
+  if (day.city_id) return day.city_id === place.city_id;
+  const own = cities.find((c) => c.id === place.city_id);
+  return Boolean(own && own.trip_country_id === day.trip_country_id && cities.filter((c) => c.trip_country_id === day.trip_country_id).length === 1);
+}
+
+/** The days a place can go on. */
+export function daysForPlace<D extends DayRef>(days: D[], place: PlaceCity, cities: { id: string; trip_country_id: string }[]): D[] {
+  return days.filter((d) => dayFitsPlace(d, place, cities));
+}
+
+/** Bulk Add to day: the places that fit the chosen day, and those from other cities that are skipped. */
+export function splitForDay<P extends PlaceCity>(places: P[], day: DayRef, cities: { id: string; trip_country_id: string }[]): { fit: P[]; skipped: P[] } {
+  const fit: P[] = [];
+  const skipped: P[] = [];
+  for (const p of places) (dayFitsPlace(day, p, cities) ? fit : skipped).push(p);
+  return { fit, skipped };
+}
+
+/** Group pagination: the first `limit` of a long list, and how many are left. */
+export function pageOf<T>(list: T[], shown: number): { items: T[]; left: number } {
+  return { items: list.slice(0, shown), left: Math.max(0, list.length - shown) };
+}
+export const PAGE_SIZE = 60;

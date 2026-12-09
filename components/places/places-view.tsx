@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { restorePlaceMustSee, setPlacesMustSee } from "@/actions/places";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowDown, ArrowUp, CalendarX2, ChevronDown, ImageOff, Images, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Table2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarX2, ChevronDown, ImageOff, Images, CheckSquare, LayoutGrid, ListFilter, Map as MapIcon, MapPin, MapPinOff, Plus, Search, Table2, X } from "lucide-react";
 import type { PlaceVM } from "@/lib/data";
 import { PLACE_STATUSES, type PhotoView, type PlaceCategory, type PlaceStatus } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
@@ -15,12 +17,23 @@ import {
   hasPin,
   mergePlaceFilters,
   moreFilterCounts,
+  categoryCounts,
+  chipCategories,
+  daysForPlace,
+  PAGE_SIZE,
+  pageOf,
+  selectionRange,
+  toggleId,
   parsePlaceFilters,
   withCountry,
   type PlaceListFilters,
 } from "@/lib/place-list";
-import { placeCategories } from "@/lib/city-pages";
 import { cn, pluralize } from "@/lib/utils";
+import { useSchedulePlace } from "@/components/cities/use-schedule-place";
+import type { DayOption } from "@/lib/city-page";
+import { useStoredChoice } from "@/hooks/use-stored-choice";
+import { BulkBar, type BulkDay } from "./bulk-bar";
+import type { CardSize } from "./place-card";
 import { useOpenSections } from "@/hooks/use-open-sections";
 import { usePlaceMoney } from "@/hooks/use-place-money";
 import { EmptyState } from "@/components/common/empty-state";
@@ -59,6 +72,8 @@ export function PlacesView({
   cities,
   schedule,
   today,
+  dayRows,
+  slotItems,
   links,
   open,
   openPhotos,
@@ -72,6 +87,10 @@ export function PlacesView({
   cities: CityRef[];
   schedule: Record<string, PlaceDayRef[]>;
   today: string;
+  /** Every itinerary day in view, for Add to day. */
+  dayRows: BulkDay[];
+  /** Start and end times of the stops, so a new stop lands after the day's others. */
+  slotItems: { day_id: string; start_time: string | null; end_time: string | null }[];
   links: Record<string, PlaceLinks>;
   open: PlaceVM | null;
   openPhotos: PhotoView[];
@@ -117,12 +136,10 @@ export function PlacesView({
   const filtered = useMemo(() => filterPlaceList(places, filters, ctx), [places, filters, ctx]);
   const counts = useMemo(() => moreFilterCounts(places, filters, ctx), [places, filters, ctx]);
   const cityOptions = citiesInCountry(cities, country);
-  // Categories this scope has, so no chip leads to an empty list. A chosen one stays, so it can be cleared.
   const scoped = useMemo(() => filterPlaceList(places, { ...DEFAULT_PLACE_FILTERS, country, city }, ctx), [places, country, city, ctx]);
-  const usedCategories = useMemo(() => {
-    const present = placeCategories(scoped);
-    return category !== "all" && !present.includes(category) ? [...present, category] : present;
-  }, [scoped, category]);
+  // Every category, in one fixed order, each with how many places the current scope holds.
+  const catCounts = useMemo(() => categoryCounts(places, filters, ctx), [places, filters, ctx]);
+  const chips = chipCategories(catCounts, category);
   const duplicates = useMemo(() => findDuplicatePlaces(scoped), [scoped]);
   const moreActive = MORE_FILTERS.filter((m) => filters[m.key]);
   const anyFilter = mergePlaceFilters("", { ...filters, view: "grid" }) !== "";
@@ -137,11 +154,61 @@ export function PlacesView({
   const coverTripIds = ws.isAll ? ws.trips.map((t) => t.id) : ws.activeTripId ? [ws.activeTripId] : [];
 
 
+  // Grid size: M (the full card) or S (small photo, title, city and schedule). Remembered on this device.
+  const [size, setSize] = useStoredChoice<CardSize>("atlas:places-grid-size", ["m", "s"]);
+  const dayOptionsAll: DayOption[] = useMemo(() => dayRows.map((d) => ({ id: d.id, dayNumber: d.day_number, date: d.date, label: `Day ${d.day_number}` })), [dayRows]);
+  const { schedule: scheduleOnDay } = useSchedulePlace(slotItems, dayOptionsAll);
+
+  // Select mode: click toggles, shift-click takes a range, ctrl/cmd-click starts selecting from anywhere.
+  const [selectMode, setSelectMode] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const anchor = useRef<string | null>(null);
+  // How many of each group's places are drawn; long groups grow 60 at a time.
+  const [shown, setShown] = useState<Record<string, number>>({});
+  const visibleIds = useMemo(
+    () => groups.flatMap((g) => pageOf(city === "all" && cityPick[g.country.id] ? g.places.filter((p) => p.city_id === cityPick[g.country.id]) : g.places, shown[g.country.id] ?? PAGE_SIZE).items.map((p) => p.id)),
+    [groups, shown, cityPick, city],
+  );
+  const selectedPlaces = useMemo(() => places.filter((p) => selected.has(p.id)), [places, selected]);
+  const clearSelection = () => {
+    setSelected(new Set());
+    setSelectMode(false);
+    anchor.current = null;
+  };
+  const activate = (id: string, e: { shiftKey: boolean; ctrlKey: boolean; metaKey: boolean }) => {
+    const multi = e.ctrlKey || e.metaKey;
+    if (!selectMode && !multi && !e.shiftKey) return setOpen(id);
+    setSelectMode(true);
+    if (e.shiftKey && anchor.current) {
+      const range = selectionRange(visibleIds, anchor.current, id);
+      setSelected((cur) => new Set([...cur, ...range]));
+    } else {
+      setSelected((cur) => toggleId(cur, id));
+      anchor.current = id;
+    }
+  };
+  const toggleMustSee = (p: PlaceVM) =>
+    void setPlacesMustSee([p.id], !p.must_see).then((res) => {
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(p.must_see ? "Removed from must-see" : "Marked as must-see", { action: { label: "Undo", onClick: () => void restorePlaceMustSee(res.data.previous) } });
+    });
+
   const placeCards = (list: PlaceVM[]) => (
-    <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <Stagger className={cn("grid gap-4", size === "s" ? "grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")}>
       {list.map((p) => (
         <StaggerItem key={p.id}>
-          <PlaceCard place={p} cost={money.parts(p)} onOpen={() => setOpen(p.id)} />
+          <PlaceCard
+            place={p}
+            size={size}
+            cost={money.parts(p)}
+            days={schedule[p.id] ?? []}
+            dayChoices={daysForPlace(dayRows, p, cities).map((d) => dayOptionsAll.find((o) => o.id === d.id)!)}
+            onAddToDay={(dayId) => scheduleOnDay(p, dayId)}
+            selectMode={selectMode}
+            selected={selected.has(p.id)}
+            onActivate={(e) => activate(p.id, e)}
+            onToggleMustSee={() => toggleMustSee(p)}
+          />
         </StaggerItem>
       ))}
     </Stagger>
@@ -149,7 +216,12 @@ export function PlacesView({
 
   const sortedTable = (list: PlaceVM[]) => {
     const dir = tableSort.dir === "asc" ? 1 : -1;
-    if (tableSort.key === "cost") return [...list].sort((x, y) => dir * ((money.parts(x)?.baseValue ?? Infinity * dir) - (money.parts(y)?.baseValue ?? Infinity * dir)) || 0);
+    if (tableSort.key === "cost") {
+      // Places without a cost, or without a rate to compare it, always come last.
+      const base = (p: PlaceVM) => money.parts(p)?.baseValue ?? null;
+      const priced = list.filter((p) => base(p) !== null).sort((x, y) => dir * (base(x)! - base(y)!));
+      return [...priced, ...list.filter((p) => base(p) === null)];
+    }
     if (tableSort.key === "name") return [...list].sort((x, y) => dir * x.name.localeCompare(y.name));
     return list;
   };
@@ -166,6 +238,7 @@ export function PlacesView({
       <table className="w-full min-w-[720px] text-sm">
         <thead className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
           <tr>
+            {selectMode && <th className="w-10 px-4 py-3" />}
             {sortHead("name", "Place")}
             <th className="px-4 py-3 font-medium">City</th>
             <th className="px-4 py-3 font-medium">Category</th>
@@ -180,7 +253,12 @@ export function PlacesView({
             const m = PLACE_CATEGORY_META[p.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
             const cost = money.parts(p);
             return (
-              <tr key={p.id} onClick={() => setOpen(p.id)} className="cursor-pointer hover:bg-ink/[0.03]">
+              <tr key={p.id} onClick={(e) => activate(p.id, e)} className={cn("cursor-pointer hover:bg-ink/[0.03]", selected.has(p.id) && "bg-accent-soft")} aria-selected={selectMode ? selected.has(p.id) : undefined}>
+                {selectMode && (
+                  <td className="px-4 py-2">
+                    <Checkbox checked={selected.has(p.id)} aria-label={`Select ${p.name}`} tabIndex={-1} />
+                  </td>
+                )}
                 <td className="px-4 py-2">
                   <span className="flex items-center gap-3">
                     <PlaceThumb place={p} className="size-9 rounded-lg" />
@@ -309,17 +387,35 @@ export function PlacesView({
                   { value: "map", label: "Map", icon: <MapIcon /> },
                 ]}
               />
+              {view === "grid" && (
+                <Segmented
+                  value={size}
+                  onChange={setSize}
+                  size="md"
+                  className="justify-self-start"
+                  options={[
+                    { value: "m", label: "Grid M" },
+                    { value: "s", label: "Grid S" },
+                  ]}
+                />
+              )}
+              {view !== "map" && (
+                <Button variant={selectMode ? "primary" : "secondary"} aria-pressed={selectMode} onClick={() => (selectMode ? clearSelection() : setSelectMode(true))} data-testid="select-mode">
+                  <CheckSquare /> {selectMode ? "Cancel selecting" : "Select"}
+                </Button>
+              )}
             </div>
           </div>
           <div className="scrollbar-none -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
             <FilterChip active={category === "all"} onClick={() => set({ category: "all" })}>
               All
             </FilterChip>
-            {usedCategories.map((c) => {
+            {chips.map((c) => {
               const m = PLACE_CATEGORY_META[c];
+              const n = catCounts[c];
               return (
-                <FilterChip key={c} active={category === c} onClick={() => set({ category: c })}>
-                  <m.icon style={{ color: category === c ? undefined : m.color }} /> {m.label}
+                <FilterChip key={c} active={category === c} onClick={() => set({ category: category === c ? "all" : c })} className={cn(n === 0 && category !== c && "opacity-50")}>
+                  <m.icon style={{ color: category === c ? undefined : m.color }} /> {m.label} <span className="num text-xs opacity-60">{n}</span>
                 </FilterChip>
               );
             })}
@@ -362,7 +458,8 @@ export function PlacesView({
                 const isOpen = revealed || openCountries.has(g.country.id);
                 // A city picked here narrows this country only. One that has nothing left under the filters gives way.
                 const picked = city === "all" && g.cities.some((c) => c.id === cityPick[g.country.id]) ? cityPick[g.country.id]! : "all";
-                const list = picked === "all" ? g.places : g.places.filter((p) => p.city_id === picked);
+                const full = picked === "all" ? g.places : g.places.filter((p) => p.city_id === picked);
+                const { items: list, left } = pageOf(full, shown[g.country.id] ?? PAGE_SIZE);
                 const visited = g.places.filter((p) => p.status === "visited").length;
                 return (
                   <section key={g.country.id} aria-label={g.country.name} data-testid="place-country">
@@ -400,6 +497,11 @@ export function PlacesView({
                           </div>
                         )}
                         {view === "grid" ? placeCards(list) : placeTable(list)}
+                        {left > 0 && (
+                          <Button variant="secondary" className="self-center" onClick={() => setShown((m) => ({ ...m, [g.country.id]: (m[g.country.id] ?? PAGE_SIZE) + PAGE_SIZE }))}>
+                            Show {Math.min(left, PAGE_SIZE)} more <span className="num text-muted">({left} left)</span>
+                          </Button>
+                        )}
                       </div>
                     )}
                   </section>
@@ -449,6 +551,7 @@ export function PlacesView({
           )}
         </>
       )}
+      {selectMode && selected.size > 0 && <BulkBar selected={selectedPlaces} days={dayRows} cities={cities} onClear={clearSelection} />}
       <ResponsiveSheet open={Boolean(open)} onOpenChange={(o) => !o && setOpen(null)} title={open?.name ?? "Place"}>
         {open && (
           <PlaceDrawerContent

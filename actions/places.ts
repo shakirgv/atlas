@@ -8,9 +8,9 @@ import { cleanupEntityPhotos } from "@/lib/storage";
 import { derivedStatus } from "@/lib/place-status";
 import { syncPlaceStatuses } from "@/lib/server/place-status";
 import { todayIso } from "@/lib/dates";
-import { fail, isMissingSchema, must, ok, refreshAll } from "@/actions/_util";
-import type { ActionResult, PlaceStatus } from "@/lib/types";
-import { PLACE_STATUSES } from "@/lib/types";
+import { fail, isMissingSchema, MIGRATION_020, must, ok, refreshAll } from "@/actions/_util";
+import type { ActionResult, PlaceCategory, PlaceStatus } from "@/lib/types";
+import { PLACE_CATEGORIES, PLACE_STATUSES } from "@/lib/types";
 
 /** The columns 020_place_planning.sql adds. Saved only when they hold something, so an ordinary save never depends on that file. */
 const PLANNING_COLUMNS = ["must_see", "visit_minutes", "ticket_needed", "ticket_price", "ticket_booked", "ticket_url", "phone", "source"] as const;
@@ -267,6 +267,76 @@ export async function unschedulePlace(stopId: string, placeId: string, _previous
     await syncPlaceStatuses(supabase, [pid]);
     refreshAll();
     return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Bulk Set category. Returns each place's earlier category so the change can be undone. */
+export async function setPlacesCategory(ids: string[], category: PlaceCategory): Promise<ActionResult<{ previous: Record<string, PlaceCategory> }>> {
+  try {
+    const { supabase } = await requireUser();
+    const list = z.array(z.uuid()).min(1).max(500).parse(ids);
+    const next = z.enum(PLACE_CATEGORIES).parse(category);
+    const rows = must(await supabase.from("places").select("id, category").in("id", list));
+    must(await supabase.from("places").update({ category: next }).in("id", list));
+    refreshAll();
+    return ok({ previous: Object.fromEntries(rows.map((r) => [r.id, r.category as PlaceCategory])) });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function restorePlaceCategories(previous: Record<string, PlaceCategory>): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const entries = Object.entries(z.record(z.uuid(), z.enum(PLACE_CATEGORIES)).parse(previous)).slice(0, 500);
+    for (const [id, category] of entries) must(await supabase.from("places").update({ category }).eq("id", id));
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Marks or unmarks places as must-see (one or many). Returns the earlier marks for Undo. */
+export async function setPlacesMustSee(ids: string[], mustSee: boolean): Promise<ActionResult<{ previous: Record<string, boolean> }>> {
+  try {
+    const { supabase } = await requireUser();
+    const list = z.array(z.uuid()).min(1).max(500).parse(ids);
+    const value = z.boolean().parse(mustSee);
+    const rows = await supabase.from("places").select("id, must_see").in("id", list);
+    if (rows.error) return isMissingSchema(rows.error) ? { ok: false, error: MIGRATION_020 } : fail(rows.error);
+    const res = await supabase.from("places").update({ must_see: value }).in("id", list);
+    if (res.error) return isMissingSchema(res.error) ? { ok: false, error: MIGRATION_020 } : fail(res.error);
+    refreshAll();
+    return ok({ previous: Object.fromEntries((rows.data ?? []).map((r) => [r.id, Boolean(r.must_see)])) });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+export async function restorePlaceMustSee(previous: Record<string, boolean>): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const entries = Object.entries(z.record(z.uuid(), z.boolean()).parse(previous)).slice(0, 500);
+    for (const [id, must_see] of entries) must(await supabase.from("places").update({ must_see }).eq("id", id));
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Bulk delete (after the person confirmed). Photos go with the places. */
+export async function deletePlaces(ids: string[]): Promise<ActionResult<{ deleted: number }>> {
+  try {
+    const { supabase } = await requireUser();
+    const list = z.array(z.uuid()).min(1).max(500).parse(ids);
+    await cleanupEntityPhotos(supabase, list);
+    must(await supabase.from("places").delete().in("id", list));
+    refreshAll();
+    return ok({ deleted: list.length });
   } catch (e) {
     return fail(e);
   }

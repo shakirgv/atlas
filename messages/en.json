@@ -1876,7 +1876,52 @@
       "hours": "{hours} h",
       "hoursMinutes": "{hours} h {minutes} min",
       "halfDay": "Half day"
-    }
+    },
+    "gridSize": {
+      "medium": "Grid M",
+      "small": "Grid S"
+    },
+    "select": "Select",
+    "cancelSelect": "Cancel selecting",
+    "card": {
+      "unscheduled": "Unscheduled",
+      "ticketNotBooked": "Ticket not booked",
+      "mustSee": "Must-see",
+      "markMustSee": "Mark as must-see",
+      "removeMustSee": "Remove from must-see",
+      "addToDay": "Add to day"
+    },
+    "showMore": "Show {count} more",
+    "showMoreLeft": "({left} left)",
+    "bulk": {
+      "selected": "{count} selected",
+      "addToDay": "Add to day…",
+      "setStatus": "Set status",
+      "mustSee": "Must-see",
+      "notMustSee": "Not must-see",
+      "setCategory": "Set category",
+      "delete": "Delete",
+      "done": "Done",
+      "day": "Day",
+      "chooseDay": "Choose a day",
+      "dayLabel": "Day {number}",
+      "skipped": "{count, plural, one {# place is in another city and will be skipped.} other {# places are in another city and will be skipped.}}",
+      "addPlaces": "Add {count, plural, one {# place} other {# places}}",
+      "addPlacesNone": "Add places",
+      "noDays": "The cities of these places have no itinerary days yet. Create them in the planner.",
+      "added": "{count, plural, one {# place} other {# places}} added to Day {day}",
+      "addedSkipped": "{skipped, plural, one {# from another city skipped.} other {# from other cities skipped.}}",
+      "statusSet": "{count, plural, one {# place} other {# places}} set to {status}",
+      "marked": "{count, plural, one {# place} other {# places}} marked as must-see",
+      "unmarked": "{count, plural, one {# place} other {# places}} unmarked",
+      "categorySet": "{count, plural, one {# place} other {# places}} set to {category}",
+      "deleteTitle": "Delete {count, plural, one {# place} other {# places}}?",
+      "deleteBody": "They are removed from your itinerary days too, and their photos are deleted. This can't be undone.",
+      "deleted": "{count, plural, one {# place} other {# places}} deleted",
+      "toolbar": "Actions for selected places"
+    },
+    "mustSeeOn": "Marked as must-see",
+    "mustSeeOff": "Removed from must-see"
   },
   "itinerary": {
     "emptyTitle": "Add a country to start planning",

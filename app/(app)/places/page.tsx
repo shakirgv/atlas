@@ -87,6 +87,8 @@ export default async function PlacesPage({ searchParams }: PageProps<"/places">)
   return (
     <PlacesView
       today={todayIso()}
+      dayRows={g.days.map((d) => ({ id: d.id, trip_country_id: d.trip_country_id, city_id: d.city_id, day_number: d.day_number, date: d.date }))}
+      slotItems={g.items.map((i) => ({ day_id: i.day_id, start_time: i.start_time, end_time: i.end_time }))}
       schedule={schedule}
       places={g.places}
       countries={g.countries.map((c) => ({ id: c.id, name: c.name, flag: c.flag }))}
