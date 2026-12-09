@@ -27,8 +27,9 @@ function thin(points: { latitude: number; longitude: number }[]): [number, numbe
 }
 
 /** What each key and service answered last, by name only, so a missing permission can be traced. */
-const tried = new Map<string, number>();
+const tried = new Map<string, number | string>();
 let lastStatus: number | null = null;
+let lastDetail = "";
 
 type Service = "genesis" | "orbis";
 /** Keys by name, in order: a dedicated routing key first. A key without the Routing API (403) hands over to the next. */
@@ -61,7 +62,7 @@ async function routeAny(from: [number, number], to: [number, number], mode: "ped
       return r;
     } catch (e) {
       const status = Number((e as Error).message);
-      if (status) tried.set(`${c.name}/${c.service}`, status);
+      if (status) tried.set(`${c.name}/${c.service}`, status === 400 && lastDetail ? `400 ${lastDetail}` : status);
       // Refused or not understood: the next key or service may work. Anything else (a limit, a timeout) is final for now.
       if (![400, 401, 403, 404].includes(status) || i === list.length - 1) throw e;
     }
@@ -78,6 +79,8 @@ async function route(key: string, service: Service, from: [number, number], to: 
   const res = await fetch(url, { signal: AbortSignal.timeout(6000), cache: "no-store" });
   if (!res.ok) {
     lastStatus = res.status;
+    // A request the service doesn't understand says why; kept short, it never holds the key.
+    if (res.status === 400) lastDetail = (await res.text().catch(() => "")).replace(/key=[^&\s"]+/g, "key=…").slice(0, 300);
     throw new Error(String(res.status));
   }
   const json = (await res.json()) as { routes?: { summary: { lengthInMeters: number; travelTimeInSeconds: number }; legs?: { points?: { latitude: number; longitude: number }[] }[] }[] };
