@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { reorderCountries } from "@/actions/countries";
 import type { CountryVM } from "@/lib/data";
 import type { DisplayStatus } from "@/lib/types";
-import { filterCountries, isMissingDates, isMissingItinerary, listFiltersToQuery, parseListFilters, routeNumbers, type ItineraryStats, type ListFilters, type ListSort } from "@/lib/country-list";
+import { filterCountries, isMissingDates, isMissingItinerary, listFiltersToQuery, mergeCardStats, mergeCountries, parseListFilters, routeNumbers, type CountryCardStats, type ItineraryStats, type ListFilters, type ListSort } from "@/lib/country-list";
+import { ScopeToggle, useViewScope } from "@/components/common/scope-toggle";
 import { GEO_STATUS_META } from "@/lib/status";
 import { cn } from "@/lib/utils";
 import { CountryCard } from "@/components/cards/cards";
@@ -31,16 +32,18 @@ const RoutePasteDialog = dynamic(() => import("./route-paste-dialog").then((m) =
 
 const STATUSES: (DisplayStatus | "all")[] = ["all", "ongoing", "planned", "visited", "wishlist"];
 
-function SortableCard({ c, cityCount, dayCount, showTrip, draggable }: { c: CountryVM; cityCount: number; dayCount: number; showTrip: boolean; draggable: boolean }) {
+type ListCountry = CountryVM & { stopIds?: string[]; tripIds?: string[] };
+
+function SortableCard({ c, cityCount, dayCount, showTrip, draggable, stats, currency }: { c: ListCountry; cityCount: number; dayCount: number; showTrip: boolean; draggable: boolean; stats?: CountryCardStats; currency: string }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.id, disabled: !draggable });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative", isDragging && "z-20 opacity-90")}>
-      <CountryCard c={c} cityCount={cityCount} dayCount={dayCount} showTrip={showTrip} />
+      <CountryCard c={c} cityCount={cityCount} dayCount={dayCount} showTrip={showTrip} extra={{ stats, currency, tripCount: c.tripIds?.length, statusClassName: draggable ? "mr-10" : undefined }} />
       {draggable && (
         <button
           type="button"
           aria-label={`Drag to reorder ${c.name}`}
-          className="absolute left-1/2 top-3 grid h-8 w-10 -translate-x-1/2 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 active:cursor-grabbing"
+          className="absolute right-3 top-3 grid size-8 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >
@@ -51,21 +54,40 @@ function SortableCard({ c, cityCount, dayCount, showTrip, draggable }: { c: Coun
   );
 }
 
+const SCOPE_KEY = "atlas-countries-scope";
+
 export function CountriesView({
-  countries,
+  countries: allCountries,
   cityCounts,
   stats,
-  trips,
-  singleTrip,
+  cardStats,
+  trips: allTrips,
+  tripId,
+  currency,
 }: {
   countries: CountryVM[];
   cityCounts: Record<string, number>;
   stats: Record<string, ItineraryStats>;
-  trips: { id: string; title: string }[];
-  singleTrip: boolean;
+  cardStats: Record<string, CountryCardStats>;
+  trips: { id: string; title: string; dream: boolean }[];
+  /** The trip in focus; null when the workspace shows every trip. */
+  tripId: string | null;
+  currency: string;
 }) {
   const ws = useWorkspace();
   const params = useSearchParams();
+  const scope = useViewScope(SCOPE_KEY, Boolean(tripId));
+  const singleTrip = scope === "trip";
+  // This trip: its stops. All trips: every country once, across the trips that are not dreams.
+  const trips = useMemo(() => (singleTrip ? allTrips.filter((t) => t.id === tripId) : allTrips.filter((t) => !t.dream)), [allTrips, singleTrip, tripId]);
+  const countries: ListCountry[] = useMemo(
+    () => (singleTrip ? allCountries.filter((c) => c.trip_id === tripId) : mergeCountries(allCountries, new Set(allTrips.filter((t) => t.dream).map((t) => t.id)), tripId)),
+    [allCountries, allTrips, singleTrip, tripId],
+  );
+  const cardFor = (c: ListCountry) => mergeCardStats(cardStats, c.id, c.stopIds ?? [c.id]);
+  const cityCountFor = (c: ListCountry) => (c.stopIds ?? [c.id]).reduce((s, id) => s + (cityCounts[id] ?? 0), 0);
+  // Stops of the trip being reordered, and only real stops: a merged card stands for several.
+  const toolCountries = useMemo(() => (singleTrip ? countries : allCountries.filter((c) => trips.some((t) => t.id === c.trip_id))), [singleTrip, countries, allCountries, trips]);
   const continents = useMemo(() => Array.from(new Set(countries.map((c) => c.region).filter(Boolean))).sort(), [countries]);
   const [filters, setFilters] = useState<ListFilters>(() => parseListFilters(params, { continents, tripIds: trips.map((t) => t.id) }));
   const { query, status, continent, trip: tripFilter, sort, view, missingDates, missingItinerary } = filters;
@@ -94,7 +116,8 @@ export function CountriesView({
     rememberListSpot();
   };
 
-  const draggable = view === "grid" && singleTrip && sort === "route" && status === "all" && continent === "all" && !query && !missingDates && !missingItinerary;
+  // Route order is the only order a drag can change, and only one trip's.
+  const draggable = view === "grid" && singleTrip && sort === "route";
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 6 } }),
@@ -129,7 +152,7 @@ export function CountriesView({
       <PageHeader
         eyebrow="Plan"
         title="Countries"
-        description={countries.length ? `${countries.length} on your route${singleTrip ? "" : " across all trips"}.` : "Build the route one flag at a time."}
+        description={countries.length ? (singleTrip ? `${countries.length} on your route.` : `${countries.length} on your route across all trips.`) : "Build the route one flag at a time."}
         actions={
           <>
             {countries.length > 0 && (
@@ -151,7 +174,7 @@ export function CountriesView({
           </>
         }
       />
-      {tool === "reorder" && <RoutePasteDialog countries={countries} trips={trips} initialTripId={toolTripId} onOpenChange={closeTool} />}
+      {tool === "reorder" && <RoutePasteDialog countries={toolCountries} trips={trips} initialTripId={toolTripId} onOpenChange={closeTool} />}
       {tool === "shift" && toolTripId && <DateShiftDialog tripId={toolTripId} trips={singleTrip ? undefined : trips} onOpenChange={closeTool} />}
       {tool === "covers" && <ManageCoversDialog tab="country" tripIds={trips.map((t) => t.id)} onOpenChange={closeTool} />}
       {!countries.length ? (
@@ -174,6 +197,7 @@ export function CountriesView({
                 <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder="Search countries" className="pl-9" aria-label="Search countries" />
               </div>
               <div className="grid grid-cols-2 gap-2 sm:flex">
+                <ScopeToggle storageKey={SCOPE_KEY} value={scope} hasTrip={Boolean(tripId)} label="Countries shown" allLabel="All trips" className="col-span-2 self-center" />
                 <NativeSelect value={continent} onChange={(e) => set({ continent: e.target.value })} aria-label="Continent" className="sm:w-40">
                   <option value="all">All continents</option>
                   {continents.map((c) => (
@@ -229,20 +253,24 @@ export function CountriesView({
           {!filtered.length ? (
             <EmptyState compact icon={Search} title="No matches" description="Try another filter or search term." />
           ) : view === "list" ? (
-            <CountriesList countries={filtered} numbers={numbers} cityCounts={cityCounts} stats={stats} showTrip={!singleTrip} />
+            <CountriesList countries={filtered} numbers={numbers} cityCounts={Object.fromEntries(filtered.map((c) => [c.id, cityCountFor(c)]))} stats={stats} showTrip={!singleTrip} />
           ) : (
-            <DndContext id="route-dnd" sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <DndContext id="route-dnd" sensors={sensors} accessibility={{ screenReaderInstructions: { draggable: "To move this country, press Space. Use the arrow keys to move it, Space to drop it, or Escape to cancel." } }} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={filtered.map((c) => c.id)} strategy={rectSortingStrategy}>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((c) => (
-                    <SortableCard key={c.id} c={c} cityCount={cityCounts[c.id] ?? 0} dayCount={stats[c.id]?.days ?? 0} showTrip={!singleTrip} draggable={draggable} />
+                    <SortableCard key={c.id} c={c} cityCount={cityCountFor(c)} dayCount={stats[c.id]?.days ?? 0} showTrip={!singleTrip} draggable={draggable} stats={cardFor(c)} currency={currency} />
                   ))}
                 </div>
               </SortableContext>
             </DndContext>
           )}
           </div>
-          {draggable && filtered.length > 1 && <p className="mt-4 text-center text-xs text-muted">Drag the handle on a card to change the route order.</p>}
+          {draggable && filtered.length > 1 && (
+            <p className="mt-4 text-center text-xs text-muted">
+              Drag the handle on a card to change the route order. With the keyboard, focus the handle, press Space, move with the arrow keys and press Space again.
+            </p>
+          )}
         </>
       )}
     </PageTransition>

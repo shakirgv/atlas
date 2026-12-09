@@ -73,14 +73,14 @@ export function isMissingItinerary(stats: ItineraryStats | undefined) {
   return !stats?.planned;
 }
 
-type ListCountry = { id: string; name: string; display: DisplayStatus; region: string; trip_id: string; arrive_date: string | null; depart_date: string | null };
+type ListCountry = { id: string; name: string; display: DisplayStatus; region: string; trip_id: string; arrive_date: string | null; depart_date: string | null; tripIds?: string[] };
 
 export function filterCountries<T extends ListCountry>(countries: T[], f: ListFilters, stats: Record<string, ItineraryStats>): T[] {
   const list = countries.filter(
     (c) =>
       (f.status === "all" || c.display === f.status) &&
       (f.continent === "all" || c.region === f.continent) &&
-      (f.trip === "all" || c.trip_id === f.trip) &&
+      (f.trip === "all" || c.trip_id === f.trip || Boolean(c.tripIds?.includes(f.trip))) &&
       (!f.missingDates || isMissingDates(c)) &&
       (!f.missingItinerary || isMissingItinerary(stats[c.id])) &&
       matchesName(c.name, f.query),
@@ -102,4 +102,147 @@ export function itineraryProgress(c: { arrive_date: string | null; depart_date: 
   const total = stay || (stats?.days ?? 0);
   const planned = Math.min(stats?.planned ?? 0, total);
   return { planned, total, percent: total ? (planned / total) * 100 : 0 };
+}
+
+/* ------------------------------------------------------------------ */
+/* Card footer: cities, days, places, budget, entry and prep per stop */
+/* ------------------------------------------------------------------ */
+
+export type EntryBadge = { tone: "good" | "bad" | "muted"; type: string; label: string };
+
+export type CardPrep = { percent: number; open: { label: string; detail: string }[] };
+
+export type CountryCardStats = {
+  cities: number;
+  /** Itinerary days, or the length of the stay when no days exist yet. */
+  days: number;
+  places: number;
+  /** Planned estimates for this stop, in the base currency. */
+  estimated: number;
+  /** The stop's budget cap; null = none set. */
+  cap: number | null;
+  entry: EntryBadge;
+  prep: CardPrep;
+};
+
+type StatsInput = {
+  countries: { id: string; arrive_date: string | null; depart_date: string | null; budget: number | null }[];
+  cities: { id: string; trip_country_id: string }[];
+  days: { id: string; trip_country_id: string; city_id: string | null; title: string | null; notes: string | null }[];
+  items: { day_id: string }[];
+  places: { city_id: string }[];
+  expenses: { kind: string; trip_country_id: string | null; amount_base: number | string }[];
+  entries: { trip_country_id: string; requirement_type: string; status: string; document_id: string | null }[];
+  documents: { trip_country_id: string | null }[];
+};
+
+const ENTRY_LABEL: Record<string, string> = {
+  visa_free: "Visa free",
+  e_visa: "e-Visa",
+  visa_on_arrival: "Visa on arrival",
+  visa_required: "Visa",
+  other: "Entry",
+};
+
+/** "Visa free ✓", "Visa needed ✗" or "Not checked": what the Entry tab says, in one word or two. */
+export function entryBadge(req: { requirement_type: string; status: string } | null | undefined): EntryBadge {
+  const type = req?.requirement_type ?? "not_checked";
+  if (!ENTRY_LABEL[type]) return { tone: "muted", type: "not_checked", label: "Not checked" };
+  const settled = req!.status === "not_needed" || req!.status === "approved" || type === "visa_free";
+  return { tone: settled ? "good" : "bad", type, label: settled ? `${ENTRY_LABEL[type]} ✓` : `${ENTRY_LABEL[type]} needed ✗` };
+}
+
+/**
+ * How ready one stop is, from four checks of equal weight: cities with days planned, entry verified,
+ * estimates added, documents linked. Never 100% while a check is open.
+ */
+export function countryPrep(p: { cities: number; citiesPlanned: number; entryVerified: boolean; estimates: boolean; documents: boolean }): CardPrep {
+  const checks = [
+    { label: "Plan days in each city", share: p.cities ? p.citiesPlanned / p.cities : 0, detail: p.cities ? `${p.citiesPlanned} of ${p.cities}` : "Add a city first" },
+    { label: "Verify entry", share: Number(p.entryVerified), detail: "" },
+    { label: "Add estimates", share: Number(p.estimates), detail: "" },
+    { label: "Link documents", share: Number(p.documents), detail: "" },
+  ];
+  const open = checks.filter((c) => c.share < 1);
+  const raw = Math.round((checks.reduce((s, c) => s + c.share, 0) / checks.length) * 100);
+  return { percent: open.length ? Math.min(99, raw) : raw, open: open.map(({ label, detail }) => ({ label, detail })) };
+}
+
+export function countryCardStats(input: StatsInput): Record<string, CountryCardStats> {
+  const cityCountry = new Map(input.cities.map((c) => [c.id, c.trip_country_id]));
+  const withStops = new Set(input.items.map((i) => i.day_id));
+  const plannedCities = new Set(input.days.filter((d) => d.city_id && (d.title || d.notes || withStops.has(d.id))).map((d) => d.city_id!));
+  const out: Record<string, CountryCardStats> = {};
+  for (const c of input.countries) {
+    const cityIds = input.cities.filter((x) => x.trip_country_id === c.id).map((x) => x.id);
+    const days = input.days.filter((d) => d.trip_country_id === c.id).length;
+    const estimates = input.expenses.filter((e) => e.kind === "planned" && e.trip_country_id === c.id);
+    const req = input.entries.find((e) => e.trip_country_id === c.id) ?? null;
+    const badge = entryBadge(req);
+    out[c.id] = {
+      cities: cityIds.length,
+      days: days || daysBetween(c.arrive_date, c.depart_date),
+      places: input.places.filter((p) => cityCountry.get(p.city_id) === c.id).length,
+      estimated: estimates.reduce((s, e) => s + Number(e.amount_base), 0),
+      cap: c.budget != null && Number(c.budget) > 0 ? Number(c.budget) : null,
+      entry: badge,
+      prep: countryPrep({
+        cities: cityIds.length,
+        citiesPlanned: cityIds.filter((id) => plannedCities.has(id)).length,
+        entryVerified: badge.tone === "good",
+        estimates: estimates.length > 0,
+        documents: Boolean(req?.document_id) || input.documents.some((d) => d.trip_country_id === c.id),
+      }),
+    };
+  }
+  return out;
+}
+
+/* ------------------------------------------- */
+/* "All trips": one card per country, merged   */
+/* ------------------------------------------- */
+
+const DISPLAY_RANK: Record<DisplayStatus, number> = { wishlist: 1, planned: 2, visited: 3, ongoing: 4 };
+
+type MergeCountry = { id: string; code: string; trip_id: string; display: DisplayStatus };
+
+export type MergedCountry<T> = T & { stopIds: string[]; tripIds: string[] };
+
+/**
+ * Every country once, across all trips that are not dreams, in the order given. A country that sits only
+ * in dream trips is a wishlist country and joins the end. The card opens the stop in `preferTripId`
+ * when there is one, else the first; the status is the strongest of all stops.
+ */
+export function mergeCountries<T extends MergeCountry>(countries: T[], dreamTripIds: ReadonlySet<string>, preferTripId: string | null): MergedCountry<T>[] {
+  const groups = new Map<string, T[]>();
+  const real = countries.filter((c) => !dreamTripIds.has(c.trip_id));
+  const realCodes = new Set(real.map((c) => c.code));
+  const wish = countries.filter((c) => dreamTripIds.has(c.trip_id) && !realCodes.has(c.code));
+  for (const c of [...real, ...wish]) {
+    const g = groups.get(c.code);
+    if (g) g.push(c);
+    else groups.set(c.code, [c]);
+  }
+  return [...groups.values()].map((stops) => {
+    const lead = stops.find((s) => s.trip_id === preferTripId) ?? stops[0]!;
+    const dreamOnly = stops.every((s) => dreamTripIds.has(s.trip_id));
+    const display = dreamOnly ? "wishlist" : stops.reduce<DisplayStatus>((a, s) => (DISPLAY_RANK[s.display] > DISPLAY_RANK[a] ? s.display : a), lead.display);
+    return { ...lead, display, stopIds: stops.map((s) => s.id), tripIds: [...new Set(stops.map((s) => s.trip_id))] };
+  });
+}
+
+/** A merged card adds up its stops; entry and prep are the opened stop's. */
+export function mergeCardStats(stats: Record<string, CountryCardStats>, leadId: string, stopIds: string[]): CountryCardStats | undefined {
+  const lead = stats[leadId];
+  if (!lead || stopIds.length < 2) return lead;
+  const all = stopIds.flatMap((id) => (stats[id] ? [stats[id]] : []));
+  const caps = all.flatMap((s) => (s.cap != null ? [s.cap] : []));
+  return {
+    ...lead,
+    cities: all.reduce((s, x) => s + x.cities, 0),
+    days: all.reduce((s, x) => s + x.days, 0),
+    places: all.reduce((s, x) => s + x.places, 0),
+    estimated: all.reduce((s, x) => s + x.estimated, 0),
+    cap: caps.length ? caps.reduce((a, b) => a + b, 0) : null,
+  };
 }

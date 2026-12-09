@@ -89,7 +89,7 @@ export function CountriesPreview({ view, tab, entry, expiry, rule }: CountriesPr
             <Link href="/dev/preview/countries">Plain list</Link>
           </header>
           <main className="mx-auto w-full max-w-[1280px] px-4 pb-32 pt-6 md:px-8 md:pt-8">
-            {view === "list" && <CountriesView countries={COUNTRIES} cityCounts={{ jp: 2, it: 1 }} stats={itineraryStats([...DAYS, { ...DAYS[0]!, id: "blank", trip_country_id: "it", title: null }], ITEMS)} trips={[{ id: "t", title: "World Tour" }]} singleTrip />}
+            {view === "list" && <CountriesView countries={COUNTRIES} cityCounts={{ jp: 2, it: 1 }} stats={itineraryStats([...DAYS, { ...DAYS[0]!, id: "blank", trip_country_id: "it", title: null }], ITEMS)} cardStats={{}} trips={[{ id: "t", title: "World Tour", dream: false }]} tripId="t" currency="USD" />}
             {view === "detail" && (
               <CountryDetail
         legCosts={[]}

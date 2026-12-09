@@ -18,7 +18,7 @@ export function useViewScope(storageKey: string, hasTrip: boolean): ViewScope {
   return hasTrip && stored !== "all" ? "trip" : "all";
 }
 
-export function ScopeToggle({ storageKey, value, hasTrip, className, label = "Numbers shown" }: { storageKey: string; value: ViewScope; hasTrip: boolean; className?: string; label?: string }) {
+export function ScopeToggle({ storageKey, value, hasTrip, className, label = "Numbers shown", allLabel }: { storageKey: string; value: ViewScope; hasTrip: boolean; className?: string; label?: string; allLabel?: string }) {
   return (
     <div role="radiogroup" aria-label={label} className={cn("flex w-fit rounded-full border border-border bg-surface p-0.5 text-xs font-medium", className)}>
       {SCOPES.map((o) => (
@@ -31,7 +31,7 @@ export function ScopeToggle({ storageKey, value, hasTrip, className, label = "Nu
           onClick={() => setStoredValue(storageKey, o.value)}
           className={cn("h-7 rounded-full px-3 transition-colors disabled:opacity-40", value === o.value ? "bg-accent-soft text-accent" : "text-muted hover:text-ink")}
         >
-          {o.label}
+          {o.value === "all" && allLabel ? allLabel : o.label}
         </button>
       ))}
     </div>

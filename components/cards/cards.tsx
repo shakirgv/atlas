@@ -1,14 +1,23 @@
-import { Building2, CalendarDays, MapPin } from "lucide-react";
+import { Building2, CalendarDays, MapPin, Wallet } from "lucide-react";
 import { FlagChip } from "@/components/common/flag";
 import { PhotoCard } from "@/components/common/photo-card";
 import { GeoStatusChip } from "@/components/common/status-chip";
 import { durationLabel, fmtRange } from "@/lib/dates";
 import type { CityVM, CountryVM } from "@/lib/data";
-import { pluralize } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
+import type { CountryCardStats } from "@/lib/country-list";
+import { formatMoney } from "@/lib/money";
+import { Progress } from "@/components/ui/misc";
 
 type CountryCardData = Pick<CountryVM, "id" | "name" | "code" | "flag" | "display" | "cover_url" | "arrive_date" | "depart_date" | "trip_title">;
 
-export function CountryCard({ c, cityCount, dayCount, showTrip }: { c: CountryCardData; cityCount: number; dayCount: number; showTrip?: boolean }) {
+/** The rich footer the Countries list shows: counts, budget against the cap, entry and prep. */
+export type CountryCardExtra = { stats?: CountryCardStats; currency: string; tripCount?: number; statusClassName?: string };
+
+export function CountryCard({ c, cityCount, dayCount, showTrip, extra }: { c: CountryCardData; cityCount: number; dayCount: number; showTrip?: boolean; extra?: CountryCardExtra }) {
+  const s = extra?.stats;
+  const trips = extra?.tripCount ?? 1;
+  const tripLabel = trips > 1 ? `in ${trips} trips` : showTrip ? c.trip_title : null;
   return (
     <PhotoCard
       href={`/countries/${c.id}`}
@@ -18,17 +27,56 @@ export function CountryCard({ c, cityCount, dayCount, showTrip }: { c: CountryCa
       seed={c.code}
       countryCode={c.code}
       fallbackFlag={c.flag}
-      status={<GeoStatusChip status={c.display} onPhoto />}
+      status={<GeoStatusChip status={c.display} onPhoto className={extra?.statusClassName} />}
       footer={
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
-          <span className="flex items-center gap-1.5">
-            <Building2 className="size-3.5" /> {pluralize(cityCount, "city", "cities")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CalendarDays className="size-3.5" /> {durationLabel(c.arrive_date, c.depart_date, dayCount)}
-          </span>
-          {showTrip && <span className="ml-auto truncate text-xs">{c.trip_title}</span>}
-        </div>
+        s && extra ? (
+          <div className="flex flex-col gap-2 text-muted">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="flex items-center gap-1.5">
+                <Building2 className="size-3.5" /> {pluralize(s.cities, "city", "cities")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CalendarDays className="size-3.5" /> {pluralize(s.days, "day")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <MapPin className="size-3.5" /> {pluralize(s.places, "place")}
+              </span>
+              {tripLabel && <span className={cn("ml-auto truncate text-xs", trips > 1 && "rounded-full bg-ink/5 px-2 py-0.5 font-medium text-ink dark:bg-white/10")}>{tripLabel}</span>}
+            </div>
+            <div className="flex items-center gap-2 text-xs">
+              <Wallet className="size-3.5 shrink-0" />
+              {s.cap != null ? (
+                <>
+                  <span className="num shrink-0">
+                    {formatMoney(s.estimated, extra.currency, { decimals: 0 })} / {formatMoney(s.cap, extra.currency, { decimals: 0 })}
+                  </span>
+                  <Progress className="h-1.5 flex-1" value={(s.estimated / s.cap) * 100} color={s.estimated > s.cap ? "var(--danger)" : "var(--visited)"} />
+                </>
+              ) : s.estimated > 0 ? (
+                <span className="num">{formatMoney(s.estimated, extra.currency, { decimals: 0 })} estimated</span>
+              ) : (
+                <span>No estimates yet</span>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-3 text-xs">
+              <span className={cn("shrink-0 font-medium", s.entry.tone === "good" ? "text-visited" : s.entry.tone === "bad" ? "text-danger" : "text-muted")}>{s.entry.label}</span>
+              <span className="flex min-w-0 flex-1 items-center justify-end gap-2" title={s.prep.open.length ? `Still to do: ${s.prep.open.map((o) => (o.detail ? `${o.label} (${o.detail})` : o.label)).join(", ")}` : "Every step is done."}>
+                <span className="num shrink-0">Prep {s.prep.percent}%</span>
+                <Progress className="h-1.5 max-w-20" value={s.prep.percent} />
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <span className="flex items-center gap-1.5">
+              <Building2 className="size-3.5" /> {pluralize(cityCount, "city", "cities")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CalendarDays className="size-3.5" /> {durationLabel(c.arrive_date, c.depart_date, dayCount)}
+            </span>
+            {showTrip && <span className="ml-auto truncate text-xs">{c.trip_title}</span>}
+          </div>
+        )
       }
     />
   );
