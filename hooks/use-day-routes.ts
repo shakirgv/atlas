@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Leg, RouteResult } from "@/lib/day-schedule";
 
-const STORE = "atlas:routes:v1";
+const STORE = "atlas:routes:v2";
 const TTL_MS = 30 * 86_400_000;
 /** A leg the service couldn't answer is asked again after a day. */
 const MISS_TTL_MS = 86_400_000;
@@ -72,9 +72,9 @@ export function useDayRoutes(legs: Leg[]) {
             body: JSON.stringify({ legs: batch.map((l) => ({ from: [l.from.lat, l.from.lng], to: [l.to.lat, l.to.lng], mode: l.mode })) }),
           });
           if (res.ok) {
-            const json = (await res.json()) as { results: (RouteResult | null)[]; error?: string };
-            // Without a key nothing is stored, so the day asks again once routing is set up.
-            if (!json.error) save(batch.map((l, j) => [l.key, json.results[j] ?? null]));
+            const json = (await res.json()) as { results: (RouteResult | null)[]; failed?: boolean[]; error?: string };
+            // Without a key, or when the service refused, nothing is stored: the day asks again next time it opens.
+            if (!json.error) save(batch.flatMap((l, j) => (json.failed?.[j] ? [] : [[l.key, json.results[j] ?? null] as [string, RouteResult | null]])));
           }
         } catch {
           // Asked again next time.

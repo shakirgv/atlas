@@ -26,10 +26,16 @@ function thin(points: { latitude: number; longitude: number }[]): [number, numbe
   return out;
 }
 
+/** The status of the last refused call, reported so a missing Routing API permission shows. */
+let lastStatus: number | null = null;
+
 async function route(key: string, from: [number, number], to: [number, number], mode: "pedestrian" | "car"): Promise<RouteResult | null> {
   const url = `https://api.tomtom.com/routing/1/calculateRoute/${from[0]},${from[1]}:${to[0]},${to[1]}/json?key=${key}&travelMode=${mode}&routeType=fastest&traffic=false&routeRepresentation=polyline`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(6000), next: { revalidate: 60 * 60 * 24 * 7 } });
-  if (!res.ok) return null;
+  const res = await fetch(url, { signal: AbortSignal.timeout(6000), cache: "no-store" });
+  if (!res.ok) {
+    lastStatus = res.status;
+    throw new Error(String(res.status));
+  }
   const json = (await res.json()) as { routes?: { summary: { lengthInMeters: number; travelTimeInSeconds: number }; legs?: { points?: { latitude: number; longitude: number }[] }[] }[] };
   const r = json.routes?.[0];
   if (!r) return null;
@@ -48,8 +54,10 @@ export async function POST(req: Request) {
     const { legs } = body.parse(await req.json());
     const key = process.env.TOMTOM_API_KEY?.trim();
     if (!key) return NextResponse.json({ results: legs.map(() => null), error: "Routing is not set up" });
+    // `failed` marks answers that were not real "no route" answers (limits, timeouts): the browser doesn't keep them.
+    const failed: boolean[] = legs.map(() => false);
     const results = await Promise.all(
-      legs.map(async (l) => {
+      legs.map(async (l, i) => {
         const k = legKey({ lat: l.from[0], lng: l.from[1] }, { lat: l.to[0], lng: l.to[1] }, l.mode);
         const hit = cache.get(k);
         if (hit && Date.now() - hit.at < TTL) return hit.result;
@@ -59,11 +67,12 @@ export async function POST(req: Request) {
           if (result) cache.set(k, { at: Date.now(), result });
           return result;
         } catch {
+          failed[i] = true;
           return null;
         }
       }),
     );
-    return NextResponse.json({ results });
+    return NextResponse.json({ results, failed, ...(failed.some(Boolean) && lastStatus ? { upstream: lastStatus } : {}) });
   } catch (e) {
     return apiError(e);
   }
