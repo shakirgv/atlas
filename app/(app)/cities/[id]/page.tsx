@@ -5,6 +5,17 @@ import { coverAttribution, loadGraph } from "@/lib/data";
 import { placeLinks } from "@/lib/place-duplicates";
 import { buildStops, previousStop } from "@/lib/route";
 import { loadPhotoPins } from "@/lib/server/photo-pins";
+import { homeStop } from "@/lib/server/route-data";
+import { getRates } from "@/lib/fx";
+import { destinationCurrency } from "@/lib/good-to-know";
+import { HOME_CITY } from "@/lib/next-destination";
+import { homeOf, tripLegs } from "@/lib/trip-route";
+import { cityLegs } from "@/lib/city-legs";
+import { cityBudget, cityStays } from "@/lib/city-page";
+import { readCityInfo, readTransferNotes } from "@/lib/city-info";
+import { travelDays } from "@/lib/stay";
+import { effectiveTripStatus } from "@/lib/trip-status";
+import { todayIso } from "@/lib/dates";
 import { CityDetail } from "@/components/cities/city-detail";
 
 export const metadata: Metadata = { title: "City" };
@@ -15,28 +26,68 @@ export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
   const { data: row } = await supabase.from("cities").select("trip_country_id, trip_countries(trip_id)").eq("id", id).maybeSingle();
   const tripId = (row?.trip_countries as unknown as { trip_id: string } | null)?.trip_id;
   if (!row || !tripId) notFound();
-  const g = await loadGraph(supabase, scope.trips, [tripId], { days: true, places: true, memories: true });
+  const g = await loadGraph(supabase, scope.trips, [tripId], { days: true, places: true, memories: true, bookings: true, expenses: true });
   const city = g.cities.find((c) => c.id === id);
   if (!city) notFound();
-  const days = g.days.filter((d) => d.city_id === id);
-  const dayIds = new Set(days.map((d) => d.id));
   const country = g.countries.find((c) => c.id === city.trip_country_id);
+  const tripCountries = g.countries.filter((c) => c.trip_id === tripId);
+  const tripCityRows = g.cities.filter((c) => tripCountries.some((tc) => tc.id === c.trip_country_id));
+  const countryDays = g.days.filter((d) => d.trip_country_id === city.trip_country_id);
+  const dayIds = new Set(countryDays.map((d) => d.id));
   const stops = buildStops(g.countries, g.cities);
-  const [{ pins }, attribution] = await Promise.all([loadPhotoPins(supabase, g), coverAttribution(supabase, city.cover_path)]);
+  const tripStops = stops.filter((s) => tripCountries.some((tc) => tc.id === s.tripCountryId));
+  const legs = tripLegs({ countries: tripCountries, cities: tripCityRows, days: g.days, items: g.items, bookings: g.bookings, home: homeOf(scope.settings) });
+  const { arrival, departure } = cityLegs({
+    cityId: id,
+    tripId,
+    tripCountryId: city.trip_country_id,
+    stops: tripStops,
+    legs,
+    cities: tripCityRows,
+    countries: tripCountries,
+    bookings: g.bookings,
+  });
+  const trip = scope.trips.find((t) => t.id === tripId);
+  const localCode = country ? destinationCurrency(country.code) : null;
+  const [{ pins }, attribution, rates] = await Promise.all([loadPhotoPins(supabase, g), coverAttribution(supabase, city.cover_path), getRates(scope.baseCurrency)]);
+  const rate = localCode && localCode !== scope.baseCurrency ? (rates?.rates[localCode] ?? null) : null;
+  const home = homeStop(scope.settings);
+  const raw = city as unknown as { budget_cap?: number | null; local_info?: unknown; transfer_notes?: unknown };
+  const stay = { arrive: city.arrive_date ?? country?.arrive_date ?? null, depart: city.depart_date ?? country?.depart_date ?? null };
+  const tripBookings = g.bookings.filter((b) => b.trip_id === tripId);
   return (
     <CityDetail
       city={city}
       pins={pins.filter((p) => p.cityId === id)}
-      stay={{ arrive: city.arrive_date ?? country?.arrive_date ?? null, depart: city.depart_date ?? country?.depart_date ?? null }}
+      stay={stay}
       attribution={attribution}
       places={g.places.filter((p) => p.city_id === id)}
-      days={days}
+      countryDays={countryDays}
       items={g.items.filter((i) => dayIds.has(i.day_id))}
       memories={g.memories.filter((m) => m.city_id === id)}
       // Across the whole trip: a stop on a day in another city still hangs off this city's place.
       placeLinks={placeLinks(g.items, g.memories)}
       previousStop={previousStop(stops, id)?.name ?? null}
       isFirstStop={stops[0]?.id === id}
+      tripId={tripId}
+      tripStatus={trip ? effectiveTripStatus(trip, todayIso()) : "planning"}
+      travel={[...travelDays(tripStops.map((s) => ({ id: s.id, name: s.name, arrive: s.arrive, depart: s.depart }))).values()]}
+      stays={cityStays(tripBookings, city)}
+      bookings={tripBookings}
+      arrival={arrival}
+      departure={departure}
+      budget={cityBudget(g.expenses, id, raw.budget_cap ?? null)}
+      baseCurrency={scope.baseCurrency}
+      fx={rate ? { rate, code: localCode! } : null}
+      localInfo={readCityInfo(raw.local_info)}
+      transfers={readTransferNotes(raw.transfer_notes)}
+      home={{ tz: home?.tz ?? HOME_CITY.tz, name: home?.name ?? HOME_CITY.name }}
+      editContext={{
+        parent: { arrive: country?.arrive_date ?? null, depart: country?.depart_date ?? null },
+        others: tripCityRows.filter((c) => c.trip_country_id === city.trip_country_id && c.id !== id).map((c) => ({ id: c.id, name: c.name, arrive_date: c.arrive_date, depart_date: c.depart_date })),
+        baseCurrency: scope.baseCurrency,
+        booking: (arrival?.bookingId && g.bookings.find((b) => b.id === arrival.bookingId)) || null,
+      }}
     />
   );
 }

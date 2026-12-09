@@ -17,7 +17,7 @@ import { formatHourDiff, formatLocalTime, offsetMinutesAt, zoneCity } from "@/li
 import { Markdown } from "@/components/common/markdown";
 import { notesPreview } from "@/lib/country-notes";
 
-function EditedDot({ edited }: { edited: boolean }) {
+export function EditedDot({ edited }: { edited: boolean }) {
   if (!edited) return null;
   return (
     <span title="Edited by you" className="inline-flex size-1.5 shrink-0 rounded-full bg-accent">
@@ -26,7 +26,7 @@ function EditedDot({ edited }: { edited: boolean }) {
   );
 }
 
-function SectionCard({ icon: Icon, title, children, className }: { icon: typeof Plug; title: string; children: React.ReactNode; className?: string }) {
+export function SectionCard({ icon: Icon, title, children, className }: { icon: typeof Plug; title: string; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("card flex flex-col gap-3 p-5", className)} aria-label={title}>
       <h2 className="flex items-center gap-2 text-xl font-semibold">
@@ -38,7 +38,7 @@ function SectionCard({ icon: Icon, title, children, className }: { icon: typeof 
 }
 
 /** One fact with inline editing. Empty shows "Add"; clearing an edit restores the baseline. */
-function EditableValue({
+export function EditableValue({
   label,
   merged,
   onSave,
@@ -146,7 +146,7 @@ function ContactLink({ href, text }: { href: string | null; text: string }) {
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+export function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 border-t border-border pt-2.5 first:border-t-0 first:pt-0">
       <span className="text-xs text-muted">{label}</span>

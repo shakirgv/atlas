@@ -3,6 +3,7 @@
  * Dashboard ring. Every step is checked against real data. Pure: server, browser and tests.
  */
 import { differenceInCalendarDays } from "date-fns";
+import { pluralize } from "@/lib/plural";
 import { datesInRange, daysBetween, fmtShort, shiftIso, toDate } from "@/lib/dates";
 import { isDreamTrip } from "@/lib/map-status";
 import { bookingDate, isStayBooking, type TimelineBooking } from "@/lib/timeline";
@@ -192,7 +193,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
     key: "days",
     label: "Plan days",
     state: !tripDays ? "todo" : planned >= needed ? "done" : planned ? "partial" : "todo",
-    hint: !tripDays ? "Set the trip dates first" : planned >= needed ? `${planned} of ${tripDays} days planned` : `Plan at least ${needed} of ${tripDays} days`,
+    hint: !tripDays ? "Set the trip dates first" : planned >= needed ? `${planned} of ${pluralize(tripDays, "day")} planned` : `Plan at least ${needed} of ${pluralize(tripDays, "day")}`,
     count: tripDays ? { done: planned, total: tripDays } : null,
     href: `${base}?tab=itinerary${unplanned ? `&country=${unplanned.id}` : ""}`,
   });
@@ -237,7 +238,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
       key: "packing",
       label: "Pack",
       state: !due ? "not_due" : ratio >= PACKED_SHARE ? "done" : packed ? "partial" : "todo",
-      hint: !due ? `Not yet due: counts from ${PACKING_DUE_DAYS} days before you leave` : packing.length ? `${packed} of ${packing.length} packed` : "Start a packing list",
+      hint: !due ? `Not yet due: counts from ${pluralize(PACKING_DUE_DAYS, "day")} before you leave` : packing.length ? `${packed} of ${packing.length} packed` : "Start a packing list",
       count: packing.length ? { done: packed, total: packing.length } : null,
       share: due ? Math.min(1, ratio / PACKED_SHARE) : 0,
       href: `${base}?tab=packing`,

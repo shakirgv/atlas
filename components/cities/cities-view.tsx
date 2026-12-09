@@ -6,6 +6,10 @@ import type { CityVM } from "@/lib/data";
 import type { DisplayStatus } from "@/lib/types";
 import { GEO_STATUS_META } from "@/lib/status";
 import { cn } from "@/lib/utils";
+import { pluralize } from "@/lib/plural";
+import { fmtRangeCompact } from "@/lib/dates";
+import { daysNightsText } from "@/lib/stay";
+import { cityRange, miniRoute, statusCounts, type CityCardInfo } from "@/lib/city-list";
 import { useOpenSections, useViewParam } from "@/hooks/use-open-sections";
 import { CityCard } from "@/components/cards/cards";
 import { EmptyState } from "@/components/common/empty-state";
@@ -20,17 +24,40 @@ import { ManageCoversDialog } from "@/components/cover/manage-covers-dialog";
 import { CitiesList } from "./cities-list";
 
 const VIEWS = ["grid", "list", "map"] as const;
+const STATUSES = ["ongoing", "planned", "visited", "wishlist"] as const;
+
+/** Under a country's name: the stop's dates, its days and nights, and the cities in order. */
+function GroupMeta({ cities }: { cities: CityVM[] }) {
+  const { start, end } = cityRange(cities);
+  const route = miniRoute(cities.map((c) => c.name));
+  const dates = start && end ? `${fmtRangeCompact(start, end)} · ${daysNightsText(start, end)}` : null;
+  return (
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 text-xs font-normal text-muted" data-testid="group-meta">
+      {dates && <span className="num shrink-0">{dates}</span>}
+      {cities.length > 1 && (
+        <span className="min-w-0 truncate" title={cities.map((c) => c.name).join(" → ")}>
+          {route.text}
+          {route.more > 0 && <span className="num"> +{route.more}</span>}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export function CitiesView({
   cities,
   countries,
   placeCounts,
   dayCounts,
+  info = {},
+  currency = "USD",
 }: {
   cities: CityVM[];
   countries: { id: string; name: string; flag: string }[];
   placeCounts: Record<string, number>;
   dayCounts: Record<string, number>;
+  info?: Record<string, CityCardInfo>;
+  currency?: string;
 }) {
   const ws = useWorkspace();
   const router = useRouter();
@@ -42,13 +69,10 @@ export function CitiesView({
   const { open, toggle } = useOpenSections();
   // Searching or picking one country already asks to see those cities, so their headers stay open.
   const revealed = Boolean(query) || country !== "all";
-  const filtered = useMemo(
-    () =>
-      cities.filter(
-        (c) => (country === "all" || c.trip_country_id === country) && (status === "all" || c.display === status) && (!query || c.name.toLowerCase().includes(query.toLowerCase())),
-      ),
-    [cities, country, status, query],
-  );
+  // The chips count what the country and search leave, so the numbers add up to what the list shows.
+  const inScope = useMemo(() => cities.filter((c) => (country === "all" || c.trip_country_id === country) && (!query || c.name.toLowerCase().includes(query.toLowerCase()))), [cities, country, query]);
+  const counts = useMemo(() => statusCounts(inScope, STATUSES), [inScope]);
+  const filtered = useMemo(() => inScope.filter((c) => status === "all" || c.display === status), [inScope, status]);
   const grouped = useMemo(() => countries.map((c) => ({ ...c, cities: filtered.filter((x) => x.trip_country_id === c.id) })).filter((g) => g.cities.length), [countries, filtered]);
 
   return (
@@ -56,7 +80,7 @@ export function CitiesView({
       <PageHeader
         eyebrow="Plan"
         title="Cities"
-        description={cities.length ? `${cities.length} cities pinned across ${countries.length} countries.` : "Search cities and pin them on the map."}
+        description={cities.length ? `${pluralize(cities.length, "city", "cities")} pinned across ${pluralize(countries.length, "country", "countries")}.` : "Search cities and pin them on the map."}
         actions={
           <>
             {cities.length > 0 && (
@@ -102,10 +126,10 @@ export function CitiesView({
             </div>
           </div>
           <div className="scrollbar-none -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-            {(["all", "ongoing", "planned", "visited", "wishlist"] as const).map((s) => (
-              <FilterChip key={s} active={status === s} onClick={() => setStatus(s)}>
+            {(["all", ...STATUSES] as const).map((s) => (
+              <FilterChip key={s} active={status === s} onClick={() => setStatus(s)} aria-label={`${s === "all" ? "All" : GEO_STATUS_META[s].label} ${counts[s]}`}>
                 {s !== "all" && <span className="size-2 rounded-full" style={{ background: GEO_STATUS_META[s].color }} />}
-                {s === "all" ? "All" : GEO_STATUS_META[s].label}
+                {s === "all" ? "All" : GEO_STATUS_META[s].label} <span className="num opacity-70">{counts[s]}</span>
               </FilterChip>
             ))}
           </div>
@@ -125,7 +149,10 @@ export function CitiesView({
                     <h2>
                       <button type="button" onClick={() => toggle(g.id)} disabled={revealed} aria-expanded={isOpen} className="card flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-xl font-semibold transition-colors enabled:hover:bg-ink/[0.03]">
                         <span className="text-2xl">{g.flag}</span>
-                        <span className="min-w-0 flex-1 truncate">{g.name}</span>
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="truncate">{g.name}</span>
+                          <GroupMeta cities={g.cities} />
+                        </span>
                         <span className="num text-sm font-normal text-muted">{g.cities.length}</span>
                         {!revealed && <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform", isOpen && "rotate-180")} />}
                       </button>
@@ -138,7 +165,7 @@ export function CitiesView({
                       ) : (
                         <div className="grid gap-5 pb-5 pt-4 sm:grid-cols-2 lg:grid-cols-3">
                           {g.cities.map((c) => (
-                            <CityCard key={c.id} c={c} placeCount={placeCounts[c.id] ?? 0} dayCount={dayCounts[c.id] ?? 0} />
+                            <CityCard key={c.id} c={c} placeCount={placeCounts[c.id] ?? 0} dayCount={dayCounts[c.id] ?? 0} info={info[c.id]} currency={currency} />
                           ))}
                         </div>
                       ))}

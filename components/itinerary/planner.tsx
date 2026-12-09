@@ -50,9 +50,12 @@ export function ItineraryPlanner({
   places,
   bookings,
   shiftDayIds,
+  travel = {},
   initialDayId,
   showTripName,
 }: {
+  /** Travel-day routes by date. */
+  travel?: Record<string, string>;
   countries: CountryLite[];
   country: CountryVM | null;
   days: ItineraryDay[];
@@ -317,7 +320,7 @@ export function ItineraryPlanner({
                   return (
                     <li key={d.id}>
                       {compact && !expanded ? (
-                        <CompactDayRow day={d} cityName={cityName(d.city_id)} stops={byDay[d.id]?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} />
+                        <CompactDayRow day={d} travel={d.date ? (travel[d.date.slice(0, 10)] ?? null) : null} cityName={cityName(d.city_id)} stops={byDay[d.id]?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} />
                       ) : (
                         <DayCard
                           day={d}
@@ -327,6 +330,7 @@ export function ItineraryPlanner({
                           bookings={bookingsFor(d)}
                           allDays={days}
                           bigTimeShift={shiftDayIds.includes(d.id)}
+                          travel={d.date ? (travel[d.date.slice(0, 10)] ?? null) : null}
                           selected={selected === d.id}
                           open={expanded}
                           highlightedStop={activeStop}

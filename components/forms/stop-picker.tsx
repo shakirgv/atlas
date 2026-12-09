@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { pluralize } from "@/lib/plural";
 import { Loader2, MapPin, Plus, Search, X } from "lucide-react";
 import { FlagChip } from "@/components/common/flag";
 import { Button } from "@/components/ui/button";
@@ -150,7 +151,7 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
       )}
       {stops.length > SHOWN && (
         <Button variant="ghost" size="sm" onClick={() => setAll((v) => !v)} className="self-start">
-          {all ? "Show fewer" : `Show all ${stops.length} countries`}
+          {all ? "Show fewer" : `Show all ${pluralize(stops.length, "country")}`}
         </Button>
       )}
     </div>

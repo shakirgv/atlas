@@ -142,8 +142,8 @@ const VIEWS = ["city", "category"] as const;
 type Sort = "route" | "total";
 
 /** Cities as table rows (route order), categories as columns. A row opens its line items in place. */
-function CityTable({ groups, money, fx, onEdit, onAdd }: { groups: EstimateGroup[]; money: (n: number) => string; fx: LocalRate; onEdit: (e: Expense) => void; onAdd: (g: EstimateGroup) => void }) {
-  const [query, setQuery] = useState("");
+function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { groups: EstimateGroup[]; money: (n: number) => string; fx: LocalRate; onEdit: (e: Expense) => void; onAdd: (g: EstimateGroup) => void; initialQuery?: string }) {
+  const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<Sort>("route");
   const [open, setOpen] = useState<string | null>(null);
   const all = useMemo(() => cityRows(groups), [groups]);
@@ -276,7 +276,7 @@ function ByCategory({ groups, money, fx, onEdit }: { groups: EstimateGroup[]; mo
 }
 
 /** The cap, what I expect to spend and what I have spent are three different numbers, so each gets its own tile. */
-export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = [], fx = null }: { country: CountryVM; cities: CityVM[]; expenses: Expense[]; baseCurrency: string; legCosts?: LegCost[]; fx?: LocalRate }) {
+export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = [], fx = null, focusCityId = null }: { country: CountryVM; cities: CityVM[]; expenses: Expense[]; baseCurrency: string; legCosts?: LegCost[]; fx?: LocalRate; /** From the city page: the budget opens on this city. */ focusCityId?: string | null }) {
   const ws = useWorkspace();
   const [editing, setEditing] = useState<Expense | null>(null);
   const [view, setView] = useStoredChoice("atlas-country-budget-view", VIEWS);
@@ -292,7 +292,8 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
     return estimateGroups(expenses.filter((e) => !legExpenseIds.has(e.id)), cities);
   }, [expenses, cities, legCosts]);
   const countryGroup = groups.find((g) => g.cityId === null)!;
-  const cityGroups = groups.filter((g) => g.cityId !== null);
+  const [onlyCity, setOnlyCity] = useState<string | null>(focusCityId && cities.some((c) => c.id === focusCityId) ? focusCityId : null);
+  const cityGroups = groups.filter((g) => g.cityId !== null && (!onlyCity || g.cityId === onlyCity));
   const parts = useMemo(() => categoryBreakdown(expenses, legCosts), [expenses, legCosts]);
   const addEstimate = (group: EstimateGroup) =>
     ws.openQuickAdd({ kind: "expense", tripCountryId: country.id, preset: { kind: "planned", cityId: group.cityId, category: group.cityId ? "food" : "flights" } });
@@ -348,10 +349,18 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
           <LegCostsCard legs={legCosts} money={money} tripId={country.trip_id} tripCountryId={country.id} baseCurrency={baseCurrency} fallbackDate={country.arrive_date} />
           <EstimateCard group={countryGroup} money={money} fx={fx} onAdd={() => addEstimate(countryGroup)} onEdit={setEditing} />
         </div>
+        {onlyCity && (
+          <p className="mt-4 flex flex-wrap items-center gap-2 text-sm" data-testid="budget-city-filter">
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 font-medium">Showing {cities.find((c) => c.id === onlyCity)?.name}</span>
+            <button type="button" onClick={() => setOnlyCity(null)} className="font-medium text-accent">
+              Show all cities
+            </button>
+          </p>
+        )}
         <div className="mt-4">
           {view === "category" ? (
             <ByCategory groups={cityGroups} money={money} fx={fx} onEdit={setEditing} />
-          ) : table ? (
+          ) : table && !onlyCity ? (
             <CityTable groups={cityGroups} money={money} fx={fx} onEdit={setEditing} onAdd={addEstimate} />
           ) : (
             <div className="grid items-start gap-4 lg:grid-cols-2">

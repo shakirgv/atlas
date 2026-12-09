@@ -146,10 +146,22 @@ export const citySchema = z
     lng: optNumber,
     timezone: timeZoneStr,
     transport_mode: transportMode,
-    transport_note: optText(160),
+    /** The leg's notes: the old free text lives on here. */
+    transport_note: optText(500),
+    // The structured leg. Needs 019_city_details.sql.
+    transport_from: optText(160),
+    transport_to: optText(160),
+    transport_carrier: optText(80),
+    transport_number: optText(40),
+    transport_depart_date: dateStr,
+    transport_depart_time: timeStr,
+    transport_arrive_time: timeStr,
+    transport_price: optNumber.refine((v) => v === null || v >= 0, "Use a positive amount"),
+    transport_booked: z.boolean().optional().default(false),
   })
   .superRefine(endAfterStart("arrive_date", "depart_date"));
 export type CityInput = z.input<typeof citySchema>;
+export type CityOutput = z.output<typeof citySchema>;
 
 export const newCitySchema = z.object({
   name: z.string().trim().min(1).max(120),

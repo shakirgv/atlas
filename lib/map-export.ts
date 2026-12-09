@@ -1,4 +1,5 @@
 import { COUNTRIES } from "@/lib/countries";
+import { pluralize } from "@/lib/plural";
 import { STATUS_PALETTE } from "@/lib/status-palette";
 
 /** Sizes at 1x. The A3 poster keeps the ISO ratio (1 : √2). */
@@ -47,9 +48,9 @@ export function exportStats(countries: { code: string; status: string }[], cityC
   const unique = new Map<string, string>();
   for (const c of countries) if (unique.get(c.code) !== "visited") unique.set(c.code, c.status);
   const visited = [...unique].filter(([, status]) => status === "visited").map(([code]) => code);
-  const cities = cityCount ? [`${cityCount} ${cityCount === 1 ? "city" : "cities"}`] : [];
-  if (visited.length) return [`${visited.length} ${visited.length === 1 ? "country" : "countries"}`, `${worldPercent(visited)}% of the world`, ...cities];
-  if (unique.size) return [`${unique.size} ${unique.size === 1 ? "country" : "countries"} planned`, ...cities];
+  const cities = cityCount ? [pluralize(cityCount, "city")] : [];
+  if (visited.length) return [pluralize(visited.length, "country"), `${worldPercent(visited)}% of the world`, ...cities];
+  if (unique.size) return [`${pluralize(unique.size, "country")} planned`, ...cities];
   return cities;
 }
 

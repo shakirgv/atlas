@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { pluralize } from "@/lib/plural";
 import { AlertTriangle, Banknote, CalendarClock, ChartPie, Coins, Flag, PiggyBank, Plus, Receipt, Target, TrendingUp, Wallet } from "lucide-react";
 import { totalOfCaps, type BudgetSummary } from "@/lib/budget";
 import type { CashSummary } from "@/lib/cash";
@@ -66,12 +67,12 @@ export function BudgetView({
   const cappedCount = s.byCountry.filter((c) => c.cap > 0).length;
   const cards = [
     { label: "Total budget", value: s.totalBudget, icon: Target, tone: "var(--ink)", hint: s.totalBudget ? "Trip total or country caps" : "Not set" },
-    { label: "Total budget cap", value: totalOfCaps(s.byCountry), icon: Flag, tone: "var(--wishlist)", hint: cappedCount ? `${cappedCount} of ${s.byCountry.length} ${s.byCountry.length === 1 ? "country" : "countries"}` : "No caps set" },
+    { label: "Total budget cap", value: totalOfCaps(s.byCountry), icon: Flag, tone: "var(--wishlist)", hint: cappedCount ? `${cappedCount} of ${pluralize(s.byCountry.length, "country")}` : "No caps set" },
     { label: "Planned", value: s.planned, icon: CalendarClock, tone: "var(--planned)", hint: "Upcoming costs" },
     { label: "Spent", value: s.spent, icon: Receipt, tone: "var(--visited)", hint: s.totalBudget ? `${Math.round((s.spent / s.totalBudget) * 100)}% of budget` : "So far" },
     { label: "Remaining", value: s.remaining, icon: PiggyBank, tone: s.remaining < 0 ? "var(--danger)" : "var(--accent)", hint: s.totalBudget ? (s.remaining < 0 ? "Over budget" : "Left to spend") : "Set a budget" },
-    { label: "Average per day", value: s.avgPerDay, icon: TrendingUp, tone: "var(--wishlist)", hint: s.daysElapsed ? `Over ${s.daysElapsed} days` : "Trip not started" },
-    { label: "Remaining per day", value: s.remainingPerDay ?? 0, icon: Coins, tone: "var(--visited)", hint: s.daysRemaining ? `${s.daysRemaining} days left` : "—" },
+    { label: "Average per day", value: s.avgPerDay, icon: TrendingUp, tone: "var(--wishlist)", hint: s.daysElapsed ? `Over ${pluralize(s.daysElapsed, "day")}` : "Trip not started" },
+    { label: "Remaining per day", value: s.remainingPerDay ?? 0, icon: Coins, tone: "var(--visited)", hint: s.daysRemaining ? `${pluralize(s.daysRemaining, "day")} left` : "—" },
   ];
   const longestFigure = Math.max(...cards.map((c) => money(c.value).length));
   const donut = s.byCategory.map((c) => ({ category: c.category, value: c.actual }));

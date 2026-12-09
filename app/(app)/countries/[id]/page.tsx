@@ -112,6 +112,7 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
       slots={slots}
       initialTab={resolveCountryTab(tabParam, subParam)}
       openEdit={sp.edit === "1"}
+      budgetCity={typeof sp.city === "string" ? sp.city : null}
       closing={{ available: !review.error, review: review.data, hotels: hotelNames(g.bookings.filter((b) => b.trip_country_id === id), g.places.filter((p) => cityIds.has(p.city_id))) }}
     />
   );

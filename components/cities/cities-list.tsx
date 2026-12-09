@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { CityVM } from "@/lib/data";
 import { fmtRange } from "@/lib/dates";
-import { pluralize } from "@/lib/utils";
+import { pluralize } from "@/lib/plural";
+import { daysNightsText } from "@/lib/stay";
 import { FlagChip } from "@/components/common/flag";
 
 const COLUMNS = "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_5.5rem_8rem]";
@@ -27,7 +28,10 @@ export function CitiesList({ cities, placeCounts, dayCounts }: { cities: CityVM[
                 <span className="truncate">{c.country_name}</span>
               </span>
               <span className="num flex flex-wrap gap-x-3 text-sm text-muted md:contents">
-                <span>{fmtRange(c.arrive_date, c.depart_date)}</span>
+                <span>
+                  {fmtRange(c.arrive_date, c.depart_date)}
+                  {c.arrive_date && c.depart_date ? " · " + daysNightsText(c.arrive_date, c.depart_date) : ""}
+                </span>
                 <span>{pluralize(placeCounts[c.id] ?? 0, "place")}</span>
                 <span>{pluralize(dayCounts[c.id] ?? 0, "itinerary day")}</span>
               </span>

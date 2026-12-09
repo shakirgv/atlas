@@ -27,7 +27,7 @@ export function typicalWeatherLabel(month: number) {
 export type ClimateMonth = { month: number; tmax: number; tmin: number; precip: number; wetDays: number };
 export type Verdict = "very_hot" | "freezing" | "cold" | "rainy" | "hot" | "good";
 export type VerdictTone = "good" | "info" | "warning" | "danger";
-export type ForecastDay = { date: string; code: number; tmax: number; tmin: number; rainChance: number | null };
+export type ForecastDay = { date: string; code: number; tmax: number; tmin: number; rainChance: number | null; /** Highest wind speed of the day, km/h. */ wind?: number | null };
 export type ClimateStop = { name: string; lat: number; lng: number; arrive: string | null; depart: string | null; /** IANA zone, for local sunrise and sunset. */ tz?: string | null };
 
 /** Worst first. A month takes the first verdict it matches; a longer stay takes its worst month. */
@@ -178,4 +178,23 @@ export function weatherFromCode(code: number): { label: string; icon: LucideIcon
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "Snow", icon: CloudSnow };
   if (code >= 95 && code <= 99) return { label: "Thunderstorm", icon: CloudLightning };
   return { label: "Unknown", icon: Cloud };
+}
+
+export type ChartLabelCandidate = { key: string; text: string; /** Centre, in px from the plot's left edge. */ x: number; /** Centre, in px from the plot's top. */ y: number };
+
+/**
+ * Chart labels that never overlap: they are placed in the order given (most important first) and a label
+ * that would cover one already placed is dropped. The month tooltip still has every number.
+ */
+export function placeChartLabels(candidates: ChartLabelCandidate[], opts: { charWidth?: number; height?: number; gap?: number } = {}): ChartLabelCandidate[] {
+  const charW = opts.charWidth ?? 6.4;
+  const h = opts.height ?? 11;
+  const gap = opts.gap ?? 2;
+  const placed: ChartLabelCandidate[] = [];
+  for (const c of candidates) {
+    const w = c.text.length * charW;
+    const clash = placed.some((p) => Math.abs(p.x - c.x) < (w + p.text.length * charW) / 2 + gap && Math.abs(p.y - c.y) < h + gap);
+    if (!clash) placed.push(c);
+  }
+  return placed;
 }

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { pluralize } from "@/lib/plural";
 import { animate } from "framer-motion";
 import { geoNaturalEarth1, geoPath, geoGraticule10 } from "d3-geo";
 import { select } from "d3-selection";
@@ -427,7 +428,7 @@ export function WorldMap({
             })}
           {layers.route &&
             clusters.map((c) => {
-              const label = `${c.members.length} stops: ${c.members.map((m) => `${m.n}. ${m.name ?? m.code}`).join(", ")}`;
+              const label = `${pluralize(c.members.length, "stop")}: ${c.members.map((m) => `${m.n}. ${m.name ?? m.code}`).join(", ")}`;
               return (
                 <g
                   key={c.members[0]!.id}
@@ -461,8 +462,8 @@ export function WorldMap({
               const label = String(b.count);
               const width = 24 + label.length * 7;
               return (
-                <g key={b.key} data-testid="photo-badge" transform={`translate(${r2(xy[0])},${r2(xy[1])}) scale(${inv})`} role="img" aria-label={`${b.count} photos in ${b.name}`}>
-                  <title>{`${b.count} photos in ${b.name}`}</title>
+                <g key={b.key} data-testid="photo-badge" transform={`translate(${r2(xy[0])},${r2(xy[1])}) scale(${inv})`} role="img" aria-label={`${pluralize(b.count, "photo")} in ${b.name}`}>
+                  <title>{`${pluralize(b.count, "photo")} in ${b.name}`}</title>
                   <g transform="translate(14,-22)">
                     <rect x={0} y={0} width={width} height={20} rx={10} fill="var(--ink)" stroke="var(--surface)" strokeWidth={1.5} />
                     <Camera x={5} y={4} width={12} height={12} color="var(--surface)" strokeWidth={2} />

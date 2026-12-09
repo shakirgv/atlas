@@ -8,6 +8,7 @@ import { fmtRangeCompact } from "@/lib/dates";
 import type { CityStop, LegLine } from "@/lib/route-view";
 import { BOOKING_TYPES } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { pluralize } from "@/lib/plural";
 
 /** Booked, pending or not booked. "Not booked" opens a booking already filled in for this leg. */
 export function BookingState({ leg, tripId, quiet, className }: { leg: LegLine; tripId: string; quiet?: boolean; className?: string }) {
@@ -70,7 +71,7 @@ export function CityLegs({ cities, tripId, id }: { cities: CityStop[]; tripId: s
           <Link href={`/cities/${city.id}`} className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1 hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]">
             <span className="min-w-0 truncate text-sm font-medium">{city.name}</span>
             <span className="num shrink-0 text-xs text-muted">
-              {[fmtRangeCompact(city.arrive, city.depart), city.nights != null ? `${city.nights} ${city.nights === 1 ? "night" : "nights"}` : null].filter(Boolean).join(" · ") || "No dates"}
+              {[fmtRangeCompact(city.arrive, city.depart), city.nights != null ? pluralize(city.nights, "night") : null].filter(Boolean).join(" · ") || "No dates"}
             </span>
           </Link>
         </li>

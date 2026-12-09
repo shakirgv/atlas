@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { pluralize } from "@/lib/plural";
 import { useTheme } from "next-themes";
 import type { ErrorEvent as MapErrorEvent, ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent, StyleSpecification } from "maplibre-gl";
 import type { Feature, FeatureCollection, LineString } from "geojson";
@@ -383,7 +384,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
             )}
             cluster={{
               radius: 28,
-              label: (n) => `${n} stops`,
+              label: (n) => pluralize(n, "stop"),
               onClick: "zoom",
               renderCluster: (n) => (
                 <span className="num grid size-6 place-items-center rounded-full border-[1.5px] border-surface bg-accent text-[11px] font-bold text-bg shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_25%,transparent)]">{n}</span>
@@ -422,7 +423,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
         <PinLayer
           map={map}
           pins={photoList}
-          pinLabel={(b) => `${b.count} photos in ${b.name}`}
+          pinLabel={(b) => `${pluralize(b.count, "photo")} in ${b.name}`}
           pinZ={() => 1500}
           renderPin={(b) => (
             <span data-testid="photo-badge" className="num flex h-5 items-center gap-1 rounded-full border-[1.5px] border-surface bg-ink px-1.5 text-[11px] font-semibold text-surface">

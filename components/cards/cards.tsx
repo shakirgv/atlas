@@ -1,4 +1,4 @@
-import { Building2, CalendarDays, MapPin, Wallet } from "lucide-react";
+import { ArrowRight, BedDouble, Building2, CalendarDays, MapPin, Wallet } from "lucide-react";
 import { FlagChip } from "@/components/common/flag";
 import { PhotoCard } from "@/components/common/photo-card";
 import { GeoStatusChip } from "@/components/common/status-chip";
@@ -8,6 +8,9 @@ import { cn, pluralize } from "@/lib/utils";
 import type { CountryCardStats } from "@/lib/country-list";
 import { formatMoney } from "@/lib/money";
 import { Progress } from "@/components/ui/misc";
+import { daysNightsText } from "@/lib/stay";
+import { ITEM_KIND_META, type ItemKind } from "@/lib/item-icons";
+import type { CityCardInfo } from "@/lib/city-list";
 
 type CountryCardData = Pick<CountryVM, "id" | "name" | "code" | "flag" | "display" | "cover_url" | "arrive_date" | "depart_date" | "trip_title">;
 
@@ -86,7 +89,9 @@ export function CountryCard({ c, cityCount, dayCount, showTrip, extra }: { c: Co
 }
 
 /** `order` is the city's place in a sortable list: it shows beside the flag, and the status moves left to clear the drag handle the list lays over the card. */
-export function CityCard({ c, placeCount, dayCount, order }: { c: CityVM; placeCount: number; dayCount: number; order?: number }) {
+export function CityCard({ c, placeCount, dayCount, order, info, currency }: { c: CityVM; placeCount: number; dayCount: number; order?: number; info?: CityCardInfo; currency?: string }) {
+  const stay = daysNightsText(c.arrive_date, c.depart_date);
+  const NextIcon = info?.next?.mode ? (ITEM_KIND_META[info.next.mode as ItemKind]?.icon ?? ArrowRight) : ArrowRight;
   return (
     <PhotoCard
       href={`/cities/${c.id}`}
@@ -111,13 +116,37 @@ export function CityCard({ c, placeCount, dayCount, order }: { c: CityVM; placeC
       }
       status={<GeoStatusChip status={c.display} onPhoto className={order != null ? "mr-10" : undefined} />}
       footer={
-        <div className="flex items-center gap-4 text-muted">
-          <span className="flex items-center gap-1.5">
-            <MapPin className="size-3.5" /> {pluralize(placeCount, "place")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <CalendarDays className="size-3.5" /> {pluralize(dayCount, "day")}
-          </span>
+        <div className="flex flex-col gap-1.5 text-muted">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="flex items-center gap-1.5">
+              <MapPin className="size-3.5" /> {pluralize(placeCount, "place")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CalendarDays className="size-3.5" /> {stay || pluralize(dayCount, "itinerary day")}
+            </span>
+          </div>
+          {info && (
+            <>
+              <span className={cn("flex min-w-0 items-center gap-1.5", !info.hotel && "text-muted/80")} data-testid="card-stay">
+                <BedDouble className="size-3.5 shrink-0" /> <span className="truncate">{info.hotel ?? "No stay booked"}</span>
+              </span>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                {info.budget ? (
+                  <span className="num flex items-center gap-1.5" title={info.budget.spent ? "Spent so far" : "Estimated budget"}>
+                    <Wallet className="size-3.5" /> {formatMoney(info.budget.amount, currency ?? "USD")}
+                    <span className="text-[11px]">{info.budget.spent ? "spent" : "est."}</span>
+                  </span>
+                ) : (
+                  <span />
+                )}
+                {info.next && (
+                  <span className={cn("flex min-w-0 items-center gap-1.5", !info.next.booked && "opacity-60")} title={info.next.booked ? "Booked" : "Not booked yet"} data-testid="card-next">
+                    <NextIcon className="size-3.5 shrink-0" /> <span className="truncate">→ {info.next.to}</span>
+                  </span>
+                )}
+              </div>
+            </>
+          )}
         </div>
       }
     />

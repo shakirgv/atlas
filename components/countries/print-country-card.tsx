@@ -19,7 +19,7 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 }
 
 /** One-page card: stays on a single A4 sheet, so long free text is clamped when printed. */
-export function PrintCountryCard({ code, countryId, override, notes, phrases }: { code: string; countryId: string; override: InfoOverride; notes: string | null; phrases: CountryPhrases["languages"] }) {
+export function PrintCountryCard({ code, countryId, override, notes, phrases, cities = [] }: { code: string; countryId: string; override: InfoOverride; notes: string | null; phrases: CountryPhrases["languages"]; cities?: { id: string; name: string; lines: { label: string; value: string }[] }[] }) {
   const info = getCountry(code);
   const m = mergeCountryInfo(code, override);
   const numbers = [
@@ -109,6 +109,25 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases }: 
                   </table>
                 </div>
               ))}
+          </section>
+        )}
+
+        {cities.length > 0 && (
+          <section className="mt-5 border-t border-[#E7E1D6] pt-5" aria-label="Cities">
+            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">Cities</h2>
+            {cities.map((c) => (
+              <div key={c.id} className="print-break mt-2">
+                <h3 className="text-sm font-semibold">{c.name}</h3>
+                <dl className="mt-1 grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
+                  {c.lines.map((l) => (
+                    <div key={l.label} className="contents">
+                      <dt className="text-[#61656e]">{l.label}</dt>
+                      <dd className="whitespace-pre-wrap break-words">{l.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
           </section>
         )}
 

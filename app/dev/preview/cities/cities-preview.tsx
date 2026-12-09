@@ -9,7 +9,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import type { CityVM, PlaceVM } from "@/lib/data";
 import type { PhotoPin } from "@/lib/photo-pins";
 import { placeLinks } from "@/lib/place-duplicates";
-import type { ItineraryDay, ItineraryItem, PhotoView } from "@/lib/types";
+import type { Booking, ItineraryDay, ItineraryItem, PhotoView } from "@/lib/types";
 
 const city = (id: string, name: string, trip_country_id: string, country_name: string, country_code: string, flag: string, arrive_date: string | null, depart_date: string | null, lat: number | null, lng: number | null) =>
   ({ id, name, trip_country_id, country_name, country_code, flag, arrive_date, depart_date, lat, lng, order_index: 0, status: "planned", display: "planned", cover_url: null, cover_path: null, notes: "Take the **Yamanote** line.", timezone: "Asia/Tokyo", transport_mode: "train", transport_note: null }) as unknown as CityVM;
@@ -47,6 +47,8 @@ const day = (id: string, day_number: number, date: string, title: string | null)
 const DAYS = Array.from({ length: 7 }, (_, i) => day(`d${i}`, i + 1, `2037-01-0${i + 3}`, i ? null : "Arrive in Tokyo"));
 const ITEMS = [{ id: "s1", day_id: "d0", place_id: "p1", title: "Shibuya Crossing", start_time: "18:00", done: false }, { id: "s2", day_id: "d1", place_id: "p1", title: "Back again", start_time: null, done: false }] as ItineraryItem[];
 
+const CONTEXT = { parent: { arrive: "2037-01-01", depart: "2037-01-20" }, others: [{ id: "kyoto", name: "Kyoto", arrive_date: "2037-01-09", depart_date: "2037-01-12" }], baseCurrency: "USD", booking: null };
+
 const WORKSPACE: Workspace = {
   userId: "u",
   email: null,
@@ -73,8 +75,36 @@ export function CitiesPreview({ show, few }: { show: "list" | "detail" | "edit";
           <header className="sticky top-0 z-30 flex h-14 items-center border-b border-border bg-bg/75 px-4 backdrop-blur-xl md:h-16 md:px-8">Preview</header>
           <main className="mx-auto w-full max-w-[1280px] px-4 pb-32 pt-6 md:px-8 md:pt-8">
             {show === "list" && <CitiesView cities={CITIES} countries={COUNTRIES} placeCounts={{ tokyo: 32, kyoto: 1 }} dayCounts={{ tokyo: 7, rome: 1 }} />}
-            {show === "detail" && <CityDetail city={TOKYO} pins={PINS} stay={{ arrive: TOKYO.arrive_date, depart: TOKYO.depart_date }} attribution={null} places={places} days={DAYS} items={ITEMS} memories={[]} placeLinks={placeLinks(ITEMS, [])} previousStop="Baku" isFirstStop={false} />}
-            {show === "edit" && <CityEditDialog open={open} onOpenChange={setOpen} city={TOKYO} previousStop="Baku" isFirstStop={false} />}
+            {show === "detail" && (
+              <CityDetail
+                city={TOKYO}
+                pins={PINS}
+                stay={{ arrive: TOKYO.arrive_date, depart: TOKYO.depart_date }}
+                attribution={null}
+                places={places}
+                countryDays={DAYS}
+                items={ITEMS}
+                memories={[]}
+                placeLinks={placeLinks(ITEMS, [])}
+                previousStop="Baku"
+                isFirstStop={false}
+                tripId="t"
+                tripStatus="planning"
+                travel={[{ date: "2037-01-09", from: { id: "tokyo", name: "Tokyo", arrive: "2037-01-03", depart: "2037-01-09" }, to: { id: "kyoto", name: "Kyoto", arrive: "2037-01-09", depart: "2037-01-12" } }]}
+                stays={few ? [] : [{ id: "b1", trip_id: "t", type: "hotel", title: "Park Hyatt Tokyo", status: "booked", start_at: "2037-01-03T15:00", end_at: "2037-01-09T11:00", to_label: "3-7-1-2 Nishi-Shinjuku", confirmation_code: "PH-4821", cost: 1800, currency: "USD" } as unknown as Booking]}
+                bookings={[]}
+                arrival={null}
+                departure={null}
+                budget={{ estimated: 0, spent: 0, cap: null, byCategory: [], top: [], hasAny: false }}
+                baseCurrency="USD"
+                fx={null}
+                localInfo={{}}
+                transfers={[]}
+                home={{ tz: "Asia/Baku", name: "Baku" }}
+                editContext={CONTEXT}
+              />
+            )}
+            {show === "edit" && <CityEditDialog open={open} onOpenChange={setOpen} city={TOKYO} previousStop="Baku" isFirstStop={false} context={CONTEXT} />}
           </main>
         </ConfirmProvider>
       </TooltipProvider>

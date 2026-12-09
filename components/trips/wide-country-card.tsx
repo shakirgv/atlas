@@ -1,3 +1,4 @@
+import { pluralWord } from "@/lib/plural";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { Cover } from "@/components/common/cover";
@@ -53,7 +54,7 @@ export function WideCountryCard({ s }: { s: CountryStop }) {
             <MapPin className="size-3.5" /> {pluralize(s.places, "place")}
           </span>
           <Link href={href} className="ml-auto flex items-center gap-1 font-medium text-accent">
-            {more > 0 ? `${more} more ${more === 1 ? "city" : "cities"}` : "Open"} <ArrowRight className="size-4" />
+            {more > 0 ? `${more} more ${pluralWord(more, "city")}` : "Open"} <ArrowRight className="size-4" />
           </Link>
         </div>
       </div>

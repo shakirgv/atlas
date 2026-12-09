@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   try {
     const sp = new URL(req.url).searchParams;
     const { lat, lng } = Query.parse({ lat: sp.get("lat"), lng: sp.get("lng") });
-    return NextResponse.json({ days: await getForecast(lat, lng) }, { headers: { "Cache-Control": "private, max-age=1800" } });
+    return NextResponse.json({ days: await getForecast(lat, lng) }, { headers: { "Cache-Control": "private, max-age=10800" } });
   } catch (e) {
     return apiError(e);
   }

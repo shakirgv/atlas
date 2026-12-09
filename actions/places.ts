@@ -138,6 +138,19 @@ export async function schedulePlace(placeId: string, dayId: string, startTime?: 
   }
 }
 
+/** Undo for `schedulePlace`: takes the stop back out of its day and gives the place its earlier status. */
+export async function unschedulePlace(stopId: string, placeId: string, previousStatus: PlaceStatus): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    must(await supabase.from("itinerary_items").delete().eq("id", z.uuid().parse(stopId)).eq("place_id", z.uuid().parse(placeId)));
+    must(await supabase.from("places").update({ status: z.enum(PLACE_STATUSES).parse(previousStatus) }).eq("id", placeId));
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function deletePlace(id: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();

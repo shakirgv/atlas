@@ -15,6 +15,8 @@ export type MapMarker = {
   glyph?: string;
   /** A small icon marker (a transport icon halfway along a leg). */
   icon?: ReactNode;
+  /** An icon in a pin filled with `color` (a place's category, a hotel). */
+  badge?: ReactNode;
   /** Optional photo thumbnail marker (memories map). */
   image?: string | null;
   active?: boolean;
@@ -94,6 +96,17 @@ function PinFace({ m }: { m: MapMarker }) {
   const color = m.color ?? "var(--accent)";
   if (m.icon) {
     return <span className="grid size-7 place-items-center rounded-full border-2 border-white bg-surface text-[#4B7BA8] shadow-[0_2px_8px_rgb(0_0_0/.25)] [&_svg]:size-3.5">{m.icon}</span>;
+  }
+  if (m.badge) {
+    const size = m.active ? 36 : 32;
+    return (
+      <span
+        className="grid place-items-center rounded-full border-2 border-white text-white [&_svg]:size-4"
+        style={{ width: size, height: size, background: color, boxShadow: m.active ? "0 0 0 3px var(--accent),0 4px 14px rgb(0 0 0/.35)" : "0 3px 10px rgb(0 0 0/.28)" }}
+      >
+        {m.badge}
+      </span>
+    );
   }
   if (m.image) {
     return (

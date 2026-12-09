@@ -31,9 +31,7 @@ export function groupBy<T, K extends string | number>(items: T[], key: (item: T)
   return out;
 }
 
-export function pluralize(n: number, one: string, many = `${one}s`) {
-  return `${n} ${n === 1 ? one : many}`;
-}
+export { pluralize, pluralWord } from "@/lib/plural";
 
 export function initials(name: string | null | undefined) {
   if (!name) return "A";

@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useMemo } from "react";
+import { pluralize } from "@/lib/plural";
 import { geoNaturalEarth1, geoPath } from "d3-geo";
 import { SHAPES, buildRouteLegs, type RoutePoint } from "@/components/map/world-map";
 import { fmtDate } from "@/lib/dates";
@@ -89,7 +90,7 @@ function Body({ slide, s, currency, f }: { slide: SlideKey; s: RecapStats; curre
 
   switch (slide) {
     case "intro": {
-      const parts = [s.countries.length ? `${s.countries.length} ${s.countries.length === 1 ? "country" : "countries"}` : null, s.daysOnRoad ? `${s.daysOnRoad} days` : null, s.cities.length ? `${s.cities.length} ${s.cities.length === 1 ? "city" : "cities"}` : null].filter(Boolean);
+      const parts = [s.countries.length ? pluralize(s.countries.length, "country") : null, s.daysOnRoad ? pluralize(s.daysOnRoad, "day") : null, s.cities.length ? pluralize(s.cities.length, "city") : null].filter(Boolean);
       return (
         <>
           <T y={640} size={84} family={f.display} weight={500}>
@@ -124,7 +125,7 @@ function Body({ slide, s, currency, f }: { slide: SlideKey; s: RecapStats; curre
       return (
         <>
           {caption("Your route", 240, 92)}
-          {note(`${s.route.length} stops`, 310)}
+          {note(pluralize(s.route.length, "stop"), 310)}
           <RouteMap route={s.route} top={400} height={1200} />
         </>
       );
@@ -170,7 +171,7 @@ function Body({ slide, s, currency, f }: { slide: SlideKey; s: RecapStats; curre
               {line}
             </T>
           ))}
-          {note(`Your longest stay: ${s.longestStay!.days} days`, 1120, 46)}
+          {note(`Your longest stay: ${pluralize(s.longestStay!.days, "day")}`, 1120, 46)}
         </>
       );
     case "mostVisited":

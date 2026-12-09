@@ -2,10 +2,16 @@
 import { shiftIso } from "@/lib/dates";
 import type { TripCountryOutput } from "@/lib/validation";
 
+/** The leg fields a country stop and a city share. */
+export type LegFields = Pick<
+  TripCountryOutput,
+  "transport_mode" | "transport_from" | "transport_to" | "transport_carrier" | "transport_number" | "transport_depart_date" | "transport_depart_time" | "transport_arrive_time" | "transport_price" | "transport_booked"
+>;
+
 const BOOKABLE = ["flight", "train", "bus", "ferry", "car"] as const;
 
 /** The booking a leg becomes: type from the mode, times from the departure date and clock times. */
-export function legBooking(leg: TripCountryOutput, ctx: { tripId: string; tripCountryId: string; countryName: string; currency: string }) {
+export function legBooking(leg: LegFields, ctx: { tripId: string; tripCountryId: string; countryName: string; currency: string; cityId?: string }) {
   const at = (time: string | null, date: string | null) => (date ? `${date}T${(time ?? "00:00").slice(0, 5)}` : null);
   const date = leg.transport_depart_date;
   // An arrival clock time earlier than the departure is the next day.
@@ -15,6 +21,7 @@ export function legBooking(leg: TripCountryOutput, ctx: { tripId: string; tripCo
   return {
     trip_id: ctx.tripId,
     trip_country_id: ctx.tripCountryId,
+    ...(ctx.cityId ? { city_id: ctx.cityId } : {}),
     type: (BOOKABLE as readonly string[]).includes(leg.transport_mode ?? "") ? (leg.transport_mode as (typeof BOOKABLE)[number]) : ("other" as const),
     title: (code ? `${code} · ${route}` : route) || `To ${ctx.countryName}`,
     from_label: leg.transport_from,

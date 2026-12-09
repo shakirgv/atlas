@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef, useId, useMemo, type ReactNode } from "react";
+import { pluralize } from "@/lib/plural";
 import { geoPath } from "d3-geo";
 import type { Feature, Geometry } from "geojson";
 import { Check, Compass, House, Plane } from "lucide-react";
@@ -263,7 +264,7 @@ function Photos({ box, photos, gap, radius, uid }: { box: Rect; photos: string[]
 }
 
 function stayLine(s: { name: string; nights: number | null }) {
-  return s.nights != null ? `${s.name} · ${s.nights} ${s.nights === 1 ? "night" : "nights"}` : s.name;
+  return s.nights != null ? `${s.name} · ${pluralize(s.nights, "night")}` : s.name;
 }
 
 /** "Astana · 2 nights" lines that fit in `slots`, the last slot saying how many more there are. */

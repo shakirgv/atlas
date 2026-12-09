@@ -3,6 +3,7 @@
  * and the tests build the same screen.
  */
 import { format } from "date-fns";
+import { pluralize } from "@/lib/plural";
 import { countryAnchor } from "@/lib/countries";
 import { daysBetween, toDate } from "@/lib/dates";
 import { destinationCurrency } from "@/lib/good-to-know";
@@ -61,7 +62,7 @@ export function tripPageModel({
 
   const big = route.stops.length > COMPACT_ROUTE_OVER;
   const days = daysBetween(trip.start_date, trip.end_date);
-  const caption = big ? [`${route.stops.length} countries`, days ? spanText(days) : null].filter(Boolean).join(" · ") : status === "dreaming" ? null : tripCountdown(trip, today);
+  const caption = big ? [pluralize(route.stops.length, "country"), days ? spanText(days) : null].filter(Boolean).join(" · ") : status === "dreaming" ? null : tripCountdown(trip, today);
   const head = {
     prep: progress ? prepSummary(progress) : null,
     caption,

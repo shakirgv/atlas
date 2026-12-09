@@ -162,11 +162,13 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
     const tc = cMap.get(c.trip_country_id);
     return {
       ...c,
+      // A city's status follows its dates, like a country's. Only an undated city keeps what was chosen.
+      status: autoGeoStatus(c.status, c.arrive_date, c.depart_date),
       cover_url: u(c.cover_path),
       country_code: tc?.code ?? "",
       country_name: tc?.name ?? "",
       flag: tc?.flag ?? "",
-      display: displayStatus(c.status, c.arrive_date, c.depart_date),
+      display: displayStatus(autoGeoStatus(c.status, c.arrive_date, c.depart_date), c.arrive_date, c.depart_date),
     };
   });
   const cityMap = new Map(cityVMs.map((c) => [c.id, c]));

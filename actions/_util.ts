@@ -56,6 +56,8 @@ export const MIGRATION_017 = "The trip details for getting here need one more SQ
 
 export const MIGRATION_018 = "The Payments card needs one more SQL step: run supabase/migrations/018_country_payments.sql in the Supabase SQL editor, then try again.";
 
+export const MIGRATION_019 = "The new city details need one more SQL step: run supabase/migrations/019_city_details.sql in the Supabase SQL editor, then try again.";
+
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */
 export function refreshAll() {
   revalidatePath("/", "layout");

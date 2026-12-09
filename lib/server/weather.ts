@@ -41,7 +41,7 @@ const cachedForecast = unstable_cache(
     const q = new URLSearchParams({
       latitude: String(lat),
       longitude: String(lng),
-      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max",
       timezone: "auto",
       forecast_days: "16",
     });
@@ -54,9 +54,10 @@ const cachedForecast = unstable_cache(
       tmax: d.temperature_2m_max[i] ?? 0,
       tmin: d.temperature_2m_min[i] ?? 0,
       rainChance: d.precipitation_probability_max[i] ?? null,
+      wind: d.wind_speed_10m_max?.[i] ?? null,
     }));
   },
-  ["open-meteo-forecast-v1"],
+  ["open-meteo-forecast-v2"],
   { revalidate: THREE_HOURS },
 );
 

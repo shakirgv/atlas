@@ -5,6 +5,7 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { ArrowRightLeft, ChevronDown, Copy, CornerDownLeft, Loader2, MoonStar, MoreHorizontal, NotebookPen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { addStop, deleteDay, duplicateDay, moveDay, updateDay } from "@/actions/itinerary";
+import { TravelDayBadge } from "@/components/common/travel-day-badge";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { parseStop } from "@/lib/parse-stop";
 import type { CityVM, PlaceVM } from "@/lib/data";
@@ -24,6 +25,7 @@ export function DayCard({
   bookings,
   allDays,
   bigTimeShift,
+  travel,
   selected,
   open,
   highlightedStop,
@@ -40,6 +42,8 @@ export function DayCard({
   bookings: Booking[];
   allDays: ItineraryDay[];
   bigTimeShift?: boolean;
+  /** "Moscow → St. Petersburg" when the day is shared by two cities. */
+  travel?: string | null;
   selected: boolean;
   open: boolean;
   highlightedStop: string | null;
@@ -129,6 +133,7 @@ export function DayCard({
               <span className="eyebrow flex flex-wrap items-center gap-2">
                 {day.date ? fmtDate(day.date, "EEEE, dd MMM") : `Day ${day.day_number}`}
                 {isToday && <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">TODAY</span>}
+                {travel && <TravelDayBadge route={travel} />}
               </span>
               {!open && title && <span className="mt-0.5 block truncate font-display text-[22px] font-semibold leading-tight">{title}</span>}
               {!open && <span className="mt-1 block truncate text-sm text-muted">{summary}</span>}
@@ -296,7 +301,7 @@ export function DayCard({
 }
 
 /** A day folded to one line in the compact view: date, title, city and stops. It still takes a dragged stop. */
-export function CompactDayRow({ day, cityName, stops, selected, onSelect }: { day: ItineraryDay; cityName: string | null; stops: number; selected: boolean; onSelect: () => void }) {
+export function CompactDayRow({ day, cityName, travel, stops, selected, onSelect }: { day: ItineraryDay; cityName: string | null; travel?: string | null; stops: number; selected: boolean; onSelect: () => void }) {
   const { setNodeRef, isOver } = useDroppable({ id: `day:${day.id}`, data: { type: "day", dayId: day.id } });
   const isToday = day.date === todayIso();
   return (
@@ -328,6 +333,7 @@ export function CompactDayRow({ day, cityName, stops, selected, onSelect }: { da
           <span className={cn("font-medium", !day.title && "text-muted")}>{day.title || "Untitled day"}</span>
           {cityName && <span className="text-muted"> · {cityName}</span>}
         </span>
+        {travel && <TravelDayBadge route={travel} className="hidden max-w-[40%] sm:inline-flex" />}
         {isToday && <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">TODAY</span>}
         <span className="num shrink-0 text-xs text-muted">{pluralize(stops, "stop")}</span>
         <ChevronDown className="size-4 shrink-0 text-muted" />

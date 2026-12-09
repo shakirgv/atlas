@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { pluralize } from "@/lib/plural";
 import { differenceInCalendarDays } from "date-fns";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -106,7 +107,7 @@ export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSel
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3 text-xs text-muted">
         <span className="num truncate">
-          {fmtRange(span.start, span.end)} · {span.total} days
+          {fmtRange(span.start, span.end)} · {pluralize(span.total, "day")}
         </span>
         <span className="flex shrink-0 gap-1">
           <Button variant="ghost" size="icon-sm" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => zoomTo.current(zoom / 1.6)}>

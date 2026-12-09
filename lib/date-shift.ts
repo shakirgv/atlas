@@ -1,4 +1,5 @@
 import { fmtDate, fmtRange, shiftIso } from "@/lib/dates";
+import { pluralize } from "@/lib/plural";
 
 export const SHIFT_MODES = ["extend", "move"] as const;
 export type ShiftMode = (typeof SHIFT_MODES)[number];
@@ -71,7 +72,7 @@ const isChange = (c: StopChange) => c.start_before !== c.start_after || c.end_be
 const dated = (r: { arrive_date: string | null; depart_date: string | null }) => Boolean(r.arrive_date || r.depart_date);
 
 export function shiftLabel(days: number, name: string) {
-  return `${days > 0 ? "+" : "−"}${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} from ${name}`;
+  return `${days > 0 ? "+" : "−"}${pluralize(Math.abs(days), "day")} from ${name}`;
 }
 
 const emptyPlan = (error: string | null): ShiftPlan => ({

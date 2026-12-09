@@ -1,4 +1,5 @@
 import { countryTabHref } from "@/lib/country-tabs";
+import { pluralize } from "@/lib/plural";
 import { addMonths } from "date-fns";
 import { daysUntil, fmtDate, isoDate, todayIso, toDate } from "@/lib/dates";
 import type { EntryRow } from "@/lib/entry";
@@ -49,7 +50,7 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
       id: "entry-recheck",
       level: "warning",
       kind: "entry",
-      title: recheck.length === 1 ? `Re-verify entry rules for ${recheck[0]!.name}` : `Re-verify entry rules for ${recheck.length} countries`,
+      title: recheck.length === 1 ? `Re-verify entry rules for ${recheck[0]!.name}` : `Re-verify entry rules for ${pluralize(recheck.length, "country")}`,
       detail: "Last verified over 60 days ago, more than 30 days before departure, or never",
       // One country opens its Entry tab, where "Check official sources" and "Mark as verified today" are.
       href: recheck.length === 1 ? countryTabHref(recheck[0]!.tripCountryId, "entry") : "/documents?tab=entry",
@@ -88,7 +89,7 @@ export function buildAlerts({ documents, trips, countries, expenses, entries = [
       id: "undated",
       level: "info",
       kind: "dates",
-      title: undated.length === 1 ? `${undated[0]!.flag} ${undated[0]!.name} has no dates` : `${undated.length} countries have no dates`,
+      title: undated.length === 1 ? `${undated[0]!.flag} ${undated[0]!.name} has no dates` : `${pluralize(undated.length, "country")} have no dates`,
       detail: undated.slice(0, 4).map((c) => c.name).join(", ") + (undated.length > 4 ? "…" : ""),
       href: `/countries/${undated[0]!.id}?edit=1`,
     });

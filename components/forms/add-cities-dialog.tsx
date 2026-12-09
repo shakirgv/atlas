@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
+import { pluralize } from "@/lib/plural";
 import { Check, Loader2, MapPin, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { addCities } from "@/actions/cities";
@@ -56,7 +57,7 @@ export function AddCitiesDialog({
         picked.map((p) => ({ name: p.name, lat: p.lat, lng: p.lng })),
       );
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${res.data.ids.length} ${res.data.ids.length === 1 ? "city" : "cities"}`);
+      toast.success(`Added ${pluralize(res.data.ids.length, "city")}`);
       autoCover("city", res.data.ids);
       setPicked([]);
       setQuery("");
@@ -76,7 +77,7 @@ export function AddCitiesDialog({
             Cancel
           </Button>
           <SubmitButton type="button" onClick={submit} pending={pending} disabled={!picked.length || !current}>
-            {picked.length ? `Add ${picked.length} ${picked.length === 1 ? "city" : "cities"}` : "Add cities"}
+            {picked.length ? `Add ${pluralize(picked.length, "city")}` : "Add cities"}
           </SubmitButton>
         </>
       }

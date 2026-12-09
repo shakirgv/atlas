@@ -5,6 +5,7 @@
  * Pure: runs on the server, in the browser and in tests.
  */
 import { fmtRangeCompact } from "@/lib/dates";
+import { pluralize } from "@/lib/plural";
 import { distanceKm } from "@/lib/geo";
 import { normalizeName } from "@/lib/normalize-name";
 import { bookingDate, dayTimeline, modeInTitle, type TimelineBooking, type TimelineDay, type TimelineEntry, type TimelineStop } from "@/lib/timeline";
@@ -235,6 +236,6 @@ export function stayText(e: Pick<LegEnd, "arrive" | "depart" | "nights">) {
   const parts = [] as string[];
   const dates = fmtRangeCompact(e.arrive, e.depart);
   if (dates) parts.push(dates);
-  if (e.nights != null) parts.push(`${e.nights} ${e.nights === 1 ? "night" : "nights"}`);
+  if (e.nights != null) parts.push(pluralize(e.nights, "night"));
   return parts.join(", ");
 }

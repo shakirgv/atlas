@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
+import { pluralize } from "@/lib/plural";
 import { Check, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { addCountries } from "@/actions/countries";
@@ -63,7 +64,7 @@ export function AddCountriesDialog({
       if (!activeTrip) return void toast.error("Create a trip first");
       const res = await addCountries(activeTrip, selected);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${res.data.ids.length} ${res.data.ids.length === 1 ? "country" : "countries"} to your route`);
+      toast.success(`Added ${pluralize(res.data.ids.length, "country")} to your route`);
       autoCover("country", res.data.ids);
       setSelected([]);
       setQuery("");
@@ -84,7 +85,7 @@ export function AddCountriesDialog({
             Cancel
           </Button>
           <SubmitButton pending={pending} disabled={!selected.length || !activeTrip} onClick={submit} type="button">
-            {selected.length ? `Add ${selected.length} ${selected.length === 1 ? "country" : "countries"}` : "Add countries"}
+            {selected.length ? `Add ${pluralize(selected.length, "country")}` : "Add countries"}
           </SubmitButton>
         </>
       }

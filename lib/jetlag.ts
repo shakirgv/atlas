@@ -1,4 +1,5 @@
 import { offsetMinutesAt } from "@/lib/timezones";
+import { pluralize } from "@/lib/plural";
 
 /** Shifts below this many hours are not shown at all. */
 export const JETLAG_MIN_HOURS = 3;
@@ -61,7 +62,7 @@ export function jetLag(fromTz: string | null | undefined, fromDate: Date | strin
 export function jetLagLabel(j: JetLag) {
   const abs = Math.abs(j.shift);
   const h = Number.isInteger(abs) ? `${abs}h` : `${Math.floor(abs)}h ${Math.round((abs % 1) * 60)}m`;
-  return `${j.shift > 0 ? "+" : "−"}${h} ${j.direction} · ~${j.days} day${j.days === 1 ? "" : "s"} to adjust`;
+  return `${j.shift > 0 ? "+" : "−"}${h} ${j.direction} · ~${pluralize(j.days, "day")} to adjust`;
 }
 
 export function jetLagTip(j: JetLag) {

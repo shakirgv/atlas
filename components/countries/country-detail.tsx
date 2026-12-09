@@ -152,6 +152,7 @@ export function CountryDetail({
   baseCurrency,
   initialTab,
   openEdit,
+  budgetCity = null,
   closing,
   fx,
   zones,
@@ -180,6 +181,8 @@ export function CountryDetail({
   baseCurrency: string;
   initialTab: CountryTab;
   openEdit: boolean;
+  /** From the city page's budget card: the Budget tab opens on this city. */
+  budgetCity?: string | null;
   closing: { available: boolean; review: CountryReview | null; hotels: string[] };
   /** How much of the local currency one unit of the base currency buys, from the cached daily rate. */
   fx: { rate: number; code: string; approximate: boolean } | null;
@@ -610,7 +613,7 @@ export function CountryDetail({
         </Panel>
 
         <Panel value="budget" open={open}>
-          <BudgetTab country={country} cities={cities} expenses={expenses} baseCurrency={baseCurrency} legCosts={legCosts} fx={fx} />
+          <BudgetTab country={country} cities={cities} expenses={expenses} baseCurrency={baseCurrency} legCosts={legCosts} fx={fx} focusCityId={budgetCity} />
         </Panel>
 
         <Panel value="memories" open={open}>

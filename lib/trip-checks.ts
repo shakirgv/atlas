@@ -1,9 +1,11 @@
 import { differenceInCalendarDays } from "date-fns";
+import { pluralize } from "@/lib/plural";
 import type { Alert } from "@/lib/alerts";
 import { fmtDate, toDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { bookingDate, isStayBooking, matchStopsToBookings, modeInTitle, stopClass, type TimelineDay, type TimelineStop } from "@/lib/timeline";
 import { unpricedLegs, unpricedWarning, type LegCost } from "@/lib/leg-costs";
+import { citiesWithoutStay } from "@/lib/city-page";
 import type { Booking, DocumentRow, PackingItem, Trip, TripCountry } from "@/lib/types";
 
 type Dated = Pick<TripCountry, "trip_id" | "arrive_date" | "depart_date">;
@@ -57,12 +59,14 @@ export type TripCheckInput = {
   budget: { total: number; planned: number };
   currency: string;
   cityName?: (id: string | null) => string | null;
+  /** The trip's cities, for the ones with no stay booked. */
+  cities?: { id: string; name: string; trip_country_id: string; arrive_date: string | null; depart_date: string | null }[];
   /** Legs into each country and home; an unpriced one makes the estimates look lower than they are. */
   legCosts?: LegCost[];
 };
 
 /** Readiness checks for one trip that hasn't ended yet. Weather is checked in the browser, where it loads. */
-export function tripChecks({ today, trip, departure, end, documents, bookings, days, stops, packing, budget, currency, cityName, legCosts = [] }: TripCheckInput): Alert[] {
+export function tripChecks({ today, trip, departure, end, documents, bookings, days, stops, packing, budget, currency, cityName, cities = [], legCosts = [] }: TripCheckInput): Alert[] {
   if (trip.status === "completed" || (end && end < today)) return [];
   const out: Alert[] = [];
 
@@ -83,6 +87,19 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
     });
   }
 
+  const noStay = citiesWithoutStay(cities, bookings, today);
+  if (noStay.length) {
+    out.push({
+      id: "no-stay",
+      level: "warning",
+      kind: "booking",
+      title: noStay.length === 1 ? `No stay booked in ${noStay[0]!.name}` : `${noStay.length} cities have no stay booked`,
+      detail: noStay.slice(0, 3).map((c) => c.name).join(", ") + (noStay.length > 3 ? "…" : ""),
+      href: noStay.length === 1 ? `/cities/${noStay[0]!.id}` : "/bookings",
+      action: noStay.length === 1 ? "Add stay" : "Bookings",
+    });
+  }
+
   const left = departure ? differenceInCalendarDays(toDate(departure)!, toDate(today)!) : null;
   if (left !== null && left >= 0) {
     const share = packedShare(packing);
@@ -93,7 +110,7 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
         level: soon ? "warning" : "info",
         kind: "packing",
         title: share === 0 ? "Packing not started" : `Packing is ${Math.round(share * 100)}% done`,
-        detail: left === 0 ? "You leave today." : `You leave in ${left} day${left === 1 ? "" : "s"}, on ${fmtDate(departure)}.`,
+        detail: left === 0 ? "You leave today." : `You leave in ${pluralize(left, "day")}, on ${fmtDate(departure)}.`,
         href: "/packing",
         action: "Packing",
       });

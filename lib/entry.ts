@@ -1,4 +1,5 @@
 import { addMonths, differenceInCalendarDays } from "date-fns";
+import { pluralize } from "@/lib/plural";
 import { Ban, CircleCheck, CircleHelp, FileWarning, type LucideIcon, Send } from "lucide-react";
 import { daysBetween, fmtDate, isoDate, shiftIso, toDate } from "@/lib/dates";
 import { ENTRY_STATUSES, REQUIREMENT_TYPES, type EntryRequirement, type EntryStatus, type RequirementType } from "@/lib/types";
@@ -144,7 +145,7 @@ export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive:
 
   const allowed = req?.allowed_stay_days;
   const planned = daysBetween(arrive, depart);
-  if (allowed && planned > allowed) out.push({ id: "stay", level: "danger", label: `Planned ${planned} days, allowed ${allowed}` });
+  if (allowed && planned > allowed) out.push({ id: "stay", level: "danger", label: `Planned ${pluralize(planned, "day")}, allowed ${allowed}` });
 
   if (status === "rejected" && upcoming) out.push({ id: "rejected", level: "danger", label: "Application rejected" });
 

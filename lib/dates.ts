@@ -7,6 +7,8 @@ import {
   isValid,
   parseISO,
 } from "date-fns";
+import { pluralize } from "@/lib/plural";
+import { daysNightsText } from "@/lib/stay";
 
 export const WEEK_STARTS_ON = 1 as const; // Monday
 export const DATE_FORMAT = "dd MMM yyyy";
@@ -75,15 +77,14 @@ export function daysBetween(start: string | null | undefined, end: string | null
   return Math.max(0, differenceInCalendarDays(e, s) + 1);
 }
 
-/** "9-day stay", counting both the day of arrival and the day of departure. Empty without both dates. */
+/** "9 days · 8 nights", counting both the day of arrival and the day of departure. Empty without both dates. */
 export function stayLabel(start: string | null | undefined, end: string | null | undefined) {
-  const n = daysBetween(start, end);
-  return n ? `${n}-day stay` : "";
+  return daysNightsText(start, end);
 }
 
-/** Days planned in the itinerary, kept apart from the length of the stay: "9-day stay · 0 itinerary days". */
+/** Days planned in the itinerary, kept apart from the length of the stay: "9 days · 8 nights · 0 itinerary days". */
 export function durationLabel(start: string | null | undefined, end: string | null | undefined, itineraryDays: number) {
-  return [stayLabel(start, end), `${itineraryDays} itinerary ${itineraryDays === 1 ? "day" : "days"}`].filter(Boolean).join(" · ");
+  return [stayLabel(start, end), pluralize(itineraryDays, "itinerary day")].filter(Boolean).join(" · ");
 }
 
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
@@ -138,7 +139,7 @@ export function countdownLabel(value: string | null | undefined) {
   if (n === 0) return "today";
   if (n === 1) return "tomorrow";
   if (n === -1) return "yesterday";
-  return n > 0 ? `in ${n} days` : `${Math.abs(n)} days ago`;
+  return n > 0 ? `in ${pluralize(n, "day")}` : `${pluralize(Math.abs(n), "day")} ago`;
 }
 
 export function fmtTime(value: string | null | undefined) {

@@ -16,8 +16,8 @@ describe("dates and duration", () => {
   });
 
   it("keeps the stay apart from the itinerary days", () => {
-    expect(durationLabel("2037-01-04", "2037-01-12", 0)).toBe("9-day stay · 0 itinerary days");
-    expect(durationLabel("2037-01-04", "2037-01-04", 1)).toBe("1-day stay · 1 itinerary day");
+    expect(durationLabel("2037-01-04", "2037-01-12", 0)).toBe("9 days · 8 nights · 0 itinerary days");
+    expect(durationLabel("2037-01-04", "2037-01-04", 1)).toBe("1 day · 0 nights · 1 itinerary day");
     expect(durationLabel(null, null, 3)).toBe("3 itinerary days");
   });
 

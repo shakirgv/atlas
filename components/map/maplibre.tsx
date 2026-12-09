@@ -1,5 +1,6 @@
 "use client";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { pluralize } from "@/lib/plural";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
@@ -233,7 +234,7 @@ export function PinLayer<P extends Pin>({ map, pins, renderPin, pinLabel, pinZ, 
           <button
             type="button"
             className="atlas-pin-btn"
-            aria-label={`${cluster!.label?.(it.count) ?? `${it.count} places`}. ${cluster!.onClick === "zoom" && !mustSpiderfy(it) ? "Zoom in" : "Show them"}`}
+            aria-label={`${cluster!.label?.(it.count) ?? pluralize(it.count, "place")}. ${cluster!.onClick === "zoom" && !mustSpiderfy(it) ? "Zoom in" : "Show them"}`}
             onClick={() => {
               const action = cluster!.onClick;
               if (action !== "zoom") return action(it.ids);

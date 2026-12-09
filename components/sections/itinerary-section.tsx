@@ -1,5 +1,7 @@
 import { loadGraph } from "@/lib/data";
 import { JETLAG_STRONG_HOURS } from "@/lib/jetlag";
+import { buildStops } from "@/lib/route";
+import { travelDayLabel, travelDays } from "@/lib/stay";
 import { tripRoute } from "@/lib/server/route-data";
 import { ItineraryPlanner } from "@/components/itinerary/planner";
 import type { SectionContext } from "./bookings-section";
@@ -25,6 +27,13 @@ export async function ItinerarySection({ supabase, scope, tripIds, showTripName,
         .flatMap((d) => (d ? [d.id] : []))
     : [];
   const bookings = selected ? g.bookings.filter((b) => b.trip_country_id === selected.id || (b.trip_id === selected.trip_id && !b.trip_country_id)) : [];
+  // A date two consecutive cities share is a travel day; the day card names both.
+  const travel: Record<string, string> = {};
+  if (selected) {
+    const tripCountries = g.countries.filter((c) => c.trip_id === selected.trip_id);
+    const stops = buildStops(tripCountries, g.cities.filter((c) => tripCountries.some((tc) => tc.id === c.trip_country_id)));
+    for (const [date, t] of travelDays(stops.map((s) => ({ id: s.id, name: s.name, arrive: s.arrive, depart: s.depart })))) travel[date] = travelDayLabel(t);
+  }
   const initialDayId = typeof day === "string" ? day : null;
   const withDays = new Set(g.days.map((d) => d.trip_country_id));
   return (
@@ -39,6 +48,7 @@ export async function ItinerarySection({ supabase, scope, tripIds, showTripName,
       places={g.places.filter((p) => cityIds.has(p.city_id))}
       bookings={bookings}
       shiftDayIds={shiftDayIds}
+      travel={travel}
       initialDayId={initialDayId}
       showTripName={showTripName}
     />
