@@ -1083,7 +1083,21 @@
     "tabs": {
       "label": "Country sections",
       "entry": "Entry",
-      "essentials": "Essentials"
+      "essentials": "Essentials",
+      "overview": "Overview",
+      "plan": "Plan",
+      "prepare": "Prepare",
+      "budget": "Budget",
+      "journal": "Journal",
+      "cities": "Cities",
+      "itinerary": "Itinerary",
+      "places": "Places",
+      "documents": "Documents",
+      "memories": "Memories",
+      "notes": "Notes",
+      "groupSections": "{group} sections",
+      "needsAttention": "Needs attention",
+      "optionNeedsAttention": "{tab} (needs attention)"
     },
     "detail": {
       "removeTitle": "Remove {country} from the trip?",

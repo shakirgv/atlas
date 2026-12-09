@@ -1,4 +1,5 @@
 "use client";
+import { countryTabHref } from "@/lib/country-tabs";
 import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
@@ -33,7 +34,7 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases }: 
     <div className="mx-auto max-w-3xl">
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" asChild>
-          <Link href={`/countries/${countryId}?tab=essentials`}>
+          <Link href={countryTabHref(countryId, "essentials")}>
             <ArrowLeft /> Back to Essentials
           </Link>
         </Button>

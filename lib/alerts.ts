@@ -1,3 +1,4 @@
+import { countryTabHref } from "@/lib/country-tabs";
 import { addMonths } from "date-fns";
 import { daysUntil, fmtDate, isoDate, todayIso, toDate } from "@/lib/dates";
 import type { EntryRow } from "@/lib/entry";
@@ -39,7 +40,7 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
   for (const r of rows) {
     for (const w of r.warnings) {
       if (w.id === "passport" || w.id === "recheck" || w.level === "info") continue;
-      out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title: `${r.flag} ${r.name}: ${w.label}`, detail: "Visa and entry", href: `/countries/${r.tripCountryId}?tab=entry` });
+      out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title: `${r.flag} ${r.name}: ${w.label}`, detail: "Visa and entry", href: countryTabHref(r.tripCountryId, "entry") });
     }
   }
   const recheck = rows.filter((r) => r.warnings.some((w) => w.id === "recheck"));
@@ -51,7 +52,7 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
       title: recheck.length === 1 ? `Re-verify entry rules for ${recheck[0]!.name}` : `Re-verify entry rules for ${recheck.length} countries`,
       detail: "Last verified over 60 days ago, more than 30 days before departure, or never",
       // One country opens its Entry tab, where "Check official sources" and "Mark as verified today" are.
-      href: recheck.length === 1 ? `/countries/${recheck[0]!.tripCountryId}?tab=entry` : "/documents?tab=entry",
+      href: recheck.length === 1 ? countryTabHref(recheck[0]!.tripCountryId, "entry") : "/documents?tab=entry",
       action: recheck.length === 1 ? "Re-verify" : undefined,
     });
   }
@@ -97,7 +98,7 @@ export function buildAlerts({ documents, trips, countries, expenses, entries = [
     if (!cap) continue;
     const spent = expenses.filter((e) => e.trip_country_id === c.id && e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
     if (spent > cap) {
-      alerts.push({ id: `budget-${c.id}`, level: "warning", kind: "budget", title: `${c.flag} ${c.name} is over budget`, detail: `${Math.round((spent / cap) * 100)}% of the cap spent`, href: `/countries/${c.id}?tab=budget` });
+      alerts.push({ id: `budget-${c.id}`, level: "warning", kind: "budget", title: `${c.flag} ${c.name} is over budget`, detail: `${Math.round((spent / cap) * 100)}% of the cap spent`, href: countryTabHref(c.id, "budget") });
     }
   }
   const rank = { danger: 0, warning: 1, info: 2 };

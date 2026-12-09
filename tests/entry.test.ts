@@ -159,7 +159,7 @@ describe("overview and dashboard", () => {
 
   it("shows the red chip on the dashboard too (spec)", () => {
     const rows = entryOverview([countries[1]!], entries, { today, passportExpiry: null });
-    expect(entryAlerts(rows)[0]).toMatchObject({ level: "danger", kind: "entry", href: "/countries/danger?tab=entry" });
+    expect(entryAlerts(rows)[0]).toMatchObject({ level: "danger", kind: "entry", href: "/countries/danger?tab=prepare&sub=entry" });
   });
 
   it("does not repeat the passport warning, which the dashboard already shows per trip", () => {

@@ -1,3 +1,4 @@
+import { countryTabHref } from "@/lib/country-tabs";
 import { stopLegPrices, tripLegCosts } from "@/lib/leg-costs";
 import { getScope, pickDefaultTrip } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
@@ -157,7 +158,7 @@ export default async function DashboardPage() {
         kind: "document",
         title: missing.length === 1 ? `Missing for ${trip.title}: ${missing[0]!.label}` : `${missing.length} required documents missing for ${trip.title}`,
         detail: [...new Set(missing.map((x) => x.label.replace(/:.*$/, "")))].slice(0, 4).join(", "),
-        href: `/countries/${missing[0]!.countryId}?tab=documents`,
+        href: countryTabHref(missing[0]!.countryId, "documents"),
         action: "Open documents",
       });
     }

@@ -1,4 +1,5 @@
 "use client";
+import { countryTabHref } from "@/lib/country-tabs";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight, ShieldCheck } from "lucide-react";
@@ -51,7 +52,7 @@ export function EntryTable({ rows, showTrip }: { rows: EntryRow[]; showTrip?: bo
               {visible.map((r) => (
                 <tr key={r.tripCountryId} className="relative flex flex-col gap-1.5 px-4 py-3 hover:bg-ink/[0.03] md:table-row md:p-0 dark:hover:bg-white/[0.03]">
                   <td className="md:px-4 md:py-3">
-                    <Link href={`/countries/${r.tripCountryId}?tab=entry`} className="flex items-center gap-2.5 font-medium after:absolute after:inset-0">
+                    <Link href={countryTabHref(r.tripCountryId, "entry")} className="flex items-center gap-2.5 font-medium after:absolute after:inset-0">
                       <span className="text-xl leading-none">{r.flag}</span>
                       <span className="min-w-0">
                         <span className="block truncate">{r.name}</span>

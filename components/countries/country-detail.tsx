@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  BookOpen,
   BookOpenCheck,
   Building2,
   CalendarClock,
@@ -25,6 +26,7 @@ import {
   Pencil,
   Phone,
   Plus,
+  Route,
   ShieldCheck,
   Trash2,
   Wallet,
@@ -62,7 +64,8 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Progress } from "@/components/ui/misc";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NativeSelect } from "@/components/ui/input";
+import { COUNTRY_GROUPS, resolveCountryTab, type CountryGroup, type CountrySub, type CountryTab } from "@/lib/country-tabs";
 import { useWorkspace } from "@/components/shell/workspace";
 import { CountryEditDialog, type CountryEditContext } from "./country-edit-dialog";
 import type { LegView } from "@/lib/server/route-data";
@@ -88,18 +91,44 @@ import { combinedNotes } from "@/lib/country-notes";
 import { DateShiftDialog } from "@/components/route/date-shift-dialog";
 import { ClosingNotesCard, ClosingNotesDialog } from "./closing-notes";
 
-const TABS = [
+const GROUP_TABS: { value: CountryGroup; label: string; icon: typeof Info }[] = [
   { value: "overview", label: "Overview", icon: Info },
-  { value: "entry", label: "Entry", icon: ShieldCheck },
-  { value: "essentials", label: "Essentials", icon: LifeBuoy },
-  { value: "cities", label: "Cities", icon: Building2 },
-  { value: "itinerary", label: "Itinerary", icon: CalendarDays },
-  { value: "places", label: "Places", icon: MapPin },
+  { value: "plan", label: "Plan", icon: Route },
+  { value: "prepare", label: "Prepare", icon: ShieldCheck },
   { value: "budget", label: "Budget", icon: Wallet },
-  { value: "memories", label: "Memories", icon: Camera },
-  { value: "documents", label: "Documents", icon: FileText },
-  { value: "notes", label: "Notes", icon: NotebookPen },
+  { value: "journal", label: "Journal", icon: BookOpen },
 ];
+
+const SUB_TABS: Record<CountrySub, { label: string; icon: typeof Info }> = {
+  cities: { label: "Cities", icon: Building2 },
+  itinerary: { label: "Itinerary", icon: CalendarDays },
+  places: { label: "Places", icon: MapPin },
+  entry: { label: "Entry", icon: ShieldCheck },
+  essentials: { label: "Essentials", icon: LifeBuoy },
+  documents: { label: "Documents", icon: FileText },
+  memories: { label: "Memories", icon: Camera },
+  notes: { label: "Notes", icon: NotebookPen },
+};
+
+/** One tab's content. Only the open one is rendered. */
+function Panel({ value, open, children }: { value: string; open: string; children: React.ReactNode }) {
+  if (value !== open) return null;
+  return (
+    <div role="tabpanel" id={`country-panel-${value}`} className="pt-6 outline-none">
+      {children}
+    </div>
+  );
+}
+
+/** A small dot that says a tab needs attention; the label says it for screen readers. */
+function AttentionDot() {
+  return (
+    <span className="size-2 shrink-0 rounded-full bg-danger" title="Needs attention">
+      <span className="sr-only">Needs attention</span>
+    </span>
+  );
+}
+
 
 export function CountryDetail({
   legCosts,
@@ -149,7 +178,7 @@ export function CountryDetail({
   passportId: string | null;
   placeLinks: Record<string, PlaceLinks>;
   baseCurrency: string;
-  initialTab: string;
+  initialTab: CountryTab;
   openEdit: boolean;
   closing: { available: boolean; review: CountryReview | null; hotels: string[] };
   /** How much of the local currency one unit of the base currency buys, from the cached daily rate. */
@@ -161,7 +190,10 @@ export function CountryDetail({
   usePageTitle(country.name);
   const router = useRouter();
   const confirm = useConfirm();
-  const [tab, setTab] = useState(TABS.some((t) => t.value === initialTab) ? initialTab : "overview");
+  const [loc, setLoc] = useState<CountryTab>(initialTab);
+  /** The sub-tab last open in each group, so coming back to "Plan" reopens where I was. */
+  const lastSub = useRef<Partial<Record<CountryGroup, CountrySub>>>(initialTab.sub ? { [initialTab.tab]: initialTab.sub } : {});
+  const open = loc.sub ?? loc.tab;
   const [editOpen, setEditOpen] = useState(openEdit);
   const [closingOpen, setClosingOpen] = useState(false);
   const [shifting, setShifting] = useState(false);
@@ -199,6 +231,15 @@ export function CountryDetail({
   const zone = zones.cities.find((c) => c.tz)?.tz ?? zones.countryTz;
   const hourDiff = zone && zones.homeTz ? (offsetMinutesAt(zone, at) - offsetMinutesAt(zones.homeTz, at)) / 60 : null;
   const passportIssue = passportProblem(entry.requirement, { arrive: country.arrive_date, depart: country.depart_date, today: todayIso(), passportExpiry: entry.passportExpiry, passportCountry: entry.passportCountry });
+  // Dots on the tabs: what still needs doing in each place.
+  const attention: Partial<Record<CountryGroup | CountrySub, boolean>> = {
+    entry: reverify || entryNow.some((w) => w.level !== "info"),
+    documents: slots.some((x) => !x.done || x.warning),
+    budget: bar.over,
+  };
+  attention.prepare = attention.entry || attention.documents;
+  const subs = COUNTRY_GROUPS[loc.tab] as readonly CountrySub[];
+  const groupLabel = GROUP_TABS.find((g) => g.value === loc.tab)!.label;
   const tabsRoot = useRef<HTMLDivElement>(null);
   const tabsList = useRef<HTMLDivElement>(null);
   const tabsBar = useRef<HTMLDivElement>(null);
@@ -209,10 +250,13 @@ export function CountryDetail({
     const list = tabsList.current;
     const active = list?.querySelector<HTMLElement>('[data-state="active"]');
     if (list && active) list.scrollTo({ left: active.offsetLeft - (list.clientWidth - active.offsetWidth) / 2 });
-  }, [tab]);
+  }, [loc.tab]);
 
-  const changeTab = (v: string) => {
-    setTab(v);
+  /** Opens a group (at its last sub-tab) or a sub-tab by name. */
+  const changeTab = (target: string) => {
+    const next = target in COUNTRY_GROUPS ? resolveCountryTab(target, lastSub.current[target as CountryGroup]) : resolveCountryTab(target);
+    if (next.sub) lastSub.current[next.tab] = next.sub;
+    setLoc(next);
     // Past the top of the tabs, a shorter tab would otherwise drop the page somewhere unrelated. Start the new one at its top.
     const root = tabsRoot.current;
     const list = tabsList.current;
@@ -222,7 +266,9 @@ export function CountryDetail({
       if (top < stuckAt) window.scrollBy({ top: top - stuckAt });
     }
     const url = new URL(window.location.href);
-    url.searchParams.set("tab", v);
+    url.searchParams.set("tab", next.tab);
+    if (next.sub) url.searchParams.set("sub", next.sub);
+    else url.searchParams.delete("sub");
     url.searchParams.delete("edit");
     window.history.replaceState(null, "", url);
   };
@@ -340,19 +386,69 @@ export function CountryDetail({
         </div>
       </Hero>
 
-      <Tabs ref={tabsRoot} value={tab} onValueChange={changeTab}>
+      <div ref={tabsRoot}>
         {/* Just under the top bar, which is 56px tall and 64px from md up. */}
         <div ref={tabsBar} className={cn("sticky top-14 z-20 -mx-4 bg-bg px-4 pb-2 pt-1 transition-shadow md:top-16 md:-mx-8 md:px-8", tabsStuck && "border-b border-border shadow-[0_6px_12px_-10px_rgb(0_0_0/.3)]")}>
-          <TabsList ref={tabsList} aria-label="Country sections">
-            {TABS.map((t) => (
-              <TabsTrigger key={t.value} value={t.value}>
-                <t.icon /> {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <div className="relative">
+            <div ref={tabsList} role="tablist" aria-label="Country sections" className="scrollbar-none -mx-1 flex items-center gap-1 overflow-x-auto border-b border-border px-1">
+              {GROUP_TABS.map((t) => {
+                const active = loc.tab === t.value;
+                return (
+                  <button
+                    key={t.value}
+                    type="button"
+                    role="tab"
+                    id={`country-tab-${t.value}`}
+                    aria-selected={active}
+                    data-state={active ? "active" : "inactive"}
+                    onClick={() => changeTab(t.value)}
+                    className="relative -mb-px inline-flex h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-muted transition-colors hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink [&_svg]:size-4"
+                  >
+                    <t.icon /> {t.label}
+                    {attention[t.value] && <AttentionDot />}
+                  </button>
+                );
+              })}
+            </div>
+            {/* On a phone the row scrolls: faded edges say there is more. */}
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-bg to-transparent md:hidden" />
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-bg to-transparent md:hidden" />
+          </div>
+          {subs.length > 0 && loc.sub && (
+            <>
+              <div role="tablist" aria-label={`${groupLabel} sections`} className="mt-2 hidden rounded-[10px] border border-border bg-surface p-0.5 md:inline-flex">
+                {subs.map((v) => {
+                  const meta = SUB_TABS[v];
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      role="tab"
+                      id={`country-tab-${v}`}
+                      aria-selected={loc.sub === v}
+                      aria-controls={`country-panel-${v}`}
+                      onClick={() => changeTab(v)}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-[8px] px-3 text-[13px] font-medium text-muted transition-colors hover:text-ink aria-selected:bg-ink aria-selected:text-bg [&_svg]:size-3.5"
+                    >
+                      <meta.icon /> {meta.label}
+                      {attention[v] && <AttentionDot />}
+                    </button>
+                  );
+                })}
+              </div>
+              <NativeSelect value={loc.sub} onChange={(e) => changeTab(e.target.value)} aria-label={`${groupLabel} sections`} className="mt-2 md:hidden">
+                {subs.map((v) => (
+                  <option key={v} value={v}>
+                    {SUB_TABS[v].label}
+                    {attention[v] ? " (needs attention)" : ""}
+                  </option>
+                ))}
+              </NativeSelect>
+            </>
+          )}
         </div>
 
-        <TabsContent value="overview">
+        <Panel value="overview" open={open}>
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="flex min-w-0 flex-col gap-6 lg:col-span-7">
               <section className="card overflow-hidden">
@@ -484,17 +580,17 @@ export function CountryDetail({
               </div>
             </section>
           </div>
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="entry">
+        <Panel value="entry" open={open}>
           <EntryTab tripCountryId={country.id} arrive={country.arrive_date} depart={country.depart_date} {...entry} />
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="essentials">
+        <Panel value="essentials" open={open}>
           <EssentialsTab code={country.code} countryId={country.id} override={infoOverride} notes={notes} onEditNotes={() => changeTab("notes")} zones={zones} />
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="cities">
+        <Panel value="cities" open={open}>
           <SectionTitle action={<Button size="sm" onClick={() => ws.openQuickAdd({ kind: "city", tripCountryId: country.id })}><Plus /> Add cities</Button>}>
             {pluralize(cities.length, "city", "cities")}
           </SectionTitle>
@@ -503,32 +599,32 @@ export function CountryDetail({
           ) : (
             <EmptyState icon={Building2} title="No cities yet" description="Search as you type — each city is pinned and gets a photo." action={<Button onClick={() => ws.openQuickAdd({ kind: "city", tripCountryId: country.id })}><Plus /> Add cities</Button>} />
           )}
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="itinerary">
+        <Panel value="itinerary" open={open}>
           <ItineraryTab country={country} cities={cities} days={days} items={items} places={places} />
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="places">
+        <Panel value="places" open={open}>
           <PlacesTab countryId={country.id} cities={cities} places={places} links={placeLinks} />
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="budget">
+        <Panel value="budget" open={open}>
           <BudgetTab country={country} cities={cities} expenses={expenses} baseCurrency={baseCurrency} legCosts={legCosts} fx={fx} />
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="memories">
+        <Panel value="memories" open={open}>
           <MemoriesTab countryId={country.id} memories={memories} cities={cities} />
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="documents">
+        <Panel value="documents" open={open}>
           <DocumentsTab tripId={country.trip_id} tripCountryId={country.id} slots={slots} documents={documents} passportId={passportId} passportIssue={passportIssue} />
-        </TabsContent>
+        </Panel>
 
-        <TabsContent value="notes">
+        <Panel value="notes" open={open}>
           <NotesEditor initial={notes} onSave={(v) => saveCountryNotes(country.id, v)} />
-        </TabsContent>
-      </Tabs>
+        </Panel>
+      </div>
       {editOpen && (
         <CountryEditDialog
           open

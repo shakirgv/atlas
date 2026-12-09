@@ -1,4 +1,5 @@
 "use client";
+import { countryTabHref } from "@/lib/country-tabs";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useState, useTransition } from "react";
 import { CountryPhraseList } from "@/components/language/country-phrases";
@@ -78,7 +79,7 @@ export function CityDetail({
       const res = await deleteCity(city.id);
       if (!res.ok) return void toast.error(res.error);
       toast.success(`${city.name} deleted`);
-      router.push(`/countries/${city.trip_country_id}?tab=cities`);
+      router.push(countryTabHref(city.trip_country_id, "cities"));
     });
   };
 

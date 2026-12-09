@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isLegacyCountryTab, resolveCountryTab } from "@/lib/country-tabs";
 import { getScope } from "@/lib/scope";
 import { coverAttribution, loadGraph } from "@/lib/data";
 import { CountryDetail } from "@/components/countries/country-detail";
@@ -19,6 +20,17 @@ export const metadata: Metadata = { title: "Country" };
 export default async function CountryPage({ params, searchParams }: PageProps<"/countries/[id]">) {
   const { id } = await params;
   const sp = await searchParams;
+  const tabParam = typeof sp.tab === "string" ? sp.tab : null;
+  const subParam = typeof sp.sub === "string" ? sp.sub : null;
+  // Old flat links (?tab=itinerary) move to the two-row structure (?tab=plan&sub=itinerary).
+  if (isLegacyCountryTab(tabParam, subParam)) {
+    const to = resolveCountryTab(tabParam, subParam);
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "tab" && k !== "sub") q.set(k, v);
+    q.set("tab", to.tab);
+    if (to.sub) q.set("sub", to.sub);
+    redirect(`/countries/${id}?${q.toString()}`);
+  }
   const { supabase, scope } = await getScope();
   const { data: tc } = await supabase.from("trip_countries").select("trip_id").eq("id", id).maybeSingle();
   if (!tc) notFound();
@@ -98,7 +110,7 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
         homeName: home?.name ?? HOME_CITY.name,
       }}
       slots={slots}
-      initialTab={typeof sp.tab === "string" ? sp.tab : "overview"}
+      initialTab={resolveCountryTab(tabParam, subParam)}
       openEdit={sp.edit === "1"}
       closing={{ available: !review.error, review: review.data, hotels: hotelNames(g.bookings.filter((b) => b.trip_country_id === id), g.places.filter((p) => cityIds.has(p.city_id))) }}
     />

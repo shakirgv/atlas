@@ -11,6 +11,7 @@ import { ConfirmProvider } from "@/components/ui/confirm";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { itineraryStats } from "@/lib/country-list";
 import type { CityVM, CountryVM, PlaceVM } from "@/lib/data";
+import { resolveCountryTab } from "@/lib/country-tabs";
 import { placeLinks } from "@/lib/place-duplicates";
 import type { CountryOption, DocumentRow, EntryRequirement, Expense, ItineraryDay, ItineraryItem } from "@/lib/types";
 
@@ -112,7 +113,7 @@ export function CountriesPreview({ view, tab, entry, expiry, rule }: CountriesPr
                 passportId={docs[0]?.id ?? null}
                 placeLinks={placeLinks(ITEMS, [])}
                 baseCurrency="USD"
-                initialTab={tab}
+                initialTab={resolveCountryTab(tab)}
                 openEdit={false}
                 closing={{ available: true, review: null, hotels: [] }}
               />
