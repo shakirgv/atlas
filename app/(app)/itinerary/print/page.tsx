@@ -7,6 +7,8 @@ import { PrintItinerary } from "@/components/itinerary/print-itinerary";
 import { buildStops } from "@/lib/route";
 import { bookingsOnDate } from "@/lib/day-plan";
 import { travelDayLabel, travelDays } from "@/lib/stay";
+import { mergeCountryInfo } from "@/lib/country-info";
+import { phrasesForCountry } from "@/actions/language";
 
 export const metadata: Metadata = { title: "Printable itinerary" };
 
@@ -47,6 +49,28 @@ export default async function PrintPage({ searchParams }: PageProps<"/itinerary/
         d.date,
       ),
     }));
+  // The appendix: each country's emergency numbers, embassy and phrasebook, from its Essentials.
+  const codes = Array.from(new Set(g.countries.map((c) => c.country_code.trim())));
+  const [{ data: overrides }, phrases] = await Promise.all([
+    supabase.from("country_info_overrides").select("*").in("country_code", codes.length ? codes : ["--"]),
+    Promise.all(codes.map(async (code) => [code, await phrasesForCountry(code)] as const)),
+  ]);
+  const essentials = g.countries.map((c) => {
+    const code = c.country_code.trim();
+    const m = mergeCountryInfo(code, overrides?.find((o) => o.country_code === code));
+    const p = phrases.find(([k]) => k === code)?.[1];
+    return {
+      countryId: c.id,
+      numbers: [
+        { label: "General", value: m.emergency_general.value },
+        { label: "Police", value: m.emergency_police.value },
+        { label: "Ambulance", value: m.emergency_ambulance.value },
+        { label: "Fire", value: m.emergency_fire.value },
+      ].filter((n): n is { label: string; value: string } => Boolean(n.value)),
+      embassy: [m.embassy_name.value, m.embassy_phone.value, m.embassy_emergency_phone.value && `Emergency: ${m.embassy_emergency_phone.value}`, m.embassy_email.value, m.embassy_address.value].filter(Boolean).join("\n") || null,
+      phrases: p?.ok ? p.data.languages.map((l) => ({ code: l.code, name: l.name, phrasebook: l.phrasebook })) : [],
+    };
+  });
   const placeIds = new Set([...days.flatMap((d) => d.stops.map((s) => s.place_id)), ...days.flatMap((d) => d.bookings.map((b) => b.place_id))]);
   return (
     <PrintItinerary
@@ -55,6 +79,7 @@ export default async function PrintPage({ searchParams }: PageProps<"/itinerary/
       cities={g.cities.map((c) => ({ id: c.id, name: c.name, trip_country_id: c.trip_country_id, arrive_date: c.arrive_date, depart_date: c.depart_date }))}
       days={days}
       places={g.places.filter((p) => placeIds.has(p.id))}
+      essentials={essentials}
       initialSelection={{ ...selection, countryId: countryId ?? selection.countryId }}
       initialOptions={options}
     />

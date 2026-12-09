@@ -66,3 +66,34 @@ export function useForecast(lat: number, lng: number, enabled: boolean) {
   const days = enabled ? (forecastMemo.get(key) ?? null) : null;
   return { days, loading: enabled && !days && settled !== key, failed: enabled && !days && settled === key };
 }
+
+/** Daily forecasts for several points at once (by climate key). Points left out are not fetched. */
+export function useForecasts(points: { lat: number; lng: number }[]) {
+  const query = useMemo(() => Array.from(new Set(points.map((p) => `${climateKey(p.lat, p.lng)}|${p.lat}|${p.lng}`))).sort().join(";"), [points]);
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    for (const part of query.split(";").filter(Boolean)) {
+      const [key, lat, lng] = part.split("|");
+      if (!key || forecastMemo.has(key)) continue;
+      fetch(`/api/forecast?lat=${lat}&lng=${lng}`)
+        .then((r) => (r.ok ? (r.json() as Promise<{ days: ForecastDay[] | null }>) : { days: null }))
+        .catch(() => ({ days: null }))
+        .then(({ days }) => {
+          if (days) forecastMemo.set(key, days);
+          if (alive) setTick((t) => t + 1);
+        });
+    }
+    return () => {
+      alive = false;
+    };
+  }, [query]);
+
+  const out: Record<string, ForecastDay[] | undefined> = {};
+  for (const part of query.split(";").filter(Boolean)) {
+    const key = part.split("|")[0]!;
+    out[key] = forecastMemo.get(key);
+  }
+  return out;
+}

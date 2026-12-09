@@ -73,7 +73,7 @@ export const fromMinutes = (m: number) => {
   return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
 };
 const hhmm = (v: string | null | undefined) => (v && /^\d{2}:\d{2}/.test(v) ? v.slice(0, 5) : null);
-const bookingClock = (v: string | null | undefined) => (v && v.length >= 16 ? v.slice(11, 16) : null);
+export const bookingClock = (v: string | null | undefined) => (v && v.length >= 16 ? v.slice(11, 16) : null);
 
 /** Minutes a stop lasts: its end time, its own length, or its place's usual visit. Null when nothing says. */
 export function stopMinutes(stop: Pick<PlanStop, "start_time" | "end_time" | "duration_minutes">, place?: Pick<PlanPlace, "visit_minutes"> | null): number | null {

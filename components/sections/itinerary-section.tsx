@@ -1,4 +1,5 @@
 import { loadGraph } from "@/lib/data";
+import { getRates } from "@/lib/fx";
 import { JETLAG_STRONG_HOURS } from "@/lib/jetlag";
 import { buildStops } from "@/lib/route";
 import { travelDayLabel, travelDays } from "@/lib/stay";
@@ -7,7 +8,8 @@ import { ItineraryPlanner } from "@/components/itinerary/planner";
 import type { SectionContext } from "./bookings-section";
 
 export async function ItinerarySection({ supabase, scope, tripIds, showTripName, country, day }: SectionContext & { showTripName: boolean; country?: string | string[]; day?: string | string[] }) {
-  const g = await loadGraph(supabase, scope.trips, tripIds, { days: true, places: true, bookings: true });
+  // Rates come from a cached service and never hold the page up for long; without them costs in other currencies are left out.
+  const [g, rates] = await Promise.all([loadGraph(supabase, scope.trips, tripIds, { days: true, places: true, bookings: true, expenses: true }), getRates(scope.baseCurrency).catch(() => null)]);
   const requested = typeof country === "string" ? country : null;
   const selected =
     g.countries.find((c) => c.id === requested) ??
@@ -49,6 +51,9 @@ export async function ItinerarySection({ supabase, scope, tripIds, showTripName,
       bookings={bookings}
       shiftDayIds={shiftDayIds}
       travel={travel}
+      expenses={selected ? g.expenses.filter((e) => e.category === "food" && e.kind === "planned" && e.city_id && cityIds.has(e.city_id)).map((e) => ({ category: e.category, city_id: e.city_id, kind: e.kind, amount_base: e.amount_base })) : []}
+      baseCurrency={scope.baseCurrency}
+      rates={rates}
       initialDayId={initialDayId}
       showTripName={showTripName}
     />

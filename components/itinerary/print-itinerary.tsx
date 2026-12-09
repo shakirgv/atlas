@@ -9,7 +9,8 @@ import { planDay } from "@/lib/day-plan";
 import { timeBlock } from "@/components/itinerary/stop-row";
 import { fmtDate, fmtRange } from "@/lib/dates";
 import { APP_NAME } from "@/lib/config";
-import { PRINT_OPTIONS, printHeading, selectPrintDays, type PrintOptions, type PrintScope, type PrintSelection } from "@/lib/print-itinerary";
+import { bookingDetails, mapFrame, PRINT_OPTIONS, printHeading, printParam, selectPrintDays, type PrintOptions, type PrintScope, type PrintSelection } from "@/lib/print-itinerary";
+import type { PlanEntry } from "@/lib/day-plan";
 import { pluralize } from "@/lib/utils";
 import { setUrlParam } from "@/hooks/use-open-sections";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,45 @@ import { Segmented, Switch } from "@/components/ui/misc";
 type PrintDay = { day: ItineraryDay; city: string | null; travel: string | null; stops: ItineraryItem[]; bookings: Booking[] };
 type PrintCity = { id: string; name: string; trip_country_id: string; arrive_date: string | null; depart_date: string | null };
 
-const OPTION_LABELS: Record<keyof PrintOptions, string> = { addresses: "Addresses", notes: "Notes", checkboxes: "Checkboxes" };
+const OPTION_LABELS: Record<keyof PrintOptions, string> = { addresses: "Addresses", notes: "Notes", checkboxes: "Checkboxes", bookings: "Booking details", maps: "Day maps", pages: "One day per page", appendix: "Appendix" };
+
+/** The Essentials a printout ends with, per country. */
+export type PrintEssentials = {
+  countryId: string;
+  numbers: { label: string; value: string }[];
+  embassy: string | null;
+  phrases: { code: string; name: string; phrasebook: { id: string; language: string; english: string; local_text: string; transliteration: string | null }[] }[];
+};
+
+const MAP_KEY = process.env.NEXT_PUBLIC_TOMTOM_MAP_KEY;
+const MAP_W = 640;
+const MAP_H = 280;
+
+/** A day's stops on a still map: the map image of their box, the route through them and numbered pins. */
+function PrintDayMap({ entries }: { entries: PlanEntry[] }) {
+  const pins = entries.flatMap((e) => (e.place?.lat != null && e.place.lng != null ? [{ e, lat: e.place.lat, lng: e.place.lng }] : []));
+  const [imageFailed, setImageFailed] = useState(false);
+  const frame = mapFrame(pins, MAP_W, MAP_H);
+  if (!frame) return null;
+  const [w, s, e, n] = frame.bbox.map((v) => v.toFixed(6));
+  const src = MAP_KEY ? `https://api.tomtom.com/map/1/staticimage?key=${MAP_KEY}&format=png&layer=basic&style=main&view=Unified&language=en-GB&bbox=${w},${s},${e},${n}&width=${MAP_W * 2}&height=${MAP_H * 2}` : null;
+  return (
+    <figure className="print-break relative mt-3 overflow-hidden rounded-lg border border-[#E7E1D6] bg-[#F4F1EA]" style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+      {src && !imageFailed && <img src={src} alt="" className="absolute inset-0 size-full" onError={() => setImageFailed(true)} />}
+      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="absolute inset-0 size-full" role="img" aria-label="Day map">
+        <polyline points={frame.points.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#E8532F" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" opacity={0.85} />
+        {frame.points.map((p, i) => (
+          <g key={pins[i]!.e.key}>
+            <circle cx={p.x} cy={p.y} r={11} fill={ITEM_KIND_META[pins[i]!.e.kind].color} stroke="#fff" strokeWidth={2} />
+            <text x={p.x} y={p.y + 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="#fff" style={{ fontVariantNumeric: "tabular-nums" }}>
+              {pins[i]!.e.number}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </figure>
+  );
+}
 
 /** Fills in what an address left out or got wrong: a country and a city that exist, and dates for a range. */
 function settle(sel: PrintSelection, countries: CountryVM[], cities: PrintCity[], dates: string[]): PrintSelection {
@@ -42,9 +81,11 @@ export function PrintItinerary({
   cities,
   days,
   places,
+  essentials = [],
   initialSelection,
   initialOptions,
 }: {
+  essentials?: PrintEssentials[];
   trip: Trip;
   countries: CountryVM[];
   cities: PrintCity[];
@@ -98,14 +139,15 @@ export function PrintItinerary({
     setUrlParam("from", sel.scope === "range" ? sel.from : null);
     setUrlParam("to", sel.scope === "range" ? sel.to : null);
     setUrlParam("trip", null);
-    for (const k of PRINT_OPTIONS) setUrlParam(k, options[k] ? null : "0");
+    for (const k of PRINT_OPTIONS) setUrlParam(k, printParam(k, options[k]));
   }, [sel, options]);
 
   const change = (patch: Partial<PrintSelection>) => setSel((prev) => settle({ ...prev, ...patch }, countries, cities, dates));
   const plannerHref = `/itinerary${sel.countryId ? `?country=${sel.scope === "city" && city ? city.trip_country_id : sel.countryId}` : ""}`;
 
   return (
-    <div className="mx-auto max-w-3xl">
+    // The page is as wide as an A4 sheet less its margins, so what is on screen is what prints.
+    <div className="mx-auto max-w-[210mm]">
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" asChild>
           <Link href={plannerHref}>
@@ -182,7 +224,7 @@ export function PrintItinerary({
         </div>
       </section>
 
-      <article className="rounded-[16px] bg-white p-8 text-[#15181E] shadow-card print:p-0 print:shadow-none sm:p-12">
+      <article className="rounded-[16px] bg-white p-6 text-[#15181E] shadow-card print:rounded-none print:p-0 print:shadow-none sm:p-[14mm]">
         <header className="border-b-2 border-[#15181E] pb-5">
           <p className="text-xs uppercase tracking-[0.2em] text-[#61656e]">{heading.eyebrow}</p>
           <h1 className="mt-2 flex items-baseline gap-3 text-[40px] font-semibold leading-none">
@@ -206,7 +248,7 @@ export function PrintItinerary({
                 // One row for a stop and the booking it describes, as in the planner.
                 const entries = planDay({ day, stops, bookings, places: placeById });
                 return (
-                  <li key={day.id} className="print-break border-l-2 border-[#E8532F] pl-4">
+                  <li key={day.id} className={`print-break border-l-2 border-[#E8532F] pl-4 ${options.pages ? "print:break-before-page print:first:break-before-auto" : ""}`}>
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#E8532F]">
                       Day {day.day_number}
                       {day.date ? ` · ${fmtDate(day.date, "EEEE, dd MMM yyyy")}` : ""}
@@ -218,7 +260,8 @@ export function PrintItinerary({
                     <table className="mt-2 w-full text-sm">
                       <tbody>
                         {entries.map((e) => {
-                          const address = e.place?.address ?? (e.booking && (e.kind === "checkin" || e.kind === "checkout") ? e.booking.to_label : null);
+                          // A booking's own lines already give its address.
+                          const address = e.place?.address ?? (!options.bookings && e.booking && (e.kind === "checkin" || e.kind === "checkout") ? e.booking.to_label : null);
                           return (
                             <tr key={e.key} className="border-t border-[#E7E1D6]">
                               <td className="w-8 py-1.5 pr-2 align-top text-xs tabular-nums text-[#61656e]">{e.number}</td>
@@ -227,7 +270,13 @@ export function PrintItinerary({
                                 <span className="font-medium">{e.title}</span>
                                 <span className="ml-2 text-xs text-[#61656e]">{ITEM_KIND_META[e.kind].label}</span>
                                 {e.badge && <span className="ml-2 text-xs text-[#61656e]">· {e.badge === "confirmed" ? "Confirmed" : e.badge === "pending" ? "Pending" : "Booked"}</span>}
-                                {e.booking?.confirmation_no ? <span className="ml-2 text-xs tabular-nums">#{e.booking.confirmation_no}</span> : null}
+                                {options.bookings && e.booking
+                                  ? bookingDetails(e.booking, e.kind === "checkin" || e.kind === "checkout").map((line) => (
+                                      <span key={line} className="block text-xs tabular-nums text-[#61656e]">
+                                        {line}
+                                      </span>
+                                    ))
+                                  : null}
                                 {options.addresses && address && <span className="block text-xs text-[#61656e]">{address}</span>}
                                 {options.notes && e.stop?.notes && <span className="block whitespace-pre-wrap text-xs text-[#61656e]">{e.stop.notes}</span>}
                               </td>
@@ -237,13 +286,79 @@ export function PrintItinerary({
                         })}
                       </tbody>
                     </table>
+                    {options.maps && <PrintDayMap entries={entries} />}
                   </li>
                 );
               })}
             </ol>
           </section>
         ))}
+        {options.appendix && <Appendix list={essentials.filter((x) => sections.some((sct) => sct.country.id === x.countryId && sct.days.length))} countries={countries} />}
       </article>
     </div>
+  );
+}
+
+/** Emergency numbers, the embassy and the phrasebook of each country printed, from its Essentials. */
+function Appendix({ list, countries }: { list: PrintEssentials[]; countries: CountryVM[] }) {
+  const shown = list.filter((x) => x.numbers.length || x.embassy || x.phrases.some((g) => g.phrasebook.length));
+  if (!shown.length) return null;
+  return (
+    <section className="mt-10 border-t-2 border-[#15181E] pt-5 print:break-before-page" aria-label="Appendix">
+      <h2 className="text-[28px] font-semibold">Appendix</h2>
+      {shown.map((x) => {
+        const c = countries.find((y) => y.id === x.countryId);
+        return (
+          <div key={x.countryId} className="mt-5">
+            {shown.length > 1 && c && (
+              <h3 className="flex items-baseline gap-2 text-lg font-semibold">
+                <span>{c.flag}</span> {c.name}
+              </h3>
+            )}
+            <div className="mt-2 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
+              {x.numbers.length > 0 && (
+                <div className="print-break">
+                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">Emergency numbers</p>
+                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+                    {x.numbers.map((n) => (
+                      <div key={n.label} className="contents">
+                        <dt className="text-[#61656e]">{n.label}</dt>
+                        <dd className="font-semibold tabular-nums">{n.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+              {x.embassy && (
+                <div className="print-break">
+                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">Embassy</p>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm">{x.embassy}</p>
+                </div>
+              )}
+            </div>
+            {x.phrases
+              .filter((g) => g.phrasebook.length)
+              .map((g) => (
+                <div key={g.code} className="print-break mt-4">
+                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">Phrasebook{x.phrases.length > 1 ? ` · ${g.name}` : ""}</p>
+                  <table className="mt-1 w-full text-sm">
+                    <tbody>
+                      {g.phrasebook.map((p) => (
+                        <tr key={p.id} className="border-b border-[#E7E1D6] last:border-0">
+                          <td className="py-1 pr-3 text-[#61656e]">{p.english}</td>
+                          <td lang={p.language} className="py-1 pr-3 font-medium">
+                            {p.local_text}
+                          </td>
+                          <td className="py-1 text-[#61656e]">{p.transliteration}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+          </div>
+        );
+      })}
+    </section>
   );
 }

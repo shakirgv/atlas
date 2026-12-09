@@ -63,9 +63,11 @@ describe("print selection", () => {
   });
 
   it("turns each part off on its own", () => {
-    expect(parsePrint({}).options).toEqual({ addresses: true, notes: true, checkboxes: true });
-    expect(parsePrint({ notes: "0" }).options).toEqual({ addresses: true, notes: false, checkboxes: true });
-    expect(parsePrint({ addresses: "0", checkboxes: "0" }).options).toEqual({ addresses: false, notes: true, checkboxes: false });
+    const d = { addresses: true, notes: true, checkboxes: true, bookings: true, maps: false, pages: false, appendix: true };
+    expect(parsePrint({}).options).toEqual(d);
+    expect(parsePrint({ notes: "0" }).options).toEqual({ ...d, notes: false });
+    expect(parsePrint({ addresses: "0", checkboxes: "0" }).options).toEqual({ ...d, addresses: false, checkboxes: false });
+    expect(parsePrint({ maps: "1", pages: "1", appendix: "0" }).options).toEqual({ ...d, maps: true, pages: true, appendix: false });
   });
 
   const days = [
@@ -100,5 +102,28 @@ describe("print selection", () => {
     expect(printHeading(sel({ scope: "city" }), ctx)).toMatchObject({ title: "Kyoto", range: "02 – 04 May 2037", eyebrow: "World Tour · Japan" });
     expect(printHeading(sel({ scope: "range", from: "2037-05-03", to: "2037-05-09" }), ctx)).toMatchObject({ title: "World Tour", range: "03 – 09 May 2037" });
     expect(printHeading(sel({ scope: "country" }), ctx).documentTitle).toBe("Japan itinerary · 01 – 14 May 2037");
+  });
+});
+
+describe("print extras", () => {
+  it("describes a stay and a ride", async () => {
+    const { bookingDetails } = await import("@/lib/print-itinerary");
+    expect(bookingDetails({ type: "hotel", from_label: null, to_label: "Nevsky 1", start_at: "2027-01-08T15:00:00", end_at: "2027-01-11T12:00:00", confirmation_no: "AB12" }, true)).toEqual(["Check-in 15:00 · Check-out 12:00", "Nevsky 1", "Confirmation AB12"]);
+    expect(bookingDetails({ type: "train", from_label: "Moscow", to_label: "Saint Petersburg", start_at: "2027-01-11T08:10:00", end_at: "2027-01-11T12:05:00", confirmation_no: null }, false)).toEqual(["Moscow → Saint Petersburg · 08:10–12:05"]);
+  });
+
+  it("frames points to the image's shape", async () => {
+    const { mapFrame } = await import("@/lib/print-itinerary");
+    const f = mapFrame([{ lat: 55.75, lng: 37.6 }, { lat: 55.76, lng: 37.64 }], 640, 320)!;
+    for (const p of f.points) {
+      expect(p.x).toBeGreaterThan(0);
+      expect(p.x).toBeLessThan(640);
+      expect(p.y).toBeGreaterThan(0);
+      expect(p.y).toBeLessThan(320);
+    }
+    expect(f.points[0]!.y).toBeGreaterThan(f.points[1]!.y);
+    expect(f.bbox[0]).toBeLessThan(37.6);
+    expect(f.bbox[3]).toBeGreaterThan(55.76);
+    expect(mapFrame([], 640, 320)).toBeNull();
   });
 });

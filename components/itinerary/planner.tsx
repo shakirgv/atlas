@@ -13,6 +13,12 @@ import { cityStayPlace, fromMinutes, geoQueries, legendKinds, locateEntry, planD
 import { connectorFor, dayBar, dayHotel, dayIssues, dayLegs, estimateMinutes, legKey, legMode, type Connector, type Issue, type IssueFix, type Leg } from "@/lib/day-schedule";
 import { optimizeDay, sequentialTimes, type OptStop } from "@/lib/optimize";
 import { haversineKm } from "@/lib/utils";
+import { dayCost, foodPerDay, nightsBetween, sunTimes, walkLabel } from "@/lib/day-info";
+import { climateKey, weatherFromCode } from "@/lib/climate";
+import { FORECAST_LEAD_DAYS } from "@/lib/city-page";
+import { formatBase } from "@/lib/place-money";
+import type { FxRates } from "@/lib/money";
+import { useClimate, useForecasts } from "@/hooks/use-climate";
 import { useDayRoutes } from "@/hooks/use-day-routes";
 import { ITEM_KIND_META } from "@/lib/item-icons";
 import { fmtDate, fmtRange, todayIso } from "@/lib/dates";
@@ -32,7 +38,7 @@ import { useWorkspace } from "@/components/shell/workspace";
 import { CompactDayRow, DayCard, type TravelInfo } from "./day-card";
 import { CountryPicker, JumpToDay, type CountryLite } from "./planner-pickers";
 import type { PinState } from "./stop-row";
-import { ConnectorLine, DayBar, IssueList, IssuesChip, OptimizeDialog, OverloadNote, type OptimizePreview } from "./day-extras";
+import { ConnectorLine, DayBar, DayInfo, type DayInfoData, IssueList, IssuesChip, OptimizeDialog, OverloadNote, type OptimizePreview } from "./day-extras";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { CalendarView } from "./calendar-view";
 import { UnscheduledPanel, type PanelPlace } from "./unscheduled-panel";
@@ -67,7 +73,14 @@ export function ItineraryPlanner({
   travel = {},
   initialDayId,
   showTripName,
+  expenses = [],
+  baseCurrency = "USD",
+  rates = null,
 }: {
+  /** Planned food spending per city, in the base currency: the food part of a day's cost. */
+  expenses?: { category: string; city_id: string | null; kind: string; amount_base: number }[];
+  baseCurrency?: string;
+  rates?: FxRates | null;
   /** Travel days by date: the route label and the two cities. */
   travel?: Record<string, TravelInfo>;
   countries: CountryLite[];
@@ -349,6 +362,46 @@ export function ItineraryPlanner({
       .map((p) => ({ id: p.id, name: p.name, category: p.category, city_id: p.city_id, city_name: p.city_name, must_see: Boolean(p.must_see), visit_minutes: p.visit_minutes ?? null }));
   }, [byDay, places, visibleDays, activeCity]);
   const dayOptions = useMemo(() => visibleDays.map((d) => ({ id: d.id, dayNumber: d.day_number, date: d.date, label: `Day ${d.day_number}` })), [visibleDays]);
+
+  // Day header info: weather (the forecast within 14 days, else the month's typical), daylight, cost, walking.
+  const cityPoints = useMemo(() => cities.flatMap((c) => (c.lat != null && c.lng != null ? [{ lat: c.lat, lng: c.lng }] : [])), [cities]);
+  const soonPoints = useMemo(() => {
+    const soon = new Set(days.filter((d) => d.date && d.date.slice(0, 10) >= today && (Date.parse(d.date.slice(0, 10)) - Date.parse(today)) / 86_400_000 <= FORECAST_LEAD_DAYS).map((d) => d.city_id));
+    return cities.flatMap((c) => (soon.has(c.id) && c.lat != null && c.lng != null ? [{ lat: c.lat, lng: c.lng }] : []));
+  }, [days, cities, today]);
+  const climate = useClimate(cityPoints);
+  const forecasts = useForecasts(soonPoints);
+  const dayInfo = useCallback(
+    (d: ItineraryDay): DayInfoData => {
+      const city = cities.find((c) => c.id === d.city_id);
+      const date = d.date?.slice(0, 10) ?? null;
+      let weather: DayInfoData["weather"] = null;
+      if (city?.lat != null && city.lng != null && date) {
+        const key = climateKey(city.lat, city.lng);
+        const f = forecasts[key]?.find((x) => x.date === date);
+        const m = climate.data[key]?.find((x) => x.month === Number(date.slice(5, 7)));
+        if (f) weather = { ...weatherFromCode(f.code), tmax: f.tmax, tmin: f.tmin, typical: false };
+        else if (m) weather = { ...weatherFromCode(m.precip > 60 ? 61 : 2), label: "Typical", tmax: m.tmax, tmin: m.tmin, typical: true };
+      }
+      const sun = sunTimes(city?.lat, city?.lng, date, city?.timezone);
+      const entries = plans.get(d.id) ?? [];
+      const food = foodPerDay(expenses, d.city_id, nightsBetween(city?.arrive_date, city?.depart_date));
+      const cost = dayCost(entries.flatMap((e) => (e.stop?.place_id ? [placeById.get(e.stop.place_id)].filter((p) => p !== undefined) : [])), food, baseCurrency, rates);
+      const walk = timing.get(d.id)?.walkMeters ?? 0;
+      return {
+        weather,
+        sun: sun ? ("polar" in sun ? (sun.polar === "day" ? "Sun all day" : "No sunrise") : `${sun.sunrise}–${sun.sunset}`) : null,
+        cost: cost
+          ? {
+              text: `≈ ${formatBase(cost.total, baseCurrency)}`,
+              detail: [cost.tickets > 0 ? `Tickets ${formatBase(cost.tickets, baseCurrency)}` : null, cost.food !== null ? `food ${formatBase(cost.food, baseCurrency)}` : null, cost.missing ? `${cost.missing} without a rate` : null].filter(Boolean).join(" · "),
+            }
+          : null,
+        walk: walk >= 100 ? walkLabel(walk) : null,
+      };
+    },
+    [cities, forecasts, climate.data, plans, expenses, placeById, baseCurrency, rates, timing],
+  );
 
   const selectedEntries = useMemo(() => plans.get(selected ?? "") ?? [], [plans, selected]);
   const selectedLocations = locations.get(selected ?? "");
@@ -711,7 +764,7 @@ export function ItineraryPlanner({
                   return (
                     <li key={d.id}>
                       {compact && !expanded ? (
-                        <CompactDayRow day={d} travel={travelFor(d)} cityName={cityName(d.city_id)} stops={plans.get(d.id)?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} extra={<IssuesChip count={timing.get(d.id)?.issues.count ?? 0} className="hidden sm:inline-flex" />} />
+                        <CompactDayRow day={d} travel={travelFor(d)} cityName={cityName(d.city_id)} stops={plans.get(d.id)?.length ?? 0} selected={selected === d.id} onSelect={() => selectDay(d.id)} extra={<><DayInfo info={dayInfo(d)} iconsOnly className="hidden md:flex" /><IssuesChip count={timing.get(d.id)?.issues.count ?? 0} className="hidden sm:inline-flex" /></>} />
                       ) : (
                         <DayCard
                           day={d}
@@ -734,6 +787,7 @@ export function ItineraryPlanner({
                           chips={<IssuesChip count={timing.get(d.id)?.issues.count ?? 0} />}
                           headerExtra={
                             <>
+                              <DayInfo info={dayInfo(d)} />
                               {!compact && timing.get(d.id) && <DayBar bar={timing.get(d.id)!.bar} />}
                               {timing.get(d.id)?.issues.overloaded && <OverloadNote minutes={timing.get(d.id)!.issues.overloaded!.minutes} />}
                             </>

@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { AlertTriangle, ArrowDown, ArrowUpDown, CalendarClock, Clock, Loader2, Pencil } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUpDown, CalendarClock, Clock, Footprints, Loader2, Pencil, Sunrise, Wallet, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { updateStop } from "@/actions/itinerary";
 import { distanceLabel, OVERRIDE_MODES, type BarBlock, type Connector, type Issue, type IssueFix, type OverrideMode } from "@/lib/day-schedule";
@@ -8,6 +8,7 @@ import { durationLabel, fromMinutes } from "@/lib/day-plan";
 import { formatHours } from "@/lib/place-visit";
 import { cn, pluralize } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -229,5 +230,51 @@ export function OptimizeDialog({ preview, onClose, onApply, pending }: { preview
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+export type DayInfoData = {
+  weather: { icon: LucideIcon; label: string; tmax: number; tmin: number; typical: boolean } | null;
+  sun: string | null;
+  cost: { text: string; detail: string } | null;
+  walk: string | null;
+};
+
+/**
+ * Weather, daylight, the estimated cost and the walking of a day. In full under an open day; as icons with
+ * tooltips in a compact row.
+ */
+export function DayInfo({ info, iconsOnly = false, className }: { info: DayInfoData; iconsOnly?: boolean; className?: string }) {
+  const temp = (n: number) => `${Math.round(n)}°`;
+  const items: { key: string; icon: LucideIcon; text: string; tip: string }[] = [];
+  if (info.weather) {
+    const range = `${temp(info.weather.tmin)}…${temp(info.weather.tmax)}`;
+    items.push({ key: "weather", icon: info.weather.icon, text: info.weather.typical ? `${range} typical` : range, tip: info.weather.typical ? `Typical for the month: ${range}` : `${info.weather.label}, ${range}` });
+  }
+  if (info.sun) items.push({ key: "sun", icon: Sunrise, text: info.sun, tip: `Sunrise–sunset ${info.sun}` });
+  if (info.cost) items.push({ key: "cost", icon: Wallet, text: info.cost.text, tip: info.cost.detail });
+  if (info.walk) items.push({ key: "walk", icon: Footprints, text: info.walk, tip: `About ${info.walk} on foot` });
+  if (!items.length) return null;
+  if (iconsOnly)
+    return (
+      <span className={cn("flex shrink-0 items-center gap-1.5 text-muted", className)} data-testid="day-info">
+        {items.map((i) => (
+          <Tooltip key={i.key} content={i.tip}>
+            <span tabIndex={0} aria-label={i.tip} className="grid size-5 place-items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <i.icon className="size-3.5" aria-hidden />
+            </span>
+          </Tooltip>
+        ))}
+      </span>
+    );
+  return (
+    <ul className={cn("mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted", className)} data-testid="day-info" aria-label="Day info">
+      {items.map((i) => (
+        <li key={i.key} className="inline-flex items-center gap-1.5 tabular-nums" title={i.tip}>
+          <i.icon className="size-3.5 shrink-0" aria-hidden />
+          {i.text}
+        </li>
+      ))}
+    </ul>
   );
 }

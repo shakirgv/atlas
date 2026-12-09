@@ -2147,7 +2147,25 @@
       "booking": "Booking",
       "documentTitle": "{name} · Itinerary",
       "alongTheWay": "Along the way",
-      "travelDay": "Travel day"
+      "travelDay": "Travel day",
+      "notes": "Notes",
+      "bookingDetails": "Booking details",
+      "dayMaps": "Day maps",
+      "onePerPage": "One day per page",
+      "appendix": "Appendix",
+      "dayMap": "Day map",
+      "checkIn": "Check-in {time}",
+      "checkOut": "Check-out {time}",
+      "confirmation": "Confirmation {code}",
+      "emergencyNumbers": "Emergency numbers",
+      "emergencyGeneral": "General",
+      "police": "Police",
+      "ambulance": "Ambulance",
+      "fire": "Fire",
+      "embassy": "Embassy",
+      "embassyEmergency": "Emergency: {phone}",
+      "phrasebook": "Phrasebook",
+      "phrasebookLanguage": "Phrasebook · {language}"
     },
     "itemKinds": {
       "flight": "Flight",
@@ -2260,6 +2278,20 @@
       "next": "Next days",
       "locked": "Booking: locked",
       "resize": "Drag to change how long it lasts"
+    },
+    "dayInfo": {
+      "label": "Day info",
+      "typical": "{range} typical",
+      "typicalTip": "Typical for the month: {range}",
+      "forecastTip": "{weather}, {range}",
+      "sunTip": "Sunrise–sunset {times}",
+      "sunAllDay": "Sun all day",
+      "noSunrise": "No sunrise",
+      "cost": "≈ {amount}",
+      "tickets": "Tickets {amount}",
+      "food": "food {amount}",
+      "withoutRate": "{count, plural, one {# without a rate} other {# without a rate}}",
+      "walkTip": "About {distance} on foot"
     }
   },
   "dateShift": {
