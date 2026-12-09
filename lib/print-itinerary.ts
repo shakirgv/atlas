@@ -114,6 +114,8 @@ export type MapFrame = {
   zoom: number;
   /** Each point on a width × height canvas. */
   points: { x: number; y: number }[];
+  /** Any other place on the same canvas, e.g. the points of a street route. */
+  project: (lat: number, lng: number) => { x: number; y: number };
 };
 
 const mercX = (lng: number) => (lng + 180) / 360;
@@ -148,5 +150,6 @@ export function mapFrame(points: { lat: number; lng: number }[], width: number, 
     center: { lat: unY(cy), lng: unX(cx) },
     zoom,
     points: points.map((p) => ({ x: ((mercX(p.lng) - x0) / w) * width, y: ((mercY(p.lat) - y0) / h) * height })),
+    project: (lat, lng) => ({ x: ((mercX(lng) - x0) / w) * width, y: ((mercY(lat) - y0) / h) * height }),
   };
 }

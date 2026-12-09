@@ -11,6 +11,9 @@ import { fmtDate, fmtRange } from "@/lib/dates";
 import { APP_NAME } from "@/lib/config";
 import { bookingDetails, mapFrame, PRINT_OPTIONS, printHeading, printParam, selectPrintDays, type PrintOptions, type PrintScope, type PrintSelection } from "@/lib/print-itinerary";
 import type { PlanEntry } from "@/lib/day-plan";
+import { legKey, legMode, MAX_LEG_KM, type Leg } from "@/lib/day-schedule";
+import { haversineKm } from "@/lib/utils";
+import { useDayRoutes } from "@/hooks/use-day-routes";
 import { pluralize } from "@/lib/utils";
 import { setUrlParam } from "@/hooks/use-open-sections";
 import { Button } from "@/components/ui/button";
@@ -34,21 +37,79 @@ const MAP_KEY = process.env.NEXT_PUBLIC_TOMTOM_MAP_KEY;
 const MAP_W = 640;
 const MAP_H = 280;
 
+/**
+ * Map images one or two at a time, each tried up to four times: TomTom answers too many at once with 429, which
+ * left some days of a long trip without a map.
+ */
+const waiting: (() => void)[] = [];
+let loading = 0;
+function loadMapImage(src: string): Promise<boolean> {
+  const once = () =>
+    new Promise<boolean>((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = src;
+    });
+  return new Promise((resolve) => {
+    const run = async () => {
+      loading++;
+      let ok = false;
+      for (let i = 0; i < 4 && !ok; i++) {
+        if (i) await new Promise((r) => setTimeout(r, 1000 * 2 ** (i - 1)));
+        ok = await once();
+      }
+      loading--;
+      resolve(ok);
+      waiting.shift()?.();
+    };
+    if (loading < 2) void run();
+    else waiting.push(() => void run());
+  });
+}
+
 /** A day's stops on a still map: the map image of their box, the route through them and numbered pins. */
 function PrintDayMap({ entries }: { entries: PlanEntry[] }) {
   const pins = entries.flatMap((e) => (e.place?.lat != null && e.place.lng != null ? [{ e, lat: e.place.lat, lng: e.place.lng }] : []));
-  const [imageFailed, setImageFailed] = useState(false);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  // The way between each pin and the next, from the routing service as in the planner (walking up to 2 km, else by car).
+  const legs: Leg[] = pins.slice(1).flatMap((p, i) => {
+    const a = pins[i]!;
+    const km = haversineKm(a, p);
+    if (km < 0.03 || km > MAX_LEG_KM) return [];
+    const mode = legMode(km);
+    return [{ fromKey: a.e.key, toKey: p.e.key, from: { lat: a.lat, lng: a.lng }, to: { lat: p.lat, lng: p.lng }, km, mode, key: legKey(a, p, mode) }];
+  });
+  const routes = useDayRoutes(legs);
   const frame = mapFrame(pins, MAP_W, MAP_H);
-  if (!frame) return null;
   // TomTom's zoom levels count 512-pixel tiles, so at twice the size the same zoom shows the frame's area, sharp on paper.
-  const src = MAP_KEY
-    ? `https://api.tomtom.com/map/1/staticimage?key=${MAP_KEY}&format=png&layer=basic&style=main&view=Unified&language=en-GB&center=${frame.center.lng.toFixed(6)},${frame.center.lat.toFixed(6)}&zoom=${frame.zoom}&width=${MAP_W * 2}&height=${MAP_H * 2}`
-    : null;
+  const src =
+    MAP_KEY && frame
+      ? `https://api.tomtom.com/map/1/staticimage?key=${MAP_KEY}&format=png&layer=basic&style=main&view=Unified&language=en-GB&center=${frame.center.lng.toFixed(6)},${frame.center.lat.toFixed(6)}&zoom=${frame.zoom}&width=${MAP_W * 2}&height=${MAP_H * 2}`
+      : null;
+  useEffect(() => {
+    if (!src) return;
+    let alive = true;
+    void loadMapImage(src).then((ok) => alive && ok && setLoaded(src));
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+  if (!frame) return null;
+  const line = (pts: { x: number; y: number }[]) => pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   return (
     <figure className="print-break relative mt-3 overflow-hidden rounded-lg border border-[#E7E1D6] bg-[#F4F1EA]" style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
-      {src && !imageFailed && <img src={src} alt="" className="absolute inset-0 size-full" onError={() => setImageFailed(true)} />}
+      {src && loaded === src && <img src={src} alt="" className="absolute inset-0 size-full" />}
       <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="absolute inset-0 size-full" role="img" aria-label="Day map">
-        <polyline points={frame.points.map((p) => `${p.x},${p.y}`).join(" ")} fill="none" stroke="#E8532F" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" opacity={0.85} />
+        {legs.map((l) => {
+          const path = routes.get(l.key)?.path;
+          // Along the streets once the route is in; until then (or without one) a dashed straight line.
+          return path ? (
+            <polyline key={l.key} points={line(path.map(([lng, lat]) => frame.project(lat, lng)))} fill="none" stroke="#E8532F" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" opacity={0.85} />
+          ) : (
+            <polyline key={l.key} points={line([frame.project(l.from.lat, l.from.lng), frame.project(l.to.lat, l.to.lng)])} fill="none" stroke="#E8532F" strokeWidth={2.5} strokeDasharray="6 6" strokeLinecap="round" opacity={0.85} />
+          );
+        })}
         {frame.points.map((p, i) => (
           <g key={pins[i]!.e.key}>
             <circle cx={p.x} cy={p.y} r={11} fill={ITEM_KIND_META[pins[i]!.e.kind].color} stroke="#fff" strokeWidth={2} />
