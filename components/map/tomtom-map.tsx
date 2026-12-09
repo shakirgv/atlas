@@ -44,6 +44,8 @@ export type MapProps = {
   hideLabels?: string[];
   /** Adds a button that frames only these markers (the country), while the first view frames everything. */
   zoomTo?: { label: string; ids: string[] };
+  /** Points to frame while there are no markers: one point centers on it, several are fitted (a city, or a country's cities). */
+  frame?: { lat: number; lng: number }[];
 };
 
 export type MapLine = { id: string; from: [number, number]; to: [number, number] };
@@ -160,7 +162,7 @@ function drawRoute(map: MapLibreMap, markers: MapMarker[], on: boolean) {
 }
 
 /** MapLibre on TomTom's vector map, light or dark with the app. Load via next/dynamic with ssr:false. */
-export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick, center, zoom = 12, className, fitKey, focus, cluster, lines = [], hideLabels = [], zoomTo }: MapProps) {
+export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick, center, zoom = 12, className, fitKey, focus, cluster, lines = [], hideLabels = [], zoomTo, frame }: MapProps) {
   const [initial] = useState(() => ({
     center: center ?? (markers[0] ? ([markers[0].lat, markers[0].lng] as [number, number]) : ([20, 10] as [number, number])),
     zoom: toMapZoom(markers.length || center ? zoom : 2),
@@ -216,6 +218,15 @@ export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, map]);
+
+  // Nothing pinned yet: follow the points to frame (the chosen city, or the country's cities).
+  const frameKey = markers.length ? "" : (frame ?? []).map((p) => `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`).join("|");
+  useEffect(() => {
+    if (!map || !frameKey || !frame?.length) return;
+    if (frame.length === 1) map.easeTo({ center: [frame[0]!.lng, frame[0]!.lat], zoom: toMapZoom(12) });
+    else map.fitBounds(pinBounds(frame)!, { padding: 36, maxZoom: toMapZoom(8) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frameKey, map]);
 
   // After the framing above, so a marker focused as its day opens isn't zoomed back out.
   useEffect(() => {

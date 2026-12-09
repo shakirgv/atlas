@@ -17,7 +17,7 @@ export function QuickAddDialogs({ quick, onClose }: { quick: QuickAddRequest | n
       {quick?.kind === "trip" && <TripDialog open onOpenChange={close} draft={quick.draft as Parameters<typeof TripDialog>[0]["draft"]} />}
       {quick?.kind === "country" && <AddCountriesDialog open onOpenChange={close} tripId={quick.tripId} />}
       {quick?.kind === "city" && <AddCitiesDialog open onOpenChange={close} tripCountryId={quick.tripCountryId} />}
-      {quick?.kind === "place" && <PlaceDialog open onOpenChange={close} cityId={quick.cityId} />}
+      {quick?.kind === "place" && <PlaceDialog open onOpenChange={close} cityId={quick.cityId} tripCountryId={quick.tripCountryId} />}
       {quick?.kind === "expense" && <ExpenseSheet open onOpenChange={close} tripCountryId={quick.tripCountryId} preset={quick.preset} />}
       {quick?.kind === "memory" && <MemoryDialog open onOpenChange={close} preset={{ tripCountryId: quick.tripCountryId, cityId: quick.cityId, ...(quick.draft as Parameters<typeof MemoryDialog>[0]["preset"]) }} />}
       {quick?.kind === "document" && <DocumentDialog open onOpenChange={close} preset={{ tripId: quick.tripId, tripCountryId: quick.tripCountryId, ...(quick.draft as Parameters<typeof DocumentDialog>[0]["preset"]) }} />}

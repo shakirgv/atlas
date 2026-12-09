@@ -32,7 +32,7 @@ export function PlacesTab({ countryId, cities, places, links }: { countryId: str
       return next;
     });
 
-  const add = () => ws.openQuickAdd(cities.length ? { kind: "place", cityId: cities[0]?.id } : { kind: "city", tripCountryId: countryId });
+  const add = () => ws.openQuickAdd(cities.length ? { kind: "place", tripCountryId: countryId } : { kind: "city", tripCountryId: countryId });
   if (!places.length) {
     return <EmptyState icon={MapPin} title="No places yet" description={cities.length ? "Sights, food spots, cafés — save them here." : "Add a city first, then save places in it."} action={<Button onClick={add}><Plus /> {cities.length ? "Add place" : "Add cities"}</Button>} />;
   }

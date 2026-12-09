@@ -227,7 +227,7 @@ export function PlacesView({
                 <Images /> Manage covers
               </Button>
             )}
-            <Button onClick={() => ws.openQuickAdd({ kind: "place", cityId: city !== "all" ? city : undefined })}>
+            <Button onClick={() => ws.openQuickAdd({ kind: "place", tripCountryId: country !== "all" ? country : undefined, cityId: city !== "all" ? city : undefined })}>
               <Plus /> Add place
             </Button>
           </>
@@ -240,7 +240,7 @@ export function PlacesView({
           title={cities.length ? "Save your first place" : "Add a city first"}
           description={cities.length ? "Search by name, drop a pin, or just type it. Photos are fetched automatically." : "Places belong to cities. Add a few cities, then come back."}
           action={
-            <Button onClick={() => ws.openQuickAdd(cities.length ? "place" : "city")}>
+            <Button onClick={() => ws.openQuickAdd(cities.length ? { kind: "place", tripCountryId: country !== "all" ? country : undefined, cityId: city !== "all" ? city : undefined } : "city")}>
               <Plus /> {cities.length ? "Add a place" : "Add cities"}
             </Button>
           }

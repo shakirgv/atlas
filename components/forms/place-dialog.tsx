@@ -1,4 +1,5 @@
 "use client";
+import type React from "react";
 import { useDeferredValue, useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
@@ -13,11 +14,14 @@ import { PLACE_CATEGORY_META } from "@/lib/icons";
 import { PLACE_STATUS_META } from "@/lib/status";
 import { CURRENCIES } from "@/lib/money";
 import { primaryCurrency } from "@/lib/countries";
+import { todayIso } from "@/lib/dates";
+import { centroid, cityAfterCountryChange, citiesOf, dialogCountries, initialLocation, locationPoints } from "@/lib/place-location";
 import { cn } from "@/lib/utils";
 import { useAutoCover } from "@/hooks/use-auto-cover";
 import { useGeocode } from "@/hooks/use-geocode";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Combobox } from "@/components/ui/combobox";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { MapView } from "@/components/map/map";
 import { useWorkspace } from "@/components/shell/workspace";
@@ -50,12 +54,15 @@ export function PlaceDialog({
   onOpenChange,
   place,
   cityId,
+  tripCountryId,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   place?: Place | null;
   cityId?: string | null;
+  /** The country the dialog starts on, when no city is given (a country filter or page). */
+  tripCountryId?: string | null;
   onSaved?: (id: string) => void;
 }) {
   const ws = useWorkspace();
@@ -64,13 +71,27 @@ export function PlaceDialog({
   const [pending, start] = useTransition();
   const [query, setQuery] = useState("");
   const autoCover = useAutoCover();
-  const defaultCity = place?.city_id ?? cityId ?? ws.cities[0]?.id ?? "";
+  // Country first, then its cities. A place being edited, a city or a country in view decide where it starts.
+  const countries = useMemo(() => dialogCountries(ws.countries, ws.activeTripId, ws.isAll), [ws.countries, ws.activeTripId, ws.isAll]);
+  const start0 = useMemo(
+    () => initialLocation({ placeCityId: place?.city_id, cityId, tripCountryId, countries, cities: ws.cities, today: todayIso() }),
+    // Read once when the dialog opens: later changes are the person's own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const [countryId, setCountryId] = useState(start0.countryId);
+  const [countryError, setCountryError] = useState(false);
+  const countryList = useMemo(() => {
+    const inList = countries.some((c) => c.id === start0.countryId);
+    const extra = !inList ? ws.countries.filter((c) => c.id === start0.countryId) : [];
+    return [...countries, ...extra];
+  }, [countries, ws.countries, start0.countryId]);
 
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(placeSchema),
     values: {
       name: place?.name ?? "",
-      city_id: defaultCity,
+      city_id: start0.cityId,
       category: (place?.category as Out["category"]) ?? "sight",
       status: (place?.status as Out["status"]) ?? "want",
       lat: place?.lat ?? null,
@@ -95,13 +116,17 @@ export function PlaceDialog({
   const url = watch("url");
   const notes = watch("notes");
   const rating = watch("rating");
-  const city = ws.cities.find((c) => c.id === selectedCityId);
-  const near = city?.lat != null && city?.lng != null ? { lat: city.lat, lng: city.lng } : null;
-  const { results, loading } = useGeocode(query, { near, country: city?.country_code ?? null, enabled: open && !place });
+  const country = countryList.find((c) => c.id === countryId);
+  const countryCities = useMemo(() => citiesOf(ws.cities, countryId), [ws.cities, countryId]);
+  const city = countryCities.find((c) => c.id === selectedCityId);
+  // Search and the pin map follow the city; with only a country they cover its cities.
+  const points = useMemo(() => locationPoints(ws.cities, countryId, city ? selectedCityId : ""), [ws.cities, countryId, city, selectedCityId]);
+  const near = useMemo(() => centroid(points), [points]);
+  const { results, loading } = useGeocode(query, { near, country: country?.country_code ?? null, enabled: open && !place && Boolean(country) });
   const pinned = typeof lat === "number" && typeof lng === "number";
 
   // Adding only: a similar name already saved in this city is offered instead of a second copy.
-  const saved = useCityPlaces(selectedCityId, open && !place);
+  const saved = useCityPlaces(city ? selectedCityId : "", open && !place);
   const typed = useDeferredValue(name ?? "");
   const similar = useMemo(
     () => (place ? [] : similarPlaces({ name: typed, city_id: selectedCityId, lat: pinned ? lat : null, lng: pinned ? lng : null }, saved).slice(0, 3)),
@@ -122,7 +147,13 @@ export function PlaceDialog({
     [lat, lng],
   );
 
-  const onSubmit = handleSubmit((values) =>
+  const pickCountry = (id: string) => {
+    setCountryId(id);
+    setCountryError(false);
+    setValue("city_id", cityAfterCountryChange(selectedCityId, id, ws.cities), { shouldValidate: formState.isSubmitted });
+  };
+
+  const submit = handleSubmit((values) =>
     start(async () => {
       const res = place ? await updatePlace(place.id, values) : await createPlace(values);
       if (!res.ok) return void toast.error(res.error);
@@ -135,6 +166,10 @@ export function PlaceDialog({
       onOpenChange(false);
     }),
   );
+  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    if (!countryId) setCountryError(true);
+    return submit(e);
+  };
 
   const locationSummary = [filled(address) ? String(address) : "No address", pinned ? "Pinned" : "No pin"].join(" · ");
   const visitSummary =
@@ -167,7 +202,7 @@ export function PlaceDialog({
           {!place && (
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search in ${city?.name ?? "the city"}…`} className="pl-9" aria-label="Search places" autoFocus />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={city ? `Search in ${city.name}…` : country ? `Search in ${country.name}…` : "Search places"} className="pl-9" aria-label="Search places" autoFocus />
               {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
               {results.length > 0 && query && (
                 <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-xl">
@@ -197,7 +232,7 @@ export function PlaceDialog({
             </div>
           )}
           <Field label="Name" htmlFor="place-name" error={errors.name?.message}>
-            <Input id="place-name" placeholder="Senso-ji temple" {...register("name")} />
+            <Input id="place-name" placeholder="Place name" {...register("name")} />
           </Field>
           {similar.length > 0 && (
             <div className="flex flex-col gap-2 rounded-xl border border-planned/40 bg-planned-soft p-3" role="status" data-testid="similar-places">
@@ -224,17 +259,36 @@ export function PlaceDialog({
               <p className="text-xs text-muted">Or keep going to save it as a separate place.</p>
             </div>
           )}
-          <Field label="City" htmlFor="place-city" error={errors.city_id?.message}>
-            <NativeSelect id="place-city" {...register("city_id")}>
-              {ws.cities.map((c) => {
-                const country = ws.countries.find((x) => x.id === c.trip_country_id);
-                return (
-                  <option key={c.id} value={c.id}>
-                    {country?.flag} {c.name}
-                  </option>
-                );
-              })}
-            </NativeSelect>
+          <Field label="Country" htmlFor="place-country" error={countryError && !countryId ? "Choose a country" : undefined}>
+            <Combobox
+              id="place-country"
+              value={countryId}
+              onChange={pickCountry}
+              invalid={countryError && !countryId}
+              options={countryList.map((c) => ({ value: c.id, label: c.name, prefix: c.flag }))}
+              placeholder="Choose a country"
+              searchPlaceholder="Search countries"
+              emptyText="No country matches."
+            />
+          </Field>
+          <Field label="City" htmlFor="place-city" error={errors.city_id ? "Choose a city" : undefined}>
+            <Controller
+              control={control}
+              name="city_id"
+              render={({ field }) => (
+                <Combobox
+                  id="place-city"
+                  value={field.value ?? ""}
+                  onChange={field.onChange}
+                  disabled={!countryId}
+                  invalid={Boolean(errors.city_id)}
+                  options={countryCities.map((c) => ({ value: c.id, label: c.name }))}
+                  placeholder={countryId ? "Choose a city" : "Choose a country first"}
+                  searchPlaceholder="Search cities"
+                  emptyText="No city matches."
+                />
+              )}
+            />
           </Field>
           <Field label="Category">
             <Controller
@@ -288,6 +342,7 @@ export function PlaceDialog({
                 className="h-52 rounded-xl"
                 markers={markers}
                 center={markers[0] ? [markers[0].lat, markers[0].lng] : near ? [near.lat, near.lng] : undefined}
+                frame={points}
                 zoom={13}
                 onMapClick={(la, ln) => {
                   setValue("lat", Number(la.toFixed(6)));
