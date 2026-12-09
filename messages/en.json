@@ -519,7 +519,8 @@
     "themeDark": "Dark",
     "themeSystem": "System",
     "searchCountriesEllipsis": "Search countries…",
-    "flagNamed": "{country} flag"
+    "flagNamed": "{country} flag",
+    "undone": "Undone"
   },
   "units": {
     "days": "{count, plural, one {# day} other {# days}}",
@@ -2226,7 +2227,40 @@
       "applied": "Day re-ordered",
       "undone": "Undone"
     },
-    "hotel": "Hotel"
+    "hotel": "Hotel",
+    "calendar": "Calendar",
+    "panel": {
+      "map": "Map",
+      "unscheduled": "Unscheduled ({count})"
+    },
+    "unscheduled": {
+      "search": "Search places",
+      "searchLabel": "Search unscheduled places",
+      "allTypes": "All types",
+      "noMatch": "No place matches.",
+      "allScheduled": "Every place here is on a day.",
+      "hint": "Drag a place onto a day, or onto a stop to put it before that stop.",
+      "dragLabel": "Drag {name} to a day",
+      "mustSee": "Must-see",
+      "added": "{place} added to Day {day} at {time}"
+    },
+    "move": {
+      "moved": "Moved to Day {day}",
+      "movedAt": "{title} · {time}"
+    },
+    "autoTime": {
+      "on": "Auto-time: on",
+      "off": "Auto-time: off",
+      "turnedOn": "Auto-time on: times follow the order",
+      "turnedOff": "Auto-time off: times stay as you set them",
+      "updated": "Times updated"
+    },
+    "calendarView": {
+      "previous": "Previous days",
+      "next": "Next days",
+      "locked": "Booking: locked",
+      "resize": "Drag to change how long it lasts"
+    }
   },
   "dateShift": {
     "longerOrShorter": "The stay got longer or shorter",

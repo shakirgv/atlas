@@ -7,6 +7,9 @@ import { daySchema, stopPlanSchema, stopSchema, type StopInput, type StopPlanInp
 import { datesInRange, shiftIso } from "@/lib/dates";
 import { MAX_GENERATED_DAYS, planMissingDays } from "@/lib/itinerary-days";
 import { syncPlaceStatuses } from "@/lib/server/place-status";
+import { defaultSlot } from "@/lib/city-page";
+import { addMinutes, stopTypeForPlace } from "@/lib/place-list";
+import { defaultVisitMinutes } from "@/lib/place-visit";
 import { fail, isMissingSchema, MIGRATION_021, must, mustMaybe, ok, refreshAll } from "@/actions/_util";
 import { PLACE_CATEGORIES, type ActionResult, type Update, type City, type ItineraryDay, type PlaceCategory, type StopType } from "@/lib/types";
 
@@ -232,6 +235,39 @@ export async function locateStop(stopId: string, poi: z.input<typeof poiSchema>)
     await syncPlaceStatuses(supabase, [stop.place_id, placeId]);
     refreshAll();
     return ok({ placeId });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * A place dropped on a day (or on a position inside it): a new stop at the day's next free slot, lasting the
+ * place's usual visit. Returns the stop so the drop can be undone.
+ */
+export async function addPlaceToDay(placeId: string, dayId: string, index: number | null = null): Promise<ActionResult<{ id: string; time: string }>> {
+  try {
+    const { supabase } = await requireUser();
+    const pid = z.uuid().parse(placeId);
+    const did = z.uuid().parse(dayId);
+    const at = z.number().int().min(0).max(500).nullable().parse(index);
+    const place = must(await supabase.from("places").select("*").eq("id", pid).single());
+    const rows = must(await supabase.from("itinerary_items").select("id, start_time, end_time, order_index").eq("day_id", did).order("order_index"));
+    // Dropped between two stops: it starts when the one before it ends. Else after the day's last stop.
+    const before = at === null ? rows : rows.slice(0, at);
+    const time = defaultSlot(before.length ? before : []);
+    const minutes = place.visit_minutes ?? defaultVisitMinutes(place.category) ?? 60;
+    let order_index = (rows.at(-1)?.order_index ?? -1) + 1;
+    if (at !== null && at < rows.length) {
+      order_index = rows[at]!.order_index;
+      await Promise.all(rows.slice(at).map((r) => supabase.from("itinerary_items").update({ order_index: r.order_index + 1 }).eq("id", r.id)));
+    }
+    const item = { day_id: did, title: place.name, type: stopTypeForPlace(place.category), start_time: time, end_time: addMinutes(time, minutes), place_id: pid, order_index };
+    let res = await supabase.from("itinerary_items").insert({ ...item, duration_minutes: minutes }).select("id").single();
+    if (res.error && isMissingSchema(res.error)) res = await supabase.from("itinerary_items").insert(item).select("id").single();
+    const row = must(res);
+    await syncPlaceStatuses(supabase, [pid]);
+    refreshAll();
+    return ok({ id: row.id, time });
   } catch (e) {
     return fail(e);
   }

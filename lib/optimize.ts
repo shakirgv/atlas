@@ -148,3 +148,26 @@ export function optimizeDay(
   }
   return { order: order.map((s) => s.key), changed, beforeMinutes: Math.round(before), afterMinutes: Math.round(after), times };
 }
+
+/**
+ * Auto-time: the day re-timed in its current order from its first start (09:00 when nothing has a time). Each
+ * flexible stop starts when the one before ends plus the way there; fixed ones keep their time.
+ */
+export function sequentialTimes(stops: OptStop[], minutesFor: (a: LatLng, b: LatLng) => number = (a, b) => estimateMinutes(haversineKm(a, b))): Map<string, { start: string; end: string }> {
+  const out = new Map<string, { start: string; end: string }>();
+  const first = stops.find((s) => s.start)?.start ?? "09:00";
+  let t = toMinutes(first);
+  let at: LatLng | null = null;
+  stops.forEach((s, i) => {
+    const len = s.minutes ?? 60;
+    if (s.fixed) {
+      if (s.start) t = Math.max(t, toMinutes(s.start) + len);
+    } else {
+      if (i > 0 && at && s.point) t += minutesFor(at, s.point);
+      out.set(s.key, { start: fromMinutes(t), end: fromMinutes(t + len) });
+      t += len;
+    }
+    at = s.exit ?? s.point ?? at;
+  });
+  return out;
+}

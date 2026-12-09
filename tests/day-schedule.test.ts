@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { closedDays, connectorFor, dayBar, dayHotel, dayIssues, dayLegs, distanceLabel, estimateMinutes, legMode, type Connector } from "@/lib/day-schedule";
 import { planDay, type PlanPlace, type PlanStop } from "@/lib/day-plan";
-import { optimizeDay } from "@/lib/optimize";
+import { optimizeDay, sequentialTimes } from "@/lib/optimize";
 
 const RED_SQUARE = { lat: 55.7539, lng: 37.6208 };
 const GUM = { lat: 55.7547, lng: 37.6215 };
@@ -141,5 +141,23 @@ describe("Optimize order", () => {
       { start: null, end: null },
     );
     expect(r.changed).toBe(false);
+  });
+});
+
+describe("sequentialTimes", () => {
+  it("chains stops with travel between them and keeps fixed ones where they are", () => {
+    const a = { lat: 55.75, lng: 37.62 };
+    const b = { lat: 55.76, lng: 37.62 };
+    const times = sequentialTimes(
+      [
+        { key: "1", fixed: false, point: a, start: "10:00", minutes: 60 },
+        { key: "2", fixed: true, point: b, start: "11:30", minutes: 60 },
+        { key: "3", fixed: false, point: a, start: null, minutes: 30 },
+      ],
+      () => 15,
+    );
+    expect(times.get("1")).toEqual({ start: "10:00", end: "11:00" });
+    expect(times.has("2")).toBe(false);
+    expect(times.get("3")).toEqual({ start: "12:45", end: "13:15" });
   });
 });

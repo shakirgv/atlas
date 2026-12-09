@@ -11,6 +11,8 @@ type Stored = Record<string, { at: number; r: RouteResult | null }>;
 
 let memo: Map<string, RouteResult | null> | null = null;
 const inflight = new Set<string>();
+/** Legs the service refused this session: asked again only after a reload. */
+const refused = new Set<string>();
 /** Calls made to /api/route this session, for checking that re-renders don't call again. */
 export const routeCalls = { count: 0 };
 
@@ -57,7 +59,7 @@ export function useDayRoutes(legs: Leg[]) {
   useEffect(() => {
     const cache = load();
     const seen = new Set<string>();
-    const missing = legs.filter((l) => !cache.has(l.key) && !inflight.has(l.key) && !seen.has(l.key) && seen.add(l.key));
+    const missing = legs.filter((l) => !cache.has(l.key) && !inflight.has(l.key) && !refused.has(l.key) && !seen.has(l.key) && seen.add(l.key));
     if (!missing.length) return;
     let alive = true;
     const t = setTimeout(async () => {
@@ -74,6 +76,7 @@ export function useDayRoutes(legs: Leg[]) {
           if (res.ok) {
             const json = (await res.json()) as { results: (RouteResult | null)[]; failed?: boolean[]; error?: string };
             // Without a key, or when the service refused, nothing is stored: the day asks again next time it opens.
+            batch.forEach((l, j) => (json.error || json.failed?.[j]) && refused.add(l.key));
             if (!json.error) save(batch.flatMap((l, j) => (json.failed?.[j] ? [] : [[l.key, json.results[j] ?? null] as [string, RouteResult | null]])));
           }
         } catch {

@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DndContext, DragOverlay, KeyboardSensor, MeasuringStrategy, PointerSensor, TouchSensor, closestCorners, useSensor, useSensors, type DragEndEvent, type DragOverEvent, type DragStartEvent } from "@dnd-kit/core";
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
-import { ArrowUpDown, CalendarDays, Flag, GripVertical, Hotel, List, MapPinned, Plus, Printer, Rows3 } from "lucide-react";
+import { ArrowUpDown, CalendarClock, CalendarDays, CalendarRange, Flag, GripVertical, Hotel, List, MapPinned, Plus, Printer, Rows3 } from "lucide-react";
 import { toast } from "sonner";
-import { linkStopsToBookings, reorderStops, saveStops, updateStop, type StopPatch } from "@/actions/itinerary";
+import { addPlaceToDay, deleteStop, linkStopsToBookings, reorderStops, saveStops, updateDay, updateStop, type StopPatch } from "@/actions/itinerary";
 import type { CityVM, CountryVM, PlaceVM } from "@/lib/data";
 import type { Booking, ItineraryDay, ItineraryItem } from "@/lib/types";
 import { cityStayPlace, fromMinutes, geoQueries, legendKinds, locateEntry, planDay, stayPoint, stayQuery, stopMinutes, toMinutes, type EntryLocation, type LatLng, type PlanCity, type PlanEntry, type PlanStop } from "@/lib/day-plan";
 import { connectorFor, dayBar, dayHotel, dayIssues, dayLegs, estimateMinutes, legKey, legMode, type Connector, type Issue, type IssueFix, type Leg } from "@/lib/day-schedule";
-import { optimizeDay, type OptStop } from "@/lib/optimize";
+import { optimizeDay, sequentialTimes, type OptStop } from "@/lib/optimize";
 import { haversineKm } from "@/lib/utils";
 import { useDayRoutes } from "@/hooks/use-day-routes";
 import { ITEM_KIND_META } from "@/lib/item-icons";
@@ -34,8 +34,12 @@ import { CountryPicker, JumpToDay, type CountryLite } from "./planner-pickers";
 import type { PinState } from "./stop-row";
 import { ConnectorLine, DayBar, IssueList, IssuesChip, OptimizeDialog, OverloadNote, type OptimizePreview } from "./day-extras";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { CalendarView } from "./calendar-view";
+import { UnscheduledPanel, type PanelPlace } from "./unscheduled-panel";
+import { StopForm } from "./stop-form";
 
-const VIEWS = ["detailed", "compact"] as const;
+const VIEWS = ["detailed", "compact", "calendar"] as const;
+type Panel = "map" | "unscheduled";
 
 /** Links found once per visit: a stop matched to a booking is saved as linked, so it stays one row. */
 let linkingDone = false;
@@ -93,6 +97,12 @@ export function ItineraryPlanner({
   const [selected, setSelected] = useState<string | null>(defaultDay);
   const [view, setView] = useViewParam(VIEWS);
   const compact = view === "compact";
+  const calendar = view === "calendar";
+  const [panel, setPanel] = useState<Panel>("map");
+  // A place dragged from the Unscheduled panel.
+  const [activePlace, setActivePlace] = useState<PanelPlace | null>(null);
+  // Days whose times are recalculated once their new order has been drawn.
+  const [retimeDays, setRetimeDays] = useState<string[]>([]);
   // The compact view opens only the selected day, until its header folds it.
   const [folded, setFolded] = useState(false);
   // The stop picked on the map or in the list: ringed in the list, enlarged on the map.
@@ -120,11 +130,12 @@ export function ItineraryPlanner({
   const activeItem = activeId ? Object.values(byDay).flat().find((i) => i.id === activeId) : null;
 
   const onDragStart = (e: DragStartEvent) => {
+    if (String(e.active.id).startsWith("place:")) return void setActivePlace((e.active.data.current?.place as PanelPlace) ?? null);
     setActiveId(String(e.active.id));
     setOriginDay(findDay(String(e.active.id)) ?? null);
   };
   const onDragOver = ({ active, over }: DragOverEvent) => {
-    if (!over) return;
+    if (!over || String(active.id).startsWith("place:")) return;
     const from = findDay(String(active.id));
     const to = findDay(String(over.id));
     if (!from || !to || from === to) return;
@@ -142,6 +153,14 @@ export function ItineraryPlanner({
     });
   };
   const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (String(active.id).startsWith("place:")) {
+      setActivePlace(null);
+      const place = active.data.current?.place as PanelPlace | undefined;
+      const day = over ? findDay(String(over.id)) : undefined;
+      if (!place || !day) return;
+      const at = (byDay[day] ?? []).findIndex((i) => i.id === over!.id);
+      return addPlace(place, day, at >= 0 ? at : null);
+    }
     setActiveId(null);
     const day = findDay(String(active.id));
     if (!day) return;
@@ -168,7 +187,28 @@ export function ItineraryPlanner({
       if (!res.ok) {
         toast.error(res.error);
         setByDay(group(days, items));
+        return;
       }
+      retime(affected);
+    });
+  };
+
+  /** Days with auto-time on get new times after a change of order; the others keep theirs. */
+  const retime = (dayIds: string[]) => {
+    const auto = dayIds.filter((id) => days.find((d) => d.id === id)?.auto_time);
+    if (auto.length) setRetimeDays((prev) => Array.from(new Set([...prev, ...auto])));
+  };
+
+  const addPlace = (place: PanelPlace, dayId: string, index: number | null) => {
+    const day = days.find((d) => d.id === dayId);
+    start(async () => {
+      const res = await addPlaceToDay(place.id, dayId, index);
+      if (!res.ok) return void toast.error(res.error);
+      showDay(dayId);
+      retime([dayId]);
+      toast.success(`${place.name} added to Day ${day?.day_number ?? ""} at ${res.data.time}`, {
+        action: { label: "Undo", onClick: () => void deleteStop(res.data.id).then((u) => (u.ok ? toast.success("Undone") : toast.error(u.error))) },
+      });
     });
   };
 
@@ -259,6 +299,57 @@ export function ItineraryPlanner({
     return out;
   }, [days, plans, legsByDay, routes]);
 
+  const minutesFor = useCallback(
+    (a: LatLng, b: LatLng) => {
+      const km = haversineKm(a, b);
+      return routes.get(legKey(a, b, legMode(km)))?.minutes ?? estimateMinutes(km);
+    },
+    [routes],
+  );
+  // Auto-time: once a day's new order is drawn, its stops follow one another with the travel time between them.
+  useEffect(() => {
+    if (!retimeDays.length) return;
+    const patches: StopPatch[] = [];
+    for (const dayId of retimeDays) {
+      const entries = plans.get(dayId) ?? [];
+      const locs = locations.get(dayId);
+      const stops: OptStop[] = entries.map((e) => {
+        const loc = locs?.get(e.key);
+        const len = e.start && e.end ? toMinutes(e.end) - toMinutes(e.start) : e.stop ? stopMinutes(e.stop, e.place) : null;
+        return { key: e.key, fixed: e.locked || Boolean(e.booking) || Boolean(e.stop?.fixed_time), point: loc?.from ?? loc?.pin ?? null, exit: loc?.to ?? null, start: e.start, minutes: len && len > 0 ? len : null };
+      });
+      const times = sequentialTimes(stops, minutesFor);
+      for (const e of entries) {
+        const t = times.get(e.key);
+        if (e.stop && t && (t.start !== e.stop.start_time?.slice(0, 5) || t.end !== e.stop.end_time?.slice(0, 5))) patches.push({ id: e.stop.id, start_time: t.start, end_time: t.end });
+      }
+    }
+    const t = setTimeout(() => {
+      setRetimeDays([]);
+      if (!patches.length) return;
+      setByDay((prev) => {
+        const next = { ...prev };
+        for (const k of Object.keys(next)) next[k] = next[k]!.map((i) => {
+          const p = patches.find((x) => x.id === i.id);
+          return p ? { ...i, start_time: p.start_time ?? null, end_time: p.end_time ?? null } : i;
+        });
+        return next;
+      });
+      void saveStops(patches).then((r) => (r.ok ? toast.success("Times updated") : toast.error(r.error)));
+    }, 0);
+    return () => clearTimeout(t);
+  }, [retimeDays, plans, locations, minutesFor]);
+
+  // Places of the cities in view that are on no day yet.
+  const unscheduled = useMemo(() => {
+    const used = new Set(Object.values(byDay).flat().map((i) => i.place_id).filter(Boolean));
+    const shown = new Set(visibleDays.map((d) => d.city_id).filter(Boolean));
+    return places
+      .filter((p) => !used.has(p.id) && (activeCity === "all" ? shown.has(p.city_id) || !shown.size : p.city_id === activeCity) && p.category !== "stay" && p.category !== "transport")
+      .map((p) => ({ id: p.id, name: p.name, category: p.category, city_id: p.city_id, city_name: p.city_name, must_see: Boolean(p.must_see), visit_minutes: p.visit_minutes ?? null }));
+  }, [byDay, places, visibleDays, activeCity]);
+  const dayOptions = useMemo(() => visibleDays.map((d) => ({ id: d.id, dayNumber: d.day_number, date: d.date, label: `Day ${d.day_number}` })), [visibleDays]);
+
   const selectedEntries = useMemo(() => plans.get(selected ?? "") ?? [], [plans, selected]);
   const selectedLocations = locations.get(selected ?? "");
   const markers = useMemo(
@@ -335,13 +426,6 @@ export function ItineraryPlanner({
   // Optimize order: preview first, apply on demand, undo from the toast.
   const [optimizing, setOptimizing] = useState<{ dayId: string; preview: OptimizePreview; patches: StopPatch[]; undo: StopPatch[] } | null>(null);
   const [applying, startApply] = useTransition();
-  const minutesFor = useCallback(
-    (a: LatLng, b: LatLng) => {
-      const km = haversineKm(a, b);
-      return routes.get(legKey(a, b, legMode(km)))?.minutes ?? estimateMinutes(km);
-    },
-    [routes],
-  );
   const openOptimize = (dayId: string) => {
     const entries = plans.get(dayId) ?? [];
     const locs = locations.get(dayId);
@@ -411,6 +495,7 @@ export function ItineraryPlanner({
         setByDay(group(days, items));
         return;
       }
+      retime([toDay, from]);
       toast.success(`Moved to Day ${to?.day_number ?? ""}`, {
         action: {
           label: "Undo",
@@ -421,6 +506,37 @@ export function ItineraryPlanner({
       });
     });
   };
+
+  // A block moved in the calendar: its new day and times; the day's stops are put back in time order.
+  const calendarMove = (entry: PlanEntry, fromDay: string, toDay: string, startTime: string, endTime: string | null) => {
+    const stop = entry.stop;
+    if (!stop) return;
+    const undo: StopPatch[] = [{ id: stop.id, day_id: fromDay, order_index: stop.order_index, start_time: stop.start_time?.slice(0, 5) ?? null, end_time: stop.end_time?.slice(0, 5) ?? null }];
+    const moved = { ...stop, day_id: toDay, start_time: startTime, end_time: endTime } as ItineraryItem;
+    const target = [...(byDay[toDay] ?? []).filter((i) => i.id !== stop.id), moved].sort((a, b) => (a.start_time ? toMinutes(a.start_time) : 9999) - (b.start_time ? toMinutes(b.start_time) : 9999) || a.order_index - b.order_index);
+    const patches: StopPatch[] = target.map((i, idx) => (i.id === stop.id ? { id: i.id, day_id: toDay, order_index: idx, start_time: startTime, end_time: endTime } : { id: i.id, order_index: idx }));
+    const next = { ...byDay, [fromDay]: (byDay[fromDay] ?? []).filter((i) => i.id !== stop.id), [toDay]: target.map((i, idx) => ({ ...i, order_index: idx })) };
+    setByDay(next);
+    start(async () => {
+      const res = await saveStops(patches);
+      if (!res.ok) {
+        toast.error(res.error);
+        setByDay(group(days, items));
+        return;
+      }
+      toast.success(`${entry.title} · ${startTime}`, {
+        action: { label: "Undo", onClick: () => void saveStops(undo).then((u) => (u.ok ? toast.success("Undone") : toast.error(u.error))) },
+      });
+    });
+  };
+
+  const toggleAutoTime = (d: ItineraryDay) =>
+    start(async () => {
+      const res = await updateDay(d.id, { auto_time: !d.auto_time });
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(d.auto_time ? "Auto-time off: times stay as you set them" : "Auto-time on: times follow the order");
+      router.refresh();
+    });
 
   const selectDay = (id: string) => {
     if (id !== selected) {
@@ -565,10 +681,27 @@ export function ItineraryPlanner({
                 options={[
                   { value: "detailed", label: "Detailed", icon: <Rows3 /> },
                   { value: "compact", label: "Compact", icon: <List /> },
+                  { value: "calendar", label: "Calendar", icon: <CalendarRange /> },
                 ]}
               />
             </div>
           )}
+        {calendar ? (
+          <CalendarView
+            days={visibleDays}
+            plans={plans}
+            connectors={(id) => timing.get(id)?.connectors}
+            dayLabel={(d) => travelFor(d)?.label ?? cityName(d.city_id)}
+            selected={selected}
+            onSelect={selectDay}
+            onMove={calendarMove}
+            renderEditor={(entry, close) => {
+              const d = days.find((x) => x.id === entry.stop?.day_id);
+              if (!entry.stop || !d) return null;
+              return <StopForm stop={entry.stop} places={cityPlaces(d)} near={nearOf(d)} cityName={cityName(d.city_id)} onDone={close} onLocal={(patch) => patchLocal(d.id, [{ id: entry.stop!.id, patch }])} />;
+            }}
+          />
+        ) : (
         <div className="grid gap-6 lg:grid-cols-12">
           <DndContext id="itinerary-dnd" sensors={sensors} measuring={MEASURING} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
             {visibleDays.length ? (
@@ -608,9 +741,14 @@ export function ItineraryPlanner({
                           connectors={connectorNodes(d.id)}
                           issues={issueNodes(d.id)}
                           menuExtra={
-                            <DropdownMenuItem onSelect={() => openOptimize(d.id)} disabled={(plans.get(d.id)?.length ?? 0) < 2}>
-                              <ArrowUpDown /> Optimize order
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem onSelect={() => openOptimize(d.id)} disabled={(plans.get(d.id)?.length ?? 0) < 2}>
+                                <ArrowUpDown /> Optimize order
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => toggleAutoTime(d)} aria-checked={Boolean(d.auto_time)} role="menuitemcheckbox">
+                                <CalendarClock /> {d.auto_time ? "Auto-time: on" : "Auto-time: off"}
+                              </DropdownMenuItem>
+                            </>
                           }
                           onLocalChange={(itemId, patch) =>
                             setByDay((prev) => ({ ...prev, [d.id]: (prev[d.id] ?? []).map((i) => (i.id === itemId ? { ...i, ...patch } : i)) }))
@@ -637,12 +775,30 @@ export function ItineraryPlanner({
                 <div className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5 text-sm font-medium shadow-lift ring-1 ring-accent/40">
                   <GripVertical className="size-4 text-muted" /> {activeItem.title}
                 </div>
+              ) : activePlace ? (
+                <div className="flex items-center gap-2 rounded-xl bg-surface px-3 py-2.5 text-sm font-medium shadow-lift ring-1 ring-accent/40">
+                  <GripVertical className="size-4 text-muted" /> {activePlace.name}
+                </div>
               ) : null}
             </DragOverlay>
-          </DndContext>
           <aside className="min-w-0 lg:col-span-5">
             {/* Pinned beside the days on wide screens, so the map stays in view as the list scrolls. */}
-            <div id="day-map" className="card scroll-mt-20 overflow-hidden lg:sticky lg:top-20">
+            <div className="lg:sticky lg:top-20">
+            <Segmented
+              className="mb-3"
+              value={panel}
+              onChange={setPanel}
+              options={[
+                { value: "map", label: "Map", icon: <MapPinned /> },
+                { value: "unscheduled", label: `Unscheduled (${unscheduled.length})`, icon: <List /> },
+              ]}
+            />
+            {panel === "unscheduled" ? (
+              <div className="card overflow-hidden">
+                <UnscheduledPanel places={unscheduled} days={dayOptions} onAdd={(p, dayId) => addPlace(p, dayId, null)} showCity={activeCity === "all"} />
+              </div>
+            ) : (
+            <div id="day-map" className="card scroll-mt-20 overflow-hidden">
               <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <div className="min-w-0">
                   <p className="eyebrow truncate">
@@ -661,7 +817,7 @@ export function ItineraryPlanner({
                 <MapPinned className="size-5 shrink-0 text-accent" />
               </div>
               <MapView
-                className="h-[320px] lg:h-[calc(100dvh-11rem)] lg:max-h-[760px]"
+                className="h-[320px] lg:h-[calc(100dvh-14rem)] lg:max-h-[760px]"
                 markers={[...markers, ...hotelMarkers]}
                 polyline
                 path={mapPath}
@@ -682,8 +838,12 @@ export function ItineraryPlanner({
                 </ul>
               )}
             </div>
+            )}
+            </div>
           </aside>
+          </DndContext>
         </div>
+        )}
         </>
       )}
       <OptimizeDialog preview={optimizing?.preview ?? null} onClose={() => setOptimizing(null)} onApply={applyOptimize} pending={applying} />
