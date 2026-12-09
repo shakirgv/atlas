@@ -46,7 +46,6 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
   const tripCountries = g.countries.filter((c) => c.trip_id === tc.trip_id);
   const legsAll = tripLegs({ countries: tripCountries, cities: g.cities, days: g.days, items: g.items, bookings: g.bookings, home: homeOf(scope.settings) });
   const ownLegs = countryLegs(legsAll, id);
-  const legCostRows = legCosts(ownLegs, g.expenses.filter((e) => e.trip_country_id === id), g.bookings, scope.baseCurrency, stopLegPrices(tripCountries));
   const trip = scope.trips.find((t) => t.id === tc.trip_id);
   const route = tripRoute(tc.trip_id, g.countries, g.cities, scope.settings);
   const [{ data: infoOverride }, attribution, review, rates] = await Promise.all([
@@ -55,6 +54,7 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
     supabase.from("country_reviews").select("*").eq("trip_country_id", id).maybeSingle(),
     getRates(scope.baseCurrency),
   ]);
+  const legCostRows = legCosts(ownLegs, g.expenses.filter((e) => e.trip_country_id === id), g.bookings, scope.baseCurrency, stopLegPrices(tripCountries), rates);
   const localCode = destinationCurrency(country.code);
   const rate = localCode && localCode !== scope.baseCurrency ? (rates?.rates[localCode] ?? null) : null;
   const home = homeStop(scope.settings);

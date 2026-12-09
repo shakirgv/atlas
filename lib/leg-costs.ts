@@ -4,6 +4,7 @@
  * estimate titled with the leg ("Baku → Moscow"), else by its booking's cost. Pure.
  */
 import type { TripLeg } from "@/lib/trip-legs";
+import { rateToBase, round2, type FxRates } from "@/lib/money";
 
 export type LegCost = {
   key: string;
@@ -20,7 +21,7 @@ export type LegCost = {
 };
 
 type ExpenseLike = { id: string; kind: string; title: string | null; amount_base: number | string; trip_country_id: string | null };
-type BookingLike = { title: string; cost: number | null; currency: string | null };
+type BookingLike = { title: string; cost: number | null; currency: string | null; status?: string };
 
 export const legLabel = (l: Pick<TripLeg, "from" | "to">) => `${l.from.name} → ${l.to.name}`;
 
@@ -51,13 +52,22 @@ export function stopLegPrices(countries: { id: string; transport_price?: number 
 
 const entersStop = (l: TripLeg) => !l.isReturn && (Boolean(l.from.home) || l.from.tripCountryId !== l.tripCountryId);
 
-export function legCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string, prices: LegPrices = {}): LegCost[] {
+/** A booking's cost in the base currency: as is, or converted with the cached rate. Never a cancelled one. */
+export function bookingBaseCost(b: BookingLike, baseCurrency: string, rates?: FxRates | null): number | null {
+  if (b.status === "cancelled" || b.cost == null) return null;
+  if (!b.currency || b.currency === baseCurrency) return Number(b.cost);
+  const rate = rateToBase(rates ?? null, b.currency);
+  return rate == null ? null : round2(Number(b.cost) * rate);
+}
+
+/** `rates` converts a booking priced in another currency (RUB) into the base one; without it such a booking isn't counted. */
+export function legCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string, prices: LegPrices = {}, rates?: FxRates | null): LegCost[] {
   return legs.map((l) => {
     const label = legLabel(l);
     const est = expenses.find((e) => e.kind === "planned" && e.title && norm(e.title) === norm(label));
-    const booking = l.bookingTitle ? bookings.find((b) => b.title === l.bookingTitle && b.cost != null && (!b.currency || b.currency === baseCurrency)) : undefined;
+    const booking = l.bookingTitle ? bookings.find((b) => b.title === l.bookingTitle && bookingBaseCost(b, baseCurrency, rates) != null) : undefined;
     const typed = !est && !booking && entersStop(l) && l.tripCountryId ? prices[l.tripCountryId] : undefined;
-    const amount = est ? Number(est.amount_base) : booking ? Number(booking.cost) : (typed ?? null);
+    const amount = est ? Number(est.amount_base) : booking ? bookingBaseCost(booking, baseCurrency, rates) : (typed ?? null);
     return {
       key: l.key,
       label,
@@ -92,6 +102,6 @@ export function crossingLegs(legs: TripLeg[]): TripLeg[] {
 }
 
 /** Leg costs for a whole trip: each leg is priced from the estimates of the country it is listed under. */
-export function tripLegCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string, prices: LegPrices = {}): LegCost[] {
-  return legCosts(crossingLegs(legs), expenses, bookings, baseCurrency, prices);
+export function tripLegCosts(legs: TripLeg[], expenses: ExpenseLike[], bookings: BookingLike[], baseCurrency: string, prices: LegPrices = {}, rates?: FxRates | null): LegCost[] {
+  return legCosts(crossingLegs(legs), expenses, bookings, baseCurrency, prices, rates);
 }

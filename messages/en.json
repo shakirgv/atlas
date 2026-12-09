@@ -660,7 +660,8 @@
     "bookingStatus": {
       "booked": "Booked",
       "pending": "Pending",
-      "notBooked": "Not booked"
+      "notBooked": "Not booked",
+      "cancelled": "Cancelled"
     },
     "transport": {
       "flight": "Flight",
@@ -698,6 +699,12 @@
       "police": "Police",
       "ambulance": "Ambulance",
       "fire": "Fire"
+    },
+    "paymentStatus": {
+      "not_paid": "Not paid",
+      "deposit": "Deposit paid",
+      "paid": "Paid",
+      "pay_at_property": "Pay at property"
     }
   },
   "errors": {
@@ -2454,7 +2461,65 @@
       "createTripFirst": "Create a trip first.",
       "cost": "Cost",
       "alsoExpense": "Also add as a planned expense <hint>Uses the cost above, converted to {currency}.</hint>",
-      "linkedDocument": "Linked document"
+      "linkedDocument": "Linked document",
+      "confirmationText": "Confirmation text",
+      "pasteConfirmation": "Paste confirmation",
+      "pastePlaceholder": "Paste the confirmation email or e-ticket text. Only this text is sent to AI, and nothing is saved until you press Save.",
+      "pastePdfHint": "Or attach a PDF below and press “Read text”.",
+      "fillForm": "Fill the form",
+      "pasteFirst": "Paste the confirmation text first.",
+      "filled": "{count, plural, one {Filled # field. Check it before saving.} other {Filled # fields. Check them before saving.}}",
+      "nothingRead": "Nothing could be read from that text.",
+      "aiFailedFilled": "{reason} {count, plural, one {Filled # field found without AI (reference, codes, dates). Check it before saving.} other {Filled # fields found without AI (reference, codes, dates). Check them before saving.}}",
+      "aiFailedNothing": "{reason} Fill in the form by hand.",
+      "aiCouldntRead": "AI couldn't read that.",
+      "aiUnreachableFilled": "{count, plural, one {Couldn't reach AI. Filled # field found without AI. Check it before saving.} other {Couldn't reach AI. Filled # fields found without AI. Check them before saving.}}",
+      "aiUnreachableNothing": "Couldn't reach AI. Fill in the form by hand.",
+      "pdfTextRead": "Text read from the PDF. Press “Fill the form”.",
+      "pdfNoText": "That PDF has no text (it may be a scan). Paste the text instead.",
+      "pdfFailed": "Couldn't read that PDF. Paste the text instead.",
+      "autoFilled": "Auto-filled",
+      "autoFilledNote": "Fields marked Auto-filled were read from the confirmation. Nothing is saved until you press Save.",
+      "bookingType": "Booking type",
+      "bookingStatus": "Booking status",
+      "paymentStatus": "Payment status",
+      "payment": "Payment",
+      "amountPaid": "Amount paid ({currency})",
+      "dueOnOrCheckIn": "Due on (check-in when empty)",
+      "restDueOn": "Rest due on",
+      "dueDate": "Due date",
+      "freeCancelUntil": "Free cancellation until",
+      "placeSection": "Trip, country and city",
+      "automatic": "Automatic",
+      "automaticHint": "Left on Automatic, these are filled in on save: where a journey arrives, where a stay is, or the itinerary day’s city.",
+      "duration": "Duration {duration}",
+      "checkInOut": "Check-in and check-out",
+      "checkInFrom": "Check-in from",
+      "checkOutBy": "Check-out by",
+      "enterPropertyName": "Enter the property name",
+      "enterCompany": "Enter the company",
+      "enterTitle": "Enter a title",
+      "finishDate": "Finish the date or clear it",
+      "attachedTo": "Attached to the booking “{title}”.",
+      "needsMigration": "Saved, without the new booking details (time zones, payment, free cancellation, attachments, notes): run supabase/migrations/022_booking_details.sql in the Supabase SQL editor, then save again.",
+      "filesTooBig": "{files}: files must be 10 MB or smaller",
+      "onlyPdfImages": "Only PDF and image files can be attached",
+      "attachments": "Attachments",
+      "attachmentsHint": "PDF or images, up to 10 MB each. Saved in Documents too.",
+      "uploadsOnSave": "Uploads on save",
+      "readText": "Read text",
+      "linkExisting": "Link an existing document",
+      "linkExistingPick": "Link an existing document…",
+      "usedBefore": "Used before",
+      "cityUsedBefore": "{city} · used before",
+      "stationPlaceholder": "Station or stop",
+      "cityForZone": "City (sets the time zone)",
+      "pickPlaceForZone": "Pick the place to set its time zone",
+      "pickOnMap": "Pick on map",
+      "hideMap": "Hide map",
+      "movePin": "Move the pin",
+      "removePin": "Remove pin",
+      "mapHint": "Map: click to place the pin"
     },
     "fields": {
       "propertyName": "{type} name",
@@ -2485,11 +2550,135 @@
       "starts": "Starts",
       "ends": "Ends",
       "voucherNumber": "Ticket or voucher number",
-      "confirmationNumber": "Confirmation number"
+      "confirmationNumber": "Confirmation number",
+      "airline": "Airline",
+      "operator": "Operator",
+      "company": "Company",
+      "flightNumber": "Flight number",
+      "trainNumber": "Train number",
+      "pnrOrTicket": "PNR or ticket number",
+      "location": "Location",
+      "dateAndTime": "Date and time",
+      "reference": "Reference",
+      "address": "Address",
+      "addressOrPlace": "Address or place",
+      "terminalFrom": "Terminal (from)",
+      "terminalTo": "Terminal (to)",
+      "seat": "Seat",
+      "baggage": "Baggage",
+      "carWagon": "Car (wagon)",
+      "carClass": "Car class",
+      "provider": "Provider",
+      "roomType": "Room type",
+      "breakfastIncluded": "Breakfast included",
+      "guests": "Guests",
+      "propertyPhone": "Property phone",
+      "propertyEmail": "Property email"
     },
     "calendar": {
       "name": "{title} · Itinerary"
-    }
+    },
+    "subtitleCountWithTotal": "{count, plural, one {# booking · {total} in total · shown in the itinerary on its date} other {# bookings · {total} in total · shown in the itinerary on their dates}}",
+    "showCancelled": "Show cancelled bookings",
+    "groups": {
+      "transport": "Transport",
+      "stays": "Stays",
+      "tours": "Tours & tickets",
+      "other": "Other"
+    },
+    "timeFilter": {
+      "upcoming": "Upcoming",
+      "past": "Past"
+    },
+    "statusTip": {
+      "pending": "Not yet confirmed: held, requested or still to book.",
+      "booked": "Confirmed by the airline, hotel or provider.",
+      "cancelled": "Cancelled. Not counted in totals and hidden from the itinerary."
+    },
+    "paymentTip": {
+      "not_paid": "Nothing paid yet.",
+      "deposit": "Part is paid; the rest is due later.",
+      "paid": "Paid in full.",
+      "pay_at_property": "Paid on arrival, at the hotel or desk."
+    },
+    "card": {
+      "copyFailed": "Couldn't copy. Select the text and copy it instead.",
+      "copied": "Copied {reference}",
+      "copyReference": "Copy reference",
+      "copyReferenceNamed": "Copy {label} {reference}",
+      "onlineCheckIn": "Online check-in",
+      "searchCheckIn": "Search check-in",
+      "searchCheckInLong": "Search for online check-in",
+      "directions": "Directions",
+      "addToCalendar": "Add to calendar",
+      "openAttachment": "Open attachment",
+      "openAttachments": "{count, plural, one {Open # attachment} other {Open # attachments}}",
+      "duplicateAsReturn": "Duplicate as return",
+      "freeCancelUntil": "Free cancel until {date}",
+      "freeCancelUntilTip": "Cancel free of charge until {date} at {time}, local time",
+      "freeCancelEndedTip": "Free cancellation ended {date} at {time}",
+      "nonRefundable": "Non-refundable now",
+      "amountDue": "{amount} due on {date}",
+      "dueOn": "Due on {date}",
+      "zoneGuessed": "Zone guessed",
+      "zoneGuessedTip": "Time zones were filled in from the airports or cities. Check them and save the booking to confirm.",
+      "arrivesLater": "{count, plural, one {Arrives # day later, local time} other {Arrives # days later, local time}}",
+      "arrivesEarlier": "{count, plural, one {Arrives # day earlier, local time} other {Arrives # days earlier, local time}}",
+      "breakfastIncluded": "Breakfast included",
+      "noBreakfast": "No breakfast",
+      "convertedCost": "{original} · ≈ {converted}",
+      "convertedAt": "Converted at the rate of {date}",
+      "convertedAtCached": "Converted at the rate of {date} (cached)",
+      "convertedApprox": "Converted at an approximate rate",
+      "zoneTime": "{city} time",
+      "checkTimes": "Check times: {duration} by these times",
+      "checkTimesNegative": "Check times: −{duration} by these times"
+    },
+    "table": {
+      "dateTime": "Date and time (local)",
+      "route": "From → to / city",
+      "freeCancelUntil": "Free cancel until",
+      "files": "Files",
+      "booking": "Booking"
+    },
+    "gaps": {
+      "title": "Missing bookings",
+      "allCovered": "All covered ✓",
+      "allCoveredDescription": "Every leg and night of this trip has a booking.",
+      "legs": "{count, plural, one {# leg without transport} other {# legs without transport}}",
+      "nights": "{count, plural, one {# night without a stay} other {# nights without a stay}}",
+      "nightsNotCovered": "{count, plural, one {# night not covered ({dates})} other {# nights not covered ({dates})}}",
+      "noDate": "no date, no booking"
+    },
+    "strip": {
+      "title": "Trip timeline",
+      "transport": "Transport",
+      "stays": "Stays",
+      "legGap": "{title} · no booking. Click to add one.",
+      "legGapLabel": "{title}: no booking. Add booking",
+      "stayGap": "{title} · {detail}. Click to add a stay.",
+      "stayGapLabel": "{title}: {detail}. Add booking"
+    },
+    "alerts": {
+      "paymentOverdue": "Payment for {name} was due {date}",
+      "payIn": "{days, plural, =0 {Pay for {name} today} one {Pay for {name} tomorrow} other {Pay for {name} in # days}}",
+      "payAmountIn": "{days, plural, =0 {Pay {amount} for {name} today} one {Pay {amount} for {name} tomorrow} other {Pay {amount} for {name} in # days}}",
+      "paymentDetail": "{status} · due on {date}",
+      "freeCancelEnds": "{days, plural, one {Free cancellation for {name} ends within a day} other {Free cancellation for {name} ends in # days}}",
+      "freeCancelDetail": "Until {date}, {time} local time. After that it's non-refundable.",
+      "checkInOpen": "Online check-in is open for {title}",
+      "departs": "departs {date} {time}",
+      "departsZone": "departs {date} {time} {zone}",
+      "checkIn": "Check in",
+      "findCheckIn": "Find check-in",
+      "notificationTitle": "Online check-in is open"
+    },
+    "parse": {
+      "pasteFirst": "Paste the confirmation text first",
+      "tooLong": "That's too long: paste only the booking part",
+      "failed": "Couldn't read that confirmation. Fill in the form by hand."
+    },
+    "noFile": "No file"
   },
   "packing": {
     "createTripFirst": "Create a trip first",
@@ -4446,7 +4635,18 @@
       "noProvider": "No search provider available",
       "noResults": "No results for “{query}”",
       "tooFar": "Nearest match was {distance} km from {city} (limit {limit} km)"
-    }
+    },
+    "notificationsTitle": "Notifications",
+    "checkInNotifications": {
+      "checkInTitle": "Online check-in opens",
+      "checkInDescription": "A notification when a flight’s check-in window opens, while Atlas is open in a tab. This browser only.",
+      "checkInToggle": "Notify when online check-in opens",
+      "enabled": "You'll be notified when online check-in opens",
+      "unsupported": "This browser can't show notifications.",
+      "blocked": "Notifications are blocked for Atlas. Allow them in the browser's site settings, then try again.",
+      "blockedHint": "Notifications are blocked for this site in the browser’s settings."
+    },
+    "notificationsDescription": "Reminders Atlas shows in this browser. No push server: they appear only while Atlas is open."
   },
   "notesEditor": {
     "write": "Write",

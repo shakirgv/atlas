@@ -3,12 +3,13 @@
  * for flights that only exist in the itinerary. Times are stored as local wall time, so each is turned
  * into UTC with the zone of the place it happens in; calendars then show it correctly anywhere.
  */
-import { TZDate } from "@date-fns/tz";
 import { shiftIso } from "@/lib/dates";
 import { normalizeName } from "@/lib/normalize-name";
 import type { Stop } from "@/lib/route";
 import { bookingDate, isStayBooking, matchStopsToBookings, modeInTitle, stopClass, type TimelineBooking, type TimelineDay, type TimelineStop } from "@/lib/timeline";
-import { isValidTimeZone } from "@/lib/timezones";
+import { wallTimeToUtc } from "@/lib/timezones";
+
+export { wallTimeToUtc };
 
 export type IcsStop = Pick<Stop, "key" | "name" | "tz" | "arrive" | "depart"> & { country: string; cityId: string | null };
 export type IcsHome = { name: string; tz: string | null };
@@ -22,13 +23,6 @@ export type IcsEvent = {
 
 const TRANSPORT = new Set(["flight", "train", "bus", "ferry", "car"]);
 const HOUR = 3_600_000;
-
-/** "2027-02-03T14:30" in a zone → the moment it happens. Without a usable zone it is read as UTC. */
-export function wallTimeToUtc(value: string, tz: string | null | undefined): Date {
-  const [y = 1970, m = 1, d = 1, h = 0, min = 0] = value.split(/\D+/).slice(0, 5).map(Number);
-  if (!isValidTimeZone(tz)) return new Date(Date.UTC(y, m - 1, d, h, min));
-  return new Date(new TZDate(y, m - 1, d, h, min, tz).getTime());
-}
 
 const dated = (stops: IcsStop[]) => stops.filter((s) => s.arrive || s.depart);
 

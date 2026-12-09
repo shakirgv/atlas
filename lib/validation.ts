@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ITEM_KINDS } from "@/lib/item-icons";
+import { detailsSchema, PAYMENT_STATUSES } from "@/lib/booking-model";
 import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
@@ -443,8 +444,26 @@ export const bookingSchema = z.object({
     .transform((v) => (v ? v : null)),
   status: z.enum(BOOKING_STATUSES),
   add_expense: z.boolean().optional(),
+  // 022_booking_details.sql
+  start_tz: timeZoneStr.optional(),
+  end_tz: timeZoneStr.optional(),
+  from_city: optText(120).optional(),
+  payment_status: z.enum(PAYMENT_STATUSES).optional(),
+  amount_paid: optNumber.refine((v) => v === null || v >= 0, "Enter an amount").optional(),
+  payment_due: dateStr.optional(),
+  free_cancel_until: z
+    .string()
+    .nullish()
+    .transform((v) => (v ? v.slice(0, 16) : null))
+    .refine((v) => !v || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v), "Enter the full date and time")
+    .optional(),
+  notes: optText(5000).optional(),
+  details: detailsSchema.optional(),
+  /** Documents attached to the booking (uploaded ones are created first, then linked here). */
+  attachment_ids: z.array(z.uuid()).max(50).optional(),
 });
 export type BookingInput = z.input<typeof bookingSchema>;
+export type BookingOutput = z.output<typeof bookingSchema>;
 
 export const countryReviewSchema = z.object({
   best_experience: optText(2000),

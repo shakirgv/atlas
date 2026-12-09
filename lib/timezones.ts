@@ -1,4 +1,4 @@
-import { tzOffset } from "@date-fns/tz";
+import { TZDate, tzOffset } from "@date-fns/tz";
 
 /**
  * Client-safe time zone helpers (Intl-based, DST-aware). The coordinate → zone lookup
@@ -83,4 +83,11 @@ export function browserTimeZone() {
 export function zoneCity(tz: string | null | undefined) {
   if (!tz) return "";
   return (tz.split("/").pop() ?? tz).replace(/_/g, " ");
+}
+
+/** "2027-02-03T14:30" in a zone → the moment it happens. Without a usable zone it is read as UTC. */
+export function wallTimeToUtc(value: string, tz: string | null | undefined): Date {
+  const [y = 1970, m = 1, d = 1, h = 0, min = 0] = value.split(/\D+/).slice(0, 5).map(Number);
+  if (!isValidTimeZone(tz)) return new Date(Date.UTC(y, m - 1, d, h, min));
+  return new Date(new TZDate(y, m - 1, d, h, min, tz).getTime());
 }

@@ -50,3 +50,4 @@ supabase/.branches/
 
 # MapLibre worker, copied from node_modules on install
 /public/maplibre/
+/public/pdfjs/

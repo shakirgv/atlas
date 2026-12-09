@@ -62,6 +62,8 @@ export const MIGRATION_019 = "The new city details need one more SQL step: run s
 
 export const MIGRATION_020 = "The new place details (visit time, tickets, must-see) need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then try again.";
 
+export const MIGRATION_022 = "Saved, without the new booking details (time zones, payment, free cancellation, attachments, notes): run supabase/migrations/022_booking_details.sql in the Supabase SQL editor, then save again.";
+
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */
 export function refreshAll() {
   revalidatePath("/", "layout");

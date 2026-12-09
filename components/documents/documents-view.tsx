@@ -32,7 +32,8 @@ function fmtSize(n: number | null) {
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`;
 }
 
-function Preview({ doc, vault, onClose }: { doc: DocumentRow; vault: VaultState; onClose: () => void }) {
+/** A document's file in a dialog: image or PDF inline, else a download. Also opened from a booking's attachments. */
+export function DocumentPreview({ doc, vault, onClose }: { doc: DocumentRow; vault: VaultState; onClose: () => void }) {
   const [state, setState] = useState<{ url: string; mime: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The server has the last word: after a timeout this page still thinks it's open until a link is refused.
@@ -318,7 +319,7 @@ export function DocumentsView({
       )}
         </TabsContent>
       </Tabs>
-      {open && <Preview key={open.id} doc={open} vault={vault} onClose={() => setOpen(null)} />}
+      {open && <DocumentPreview key={open.id} doc={open} vault={vault} onClose={() => setOpen(null)} />}
       {editing && <DocumentDialog open onOpenChange={(o) => !o && setEditing(null)} document={editing} />}
     </PageTransition>
   );

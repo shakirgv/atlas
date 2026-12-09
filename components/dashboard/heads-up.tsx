@@ -49,7 +49,7 @@ function useColdAlert(stop: WeatherStop | null): { alert: Alert | null; loading:
 function AlertRow({ a }: { a: Alert }) {
   return (
     <li>
-      <Link href={a.href} className={cn("flex items-start gap-3 rounded-xl p-2.5 transition-colors", a.level === "danger" ? "bg-danger-soft hover:bg-danger/15" : a.level === "warning" ? "bg-planned-soft hover:bg-planned/25" : "bg-surface-2 hover:bg-ink/5")}>
+      <Link href={a.href} {...(/^https?:/.test(a.href) ? { target: "_blank", rel: "noopener noreferrer" } : {})} className={cn("flex items-start gap-3 rounded-xl p-2.5 transition-colors", a.level === "danger" ? "bg-danger-soft hover:bg-danger/15" : a.level === "warning" ? "bg-planned-soft hover:bg-planned/25" : "bg-surface-2 hover:bg-ink/5")}>
         {a.level === "info" ? <Info className="mt-0.5 size-4 shrink-0 text-wishlist" /> : <AlertTriangle className={cn("mt-0.5 size-4 shrink-0", a.level === "danger" ? "text-danger" : "text-[#b57a14] dark:text-planned")} />}
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium">{a.title}</span>

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bot, Database, Languages, Download, FileJson, House, Link2, LockKeyhole, LogOut, MapPinned, Monitor, Moon, Palette, Sparkles, Sun, Trash2, Upload, User } from "lucide-react";
+import { Bell, Bot, Database, Languages, Download, FileJson, House, Link2, LockKeyhole, LogOut, MapPinned, Monitor, Moon, Palette, Sparkles, Sun, Trash2, Upload, User } from "lucide-react";
 import { toast } from "sonner";
 import { signOut } from "@/actions/auth";
 import { deleteSampleData, loadSampleData } from "@/actions/sample";
@@ -26,6 +26,7 @@ import { SecuritySection } from "./security-section";
 import { EnrichmentSection } from "./enrichment-section";
 import { AiSection } from "./ai-section";
 import { LanguageSection } from "./language-section";
+import { NotificationsSection } from "./notifications-section";
 import { ShareLinksSection } from "@/components/share/share-dialog";
 
 type In = z.input<typeof settingsSchema>;
@@ -144,6 +145,10 @@ export function SettingsView({ settings, email, hasSample, mfaEnabled, hasPin, s
 
       <Section id="ai" icon={Bot} title="AI" description="Atlas AI on the Claude API: your spend limit, models, features and privacy.">
         <AiSection />
+      </Section>
+
+      <Section id="notifications" icon={Bell} title="Notifications" description="Reminders Atlas shows in this browser. No push server: they appear only while Atlas is open.">
+        <NotificationsSection />
       </Section>
 
       <Section id="language" icon={Languages} title="Language" description="Flashcards, daily goal and reminder, speech voices, and your recordings (kept on this device only).">

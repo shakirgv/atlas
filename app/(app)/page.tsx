@@ -23,6 +23,9 @@ import { dayTimeline } from "@/lib/timeline";
 import { getLiveRates } from "@/lib/fx";
 import { destinationCurrency, goodToKnow } from "@/lib/good-to-know";
 import { tripChecks, tripDates } from "@/lib/trip-checks";
+import { bookingAlerts, upcomingCheckIns, type AlertBooking } from "@/lib/booking-alerts";
+import { zonesOf } from "@/lib/booking-place";
+import { placeContext } from "@/lib/server/booking-context";
 import { tripProgress } from "@/lib/trip-progress";
 import { homeOf, tripLegs } from "@/lib/trip-route";
 import { dailyBudget } from "@/lib/dashboard-budget";
@@ -167,6 +170,17 @@ export default async function DashboardPage() {
     if (gap) checks.push({ id: `insurance-gap-${trip.id}`, level: "warning", kind: "insurance", title: `Travel insurance doesn't cover all of ${trip.title}`, detail: gap.doc?.title ?? "Travel insurance", href: gap.doc ? `/documents?open=${gap.doc.id}` : "/documents", action: "Open document" });
   }
 
+  // Bookings: payments due, free cancellation ending, online check-in open. Trips that are not over only.
+  const liveTripIds = new Set(g.trips.filter((t) => t.status !== "completed" && !(t.end_date && t.end_date < today)).map((t) => t.id));
+  const bookingCtx = placeContext({ countries: g.countries, cities: g.cities, days: g.days, settings: scope.settings });
+  const cityNameOf = new Map(g.cities.map((c) => [c.id, c.name]));
+  const alertBookings: AlertBooking[] = g.bookings
+    .filter((b) => liveTripIds.has(b.trip_id))
+    .map((b) => ({ booking: b, zones: zonesOf(b, bookingCtx), city: b.city_id ? (cityNameOf.get(b.city_id) ?? null) : null }));
+  const now = new Date();
+  checks.push(...bookingAlerts(alertBookings, now, today));
+  const checkIns = upcomingCheckIns(alertBookings, now);
+
   // Planned places whose last day has passed, newest first: "Did you visit it?".
   const dayOfId = new Map(g.days.map((d) => [d.id, d]));
   const daysByPlace = new Map<string, PlaceDayRef[]>();
@@ -223,6 +237,7 @@ export default async function DashboardPage() {
       budgetExtras={budgetExtras}
       countdown={trip && !over && span.departure ? { tripId: trip.id, departure: span.departure, today, done: tasksDone } : null}
       coldCheck={destination && !destination.isHome ? destination.weather : null}
+      checkIns={checkIns}
       alerts={[...checks, ...placeAlerts, ...buildAlerts({
         documents: g.documents,
         trips: g.trips,
