@@ -38,6 +38,15 @@ const nextConfig: NextConfig = {
         ],
       },
       { source: "/s/:token", headers: [{ key: "Cache-Control", value: "private, no-store" }] },
+      // Emergency document links: never indexed, cached or passed on as a referrer.
+      {
+        source: "/emergency/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
       {
         source: "/share/:path*",
         headers: [

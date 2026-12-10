@@ -23,6 +23,8 @@ export type Database = {
           }
         },"public": {
           Tables: {
+"document_events": { Row: { "id": string, "user_id": string, "document_id": string | null, "document_title": string | null, "action": string, "detail": string | null, "created_at": string }; ComputedFields: never; Insert: { "id"?: string, "user_id"?: string, "document_id"?: string | null, "document_title"?: string | null, "action": string, "detail"?: string | null, "created_at"?: string }; Update: { "id"?: string, "user_id"?: string, "document_id"?: string | null, "document_title"?: string | null, "action"?: string, "detail"?: string | null, "created_at"?: string }; Relationships: [] },
+"emergency_links": { Row: { "id": string, "user_id": string, "token_hash": string, "code_hash": string, "code_salt": string, "document_ids": string[], "label": string | null, "expires_at": string, "revoked_at": string | null, "access_count": number, "failed_attempts": number, "locked_until": string | null, "session_hash": string | null, "session_until": string | null, "last_access_at": string | null, "created_at": string }; ComputedFields: never; Insert: { "id"?: string, "user_id"?: string, "token_hash": string, "code_hash": string, "code_salt": string, "document_ids": string[], "label"?: string | null, "expires_at": string, "revoked_at"?: string | null, "access_count"?: number, "failed_attempts"?: number, "locked_until"?: string | null, "session_hash"?: string | null, "session_until"?: string | null, "last_access_at"?: string | null, "created_at"?: string }; Update: { "id"?: string, "user_id"?: string, "token_hash"?: string, "code_hash"?: string, "code_salt"?: string, "document_ids"?: string[], "label"?: string | null, "expires_at"?: string, "revoked_at"?: string | null, "access_count"?: number, "failed_attempts"?: number, "locked_until"?: string | null, "session_hash"?: string | null, "session_until"?: string | null, "last_access_at"?: string | null, "created_at"?: string }; Relationships: [] },
 "memory_prompt_skips": { Row: { "user_id": string, "trip_id": string, "date": string, "created_at": string }; ComputedFields: never; Insert: { "user_id"?: string, "trip_id": string, "date": string, "created_at"?: string }; Update: { "user_id"?: string, "trip_id"?: string, "date"?: string, "created_at"?: string }; Relationships: [] },
 "booking_documents": { Row: { "booking_id": string, "document_id": string, "user_id": string, "created_at": string }; ComputedFields: never; Insert: { "booking_id": string, "document_id": string, "user_id"?: string, "created_at"?: string }; Update: { "booking_id"?: string, "document_id"?: string, "user_id"?: string, "created_at"?: string }; Relationships: [] },
 "ai_settings": { Row: { "user_id": string, "updated_at": string, "monthly_limit_usd": number | null, "daily_limit_usd": number | null, "assistant_model": string | null, "extraction_model": string | null, "features": Json, "retention": string }; ComputedFields: never; Insert: { "user_id"?: string, "updated_at"?: string, "monthly_limit_usd"?: number | null, "daily_limit_usd"?: number | null, "assistant_model"?: string | null, "extraction_model"?: string | null, "features"?: Json, "retention"?: string }; Update: { "user_id"?: string, "updated_at"?: string, "monthly_limit_usd"?: number | null, "daily_limit_usd"?: number | null, "assistant_model"?: string | null, "extraction_model"?: string | null, "features"?: Json, "retention"?: string }; Relationships: [] },
@@ -563,7 +565,13 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "atlas_apply_date_shift":
+            "atlas_emergency_claim":
+{ Args: { "p_id": string }; Returns: boolean
+                           },
+"atlas_emergency_success":
+{ Args: { "p_id": string,"p_session_hash": string,"p_minutes": number }; Returns: undefined
+                           },
+"atlas_apply_date_shift":
 { Args: { "p_changes": Json,"p_days": number,"p_label": string,"p_trip_id": string }; Returns: string
                            },
 "enrichment_bump":

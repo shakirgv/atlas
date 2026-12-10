@@ -4,7 +4,8 @@ import type { Database } from "@/lib/database.types";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/config";
 import { createRateLimiter, isLikelyBot } from "@/lib/share";
 
-const PUBLIC_PATHS = ["/login"];
+// The offline documents viewer has no server data, so it must open signed out and offline alike.
+const PUBLIC_PATHS = ["/login", "/offline-documents"];
 
 function isPublic(pathname: string) {
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
@@ -34,7 +35,7 @@ function shareResponse(request: NextRequest) {
 /** Refreshes the Supabase session cookie and redirects anonymous visitors to /login. */
 export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (path.startsWith("/s/") || path.startsWith("/share/")) return shareResponse(request);
+  if (path.startsWith("/s/") || path.startsWith("/share/") || path.startsWith("/emergency/")) return shareResponse(request);
 
   // Without credentials the app renders a "Setup required" screen instead of crashing.
   if (!isSupabaseConfigured) return NextResponse.next({ request });

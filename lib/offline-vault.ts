@@ -1,0 +1,156 @@
+/**
+ * Encrypted offline copies of documents, kept in this browser's IndexedDB.
+ *
+ * - The key comes from a separate offline passphrase (not the PIN, not the account password) through
+ *   PBKDF2-SHA256 with 600,000 iterations and a random salt, and is never stored or exported.
+ * - Each file and its details (title, file name, type of file) are sealed with AES-GCM under a fresh IV.
+ *   Only the document id, its kind and the save date are readable without the passphrase.
+ * - A forgotten passphrase can't be recovered: the copies can only be removed and saved again.
+ * Nothing here is sent anywhere.
+ */
+
+const DB_NAME = "atlas-offline";
+const DOCS = "docs";
+const META = "meta";
+export const OFFLINE_ITERATIONS = 600_000;
+export const OFFLINE_MIN_PASSPHRASE = 8;
+const CHECK = "atlas-offline-ok";
+
+type Sealed = { iv: Uint8Array; data: ArrayBuffer };
+type Verifier = { key: "verifier"; salt: Uint8Array; iterations: number } & Sealed;
+type DocRecord = { id: string; type: string; savedAt: string } & Sealed;
+export type OfflineCopy = { id: string; type: string; savedAt: string };
+export type OpenedCopy = { title: string; name: string | null; mime: string | null; bytes: ArrayBuffer };
+
+export const offlineSupported = () => typeof indexedDB !== "undefined" && typeof crypto !== "undefined" && Boolean(crypto.subtle);
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DOCS)) db.createObjectStore(DOCS, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(META)) db.createObjectStore(META, { keyPath: "key" });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await open();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(store, mode);
+      const req = fn(tx.objectStore(store));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+async function deriveKey(passphrase: string, salt: Uint8Array, iterations: number) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(passphrase), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: salt as BufferSource, iterations }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+
+async function seal(key: CryptoKey, plain: ArrayBuffer | Uint8Array): Promise<Sealed> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { iv, data: await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv as BufferSource }, key, plain as BufferSource) };
+}
+
+const unseal = (key: CryptoKey, s: Sealed) => crypto.subtle.decrypt({ name: "AES-GCM", iv: s.iv as BufferSource }, key, s.data);
+
+export async function hasOfflinePassphrase() {
+  if (!offlineSupported()) return false;
+  return Boolean(await run<Verifier | undefined>(META, "readonly", (s) => s.get("verifier")));
+}
+
+/** Sets the passphrase the first time; after that, checks it. Throws on a wrong one. */
+export async function unlockOffline(passphrase: string): Promise<CryptoKey> {
+  if (passphrase.length < OFFLINE_MIN_PASSPHRASE) throw new Error(`Use at least ${OFFLINE_MIN_PASSPHRASE} characters.`);
+  const existing = await run<Verifier | undefined>(META, "readonly", (s) => s.get("verifier"));
+  if (existing) {
+    const key = await deriveKey(passphrase, existing.salt, existing.iterations);
+    try {
+      await unseal(key, existing);
+    } catch {
+      throw new Error("That passphrase is not correct.");
+    }
+    return key;
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await deriveKey(passphrase, salt, OFFLINE_ITERATIONS);
+  const verifier: Verifier = { key: "verifier", salt, iterations: OFFLINE_ITERATIONS, ...(await seal(key, new TextEncoder().encode(CHECK))) };
+  await run(META, "readwrite", (s) => s.put(verifier));
+  return key;
+}
+
+export async function saveOfflineCopy(key: CryptoKey, doc: { id: string; type: string; title: string; name: string | null; mime: string | null; bytes: ArrayBuffer }) {
+  const details = new TextEncoder().encode(JSON.stringify({ title: doc.title, name: doc.name, mime: doc.mime }));
+  // Details length (4 bytes), details, then the file: one sealed blob.
+  const plain = new Uint8Array(4 + details.length + doc.bytes.byteLength);
+  new DataView(plain.buffer).setUint32(0, details.length);
+  plain.set(details, 4);
+  plain.set(new Uint8Array(doc.bytes), 4 + details.length);
+  const record: DocRecord = { id: doc.id, type: doc.type, savedAt: new Date().toISOString(), ...(await seal(key, plain)) };
+  await run(DOCS, "readwrite", (s) => s.put(record));
+}
+
+export async function openOfflineCopy(key: CryptoKey, id: string): Promise<OpenedCopy> {
+  const rec = await run<DocRecord | undefined>(DOCS, "readonly", (s) => s.get(id));
+  if (!rec) throw new Error("This copy is no longer on this device.");
+  const plain = new Uint8Array(await unseal(key, rec));
+  const len = new DataView(plain.buffer).getUint32(0);
+  const details = JSON.parse(new TextDecoder().decode(plain.subarray(4, 4 + len))) as Omit<OpenedCopy, "bytes">;
+  return { ...details, bytes: plain.slice(4 + len).buffer };
+}
+
+export async function listOfflineCopies(): Promise<OfflineCopy[]> {
+  if (!offlineSupported()) return [];
+  try {
+    const all = await run<DocRecord[]>(DOCS, "readonly", (s) => s.getAll());
+    return all.map((r) => ({ id: r.id, type: r.type, savedAt: r.savedAt })).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  } catch {
+    return [];
+  }
+}
+
+export async function removeOfflineCopy(id: string) {
+  await run(DOCS, "readwrite", (s) => s.delete(id));
+}
+
+/** Everything, the passphrase check included: used by "Remove offline copies" and on sign-out. */
+export function clearOfflineCopies(): Promise<void> {
+  if (!offlineSupported()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+}
+
+const VIEWER = "/offline-documents";
+const STATIC_CACHE = "atlas-static-v1";
+const VIEWER_CACHE = "atlas-offline-v1";
+
+/**
+ * Keeps the offline viewer usable without a connection: its page and every script and style it names.
+ * The page holds no data of its own; the copies are only in IndexedDB.
+ */
+export async function warmOfflineViewer() {
+  if (typeof caches === "undefined") return;
+  try {
+    const res = await fetch(VIEWER, { cache: "no-store", credentials: "same-origin" });
+    if (!res.ok || res.redirected) return;
+    const html = await res.clone().text();
+    await (await caches.open(VIEWER_CACHE)).put(VIEWER, res);
+    const assets = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) ?? [])];
+    const cache = await caches.open(STATIC_CACHE);
+    await Promise.all(assets.map((a) => cache.add(a).catch(() => undefined)));
+  } catch {
+    // Offline or blocked: the viewer is cached next time.
+  }
+}

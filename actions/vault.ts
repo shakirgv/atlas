@@ -8,7 +8,7 @@ import type { Database } from "@/lib/database.types";
 import { VAULT_COOKIE } from "@/lib/vault";
 import { hashPin, newSalt, newUnlockToken } from "@/lib/vault-crypto";
 import { LOCK_TIMEOUTS, PIN_PATTERN } from "@/lib/vault-mask";
-import { fail, must, ok, refreshAll } from "@/actions/_util";
+import { fail, MIGRATION_027, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
 
 const pinSchema = z.string().regex(PIN_PATTERN, "A PIN is 4 to 8 digits");
@@ -100,8 +100,11 @@ export async function removeVaultPin(input: { password: string }): Promise<Actio
 export async function setLockTimeout(minutes: number): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
-    const value = z.number().refine((n) => (LOCK_TIMEOUTS as readonly number[]).includes(n), "Pick 1, 5, 15 or 30 minutes").parse(minutes);
-    must(await supabase.from("settings").upsert({ user_id: user.id, lock_timeout_minutes: value }, { onConflict: "user_id" }));
+    const value = z.number().refine((n) => (LOCK_TIMEOUTS as readonly number[]).includes(n), "Pick 1, 5 or 15 minutes, or 1 hour").parse(minutes);
+    const res = await supabase.from("settings").upsert({ user_id: user.id, lock_timeout_minutes: value }, { onConflict: "user_id" });
+    // 1 hour is allowed from migration 027 on: before it the database's check refuses it.
+    if (res.error?.code === "23514") throw new Error(MIGRATION_027);
+    must(res);
     refreshAll();
     return ok();
   } catch (e) {

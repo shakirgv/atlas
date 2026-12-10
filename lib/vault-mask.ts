@@ -8,7 +8,9 @@ export const PIN_PATTERN = /^\d{4,8}$/;
 export const SENSITIVE_TYPES: readonly string[] = Object.entries(DOCUMENT_TYPE_RULES)
   .filter(([, r]) => r.sensitive)
   .map(([t]) => t);
-export const LOCK_TIMEOUTS = [1, 5, 15, 30] as const;
+/** Auto-lock choices in minutes. 30 is no longer offered, but rows that already have it keep working. */
+export const LOCK_TIMEOUTS = [1, 5, 15, 60] as const;
+export const lockTimeoutLabel = (m: number) => (m === 60 ? "1 hour" : m === 1 ? "1 minute" : `${m} minutes`);
 
 export type VaultState = { hasPin: boolean; unlocked: boolean; pinLength: number | null; lockedUntil: string | null };
 

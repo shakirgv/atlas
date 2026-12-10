@@ -1,0 +1,89 @@
+"use client";
+import { useState, useTransition } from "react";
+import { Download, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { getDocumentUrl } from "@/actions/documents";
+import { logDocumentAction } from "@/actions/document-activity";
+import { fmtDate, todayIso } from "@/lib/dates";
+import { WATERMARK_PURPOSES, watermarkText } from "@/lib/watermark-text";
+import type { DocumentRow } from "@/lib/types";
+import { VAULT_LOCKED } from "@/lib/vault-mask";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/input";
+import { FilterChip } from "@/components/ui/misc";
+import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
+
+const CUSTOM = "custom";
+
+/**
+ * "Watermarked copy": the file is fetched through its 5-minute link and stamped in this browser with a
+ * diagonal, repeated line such as "For hotel check-in only · 10 Dec 2026". The stored original is unchanged.
+ */
+export function WatermarkDialog({ doc, onOpenChange, onLocked }: { doc: DocumentRow; onOpenChange: (o: boolean) => void; onLocked: () => void }) {
+  const [purpose, setPurpose] = useState<string>(WATERMARK_PURPOSES[0]);
+  const [custom, setCustom] = useState("");
+  const [pending, start] = useTransition();
+  const label = purpose === CUSTOM ? custom.trim() : purpose;
+  const text = watermarkText(label || "Copy", fmtDate(todayIso()));
+
+  const make = () =>
+    start(async () => {
+      const res = await getDocumentUrl(doc.id);
+      if (!res.ok) {
+        if (res.error === VAULT_LOCKED) return void onLocked();
+        return void toast.error(res.error);
+      }
+      try {
+        const { makeWatermarkedCopy, saveBlob } = await import("@/lib/watermark-client");
+        const copy = await makeWatermarkedCopy(res.data.url, { name: res.data.name, mime: res.data.mime, title: doc.title }, text);
+        saveBlob(copy.blob, copy.name);
+        void logDocumentAction(doc.id, "watermarked", label || "Copy");
+        toast.success("Watermarked copy saved. The original is unchanged.");
+        onOpenChange(false);
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Could not make the copy.");
+      }
+    });
+
+  return (
+    <ResponsiveDialog
+      open
+      onOpenChange={onOpenChange}
+      title="Watermarked copy"
+      description="For sending a copy to a hotel, embassy or rental desk. Made on this device; the original stays as it is."
+      footer={
+        <Button onClick={make} disabled={pending || (purpose === CUSTOM && !custom.trim())}>
+          {pending ? <Loader2 className="animate-spin" /> : <Download />} Save copy
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4 pb-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Purpose">
+          {WATERMARK_PURPOSES.map((p) => (
+            <FilterChip key={p} active={purpose === p} onClick={() => setPurpose(p)}>
+              {p}
+            </FilterChip>
+          ))}
+          <FilterChip active={purpose === CUSTOM} onClick={() => setPurpose(CUSTOM)}>
+            Own text
+          </FilterChip>
+        </div>
+        {purpose === CUSTOM && (
+          <Field label="Watermark text" htmlFor="wm-text">
+            <Input id="wm-text" value={custom} maxLength={60} onChange={(e) => setCustom(e.target.value)} placeholder="For Hotel Astoria only" autoFocus />
+          </Field>
+        )}
+        <div className="relative grid h-28 place-items-center overflow-hidden rounded-xl border border-border bg-surface-2" aria-hidden>
+          <div className="absolute inset-0 flex -rotate-[30deg] scale-150 flex-col justify-center gap-5 text-[11px] font-bold text-danger/30">
+            {[0, 1, 2, 3].map((i) => (
+              <span key={i} className="whitespace-nowrap">
+                {`${text}     ${text}     ${text}`}
+              </span>
+            ))}
+          </div>
+        </div>
+        <p className="text-xs text-muted">PDFs stay PDFs; photos are saved as images. Letters outside Western European alphabets show as “?” in PDFs.</p>
+      </div>
+    </ResponsiveDialog>
+  );
+}

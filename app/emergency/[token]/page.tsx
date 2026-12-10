@@ -1,0 +1,91 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { FileText, ShieldAlert, ShieldCheck } from "lucide-react";
+import { APP_NAME } from "@/lib/config";
+import { fmtDate } from "@/lib/dates";
+import { DOCUMENT_TYPE_META } from "@/lib/icons";
+import { createAdminClient, isSharingEnabled } from "@/lib/supabase/admin";
+import { emergencyCookie, findEmergencyLink, sessionValid } from "@/lib/server/emergency";
+import { normalizeDocumentType } from "@/lib/types";
+import { EmergencyCodeForm } from "./code-form";
+
+export const metadata: Metadata = { title: { absolute: `Emergency documents · ${APP_NAME}` }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-10">
+      <div className="card flex w-full max-w-md flex-col gap-5 p-6">{children}</div>
+    </main>
+  );
+}
+
+function Closed({ text }: { text: string }) {
+  return (
+    <Shell>
+      <ShieldAlert className="size-8 text-danger" />
+      <h1 className="font-display text-2xl font-semibold">Link not available</h1>
+      <p className="text-sm text-muted">{text}</p>
+    </Shell>
+  );
+}
+
+/**
+ * The page someone opens from an emergency link. Nothing about the documents shows until the code is
+ * entered; then only the chosen documents, each served as a watermarked copy, for 30 minutes.
+ */
+export default async function EmergencyPage({ params }: PageProps<"/emergency/[token]">) {
+  const { token } = await params;
+  if (!isSharingEnabled()) return <Closed text="Sharing is not set up on this server." />;
+  const admin = createAdminClient();
+  const found = await findEmergencyLink(admin, token);
+  if (found.kind !== "open") return <Closed text="This link has expired or was revoked. Ask the person who sent it for a new one." />;
+  const { link } = found;
+  const session = (await cookies()).get(emergencyCookie(link.id))?.value;
+
+  if (!sessionValid(link, session)) {
+    return (
+      <Shell>
+        <ShieldCheck className="size-8 text-accent" />
+        <div className="flex flex-col gap-1.5">
+          <h1 className="font-display text-2xl font-semibold">Emergency documents</h1>
+          <p className="text-sm text-muted">Someone shared travel documents with you. Enter the 6-digit code they gave you separately.</p>
+        </div>
+        <EmergencyCodeForm token={token} />
+        <p className="text-xs text-muted">This link works until {fmtDate(link.expires_at)}. Wrong codes pause it, and too many close it.</p>
+      </Shell>
+    );
+  }
+
+  const { data: docs } = await admin.from("documents").select("id, title, type").in("id", link.document_ids).eq("user_id", link.user_id);
+  const list = (docs ?? []).sort((a, b) => link.document_ids.indexOf(a.id) - link.document_ids.indexOf(b.id));
+  return (
+    <Shell>
+      <div className="flex flex-col gap-1.5">
+        <h1 className="font-display text-2xl font-semibold">Emergency documents</h1>
+        <p className="text-sm text-muted">Each file opens as a copy marked “Emergency copy” with today’s date. This page closes after 30 minutes; enter the code again to come back.</p>
+      </div>
+      {list.length ? (
+        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+          {list.map((d) => {
+            const m = DOCUMENT_TYPE_META[normalizeDocumentType(d.type)];
+            return (
+              <li key={d.id}>
+                <a href={`/emergency/${token}/file/${d.id}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-3 text-sm hover:bg-ink/5">
+                  <m.icon className="size-5 shrink-0 text-accent" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{d.title}</span>
+                    <span className="text-xs text-muted">{m.label}</span>
+                  </span>
+                  <FileText className="size-4 text-muted" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted">The documents on this link were removed.</p>
+      )}
+      <p className="text-xs text-muted">Link valid until {fmtDate(link.expires_at)}.</p>
+    </Shell>
+  );
+}

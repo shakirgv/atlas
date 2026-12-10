@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Archive, CircleCheck, CircleDashed, Download, ExternalLink, FileText, History, Loader2, Lock, MoreHorizontal, Paperclip, Pencil, Plus, RefreshCw, Search, ShieldCheck, Trash2, TriangleAlert, Upload } from "lucide-react";
+import { Archive, CircleCheck, CircleDashed, Download, ExternalLink, FileText, HardDriveDownload, History, Loader2, Lock, MoreHorizontal, Paperclip, Pencil, Plus, RefreshCw, Search, ShieldCheck, Siren, Stamp, Trash2, TriangleAlert, Upload, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 import { deleteDocument, getDocumentUrl } from "@/actions/documents";
 import type { DocWarning } from "@/lib/document-warnings";
@@ -30,6 +30,10 @@ import { Input } from "@/components/ui/input";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { useWorkspace } from "@/components/shell/workspace";
 import { WarningBanners } from "./warning-banners";
+import { DocumentHistory } from "./document-history";
+import { EmergencyDialog } from "./emergency-dialog";
+import { OfflineCopyDialog, useOfflineIds } from "./offline-copy";
+import { WatermarkDialog } from "./watermark-dialog";
 
 function fmtSize(n: number | null) {
   if (!n) return "";
@@ -57,6 +61,7 @@ export function DocumentPreview({
   const [refused, setRefused] = useState(false);
   const locked = isDocumentLocked(doc, vault) || refused;
   const [downloading, start] = useTransition();
+  const [tool, setTool] = useState<"watermark" | "offline" | null>(null);
   const meta = DOCUMENT_TYPE_META[doc.type as DocumentType] ?? DOCUMENT_TYPE_META.other;
 
   useEffect(() => {
@@ -96,6 +101,12 @@ export function DocumentPreview({
       footer={
         doc.file_path && !locked ? (
           <>
+            <Button variant="ghost" onClick={() => setTool("offline")}>
+              <HardDriveDownload /> Save offline
+            </Button>
+            <Button variant="ghost" onClick={() => setTool("watermark")}>
+              <Stamp /> Watermarked copy
+            </Button>
             {state && (
               <Button variant="secondary" asChild>
                 <a href={state.url} target="_blank" rel="noopener noreferrer">
@@ -162,8 +173,11 @@ export function DocumentPreview({
             </ul>
           </section>
         )}
+        {!locked && <DocumentHistory docId={doc.id} />}
         {!locked && <p className="mt-3 text-xs text-muted">Links expire after 5 minutes for privacy.</p>}
       </div>
+      {tool === "watermark" && <WatermarkDialog doc={doc} onOpenChange={(o) => !o && setTool(null)} onLocked={() => (setTool(null), setRefused(true))} />}
+      {tool === "offline" && <OfflineCopyDialog doc={doc} onOpenChange={(o) => !o && setTool(null)} onLocked={() => (setTool(null), setRefused(true))} />}
     </ResponsiveDialog>
   );
 }
@@ -248,6 +262,9 @@ export function DocumentsView({
   const [editing, setEditing] = useState<DocumentRow | null>(null);
   const [replacing, setReplacing] = useState<DocumentRow | null>(null);
   const [uploading, setUploading] = useState<DocumentPreset | null>(null);
+  const [offlineFor, setOfflineFor] = useState<DocumentRow | null>(null);
+  const [emergency, setEmergency] = useState(false);
+  const offlineIds = useOfflineIds();
   const [, start] = useTransition();
   const set = <K extends keyof DocFilters>(k: K, v: DocFilters[K]) => setFilters((f) => ({ ...f, [k]: v }));
 
@@ -309,6 +326,8 @@ export function DocumentsView({
       onEdit={() => setEditing(d)}
       onReplace={() => setReplacing(d)}
       onDelete={() => void remove(d)}
+      offline={offlineIds.has(d.id)}
+      onSaveOffline={() => (isDocumentLocked(d, vault) ? setOpen(d.id) : setOfflineFor(d))}
     />
   );
 
@@ -323,9 +342,14 @@ export function DocumentsView({
         title="Documents"
         description={live.length ? `${pluralize(live.length, "document")}${expiring ? ` · ${expiring} expiring soon` : ""} · private, opened by 5-minute links` : "Passport, visas, tickets and insurance — private and always at hand."}
         actions={
-          <Button onClick={() => ws.openQuickAdd("document")}>
-            <Plus /> Upload document
-          </Button>
+          <>
+            <Button variant="secondary" onClick={() => setEmergency(true)}>
+              <Siren /> Emergency access
+            </Button>
+            <Button onClick={() => ws.openQuickAdd("document")}>
+              <Plus /> Upload document
+            </Button>
+          </>
         }
       />
       <WarningBanners warnings={warnings} />
@@ -421,6 +445,8 @@ export function DocumentsView({
       {editing && <DocumentDialog open onOpenChange={(o) => !o && setEditing(null)} document={editing} />}
       {replacing && <DocumentDialog open onOpenChange={(o) => !o && setReplacing(null)} replaces={replacing} />}
       {uploading && <DocumentDialog open onOpenChange={(o) => !o && setUploading(null)} preset={uploading} />}
+      {offlineFor && <OfflineCopyDialog doc={offlineFor} onOpenChange={(o) => !o && setOfflineFor(null)} onLocked={() => (setOpen(offlineFor.id), setOfflineFor(null))} />}
+      {emergency && <EmergencyDialog documents={documents} vault={vault} onOpenChange={setEmergency} />}
     </PageTransition>
   );
 }
@@ -478,6 +504,8 @@ function DocumentCard({
   onEdit,
   onReplace,
   onDelete,
+  offline,
+  onSaveOffline,
 }: {
   doc: DocumentRow;
   vault: VaultState;
@@ -489,6 +517,8 @@ function DocumentCard({
   onEdit: () => void;
   onReplace: () => void;
   onDelete: () => void;
+  offline: boolean;
+  onSaveOffline: () => void;
 }) {
   const m = DOCUMENT_TYPE_META[normalizeDocumentType(d.type)];
   const docLocked = isDocumentLocked(d, vault);
@@ -528,6 +558,11 @@ function DocumentCard({
                 <RefreshCw /> Replace with new version
               </DropdownMenuItem>
             )}
+            {d.file_path && (
+              <DropdownMenuItem onSelect={onSaveOffline}>
+                <HardDriveDownload /> {offline ? "Update offline copy" : "Save offline copy"}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onSelect={onDelete}>
               <Trash2 /> Delete
@@ -555,6 +590,11 @@ function DocumentCard({
         ) : null}
         <span className="flex items-center gap-1 text-xs text-muted">
           <Paperclip className="size-3.5" /> {facts}
+          {offline && (
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-ink" title="An encrypted copy is saved on this device">
+              <WifiOff className="size-3" /> Offline
+            </span>
+          )}
         </span>
       </div>
     </div>

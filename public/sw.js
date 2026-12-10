@@ -1,4 +1,5 @@
-// Atlas service worker: makes the app installable and keeps the static shell fast.
+// Atlas service worker: makes the app installable and keeps the static shell fast. Document pages and
+// files are never cached here; only the offline viewer page, which carries no data.
 // Network-first for pages and data (private, always fresh); cache-first for hashed static assets.
 // Language and packing pages are also kept for offline use (flashcards and packing work without a
 // connection): network first, the last good copy when offline. Packing ticks made offline wait in the page's
@@ -6,7 +7,9 @@
 const STATIC = "atlas-static-v1";
 const LANGUAGE = "atlas-language-v1";
 const PACKING = "atlas-packing-v1";
-const KEEP = [STATIC, LANGUAGE, PACKING];
+// The offline documents viewer: a page with no data of its own (the encrypted copies live in IndexedDB).
+const OFFLINE = "atlas-offline-v1";
+const KEEP = [STATIC, LANGUAGE, PACKING, OFFLINE];
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
@@ -29,6 +32,22 @@ self.addEventListener("fetch", (event) => {
         const res = await fetch(req);
         if (res.ok) cache.put(req, res.clone());
         return res;
+      }),
+    );
+    return;
+  }
+  if (url.pathname === "/offline-documents") {
+    event.respondWith(
+      caches.open(OFFLINE).then(async (cache) => {
+        try {
+          const res = await fetch(req);
+          if (res.ok && !res.redirected && req.mode === "navigate") cache.put("/offline-documents", res.clone());
+          return res;
+        } catch (e) {
+          const hit = await cache.match("/offline-documents");
+          if (hit) return hit;
+          throw e;
+        }
       }),
     );
     return;

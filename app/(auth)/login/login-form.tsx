@@ -1,12 +1,17 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import { signIn, type SignInState } from "@/actions/auth";
+import { clearOfflineCopies } from "@/lib/offline-vault";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({ next, signedOut }: { next?: string; signedOut?: boolean }) {
   const [state, action, pending] = useActionState<SignInState, FormData>(signIn, undefined);
+  // Signing out removes the encrypted offline document copies from this device.
+  useEffect(() => {
+    if (signedOut) void clearOfflineCopies();
+  }, [signedOut]);
   return (
     <form action={action} className="mt-8 flex flex-col gap-4">
       <input type="hidden" name="next" value={next ?? ""} />

@@ -36,5 +36,6 @@ export async function signOut() {
   }
   // The browser may still hold recent pages (staleTimes); nothing of this account stays after signing out.
   revalidatePath("/", "layout");
-  redirect("/login");
+  // Tells the login page to remove this device's offline document copies (a session that merely expired doesn't).
+  redirect("/login?signed_out=1");
 }

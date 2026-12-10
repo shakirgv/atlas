@@ -41,7 +41,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
           <h1 className="text-[32px] font-semibold">Welcome back</h1>
           <p className="mt-1.5 text-muted">Sign in to continue your journey.</p>
-          <LoginForm next={next} />
+          <LoginForm next={next} signedOut={sp.signed_out === "1"} />
         </div>
       </section>
     </main>

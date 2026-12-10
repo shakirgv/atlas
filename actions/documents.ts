@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { documentSchema, type DocumentInput } from "@/lib/validation";
 import { removeFiles, signDocumentPath } from "@/lib/storage";
 import { assertDocumentOpen } from "@/lib/vault";
+import { logDocumentEvent } from "@/lib/server/document-events";
 import { SENSITIVE_TYPES } from "@/lib/vault-mask";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { MAX_UPLOAD_BYTES } from "@/lib/config";
@@ -20,6 +21,7 @@ export async function createDocument(input: DocumentInput): Promise<ActionResult
     const { supabase } = await requireUser();
     const data = documentSchema.parse(input);
     const row = must(await supabase.from("documents").insert({ ...data, sensitive: data.sensitive ?? SENSITIVE_TYPES.includes(data.type) }).select("id").single());
+    await logDocumentEvent(supabase, { documentId: row.id, title: data.title, action: "uploaded" });
     refreshAll();
     return ok({ id: row.id });
   } catch (e) {
@@ -34,6 +36,7 @@ export async function updateDocument(id: string, input: DocumentInput): Promise<
     const did = z.uuid().parse(id);
     await assertOpen(supabase, did);
     must(await supabase.from("documents").update(data).eq("id", did));
+    await logDocumentEvent(supabase, { documentId: did, title: data.title, action: "edited" });
     refreshAll();
     return ok();
   } catch (e) {
@@ -54,13 +57,15 @@ export async function attachDocumentFile(
       .object({ path: z.string().min(10).max(400), name: z.string().max(255), mime: z.string().max(120), size: z.number().int().max(MAX_UPLOAD_BYTES), pages: z.number().int().min(1).max(10000).nullish() })
       .parse(file);
     if (!f.path.startsWith(`${user.id}/document/${did}/`)) throw new Error("Invalid upload path");
-    const prev = must(await supabase.from("documents").select("file_path").eq("id", did).single());
+    const prev = must(await supabase.from("documents").select("file_path, title").eq("id", did).single());
     const fields = { file_path: f.path, file_name: f.name, mime_type: f.mime, size_bytes: f.size };
     // The page count needs migration 027; without it the file is still attached.
     const res = await supabase.from("documents").update({ ...fields, page_count: f.pages ?? null }).eq("id", did);
     if (isMissingSchema(res.error)) must(await supabase.from("documents").update(fields).eq("id", did));
     else must(res);
     if (prev.file_path && prev.file_path !== f.path) await removeFiles(supabase, "documents", [prev.file_path]);
+    // A new document's first file is part of its "uploaded" line.
+    if (prev.file_path) await logDocumentEvent(supabase, { documentId: did, title: prev.title, action: "edited", detail: "New file" });
     refreshAll();
     return ok();
   } catch (e) {
@@ -72,12 +77,14 @@ export async function attachDocumentFile(
 export async function getDocumentUrl(id: string, download = false): Promise<ActionResult<{ url: string; mime: string | null; name: string | null }>> {
   try {
     const { supabase } = await requireUser();
-    const doc = must(await supabase.from("documents").select("file_path, file_name, mime_type, sensitive").eq("id", z.uuid().parse(id)).single());
+    const did = z.uuid().parse(id);
+    const doc = must(await supabase.from("documents").select("file_path, file_name, mime_type, sensitive, title").eq("id", did).single());
     // Before anything is signed: this is the check the vault depends on.
     await assertDocumentOpen(doc);
     if (!doc.file_path) throw new Error("No file attached to this document.");
     const url = await signDocumentPath(supabase, doc.file_path, download ? (doc.file_name ?? "document") : undefined);
     if (!url) throw new Error("Could not open the file. Try again.");
+    await logDocumentEvent(supabase, { documentId: did, title: doc.title, action: download ? "downloaded" : "viewed" });
     return ok({ url, mime: doc.mime_type, name: doc.file_name });
   } catch (e) {
     return fail(e);
@@ -88,9 +95,10 @@ export async function deleteDocument(id: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
     const did = z.uuid().parse(id);
-    const doc = must(await supabase.from("documents").select("file_path, sensitive").eq("id", did).single());
+    const doc = must(await supabase.from("documents").select("file_path, sensitive, title").eq("id", did).single());
     await assertDocumentOpen(doc);
     must(await supabase.from("documents").delete().eq("id", did));
+    await logDocumentEvent(supabase, { documentId: null, title: doc.title, action: "deleted" });
     await removeFiles(supabase, "documents", [doc.file_path]);
     refreshAll();
     return ok();
@@ -127,6 +135,8 @@ export async function replaceDocument(oldId: string, newId: string): Promise<Act
       must(await supabase.from("booking_documents").upsert(links.data.map((l) => ({ booking_id: l.booking_id, document_id: to })), { onConflict: "booking_id,document_id", ignoreDuplicates: true }));
       must(await supabase.from("booking_documents").delete().eq("document_id", from));
     } else if (links.error && !isMissingSchema(links.error)) throw new Error(links.error.message);
+    await logDocumentEvent(supabase, { documentId: from, title: old.title, action: "replaced", detail: `By ${next.title}` });
+    await logDocumentEvent(supabase, { documentId: to, title: next.title, action: "uploaded", detail: `New version of ${old.title}` });
     refreshAll();
     return ok();
   } catch (e) {

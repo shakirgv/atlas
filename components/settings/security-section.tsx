@@ -5,7 +5,7 @@ import { CircleCheck, KeyRound, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { confirmMfaEnroll, disableMfa, startMfaEnroll } from "@/actions/mfa";
 import { removeVaultPin, setLockTimeout, setVaultPin } from "@/actions/vault";
-import { LOCK_TIMEOUTS, PIN_PATTERN } from "@/lib/vault-mask";
+import { LOCK_TIMEOUTS, lockTimeoutLabel, PIN_PATTERN } from "@/lib/vault-mask";
 import { SubmitButton } from "@/components/forms/form-bits";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
@@ -240,7 +240,7 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
         )}
       </div>
       {!hasPin && <p className="rounded-xl bg-planned-soft px-3 py-2 text-sm">Set a PIN to lock your passport, visas, ID and insurance, even when your phone is unlocked.</p>}
-      {hasPin && <p className="text-sm text-muted">Passport, ID, visa, insurance and vaccination documents need the PIN to open, and any other document you mark as sensitive.</p>}
+      {hasPin && <p className="text-sm text-muted">Passport, ID, visa, residence permit, driving licence, student ID, bank statement, insurance and vaccination documents need the PIN to open, and any other document you mark as sensitive.</p>}
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant={hasPin ? "secondary" : "primary"} onClick={() => setEditing(true)}>
           {hasPin ? "Change PIN" : "Set a PIN"}
@@ -253,7 +253,7 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
       </div>
       {hasPin && (
         <>
-          <Field label="Lock again after" htmlFor="lock-timeout" hint="Without activity. The vault also locks when you tap Lock now.">
+          <Field label="Lock again after" htmlFor="lock-timeout" hint="Without activity. The vault also locks when you tap Lock now, and after 5 wrong PINs for 5 minutes, then 15, then an hour.">
             <NativeSelect
               id="lock-timeout"
               value={String(minutes)}
@@ -270,9 +270,9 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
                 });
               }}
             >
-              {LOCK_TIMEOUTS.map((m) => (
+              {[...LOCK_TIMEOUTS, ...((LOCK_TIMEOUTS as readonly number[]).includes(minutes) ? [] : [minutes])].map((m) => (
                 <option key={m} value={m}>
-                  {m} minute{m === 1 ? "" : "s"}
+                  {lockTimeoutLabel(m)}
                 </option>
               ))}
             </NativeSelect>

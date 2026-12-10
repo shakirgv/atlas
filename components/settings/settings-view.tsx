@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Bell, Bot, Database, Languages, Download, FileJson, House, Link2, LockKeyhole, LogOut, MapPinned, Monitor, Moon, Palette, Sparkles, Sun, Trash2, Upload, User } from "lucide-react";
+import { Bell, Bot, Database, Download, FileJson, FileLock, House, Languages, Link2, LockKeyhole, LogOut, MapPinned, Monitor, Moon, Palette, Sparkles, Sun, Trash2, Upload, User } from "lucide-react";
 import { toast } from "sonner";
 import { signOut } from "@/actions/auth";
 import { deleteSampleData, loadSampleData } from "@/actions/sample";
@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { HomeSection } from "./home-section";
+import { DocumentPrivacySection } from "./document-privacy-section";
 import { SecuritySection } from "./security-section";
 import { VisaSuggestionsToggle } from "./visa-suggestions-toggle";
 import { EnrichmentSection } from "./enrichment-section";
@@ -142,6 +143,10 @@ export function SettingsView({ settings, email, hasSample, mfaEnabled, hasPin, s
 
       <Section id="security" icon={LockKeyhole} title="Security" description="Protects your data even if your password leaks or your phone is unlocked.">
         <SecuritySection mfaEnabled={mfaEnabled} hasPin={hasPin} timeout={settings?.lock_timeout_minutes ?? 5} />
+      </Section>
+
+      <Section id="documents" icon={FileLock} title="Documents" description="Encrypted offline copies on this device, and a 12-month log of views, downloads, shares and changes.">
+        <DocumentPrivacySection />
       </Section>
 
       <Section id="sharing" icon={Link2} title="Share links" description="Your links that still work. Revoking one stops it immediately.">
