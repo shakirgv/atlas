@@ -4,6 +4,8 @@ import { WorkspaceProvider, type Workspace } from "@/components/shell/workspace"
 import { ConfirmProvider } from "@/components/ui/confirm";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { placesOf, summarizeBudget } from "@/lib/budget";
+import { tidyCount, tidyItems, tidyPlan } from "@/lib/budget-tidy";
+import { formatMoney } from "@/lib/money";
 import type { CashData } from "@/lib/cash";
 import type { FxRates } from "@/lib/money";
 import { RUSSIA_CITIES, RUSSIA_COUNTRIES, RUSSIA_EXPENSES, RUSSIA_HOME, RUSSIA_TRIP, WORLD_COUNTRIES, WORLD_EXPENSES, WORLD_TRIP } from "./fixtures";
@@ -36,6 +38,7 @@ export function BudgetPreview({ trip, today, migrated }: { trip: "russia" | "wor
   const t = russia ? RUSSIA_TRIP : WORLD_TRIP;
   const ctx = { places: placesOf(cities, countries, RUSSIA_HOME) };
   const summary = summarizeBudget(expenses, [t], countries, { ctx, today });
+  const plan = tidyPlan(expenses, [], cities, ctx, "AZN", RATES);
   return (
     <WorkspaceProvider value={{ ...WORKSPACE, trips: [{ id: t.id, title: t.title, status: "planned", start_date: t.start_date, end_date: t.end_date, is_sample: false }], openQuickAdd: () => {}, openPalette: () => {} }}>
       <TooltipProvider>
@@ -61,7 +64,7 @@ export function BudgetPreview({ trip, today, migrated }: { trip: "russia" | "wor
               initialTab="overview"
               today={today}
               migrated={migrated}
-              tidy={migrated && russia ? { tripId: t.id, count: 3, transit: 2, links: 0, perDay: 1, flags: 0 } : null}
+              tidy={migrated && russia && tidyCount(plan) ? { tripId: t.id, count: tidyCount(plan), transit: plan.scopes.filter((x) => x.scope === "transit").length, links: plan.links.length, perDay: plan.perDay.length, flags: plan.flags.length, items: tidyItems(plan, expenses, { countries, cities, bookings: [] }, (n) => formatMoney(n, "AZN")) } : null}
             />
           </main>
         </ConfirmProvider>

@@ -1,5 +1,6 @@
 import { placesOf, summarizeBudget, type ScopeContext } from "@/lib/budget";
-import { tidyCount, tidyPlan } from "@/lib/budget-tidy";
+import { tidyCount, tidyItems, tidyPlan } from "@/lib/budget-tidy";
+import { formatMoney } from "@/lib/money";
 import { loadGraph } from "@/lib/data";
 import { getRates } from "@/lib/fx";
 import { loadCash, tripCurrencies } from "@/lib/server/cash";
@@ -62,7 +63,7 @@ export async function BudgetSection({ supabase, scope, tripIds, tripId, tab }: S
       initialTab={tab === "cash" ? "cash" : "overview"}
       today={today}
       migrated={migrated}
-      tidy={migrated && tidyCount(plan) > 0 && trip ? { tripId: trip.id, count: tidyCount(plan), transit: plan.scopes.filter((s) => s.scope === "transit").length, links: plan.links.length, perDay: plan.perDay.length, flags: plan.flags.length } : null}
+      tidy={migrated && tidyCount(plan) > 0 && trip ? { tripId: trip.id, count: tidyCount(plan), transit: plan.scopes.filter((s) => s.scope === "transit").length, links: plan.links.length, perDay: plan.perDay.length, flags: plan.flags.length, items: tidyItems(plan, g.expenses, { countries: g.countries, cities: g.cities, bookings: g.bookings }, (n) => formatMoney(n, scope.baseCurrency)) } : null}
     />
   );
 }

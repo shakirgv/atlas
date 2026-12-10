@@ -96,3 +96,41 @@ export function tidyPlan(expenses: TidyExpense[], bookings: TidyBooking[], citie
 }
 
 export const tidyCount = (p: TidyPlan) => new Set([...p.scopes.map((s) => s.id), ...p.links.map((l) => l.expenseId), ...p.perDay.map((d) => d.id), ...p.flags.map((f) => f.id)]).size;
+
+/** One change of the tidy-up, as sent back to apply it. */
+export type TidyChange =
+  | { type: "scope"; id: string; scope: "transit" | "trip" }
+  | { type: "link"; id: string; bookingId: string }
+  | { type: "perDay"; id: string; rate: number; days: number }
+  | { type: "flag"; id: string; note: string };
+
+/** A change as the review dialog shows it: the expense, what it is now and what it becomes. */
+export type TidyItem = { key: string; change: TidyChange; title: string; date: string; amountBase: number; from: string; to: string };
+
+const SCOPE_LABEL = { transit: "Getting there & back", trip: "Trip-wide" } as const;
+
+/** Every change of a plan, with the words to show it. */
+export function tidyItems(
+  plan: TidyPlan,
+  expenses: (TidyExpense & { title?: string | null })[],
+  names: { countries: { id: string; name: string; flag?: string }[]; cities: { id: string; name: string }[]; bookings: { id: string; title: string }[] },
+  money: (n: number) => string,
+): TidyItem[] {
+  const byId = new Map(expenses.map((e) => [e.id, e]));
+  const where = (e: TidyExpense) => {
+    const country = names.countries.find((c) => c.id === e.trip_country_id);
+    const city = names.cities.find((c) => c.id === e.city_id);
+    return country ? [`${country.flag ? `${country.flag} ` : ""}${country.name}`, city?.name].filter(Boolean).join(" · ") : "No country";
+  };
+  const out: TidyItem[] = [];
+  const push = (change: TidyChange, from: string, to: string) => {
+    const e = byId.get(change.id);
+    if (!e) return;
+    out.push({ key: `${change.type}:${change.id}`, change, title: e.title?.split("\n")[0] || String(e.category), date: e.date, amountBase: Number(e.amount_base), from, to });
+  };
+  for (const s of plan.scopes) if (s.scope !== "country") push({ type: "scope", id: s.id, scope: s.scope }, where(byId.get(s.id)!), SCOPE_LABEL[s.scope]);
+  for (const l of plan.links) push({ type: "link", id: l.expenseId, bookingId: l.bookingId }, "Not linked", `Booking: ${names.bookings.find((b) => b.id === l.bookingId)?.title ?? "—"}`);
+  for (const d of plan.perDay) push({ type: "perDay", id: d.id, rate: d.rate, days: d.days }, `${money(Number(byId.get(d.id)?.amount_base ?? 0))} total`, `${money(d.rate)} / day × ${d.days} days`);
+  for (const f of plan.flags) push({ type: "flag", id: f.id, note: f.note }, "No note", `Flag: ${f.note}`);
+  return out;
+}

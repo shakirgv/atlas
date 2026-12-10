@@ -1,8 +1,6 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, Banknote, ChartPie, DatabaseZap, Plus, Sparkles, Wallet } from "lucide-react";
-import { toast } from "sonner";
-import { tidyBudget } from "@/actions/budget";
 import { BEFORE_TRIP, categoryLimitRows, todayAllowance, type BudgetSummary, type CategoryLimits, type ScopeContext } from "@/lib/budget";
 import type { CashData, TripCurrencies } from "@/lib/cash";
 import { fmtShort } from "@/lib/dates";
@@ -23,6 +21,8 @@ import { CategoryCard } from "./category-card";
 import { MarkPaidDialog } from "./mark-paid-dialog";
 import { CategoryLimitsCard } from "./category-limits";
 import { TodayCard } from "./today-card";
+import { TidyDialog } from "./tidy-dialog";
+import type { TidyItem } from "@/lib/budget-tidy";
 import { CountryCaps } from "./country-caps";
 import { CountryChart } from "./country-chart";
 import { ExpenseTable } from "./expense-table";
@@ -30,10 +30,10 @@ import { KpiCards, WarningChips } from "./kpi-cards";
 
 export type BudgetCountryOpt = { id: string; name: string; flag: string; trip_id: string; country_code?: string };
 export type BudgetCityOpt = { id: string; name: string; trip_country_id: string; arrive_date?: string | null; depart_date?: string | null };
-export type TidyOffer = { tripId: string; count: number; transit: number; links: number; perDay: number; flags: number };
+export type TidyOffer = { tripId: string; count: number; transit: number; links: number; perDay: number; flags: number; items: TidyItem[] };
 
-function TidyBanner({ tidy }: { tidy: TidyOffer }) {
-  const [pending, start] = useTransition();
+function TidyBanner({ tidy, currency }: { tidy: TidyOffer; currency: string }) {
+  const [open, setOpen] = useState(false);
   const parts = [
     tidy.transit ? `move ${pluralize(tidy.transit, "cross-border cost")} to Getting there & back` : null,
     tidy.links ? `link ${pluralize(tidy.links, "expense")} to ${tidy.links === 1 ? "its booking" : "their bookings"}` : null,
@@ -44,19 +44,10 @@ function TidyBanner({ tidy }: { tidy: TidyOffer }) {
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-3 py-2.5 text-sm">
       <Sparkles className="size-4 shrink-0 text-accent" />
       <span className="min-w-0 flex-1">Atlas can tidy up this budget: {parts.join(", ")}. Totals stay the same.</span>
-      <Button
-        size="sm"
-        disabled={pending}
-        onClick={() =>
-          start(async () => {
-            const res = await tidyBudget(tidy.tripId);
-            if (!res.ok) return void toast.error(res.error);
-            toast.success("Budget tidied up", { description: `${pluralize(res.data.scopes + res.data.links + res.data.perDay, "change")} saved.` });
-          })
-        }
-      >
-        Tidy up
+      <Button size="sm" onClick={() => setOpen(true)}>
+        Review changes
       </Button>
+      {open && <TidyDialog tripId={tidy.tripId} items={tidy.items} currency={currency} onOpenChange={setOpen} />}
     </div>
   );
 }
@@ -170,7 +161,7 @@ export function BudgetView({
               </span>
             </p>
           )}
-          {tidy && <TidyBanner tidy={tidy} />}
+          {tidy && <TidyBanner tidy={tidy} currency={baseCurrency} />}
           {legWarning && (
             <p role="status" className="flex items-start gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b57a14] dark:text-planned" />
