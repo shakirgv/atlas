@@ -1,8 +1,9 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { CalendarPlus, ChevronDown, Coffee, Loader2, MoonStar, Plane, Sun, SunDim } from "lucide-react";
+import { AlertTriangle, CalendarPlus, ChevronDown, Coffee, Loader2, MoonStar, Plane, Sun, SunDim } from "lucide-react";
 import { toast } from "sonner";
 import { addWellbeingStops } from "@/actions/itinerary";
+import { MAX_FLIGHT_MINUTES } from "@/lib/booking-time";
 import { fmtDate } from "@/lib/dates";
 import { hhmm, PROPOSAL_TITLE, proposalNote, wellbeingProposals, type ProposalKind, type WellbeingProposal } from "@/lib/jetlag-legs";
 import { JETLAG_DISCLAIMER } from "@/lib/jetlag";
@@ -189,6 +190,8 @@ function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[];
   const inside = pieces.filter((p) => p.end > from && p.start < to);
   const coffee = day.caffeineCutoff >= from && day.caffeineCutoff < to ? pct(day.caffeineCutoff) : null;
   const t = (d: Date) => hhmm(d, tz);
+  // The morning after this night: where the sleep bar ends.
+  const up = day.blocks.find((b) => b.kind === "sleep")?.end ?? day.wake;
   return (
     <div className="flex flex-col gap-1">
       <div className="relative h-7 rounded-md bg-surface-2">
@@ -219,7 +222,7 @@ function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[];
         <Coffee className="mr-1 inline size-3 text-danger" aria-hidden />
         Coffee until {t(day.caffeineCutoff)} · <MoonStar className="mx-1 inline size-3" aria-hidden />
         Bed {t(day.bed)} <span className="opacity-70">({hhmm(day.bed, otherTz)} {zoneCity(otherTz)})</span> · <Sun className="mx-1 inline size-3 text-[#D9822B]" aria-hidden />
-        Up {t(day.wake)} <span className="opacity-70">({hhmm(day.wake, otherTz)} {zoneCity(otherTz)})</span>
+        Up {t(up)} <span className="opacity-70">({hhmm(up, otherTz)} {zoneCity(otherTz)})</span>
       </p>
     </div>
   );
@@ -229,6 +232,10 @@ function FlightLine({ plan, day, tz }: { plan: Plan; day: PlanDay; tz: string })
   const toTz = plan.chain.toTz;
   const board = day.notes.flatMap((n) => (n.code === "sleep_on_board" ? [`${hhmm(n.start, toTz)}–${hhmm(n.end, toTz)}`] : []));
   const uniqueBoard = [...new Set(board)];
+  const long = plan.chain.legs.flatMap((l) => {
+    const h = (wallTimeToUtc(l.arriveLocal, l.toTz).getTime() - wallTimeToUtc(l.departLocal, l.fromTz).getTime()) / HOUR_MS;
+    return h * 60 > MAX_FLIGHT_MINUTES ? [Math.round(h)] : [];
+  });
   return (
     <div className="flex flex-col gap-1 text-sm">
       {plan.chain.legs.map((l) => {
@@ -248,6 +255,12 @@ function FlightLine({ plan, day, tz }: { plan: Plan; day: PlanDay; tz: string })
           </span>
         );
       })}
+      {long.length > 0 && (
+        <span className="flex items-center gap-1.5 text-xs font-medium text-danger">
+          <AlertTriangle className="size-3.5" aria-hidden />
+          {long.length === 1 ? `Check the flight times: ${long[0]} h is longer than any flight.` : "Check the flight times: some legs are longer than any flight."}
+        </span>
+      )}
       <span className="flex items-center gap-1.5 text-xs text-muted">
         <MoonStar className="size-3.5" aria-hidden />
         {uniqueBoard.length ? `Sleep on board ${uniqueBoard.join(", ")} ${zoneCity(toTz)} time` : "Stay awake on board: it's daytime where you land"}

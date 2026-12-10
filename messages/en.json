@@ -2429,7 +2429,9 @@
       "upAt": "Up {time}",
       "otherZone": "({time} {city})",
       "sleepOnBoard": "Sleep on board {times} {city} time",
-      "stayAwake": "Stay awake on board: it's daytime where you land"
+      "stayAwake": "Stay awake on board: it's daytime where you land",
+      "longFlight": "Check the flight times: {hours} h is longer than any flight.",
+      "longFlights": "Check the flight times: some legs are longer than any flight."
     },
     "blocks": {
       "sleep": "Sleep",
