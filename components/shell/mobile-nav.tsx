@@ -11,25 +11,30 @@ import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { QUICK_ADD_ITEMS } from "./quick-add-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { useWorkspace } from "./workspace";
+import { QuickSpend } from "@/components/budget/quick-spend";
 
 export function MobileNav() {
   const pathname = usePathname();
   const ws = useWorkspace();
   const [moreOpen, setMoreOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [spendOpen, setSpendOpen] = useState(false);
+  // On the Budget page "+" is for spending: the keypad sheet, straight away.
+  const onBudget = pathname.startsWith("/budget") && ws.trips.length > 0;
   const moreActive = !MOBILE_TABS.some((t) => isActive(pathname, t.href));
 
   return (
     <>
       <button
         type="button"
-        onClick={() => setAddOpen(true)}
+        onClick={() => (onBudget ? setSpendOpen(true) : setAddOpen(true))}
         hidden={pathname === "/map"}
         className="no-print fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-primary-fg shadow-[0_10px_30px_rgb(201_66_31/0.4)] transition-transform active:scale-95 md:hidden"
-        aria-label="Quick add"
+        aria-label={onBudget ? "Add an expense" : "Quick add"}
       >
         <Plus className="size-6" />
       </button>
+      {onBudget && <QuickSpend open={spendOpen} onOpenChange={setSpendOpen} />}
       <nav
         className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
         aria-label="Primary"

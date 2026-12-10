@@ -1,5 +1,5 @@
 "use client";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
 import { fmtShort } from "@/lib/dates";
 import type { ExpenseCategory } from "@/lib/types";
@@ -24,10 +24,10 @@ function ChartTooltip({ active, payload, label, currency, labelFormat }: { activ
 }
 
 /** Donut of actual spend by category. */
-export function CategoryDonut({ data, currency, height = 220, center }: { data: { category: ExpenseCategory; value: number }[]; currency: string; height?: number; center?: React.ReactNode }) {
+export function CategoryDonut({ data, currency, height = 220, center, empty = "No spending yet" }: { data: { category: ExpenseCategory; value: number }[]; currency: string; height?: number; center?: React.ReactNode; empty?: string }) {
   const reduce = useReducedMotion();
   const rows = data.filter((d) => d.value > 0).map((d) => ({ name: EXPENSE_CATEGORY_META[d.category].label, value: Math.round(d.value * 100) / 100, fill: EXPENSE_CATEGORY_META[d.category].color }));
-  if (!rows.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>No spending yet</div>;
+  if (!rows.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>{empty}</div>;
   return (
     <div className="relative" style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -105,6 +105,58 @@ export function CumulativeSpend({ data, currency, budget, height = 260 }: { data
           <Tooltip content={<ChartTooltip currency={currency} labelFormat={(l) => fmtShort(l)} />} />
           <Area type="monotone" dataKey="spent" name="Spent so far" stroke="var(--accent)" strokeWidth={2.5} fill="url(#spendFill)" isAnimationActive={!reduce} />
         </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+export type TimelineDatum = { date: string; label: string; dayPlanned: number; daySpent: number; cumPlanned: number; cumSpent: number; ideal: number | null };
+
+function TimelineTooltip({ active, payload, currency }: { active?: boolean; payload?: { payload?: TimelineDatum }[]; currency: string }) {
+  const d = payload?.[0]?.payload;
+  if (!active || !d) return null;
+  const money = (n: number) => formatMoney(n, currency);
+  return (
+    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-lg">
+      <p className="mb-1 font-medium">{d.label}</p>
+      <p className="num flex justify-between gap-4"><span className="text-muted">Planned that day</span> {money(d.dayPlanned - d.daySpent)}</p>
+      <p className="num flex justify-between gap-4"><span className="text-muted">Spent that day</span> {money(d.daySpent)}</p>
+      <p className="num mt-1 flex justify-between gap-4 border-t border-border pt-1"><span className="text-muted">Committed so far</span> {money(d.cumPlanned)}</p>
+      <p className="num flex justify-between gap-4"><span className="text-muted">Spent so far</span> {money(d.cumSpent)}</p>
+      {d.ideal !== null && <p className="num flex justify-between gap-4"><span className="text-muted">Even pace</span> {money(d.ideal)}</p>}
+    </div>
+  );
+}
+
+/**
+ * The trip's money over its dates: what is committed by each day (dashed), what is spent (solid) and the
+ * budget (flat). During the trip, a "today" marker and the even pace (budget spread across the days).
+ */
+export function BudgetTimeline({ data, currency, budget, today, showPace, height = 300 }: { data: TimelineDatum[]; currency: string; budget?: number; today?: string | null; showPace?: boolean; height?: number }) {
+  const reduce = useReducedMotion();
+  if (!data.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>Add trip dates or expenses to see the curve</div>;
+  const todayPoint = today ? data.find((d) => d.date === today) : null;
+  return (
+    <div style={{ height }}>
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="spentFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--visited)" stopOpacity={0.3} />
+              <stop offset="100%" stopColor="var(--visited)" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 4" />
+          <XAxis dataKey="label" tick={axisTick} tickLine={false} axisLine={false} minTickGap={24} />
+          <YAxis tick={axisTick} tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => formatMoney(v, currency, { compact: true })} domain={[0, (max: number) => Math.max(max, budget ?? 0) * 1.05]} />
+          <Tooltip content={<TimelineTooltip currency={currency} />} />
+          <Legend iconType="plainline" iconSize={14} wrapperStyle={{ fontSize: 12, color: "var(--muted)" }} />
+          {budget ? <ReferenceLine y={budget} stroke="var(--ink)" strokeOpacity={0.5} strokeDasharray="2 3" label={{ value: "Budget", position: "insideTopRight", fill: "var(--muted)", fontSize: 11 }} /> : null}
+          {todayPoint ? <ReferenceLine x={todayPoint.label} stroke="var(--accent)" label={{ value: "Today", position: "insideTopLeft", fill: "var(--accent)", fontSize: 11 }} /> : null}
+          <Line type="monotone" dataKey="cumPlanned" name="Committed (planned + spent)" stroke="var(--planned)" strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={!reduce} />
+          <Area type="monotone" dataKey="cumSpent" name="Spent" stroke="var(--visited)" strokeWidth={2.5} fill="url(#spentFill)" isAnimationActive={!reduce} />
+          {showPace && <Line type="linear" dataKey="ideal" name="Even pace" stroke="var(--muted)" strokeWidth={1.5} strokeDasharray="1 4" dot={false} connectNulls isAnimationActive={!reduce} />}
+        </ComposedChart>
       </ResponsiveContainer>
     </div>
   );

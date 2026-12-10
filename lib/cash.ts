@@ -171,3 +171,61 @@ export function summarizeCash(wallets: CashWallet[], txs: CashTransaction[], ctx
     feesPaid: round2(ctx.feesPaid),
   };
 }
+
+/** What a trip's countries say about money: their currencies, cash to bring, and where cards don't work (country id → currency). */
+export type TripCurrencies = { local: string[]; bring: string[]; noCard: Record<string, string> };
+
+export type WalletFit = {
+  /** Wallets that fit the trip, or hold money. */
+  main: WalletView[];
+  /** Empty wallets in a currency the trip doesn't use. */
+  other: WalletView[];
+  /** Currencies the trip uses that have no wallet yet. */
+  missing: string[];
+  /** The trip's own currencies: created empty when the Cash tab first opens. */
+  local: string[];
+};
+
+/** Splits wallets into the ones that fit the trip and empty ones that don't, and names what is missing. */
+export function tripCurrencyFit(wallets: WalletView[], currencies: TripCurrencies | null): WalletFit {
+  if (!currencies) return { main: wallets, other: [], missing: [], local: [] };
+  const fits = new Set([...currencies.local, ...currencies.bring]);
+  const main = wallets.filter((w) => fits.has(w.currency) || w.balance !== 0);
+  const other = wallets.filter((w) => !fits.has(w.currency) && w.balance === 0);
+  const have = new Set(wallets.map((w) => w.currency));
+  return { main, other, missing: [...currencies.local, ...currencies.bring].filter((c) => !have.has(c)), local: currencies.local };
+}
+
+export type CashData = CashSummary & { fit: WalletFit; tripId: string | null };
+
+export type HistoryRow = { tx: CashTransaction; balanceAfter: number };
+
+/**
+ * Oldest first, with the balance after each transaction. The balance is always worked out again from
+ * the transactions, never stored, so editing or deleting one keeps every later balance right.
+ */
+export function walletHistory(txs: CashTransaction[]): HistoryRow[] {
+  const sorted = [...txs].sort((a, b) => a.date.localeCompare(b.date, "en") || a.created_at.localeCompare(b.created_at, "en"));
+  let running = 0;
+  return sorted.map((tx) => {
+    running = round2(running + Number(tx.amount));
+    return { tx, balanceAfter: running };
+  });
+}
+
+/** One point per day with activity: the balance at the end of it. */
+export function balanceSeries(txs: CashTransaction[]): { date: string; balance: number }[] {
+  const out: { date: string; balance: number }[] = [];
+  for (const { tx, balanceAfter } of walletHistory(txs)) {
+    const last = out.at(-1);
+    if (last?.date === tx.date) last.balance = balanceAfter;
+    else out.push({ date: tx.date, balance: balanceAfter });
+  }
+  return out;
+}
+
+/** The "Card" pseudo-wallet: paid expenses by card, newest first, and their total in the base currency. */
+export function cardPayments<T extends { kind: string; payment_method?: string | null; amount_base: number | string; date: string; cancelled_at?: string | null }>(expenses: T[]) {
+  const list = expenses.filter((e) => e.kind === "actual" && e.payment_method === "card" && !e.cancelled_at).sort((a, b) => b.date.localeCompare(a.date));
+  return { list, total: round2(list.reduce((s, e) => s + Number(e.amount_base), 0)) };
+}

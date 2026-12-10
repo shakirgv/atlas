@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { Loader2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { createExpense } from "@/actions/expenses";
-import type { BudgetSummary } from "@/lib/budget";
+import type { BudgetSummary, TodayAllowance } from "@/lib/budget";
+import { TodayCard, type TodayItem } from "@/components/budget/today-card";
 import { categoryGroups, type CategoryGroup, type dailyBudget } from "@/lib/dashboard-budget";
 import { todayIso } from "@/lib/dates";
 import { currencySymbol, EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
@@ -20,6 +21,8 @@ export type BudgetExtras = {
   daily: ReturnType<typeof dailyBudget>;
   /** The trip a quick expense goes to. */
   quick: { tripId: string; tripCountryId: string | null; title: string } | null;
+  /** While the trip is on: today's allowance and today's spending. */
+  today?: { allowance: TodayAllowance; items: TodayItem[] } | null;
   /** Set when "All trips" is selected, to say which trip the per-day figure and the form are about. */
   tripLabel: string | null;
 };
@@ -164,7 +167,7 @@ function QuickExpense({ quick, currency }: { quick: NonNullable<BudgetExtras["qu
 }
 
 export function BudgetCard({ budget, currency, cash, extras }: { budget: BudgetSummary; currency: string; cash: { onHand: number; fees: number } | null; extras: BudgetExtras }) {
-  const { local, daily, quick, tripLabel } = extras;
+  const { local, daily, quick, tripLabel, today } = extras;
   const none = !budget.totalBudget;
   return (
     <Panel title="Budget" icon={Wallet} action={<Link href="/budget" className="text-sm font-medium text-accent">Details</Link>} className="h-full">
@@ -178,7 +181,8 @@ export function BudgetCard({ budget, currency, cash, extras }: { budget: BudgetS
           </div>
         </dl>
         {local && !local.rate && <p className="text-xs text-muted">{local.code} rate unavailable</p>}
-        {daily && (
+        {today && <TodayCard compact today={today.allowance} items={today.items} currency={currency} tripId={quick?.tripId ?? null} tripCountryId={quick?.tripCountryId} />}
+        {daily && !today && (
           <div className="rounded-xl bg-surface-2 px-3 py-2">
             <p className="flex items-baseline justify-between gap-2 text-sm">
               <span className="text-muted">Per day{tripLabel ? ` · ${tripLabel}` : ""}</span>

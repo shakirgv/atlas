@@ -14,12 +14,30 @@ const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 export type Range = { start: string; end: string };
 
 /** The next range after a day is clicked: the first click starts it, the second ends it. */
+/** The day a calendar key moves to: arrows a day or a week, Home and End the week, Page Up and Down a month (Shift: a year). */
+export function dayForKey(e: Pick<React.KeyboardEvent, "key" | "shiftKey">, day: string): Date | null {
+  const d = toDate(day)!;
+  const weekday = (getDay(d) - WEEK_STARTS_ON + 7) % 7;
+  switch (e.key) {
+    case "ArrowLeft": return addDays(d, -1);
+    case "ArrowRight": return addDays(d, 1);
+    case "ArrowUp": return addDays(d, -7);
+    case "ArrowDown": return addDays(d, 7);
+    case "Home": return addDays(d, -weekday);
+    case "End": return addDays(d, 6 - weekday);
+    case "PageUp": return e.shiftKey ? addYears(d, -1) : addMonths(d, -1);
+    case "PageDown": return e.shiftKey ? addYears(d, 1) : addMonths(d, 1);
+    default: return null;
+  }
+}
+
 export function pickDay(range: Range, day: string): Range {
   if (!range.start || range.end || day < range.start) return { start: day, end: "" };
   return { start: range.start, end: day };
 }
 
-function Month({
+/** One month of days; a range is drawn from `range`, a single date is a range of one day. */
+export function Month({
   month,
   range,
   hover,

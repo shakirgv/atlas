@@ -359,10 +359,10 @@ export function PreviewClient({ liveClimate, liveForecast }: { liveClimate: { ba
           <ExpenseTable expenses={EXPENSES} countries={[]} cities={[{ id: "c", name: "Tokyo" }]} base="USD" receipts={RECEIPTS} userId="u" onEdit={() => {}} />
         </Section>
         <Section title="Cash wallets">
-          <CashTab cash={CASH} baseCurrency="USD" trips={[{ id: "t", title: "Sample trip" }]} defaultTripId="t" startOpen />
+          <CashTab cash={{ ...CASH, fit: { main: CASH.wallets, other: [], missing: [], local: [] }, tripId: null }} baseCurrency="USD" trips={[{ id: "t", title: "Sample trip" }]} defaultTripId="t" startOpen />
         </Section>
         <Section title="Cash: no wallets yet">
-          <CashTab cash={{ wallets: [], cashOnHand: 0, unconverted: [], feesPaid: 0 }} baseCurrency="USD" trips={[]} defaultTripId={null} />
+          <CashTab cash={{ wallets: [], cashOnHand: 0, unconverted: [], feesPaid: 0, fit: { main: [], other: [], missing: [], local: [] }, tripId: null }} baseCurrency="USD" trips={[]} defaultTripId={null} />
         </Section>
         <Section title="Visas &amp; entry table">
           <EntryTable rows={ENTRY.rows} />

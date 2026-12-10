@@ -8,20 +8,8 @@ import { derivePlace, zonesOf } from "@/lib/booking-place";
 import { placeContext } from "@/lib/server/booking-context";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { fail, isMissingSchema, MIGRATION_022, must, ok, refreshAll } from "@/actions/_util";
-import type { ActionResult, Booking, BookingType, ExpenseCategory } from "@/lib/types";
-
-const BOOKING_TO_EXPENSE: Record<BookingType, ExpenseCategory> = {
-  flight: "flights",
-  train: "transport",
-  bus: "transport",
-  ferry: "transport",
-  car: "transport",
-  hotel: "accommodation",
-  hostel: "accommodation",
-  apartment: "accommodation",
-  tour: "activities",
-  other: "other",
-};
+import type { ActionResult, Booking, Expense } from "@/lib/types";
+import { BOOKING_TO_EXPENSE } from "@/lib/budget-tidy";
 
 /** The trip's countries, cities and days, and home: what filling in the place and zones needs. */
 async function contextFor(supabase: ServerSupabase, tripId: string) {
@@ -98,27 +86,8 @@ export async function saveBooking(id: string | null, input: BookingInput): Promi
       } else if (!isMissingSchema(links.error)) throw new Error(links.error.message);
     }
 
-    if (add_expense && data.cost && data.cost > 0) {
-      const currency = data.currency ?? baseCurrency;
-      const rates = currency === baseCurrency ? null : await getRates(baseCurrency);
-      const fx = currency === baseCurrency ? 1 : (rateToBase(rates, currency) ?? 1);
-      must(
-        await supabase.from("expenses").insert({
-          trip_id: data.trip_id,
-          trip_country_id: full.trip_country_id,
-          city_id: full.city_id,
-          date: (data.start_at ?? new Date().toISOString()).slice(0, 10),
-          title: data.title,
-          category: BOOKING_TO_EXPENSE[data.type],
-          kind: "planned",
-          amount: round2(data.cost),
-          currency,
-          fx_rate: fx,
-          amount_base: round2(data.cost * fx),
-          notes: data.confirmation_no ? `Booking ${data.confirmation_no}` : null,
-        }),
-      );
-    }
+    // Before 024 there is no link to keep, and nothing to tell: the estimate is added as it always was.
+    await syncLinkedExpense(supabase, bookingId, { ...data, trip_country_id: full.trip_country_id, city_id: full.city_id }, { add: Boolean(add_expense), baseCurrency });
     refreshAll();
     return ok({ id: bookingId, needsMigration });
   } catch (e) {
@@ -135,4 +104,56 @@ export async function deleteBooking(id: string): Promise<ActionResult> {
   } catch (e) {
     return fail(e);
   }
+}
+
+type BookingFields = Pick<BookingOutput, "trip_id" | "trip_country_id" | "city_id" | "title" | "type" | "cost" | "currency" | "start_at" | "status" | "confirmation_no">;
+
+/**
+ * Keeps a booking and its one planned expense together. A new cost or currency reprices the estimate; a
+ * cancelled booking takes its estimate out of the totals (kept, struck through, with a note), and a paid one
+ * is flagged to check for a refund. "Add as an estimate" creates the link when there is none. Before
+ * 024_budget.sql there is no link, so only that insert happens, as before.
+ */
+async function syncLinkedExpense(supabase: ServerSupabase, bookingId: string, b: BookingFields, opts: { add: boolean; baseCurrency: string }): Promise<"ok" | "legacy"> {
+  const linked = await supabase.from("expenses").select("*").eq("booking_id", bookingId);
+  const legacy = Boolean(linked.error && isMissingSchema(linked.error));
+  if (linked.error && !legacy) throw new Error(linked.error.message);
+  const rows = (linked.data ?? []) as Expense[];
+  const cancelled = b.status === "cancelled";
+  const currency = b.currency ?? opts.baseCurrency;
+  const priced = async () => {
+    const fx = currency === opts.baseCurrency ? 1 : (rateToBase(await getRates(opts.baseCurrency), currency) ?? 1);
+    return { amount: round2(b.cost ?? 0), currency, fx_rate: fx, amount_base: round2((b.cost ?? 0) * fx) };
+  };
+  const today = new Date().toISOString().slice(0, 10);
+
+  for (const e of rows) {
+    const was = (e as { cancelled_at?: string | null }).cancelled_at;
+    if (cancelled && !was) {
+      const note = e.kind === "planned" ? `Booking cancelled on ${today}` : `Booking cancelled on ${today}: check for a refund`;
+      must(await supabase.from("expenses").update({ cancelled_at: e.kind === "planned" ? new Date().toISOString() : null, review_note: note } as never).eq("id", e.id));
+    } else if (!cancelled && was) {
+      must(await supabase.from("expenses").update({ cancelled_at: null, review_note: null } as never).eq("id", e.id));
+    }
+    if (!cancelled && e.kind === "planned" && b.cost && b.cost > 0 && (Number(e.amount) !== round2(b.cost) || e.currency !== currency)) {
+      must(await supabase.from("expenses").update(await priced()).eq("id", e.id));
+    }
+  }
+
+  if (opts.add && !cancelled && b.cost && b.cost > 0 && !rows.some((e) => e.kind === "planned")) {
+    const title = b.confirmation_no ? `${b.title}
+Booking ${b.confirmation_no}` : b.title;
+    const row = {
+      trip_id: b.trip_id,
+      trip_country_id: b.trip_country_id,
+      city_id: b.city_id,
+      date: (b.start_at ?? new Date().toISOString()).slice(0, 10),
+      title,
+      category: BOOKING_TO_EXPENSE[b.type],
+      kind: "planned",
+      ...(await priced()),
+    };
+    must(await supabase.from("expenses").insert(legacy ? row : ({ ...row, booking_id: bookingId } as never)));
+  }
+  return legacy ? "legacy" : "ok";
 }

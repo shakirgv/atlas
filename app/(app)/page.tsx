@@ -8,20 +8,22 @@ import { visitCheck, type PlaceDayRef } from "@/lib/place-status";
 import { buildAlerts, mustSeeAlerts, ticketAlerts } from "@/lib/alerts";
 import { entryOverview, latestPassport, latestPassportExpiry } from "@/lib/entry";
 import { tripDocumentSlots } from "@/lib/document-slots";
-import { summarizeBudget } from "@/lib/budget";
+import { cashNeeds, cashPlan, categoryLimitRows, categoryTotals, parseCategoryLimits, placesOf, summarizeBudget, todayAllowance } from "@/lib/budget";
+import { budgetAlerts, CASH_ALERT_DAYS } from "@/lib/budget-alerts";
+import { crossingLegs, legLabel } from "@/lib/leg-costs";
 import { daysBetween, daysUntil, todayIso } from "@/lib/dates";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { packingReminders } from "@/lib/packing-reminders";
 import type { NextDestinationData } from "@/components/dashboard/next-destination-card";
 import { isHomeCity, nextDestination } from "@/lib/next-destination";
 import { routesForTrips } from "@/lib/server/route-data";
-import { loadCash } from "@/lib/server/cash";
+import { loadCash, noCardCountries, tripCurrencies } from "@/lib/server/cash";
 import { loadOnThisDay, loadRecapYears } from "@/lib/server/recap";
 import { recapEntry } from "@/lib/recap";
 import { closingPrompt, hotelNames } from "@/lib/closing-notes";
 import { loadLanguageData } from "@/lib/server/language";
 import { dayTimeline } from "@/lib/timeline";
-import { getLiveRates } from "@/lib/fx";
+import { getLiveRates, getRates } from "@/lib/fx";
 import { destinationCurrency, goodToKnow } from "@/lib/good-to-know";
 import { tripChecks, tripDates } from "@/lib/trip-checks";
 import { bookingAlerts, upcomingCheckIns, type AlertBooking } from "@/lib/booking-alerts";
@@ -116,13 +118,24 @@ export default async function DashboardPage() {
   const tripBookings = g.bookings.filter(own);
   const tripPacking = g.packing.filter(own);
   const tripExpenses = g.expenses.filter(own);
-  const tripBudget = trip ? summarizeBudget(tripExpenses, [trip], tripCountries) : null;
   // Undefined until 011_dashboard.sql adds the column.
   const tasksDone = trip?.countdown_done ?? [];
   const over = Boolean(span.end && span.end < today) || trip?.status === "completed";
   const tripStops = g.items.filter((i) => tripDayIds.has(i.day_id));
   const tripCities = g.cities.filter((c) => tripCountryIds.has(c.trip_country_id));
   const legsOfTrip = tripLegs({ countries: tripCountries, cities: tripCities, days: tripDays, items: tripStops, bookings: tripBookings, home: homeOf(scope.settings) });
+  // The same scopes as the Budget page: cross-border legs count as "Getting there & back", not a country.
+  const tripBudget = trip
+    ? summarizeBudget(tripExpenses, [trip], tripCountries, {
+        today,
+        transitCap: (trip as { transit_cap?: number | null }).transit_cap ?? undefined,
+        ctx: {
+          places: placesOf(tripCities, tripCountries, homeOf(scope.settings).name),
+          crossingLabels: crossingLegs(legsOfTrip).map(legLabel),
+          bookings: tripBookings.map((b) => ({ id: b.id, from_label: b.from_label, to_label: b.to_label, from_city: b.from_city ?? null })),
+        },
+      })
+    : null;
   // The same figure as the trip's own page and its card.
   const prep =
     trip && !over
@@ -146,11 +159,41 @@ export default async function DashboardPage() {
     daily: tripBudget ? dailyBudget(tripBudget.totalBudget, tripExpenses, daysBetween(span.departure, span.end)) : null,
     quick: trip ? { tripId: trip.id, tripCountryId: tripCountries.find((c) => c.display === "ongoing")?.id ?? null, title: trip.title } : null,
     tripLabel: scope.activeTrip ? null : (trip?.title ?? null),
+    today: (() => {
+      const allowance = tripBudget ? todayAllowance(tripExpenses, tripBudget.totalBudget, tripBudget.span, today) : null;
+      if (!allowance) return null;
+      const items = tripExpenses.filter((e) => e.kind === "actual" && e.date === today && !(e as { cancelled_at?: string | null }).cancelled_at).map((e) => ({ id: e.id, title: e.title, category: e.category, amount_base: Number(e.amount_base) }));
+      return { allowance, items };
+    })(),
   };
   const checks =
     trip && tripBudget
       ? tripChecks({ today, trip, departure: span.departure, end: span.end, documents: g.documents, bookings: tripBookings, days: tripDays, stops: tripStops, cities: tripCities, packing: tripPacking, budget: { total: tripBudget.totalBudget, planned: tripBudget.planned }, currency: scope.baseCurrency, cityName, legCosts: tripLegCosts(legsOfTrip, tripExpenses, tripBookings, scope.baseCurrency, stopLegPrices(g.countries)) })
       : [];
+
+  // Heads-up about money: "Getting there & back" over its cap, category limits passed, and cash still to get.
+  if (trip && tripBudget && !over) {
+    const toGo = span.departure ? daysUntil(span.departure) : null;
+    let plan = null;
+    if (toGo != null && toGo >= 0 && toGo <= CASH_ALERT_DAYS) {
+      const [currencies, baseRates] = await Promise.all([tripCurrencies(supabase, tripCountries), getRates(scope.baseCurrency)]);
+      const tripCash = await loadCash(supabase, scope.baseCurrency, { tripId: trip.id, currencies });
+      const balances: Record<string, number> = {};
+      for (const w of tripCash.wallets) balances[w.currency] = (balances[w.currency] ?? 0) + w.balance;
+      const margin = Number((scope.settings as { exchange_margin?: number } | null)?.exchange_margin ?? 3);
+      plan = cashPlan(cashNeeds(tripExpenses, { noCardCountries: noCardCountries(currencies), rates: baseRates, baseCurrency: scope.baseCurrency }), balances, { rates: baseRates, baseCurrency: scope.baseCurrency, marginPct: margin, bringIn: currencies.bring.length ? currencies.bring : undefined });
+    }
+    checks.push(
+      ...budgetAlerts({
+        scopes: tripBudget.scopes,
+        limits: categoryLimitRows(categoryTotals(tripExpenses), parseCategoryLimits((trip as { category_limits?: unknown }).category_limits)),
+        cash: plan,
+        daysToDeparture: toGo,
+        tripOver: over,
+        currency: scope.baseCurrency,
+      }),
+    );
+  }
 
   // Heads-up: the "Required for this trip" slots still empty, and insurance that leaves days uncovered.
   if (trip && !over) {
@@ -250,6 +293,7 @@ export default async function DashboardPage() {
         expenses: g.expenses,
         entries: entryOverview(g.countries, g.entries, { today, passportExpiry: latestPassportExpiry(g.documents), passportCountry: scope.settings?.passport_country }),
         legs: route.legs,
+        baseCurrency: scope.baseCurrency,
       })]}
     />
   );

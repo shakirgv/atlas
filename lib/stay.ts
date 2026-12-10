@@ -97,3 +97,37 @@ export function stayDates(arrive: string | null | undefined, depart: string | nu
   for (let t = utc(arrive); t <= utc(depart) && out.length < 4000; t += DAY_MS) out.push(new Date(t).toISOString().slice(0, 10));
   return out;
 }
+
+export type StopOnDate = { countryId: string; cityId: string | null };
+export type PlaceOnDate = {
+  /** Where an expense on this date most likely belongs: on a travel day, the place you arrive in. */
+  best: StopOnDate | null;
+  /** Every place the date belongs to: two on a travel day (leaving, then arriving). */
+  options: StopOnDate[];
+  /** Day N of the trip, counting its first day as 1. Null outside the trip. */
+  day: number | null;
+};
+
+type DatedCountry = { id: string; trip_id: string; arrive_date: string | null; depart_date: string | null; order_index?: number };
+type DatedCity = { id: string; trip_country_id: string; arrive_date?: string | null; depart_date?: string | null };
+
+const within = (date: string, a: string | null | undefined, d: string | null | undefined) => valid(a) && valid(d) && date >= a!.slice(0, 10) && date <= d!.slice(0, 10);
+
+/**
+ * The city (and country) a date falls in, for one trip: the city stays first, the country stays when no
+ * city has dates. "Day 3 · Moscow" and the expense form's automatic country and city come from here.
+ */
+export function placeOnDate(date: string | null | undefined, tripId: string | null | undefined, countries: DatedCountry[], cities: DatedCity[]): PlaceOnDate {
+  if (!valid(date) || !tripId) return { best: null, options: [], day: null };
+  const own = countries.filter((c) => c.trip_id === tripId);
+  const ids = new Set(own.map((c) => c.id));
+  const starts = own.map((c) => c.arrive_date).filter(valid).sort();
+  const start = starts[0] ?? null;
+  const end = own.map((c) => c.depart_date).filter(valid).sort().at(-1) ?? null;
+  const day = start && date! >= start && (!end || date! <= end) ? Math.round((utc(date!) - utc(start)) / DAY_MS) + 1 : null;
+  const byArrival = (a: { arrive_date?: string | null }, b: { arrive_date?: string | null }) => (a.arrive_date ?? "").localeCompare(b.arrive_date ?? "", "en");
+  const inCities = cities.filter((c) => ids.has(c.trip_country_id) && within(date!, c.arrive_date, c.depart_date)).sort(byArrival);
+  let options: StopOnDate[] = inCities.map((c) => ({ countryId: c.trip_country_id, cityId: c.id }));
+  if (!options.length) options = own.filter((c) => within(date!, c.arrive_date, c.depart_date)).sort(byArrival).map((c) => ({ countryId: c.id, cityId: null }));
+  return { best: options[options.length - 1] ?? null, options, day };
+}

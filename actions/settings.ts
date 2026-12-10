@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { homeSchema, settingsSchema, type HomeInput } from "@/lib/validation";
 import { tzForCoords } from "@/lib/server/tz-lookup";
-import { fail, isMissingSchema, MIGRATION_014, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_014, MIGRATION_024, must, ok, refreshAll } from "@/actions/_util";
 import { getRates } from "@/lib/fx";
 import { rateToBase, round2 } from "@/lib/money";
 import type { ActionResult } from "@/lib/types";
@@ -16,6 +16,12 @@ export async function updateSettings(input: z.input<typeof partial>): Promise<Ac
     const { supabase, user } = await requireUser();
     const data = partial.parse(input);
     const { data: existing } = await supabase.from("settings").select("*").maybeSingle();
+    // The margin is a column 024_budget.sql adds: before it runs, leave it out, and say so only if it changed.
+    if (data.exchange_margin !== undefined && existing && !("exchange_margin" in existing)) {
+      const changed = Number(data.exchange_margin) !== 3;
+      delete data.exchange_margin;
+      if (changed) throw new Error(MIGRATION_024);
+    }
     const baseChanged = data.base_currency && existing && existing.base_currency !== data.base_currency;
     must(
       await supabase

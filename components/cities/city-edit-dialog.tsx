@@ -10,6 +10,8 @@ import type { Booking, City } from "@/lib/types";
 import { cityStayIssues, type CityRange } from "@/lib/city-stay";
 import { fmtDate, fmtRange } from "@/lib/dates";
 import { daysNightsText } from "@/lib/stay";
+import { formatMoney } from "@/lib/money";
+import { useWorkspace } from "@/components/shell/workspace";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
@@ -80,12 +82,19 @@ export function CityEditDialog({
   const dated = Boolean(arrive && depart);
   const outside = issues.outside ? `These dates must fall within the country stop: ${fmtRange(issues.outside.start, issues.outside.end)}.` : null;
 
+  const ws = useWorkspace();
   const onSubmit = handleSubmit((v) => {
     if (issues.outside) return void toast.error(outside!);
     start(async () => {
       const res = await updateCity(city.id, v);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Saved");
+      const perDay = res.data?.perDay;
+      if (perDay) {
+        const delta = perDay.deltaBase;
+        toast.success("Saved", {
+          description: `${perDay.count === 1 ? "1 per-day estimate" : `${perDay.count} per-day estimates`} updated for the new dates (${delta >= 0 ? "+" : "−"}${formatMoney(Math.abs(delta), ws.baseCurrency)}).`,
+        });
+      } else toast.success("Saved");
       onOpenChange(false);
     });
   });

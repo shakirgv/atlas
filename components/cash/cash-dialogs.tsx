@@ -3,6 +3,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createWallet, recordCashEntry, recordExchange, recordWithdrawal, updateWallet } from "@/actions/cash";
 import { costOverMid, costSentence, effectiveRate, totalPaid, type WalletView } from "@/lib/cash";
+import { exchangeFee } from "@/lib/budget";
+import { Checkbox } from "@/components/ui/misc";
 import { todayIso } from "@/lib/dates";
 import { CURRENCIES, formatMoney, rateToBase } from "@/lib/money";
 import { useRates } from "@/hooks/use-rates";
@@ -142,25 +144,60 @@ export function WithdrawDialog({ wallet, baseCurrency, trips, defaultTripId, ...
   );
 }
 
-export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, ...common }: Common & { wallet: WalletView; wallets: WalletView[]; trips: TripOpt[]; defaultTripId: string | null }) {
+/** The exchange against the market rate: the effective rate, the market one, and what the difference cost. */
+function ExchangeNote({ given, givenCurrency, received, receivedCurrency, baseCurrency }: { given: number; givenCurrency: string; received: number; receivedCurrency: string; baseCurrency: string }) {
+  const { rates } = useRates(givenCurrency, givenCurrency !== receivedCurrency);
+  const { rates: baseRates } = useRates(baseCurrency, givenCurrency !== baseCurrency);
+  const market = rateToBase(rates, receivedCurrency);
+  const toBase = givenCurrency === baseCurrency ? 1 : rateToBase(baseRates, givenCurrency);
+  const fee = market ? exchangeFee({ given, received, market, givenRateToBase: toBase }) : null;
+  if (!given || !received) return null;
+  const per = (n: number) => (1 / n).toFixed(1 / n < 10 ? 4 : 2);
+  return (
+    <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">
+      <span className="num">
+        Effective: 1 {givenCurrency} = {per(given / received)} {receivedCurrency}
+      </span>
+      {market ? (
+        <>
+          <br />
+          <span className="num text-muted">
+            Market today: 1 {givenCurrency} = {per(market)} {receivedCurrency}
+            {rates?.approximate ? " (approximate)" : ""}
+          </span>
+          <br />
+          {fee && fee.feeGiven > 0 ? (
+            <span className="num font-medium">
+              Exchange fee ≈ {fee.feeBase !== null ? formatMoney(fee.feeBase, baseCurrency) : formatMoney(fee.feeGiven, givenCurrency)} ({fee.pct}%)
+            </span>
+          ) : (
+            <span className="font-medium text-visited">At or better than the market rate.</span>
+          )}
+        </>
+      ) : (
+        <span className="text-muted"> · no market rate to compare with right now</span>
+      )}
+    </p>
+  );
+}
+
+export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurrency, ...common }: Common & { wallet: WalletView; wallets: WalletView[]; trips: TripOpt[]; defaultTripId: string | null; baseCurrency: string }) {
   const [pending, start] = useTransition();
   const [fromId, setFromId] = useState(wallet.id);
   const [fromAmount, setFromAmount] = useState("");
   const [toCurrency, setToCurrency] = useState(wallets.find((w) => w.id !== wallet.id)?.currency ?? (wallet.currency === "USD" ? "EUR" : "USD"));
   const [toAmount, setToAmount] = useState("");
-  const [fee, setFee] = useState("");
-  const [feeCurrency, setFeeCurrency] = useState(wallet.currency);
+  const [recordFee, setRecordFee] = useState(true);
   const [date, setDate] = useState(todayIso());
   const [tripId, setTripId] = useState(defaultTripId ?? "");
   const from = wallets.find((w) => w.id === fromId) ?? wallet;
-  const hasFee = num(fee) > 0;
   const newWallet = !wallets.some((w) => w.currency === toCurrency);
   const overdraw = num(fromAmount) > from.balance;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
-      const res = await recordExchange({ from_wallet_id: fromId, from_amount: fromAmount, to_currency: toCurrency, to_amount: toAmount, date, fee, fee_currency: hasFee ? feeCurrency : null, trip_id: hasFee ? tripId : null });
+      const res = await recordExchange({ from_wallet_id: fromId, from_amount: fromAmount, to_currency: toCurrency, to_amount: toAmount, date, record_fee: recordFee, trip_id: recordFee ? tripId || null : null });
       if (!res.ok) return void toast.error(res.error);
       toast.success(`Exchanged ${formatMoney(num(fromAmount), from.currency)} into ${formatMoney(num(toAmount), toCurrency)}`);
       common.onOpenChange(false);
@@ -168,14 +205,14 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, ...commo
   };
 
   return (
-    <Shell {...common} title="Exchange cash" description="Moves money between two wallets. Only a fee counts as an expense." formId="exchange-form" pending={pending} submit="Save exchange">
+    <Shell {...common} title="Exchange cash" description="What you gave and what you got: the difference from the market rate is the real fee." formId="exchange-form" pending={pending} submit="Save exchange">
       <form id="exchange-form" onSubmit={submit} className="flex flex-col gap-4 pb-2">
         <div className="grid grid-cols-[1fr_7rem] gap-2">
           <Field label="I gave" htmlFor="x-from" hint={overdraw ? `More than the ${formatMoney(from.balance, from.currency)} in this wallet. It will go negative.` : undefined}>
             <Input id="x-from" autoFocus inputMode="decimal" value={fromAmount} onChange={(e) => setFromAmount(e.target.value)} required />
           </Field>
           <Field label="From wallet" htmlFor="x-from-w">
-            <NativeSelect id="x-from-w" value={fromId} onChange={(e) => { setFromId(e.target.value); setFeeCurrency(wallets.find((w) => w.id === e.target.value)?.currency ?? feeCurrency); }}>
+            <NativeSelect id="x-from-w" value={fromId} onChange={(e) => setFromId(e.target.value)}>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>
                   {w.currency}
@@ -192,19 +229,18 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, ...commo
             <CurrencySelect id="x-to-c" label="To currency" value={toCurrency} onChange={setToCurrency} />
           </Field>
         </div>
-        <div className="grid grid-cols-[1fr_7rem] gap-2">
-          <Field label="Fee (optional)" htmlFor="x-fee">
-            <Input id="x-fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0" />
-          </Field>
-          <Field label="Currency" htmlFor="x-fee-c">
-            <CurrencySelect id="x-fee-c" label="Fee currency" value={feeCurrency} onChange={setFeeCurrency} />
-          </Field>
-        </div>
-        {from.currency !== toCurrency ? <RateNote paid={num(fromAmount)} paidCurrency={from.currency} received={num(toAmount)} receivedCurrency={toCurrency} fee={num(fee)} feeCurrency={feeCurrency} /> : <p className="text-sm text-danger" role="alert">Pick two different currencies.</p>}
+        {from.currency !== toCurrency ? <ExchangeNote given={num(fromAmount)} givenCurrency={from.currency} received={num(toAmount)} receivedCurrency={toCurrency} baseCurrency={baseCurrency} /> : <p className="text-sm text-danger" role="alert">Pick two different currencies.</p>}
+        <label className="flex items-start gap-2 text-sm">
+          <Checkbox checked={recordFee} onCheckedChange={(v) => setRecordFee(v === true)} className="mt-0.5" />
+          <span>
+            Record the difference as a &quot;Fees&quot; expense
+            <span className="block text-xs text-muted">Compared with today&apos;s market rate.</span>
+          </span>
+        </label>
         <Field label="Date" htmlFor="x-date">
           <Input id="x-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
-        <TripField trips={trips} value={tripId} onChange={setTripId} needed={hasFee} />
+        <TripField trips={trips} value={tripId} onChange={setTripId} needed={recordFee} />
       </form>
     </Shell>
   );
@@ -249,7 +285,7 @@ export function EntryDialog({ wallet, mode, ...common }: Common & { wallet: Wall
 }
 
 /** New wallet, or edit the label and low-balance alert of an existing one. */
-export function WalletDialog({ wallet, baseCurrency, taken, ...common }: Common & { wallet?: WalletView | null; baseCurrency: string; taken: string[] }) {
+export function WalletDialog({ wallet, baseCurrency, taken, tripId, ...common }: Common & { wallet?: WalletView | null; baseCurrency: string; taken: string[]; tripId?: string | null }) {
   const [pending, start] = useTransition();
   const first = [baseCurrency, ...CURRENCIES].find((c) => !taken.includes(c)) ?? "USD";
   const [currency, setCurrency] = useState(wallet?.currency ?? first);
@@ -259,7 +295,7 @@ export function WalletDialog({ wallet, baseCurrency, taken, ...common }: Common 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     start(async () => {
-      const res = wallet ? await updateWallet(wallet.id, { label, low_balance_alert: alert }) : await createWallet({ currency, label, low_balance_alert: alert });
+      const res = wallet ? await updateWallet(wallet.id, { label, low_balance_alert: alert }) : await createWallet({ currency, label, low_balance_alert: alert }, tripId);
       if (!res.ok) return void toast.error(res.error);
       common.onOpenChange(false);
     });

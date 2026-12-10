@@ -1,0 +1,133 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { addMonths, endOfMonth, startOfMonth } from "date-fns";
+import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { fmtDate, fmtRange, isoDate, toDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { dayForKey, Month, pickDay, type Range } from "./date-range-picker";
+
+/** The calendar inside both pickers: month arrows, one or two months, keyboard moves. */
+function Calendar({ range, onPick, months: count, min, max, start }: { range: Range; onPick: (day: string) => void; months: 1 | 2; min?: string; max?: string; start: string }) {
+  const [view, setView] = useState(() => startOfMonth(toDate(start)!));
+  const [cursor, setCursor] = useState(start);
+  const [hover, setHover] = useState("");
+  const root = useRef<HTMLDivElement>(null);
+  const moveFocus = useRef(false);
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    root.current?.querySelector<HTMLButtonElement>(`[data-day="${cursor}"]`)?.focus();
+  }, [cursor, view]);
+  const months = count === 2 ? [view, addMonths(view, 1)] : [view];
+  const first = isoDate(view);
+  const last = isoDate(endOfMonth(months.at(-1)!));
+  const tabStop = cursor >= first && cursor <= last ? cursor : first;
+  const onKey = (e: React.KeyboardEvent, day: string) => {
+    if (e.key === "Enter" || e.key === " ") return;
+    const next = dayForKey(e, day);
+    if (!next) return;
+    e.preventDefault();
+    const iso = isoDate(next);
+    moveFocus.current = true;
+    setCursor(iso);
+    setHover(iso);
+    if (iso < first) setView(startOfMonth(next));
+    else if (iso > last) setView(startOfMonth(count === 2 ? addMonths(next, -1) : next));
+  };
+  return (
+    <div ref={root} className="relative" onPointerLeave={() => setHover("")}>
+      <Button variant="ghost" size="icon-sm" aria-label="Previous month" className="absolute -top-1.5 left-0 z-10" onClick={() => setView(addMonths(view, -1))}>
+        <ChevronLeft />
+      </Button>
+      <Button variant="ghost" size="icon-sm" aria-label="Next month" className="absolute -top-1.5 right-0 z-10" onClick={() => setView(addMonths(view, 1))}>
+        <ChevronRight />
+      </Button>
+      <div className="flex justify-center gap-5">
+        {months.map((m) => (
+          <Month key={isoDate(m)} month={m} range={range} hover={hover} cursor={tabStop} onPick={(d) => (setCursor(d), onPick(d))} onHover={setHover} onKey={onKey} min={min} max={max} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The app's date picker: a button with the date that opens a calendar. `note` is shown beside the date,
+ * such as "Day 3 · Moscow"; `marks` are dates worth a dot, such as the trip's days.
+ */
+export function DatePicker({ id, value, onChange, min, max, note, className, "aria-label": ariaLabel }: { id?: string; value: string; onChange: (date: string) => void; min?: string; max?: string; note?: React.ReactNode; className?: string; "aria-label"?: string }) {
+  const [open, setOpen] = useState(false);
+  const start = value || isoDate(new Date());
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button id={id} type="button" variant="secondary" aria-label={ariaLabel} className={cn("w-full min-w-0 justify-start font-normal", className)}>
+          <CalendarDays />
+          <span className="truncate">{value ? fmtDate(value, "EEE, d MMM yyyy") : "Pick a date"}</span>
+          {note && <span className="ml-auto truncate pl-2 text-xs text-muted">{note}</span>}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto p-3">
+        <Calendar
+          key={open ? start : "closed"}
+          range={{ start: value, end: value }}
+          months={1}
+          min={min}
+          max={max}
+          start={start}
+          onPick={(d) => {
+            onChange(d);
+            setOpen(false);
+          }}
+        />
+        <div className="mt-2 flex justify-end">
+          <Button variant="ghost" size="sm" onClick={() => (onChange(isoDate(new Date())), setOpen(false))}>
+            Today
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** A date range in a popover: click the start, then the end. For filters and toolbars. */
+export function DateRangeField({ value, onChange, min, max, placeholder = "Any dates", className }: { value: Range; onChange: (r: Range) => void; min?: string; max?: string; placeholder?: string; className?: string }) {
+  const two = useMediaQuery("(min-width: 640px)", true);
+  const [open, setOpen] = useState(false);
+  const label = value.start ? (value.end ? fmtRange(value.start, value.end) : `From ${fmtDate(value.start)}`) : placeholder;
+  return (
+    <div className={cn("relative flex", className)}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button type="button" variant="secondary" aria-label={`Dates: ${label}`} className="w-full min-w-0 justify-start pr-8 font-normal">
+            <CalendarDays />
+            <span className="truncate">{label}</span>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-auto p-3">
+          <Calendar
+            key={open ? "open" : "closed"}
+            range={value}
+            months={two ? 2 : 1}
+            min={min}
+            max={max}
+            start={value.start || min || isoDate(new Date())}
+            onPick={(d) => {
+              const next = pickDay(value, d);
+              onChange(next);
+              if (next.end) setOpen(false);
+            }}
+          />
+        </PopoverContent>
+      </Popover>
+      {(value.start || value.end) && (
+        <button type="button" onClick={() => onChange({ start: "", end: "" })} aria-label="Clear dates" className="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5">
+          <X className="size-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}

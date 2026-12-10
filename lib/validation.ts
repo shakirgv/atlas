@@ -264,7 +264,7 @@ export const expenseSchema = z.object({
   trip_country_id: optUuid,
   city_id: optUuid,
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
-  title: optText(160),
+  title: optText(2000),
   category: z.enum(EXPENSE_CATEGORIES),
   kind: z.enum(EXPENSE_KINDS),
   amount: z.coerce.number<number | string>().positive("Enter an amount"),
@@ -273,8 +273,27 @@ export const expenseSchema = z.object({
   notes: optText(2000),
   payment_method: z.enum(PAYMENT_METHODS).default("card"),
   wallet_id: optUuid,
+  /** Where it counts: null = from its country and title. */
+  scope: z.enum(["country", "transit", "trip"]).nullish().transform((v) => v ?? null),
+  /** A per-day estimate: rate × days (null days = the city's stay). The amount is rate × days. */
+  per_day_rate: optNumber.refine((v) => v === null || v > 0, "Enter a daily rate"),
+  per_day_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 3660), "Enter whole days"),
+  card_label: optText(60),
 });
 export type ExpenseInput = z.input<typeof expenseSchema>;
+
+/** Paying an estimate: what was paid, how, and whether it was only part of it (a deposit). */
+export const markPaidSchema = z.object({
+  amount: z.coerce.number<number | string>().positive("Enter the amount paid"),
+  currency,
+  fx_rate: z.coerce.number<number | string>().positive("Rate must be positive"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  payment_method: z.enum(PAYMENT_METHODS),
+  wallet_id: optUuid,
+  card_label: optText(60),
+  partial: z.boolean().default(false),
+});
+export type MarkPaidInput = z.input<typeof markPaidSchema>;
 
 const positive = (message: string) => z.coerce.number<number | string>().positive(message);
 const cashDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
@@ -317,6 +336,8 @@ export const exchangeSchema = z.object({
   note: optText(300),
   trip_id: optUuid,
   trip_country_id: optUuid,
+  /** Record what the exchange cost against the market rate as a "Fees" expense. */
+  record_fee: z.boolean().default(false),
 });
 export type ExchangeInputRaw = z.input<typeof exchangeSchema>;
 
@@ -373,6 +394,8 @@ export const settingsSchema = z.object({
   display_name: optText(80),
   base_currency: currency,
   theme: z.enum(["system", "light", "dark"]),
+  /** Extra cash on top of what the plan needs, in percent. */
+  exchange_margin: z.coerce.number<number | string>().min(0, "0–50%").max(50, "0–50%").optional(),
 });
 
 export const homeSchema = z.object({

@@ -64,6 +64,8 @@ export const MIGRATION_020 = "The new place details (visit time, tickets, must-s
 
 export const MIGRATION_022 = "Saved, without the new booking details (time zones, payment, free cancellation, attachments, notes): run supabase/migrations/022_booking_details.sql in the Supabase SQL editor, then save again.";
 
+export const MIGRATION_024 = "This needs one more SQL step: run supabase/migrations/024_budget.sql in the Supabase SQL editor, then try again.";
+
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */
 export function refreshAll() {
   revalidatePath("/", "layout");

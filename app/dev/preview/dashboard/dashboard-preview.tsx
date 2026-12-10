@@ -55,7 +55,7 @@ const BASE = {
     ],
     byCountry: [],
     cumulative: [],
-  } as Props["budget"],
+  } as unknown as Props["budget"],
   budgetExtras: { local: { code: "KZT", rate: 308.4 }, daily: { perDay: 103.33, fixed: 1760, days: 12, short: false }, quick: { tripId: "t", tripCountryId: null, title: "Steppe and cities" }, tripLabel: null },
   cash: { onHand: 412.5, fees: 8.3 },
   map: {

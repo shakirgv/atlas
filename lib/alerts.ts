@@ -1,3 +1,5 @@
+import { formatMoney } from "@/lib/money";
+import { scopeOf } from "@/lib/budget";
 import { countryTabHref } from "@/lib/country-tabs";
 import { pluralize } from "@/lib/plural";
 import { addMonths } from "date-fns";
@@ -69,7 +71,7 @@ export function jetLagAlerts(legs: LegView[], today = todayIso()): Alert[] {
   });
 }
 
-export function buildAlerts({ documents, trips, countries, expenses, entries = [], legs = [] }: { documents: DocumentRow[]; trips: Trip[]; countries: CountryVM[]; expenses: Expense[]; entries?: EntryRow[]; legs?: LegView[] }): Alert[] {
+export function buildAlerts({ documents, trips, countries, expenses, entries = [], legs = [], baseCurrency = "USD" }: { documents: DocumentRow[]; trips: Trip[]; countries: CountryVM[]; expenses: Expense[]; entries?: EntryRow[]; legs?: LegView[]; baseCurrency?: string }): Alert[] {
   const alerts: Alert[] = [...passportWarnings(documents, trips), ...entryAlerts(entries), ...jetLagAlerts(legs)];
   for (const d of documents) {
     const n = daysUntil(d.expiry_date);
@@ -97,9 +99,12 @@ export function buildAlerts({ documents, trips, countries, expenses, entries = [
   for (const c of countries) {
     const cap = Number(c.budget ?? 0);
     if (!cap) continue;
-    const spent = expenses.filter((e) => e.trip_country_id === c.id && e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
-    if (spent > cap) {
-      alerts.push({ id: `budget-${c.id}`, level: "warning", kind: "budget", title: `${c.flag} ${c.name} is over budget`, detail: `${Math.round((spent / cap) * 100)}% of the cap spent`, href: countryTabHref(c.id, "budget") });
+    // Planned costs count against a cap too; a cost saved as "Getting there & back" or "Trip-wide" doesn't.
+    const own = expenses.filter((e) => !e.cancelled_at && scopeOf(e) === c.id);
+    const spent = own.filter((e) => e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
+    const committed = own.reduce((s, e) => s + Number(e.amount_base), 0);
+    if (committed > cap) {
+      alerts.push({ id: `budget-${c.id}`, level: spent > cap ? "danger" : "warning", kind: "budget", title: `${c.flag} ${c.name} is ${formatMoney(committed - cap, baseCurrency)} over its cap`, detail: `${formatMoney(spent, baseCurrency)} spent · ${formatMoney(committed - spent, baseCurrency)} planned / ${formatMoney(cap, baseCurrency)}`, href: countryTabHref(c.id, "budget") });
     }
   }
   const rank = { danger: 0, warning: 1, info: 2 };

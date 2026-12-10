@@ -1,25 +1,35 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown, Banknote, Download, FileArchive, Loader2, MoreHorizontal, Paperclip, Pencil, Search, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Banknote, CircleCheck, Download, FileArchive, Flag, Loader2, MoreHorizontal, Paperclip, Pencil, Plane, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { deleteExpense, updateExpense } from "@/actions/expenses";
 import { receiptDownloadUrls } from "@/actions/photos";
+import { isPlanned, SCOPE_NAMES, scopeOf, TRANSIT, TRIP_WIDE, varianceOf, type ScopeContext, type ScopeKey } from "@/lib/budget";
 import { buildReceiptsZip, isMissingReceipt, receiptFileName, uniqueNames } from "@/lib/receipts";
 import { ReceiptCell, ReceiptsDialog } from "./receipts";
-import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory, type PhotoView } from "@/lib/types";
+import { EXPENSE_CATEGORIES, type Booking, type Expense, type ExpenseCategory, type PhotoView } from "@/lib/types";
 import { EXPENSE_CATEGORY_META, formatMoney, round2 } from "@/lib/money";
 import { EXPENSE_CATEGORY_ICON } from "@/lib/icons";
 import { fmtDate } from "@/lib/dates";
+import { pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Segmented } from "@/components/ui/misc";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { Tooltip } from "@/components/ui/tooltip";
+import { DateRangeField } from "@/components/forms/date-picker";
+import { BookingDialog } from "@/components/forms/booking-dialog";
+import { ScopeFilter, type ScopeOption } from "./scope-filter";
 
 type SortKey = "date" | "title" | "category" | "amount_base";
-type Opt = { id: string; name: string; flag?: string };
+type Opt = { id: string; name: string; flag?: string; country_code?: string };
+type Kind = "all" | "planned" | "actual";
 
-function toInput(e: Expense, patch: Partial<Expense> = {}) {
+/** The form values of an expense, with one field changed: what an inline edit sends. */
+export function expenseInput(e: Expense, patch: Partial<Expense> = {}) {
   const r = { ...e, ...patch };
   return {
     trip_id: r.trip_id,
@@ -35,6 +45,10 @@ function toInput(e: Expense, patch: Partial<Expense> = {}) {
     notes: r.notes,
     payment_method: r.payment_method as "card" | "cash" | "other",
     wallet_id: r.wallet_id,
+    scope: (r.scope as "country" | "transit" | "trip" | null | undefined) ?? null,
+    per_day_rate: r.per_day_rate ?? null,
+    per_day_days: r.per_day_days ?? null,
+    card_label: r.card_label ?? null,
   };
 }
 
@@ -56,6 +70,17 @@ function Th({ k, sort, onSort, children, className }: { k: SortKey; sort: Sort; 
   );
 }
 
+/** "+AZN 22" in red when the payment came out above its estimate, green below. */
+export function VarianceChip({ value, currency }: { value: number | null; currency: string }) {
+  if (value === null || Math.abs(value) < 0.005) return null;
+  return (
+    <span className={cn("num rounded-full px-1.5 py-0.5 text-[11px] font-medium", value > 0 ? "bg-danger-soft text-danger" : "bg-visited-soft text-ink")} title={value > 0 ? "Above the estimate" : "Below the estimate"}>
+      {value > 0 ? "+" : "−"}
+      {formatMoney(Math.abs(value), currency)}
+    </span>
+  );
+}
+
 export function ExpenseTable({
   expenses,
   countries,
@@ -64,6 +89,9 @@ export function ExpenseTable({
   receipts = {},
   userId,
   onEdit,
+  onMarkPaid,
+  scopeCtx = { places: [] },
+  bookings = [],
 }: {
   expenses: Expense[];
   countries: Opt[];
@@ -72,47 +100,54 @@ export function ExpenseTable({
   receipts?: Record<string, PhotoView[]>;
   userId: string;
   onEdit: (e: Expense) => void;
+  onMarkPaid?: (e: Expense) => void;
+  scopeCtx?: ScopeContext;
+  bookings?: Booking[];
 }) {
   const confirm = useConfirm();
   const [, start] = useTransition();
   const [sort, setSort] = useState<Sort>({ key: "date", dir: -1 });
   const onSort = (k: SortKey) => setSort((s) => ({ key: k, dir: s.key === k ? ((s.dir * -1) as 1 | -1) : k === "date" || k === "amount_base" ? -1 : 1 }));
   const [q, setQ] = useState("");
-  const [country, setCountry] = useState("all");
+  const [scopes, setScopes] = useState<Set<ScopeKey>>(new Set());
   const [category, setCategory] = useState("all");
-  const [kind, setKind] = useState("all");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [kind, setKind] = useState<Kind>("all");
+  const [range, setRange] = useState({ start: "", end: "" });
   const [receiptFilter, setReceiptFilter] = useState("all");
   const [over, setOver] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [managing, setManaging] = useState<string | null>(null);
+  const [openBooking, setOpenBooking] = useState<Booking | null>(null);
   const [zipping, setZipping] = useState<{ done: number; total: number } | null>(null);
   const [editing, setEditing] = useState<{ id: string; field: "title" | "amount" | "date" } | null>(null);
   const [draft, setDraft] = useState("");
 
+  const scopeKey = useMemo(() => new Map(expenses.map((e) => [e.id, scopeOf(e, scopeCtx)])), [expenses, scopeCtx]);
+  const scopeOptions: ScopeOption[] = useMemo(() => [{ key: TRANSIT, name: SCOPE_NAMES.transit, flag: "" }, { key: TRIP_WIDE, name: SCOPE_NAMES.trip, flag: "" }, ...countries.map((c) => ({ key: c.id, name: c.name, flag: c.flag ?? "", countryCode: c.country_code }))], [countries]);
+
   const rows = useMemo(() => {
     const list = expenses.filter(
       (e) =>
-        (country === "all" || (country === "none" ? !e.trip_country_id : e.trip_country_id === country)) &&
+        (!scopes.size || scopes.has(scopeKey.get(e.id)!)) &&
         (category === "all" || e.category === category) &&
-        (kind === "all" || e.kind === kind) &&
-        (!from || e.date >= from) &&
-        (!to || e.date <= to) &&
-        (receiptFilter === "all" ||
-          (receiptFilter === "has" ? Boolean(receipts[e.id]?.length) : isMissingReceipt(e, receipts[e.id]?.length ?? 0, Number(over.replace(",", ".")) || null))) &&
+        (kind === "all" || (kind === "planned" ? isPlanned(e) : e.kind === "actual")) &&
+        (!range.start || e.date >= range.start) &&
+        (!range.end || e.date <= range.end) &&
+        (receiptFilter === "all" || (receiptFilter === "has" ? Boolean(receipts[e.id]?.length) : isMissingReceipt(e, receipts[e.id]?.length ?? 0, Number(over.replace(",", ".")) || null))) &&
         (!q || `${e.title ?? ""} ${e.notes ?? ""}`.toLowerCase().includes(q.toLowerCase())),
     );
     return [...list].sort((a, b) => {
-      const av = a[sort.key] ?? "";
-      const bv = b[sort.key] ?? "";
+      const av = sort.key === "amount_base" ? Number(a.amount_base) : (a[sort.key] ?? "");
+      const bv = sort.key === "amount_base" ? Number(b.amount_base) : (b[sort.key] ?? "");
       return (typeof av === "number" && typeof bv === "number" ? av - bv : String(av).localeCompare(String(bv))) * sort.dir;
     });
-  }, [expenses, country, category, kind, from, to, q, sort, receiptFilter, over, receipts]);
-  const total = rows.reduce((s, e) => s + Number(e.amount_base), 0);
+  }, [expenses, scopes, scopeKey, category, kind, range, q, sort, receiptFilter, over, receipts]);
+  const total = rows.reduce((s, e) => s + (e.cancelled_at ? 0 : Number(e.amount_base)), 0);
+  const foreign = rows.some((e) => e.currency !== base);
 
   const save = (e: Expense, patch: Partial<Expense>) =>
     start(async () => {
-      const res = await updateExpense(e.id, toInput(e, patch));
+      const res = await updateExpense(e.id, expenseInput(e, patch));
       if (!res.ok) toast.error(res.error);
     });
 
@@ -123,16 +158,25 @@ export function ExpenseTable({
     if (f === "title" && draft !== (e.title ?? "")) save(e, { title: draft });
     if (f === "amount") {
       const n = Number(draft.replace(",", "."));
-      if (Number.isFinite(n) && n > 0 && n !== Number(e.amount)) save(e, { amount: round2(n) });
+      if (Number.isFinite(n) && n > 0 && n !== Number(e.amount)) save(e, { amount: round2(n), per_day_rate: null, per_day_days: null });
     }
     if (f === "date" && /^\d{4}-\d{2}-\d{2}$/.test(draft) && draft !== e.date) save(e, { date: draft });
   };
 
+  const scopeName = (e: Expense) => {
+    const k = scopeKey.get(e.id);
+    if (k === TRANSIT || k === TRIP_WIDE) return SCOPE_NAMES[k];
+    return countries.find((c) => c.id === k)?.name ?? "";
+  };
+
   const exportCsv = () => {
-    const name = new Map(countries.map((c) => [c.id, c.name]));
-    const head = ["date", "title", "category", "kind", "amount", "currency", "fx_rate", `amount_${base}`, "country", "notes", "has_receipt"];
+    const head = ["date", "note", "category", "kind", "amount", "currency", "fx_rate", `amount_${base}`, "scope", "city", "payment", "per_day_rate", "estimate", "booking", "has_receipt"];
     const lines = [head.join(",")].concat(
-      rows.map((e) => [e.date, e.title, e.category, e.kind, e.amount, e.currency, e.fx_rate, e.amount_base, e.trip_country_id ? name.get(e.trip_country_id) : "", e.notes, receipts[e.id]?.length ? "yes" : "no"].map(csvCell).join(",")),
+      rows.map((e) =>
+        [e.date, e.title, e.category, e.cancelled_at ? "cancelled" : e.kind, e.amount, e.currency, e.fx_rate, e.amount_base, scopeName(e), cities.find((c) => c.id === e.city_id)?.name ?? "", e.payment_method, e.per_day_rate ?? "", e.estimate_amount_base ?? "", bookings.find((b) => b.id === e.booking_id)?.title ?? "", receipts[e.id]?.length ? "yes" : "no"]
+          .map(csvCell)
+          .join(","),
+      ),
     );
     const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -182,64 +226,123 @@ export function ExpenseTable({
   };
   const managed = managing ? expenses.find((e) => e.id === managing) : null;
 
+  const chips = [
+    ...[...scopes].map((k) => ({ key: `s:${k}`, label: scopeOptions.find((o) => o.key === k)?.name ?? k, clear: () => setScopes(new Set([...scopes].filter((x) => x !== k))) })),
+    ...(category !== "all" ? [{ key: "cat", label: EXPENSE_CATEGORY_META[category as ExpenseCategory].label, clear: () => setCategory("all") }] : []),
+    ...(kind !== "all" ? [{ key: "kind", label: kind === "planned" ? "Planned" : "Spent", clear: () => setKind("all") }] : []),
+    ...(range.start ? [{ key: "dates", label: range.end ? `${fmtDate(range.start)} – ${fmtDate(range.end)}` : `From ${fmtDate(range.start)}`, clear: () => setRange({ start: "", end: "" }) }] : []),
+    ...(receiptFilter !== "all" ? [{ key: "receipt", label: receiptFilter === "has" ? "Has receipt" : over ? `Missing receipt over ${base} ${over}` : "Missing receipt", clear: () => (setReceiptFilter("all"), setOver("")) }] : []),
+  ];
+  const clearAll = () => {
+    setScopes(new Set());
+    setCategory("all");
+    setKind("all");
+    setRange({ start: "", end: "" });
+    setReceiptFilter("all");
+    setOver("");
+  };
+
+  const filters = (inSheet: boolean) => (
+    <>
+      <ScopeFilter options={scopeOptions} value={scopes} onChange={setScopes} className={inSheet ? "w-full" : "w-40 shrink-0"} />
+      <NativeSelect value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category" className={inSheet ? "w-full" : "w-40 shrink-0"}>
+        <option value="all">All categories</option>
+        {EXPENSE_CATEGORIES.map((c) => (
+          <option key={c} value={c}>
+            {EXPENSE_CATEGORY_META[c].label}
+          </option>
+        ))}
+      </NativeSelect>
+      <Segmented
+        size={inSheet ? "md" : "sm"}
+        value={kind}
+        onChange={setKind}
+        className={inSheet ? "w-full [&>button]:flex-1 [&>button]:justify-center" : "shrink-0 self-center"}
+        options={[
+          { value: "planned", label: "Planned" },
+          { value: "actual", label: "Spent" },
+          { value: "all", label: "Both" },
+        ]}
+      />
+      <DateRangeField value={range} onChange={setRange} className={inSheet ? "w-full" : "w-48 shrink-0"} />
+      <NativeSelect value={receiptFilter} onChange={(e) => setReceiptFilter(e.target.value)} aria-label="Receipts" className={inSheet ? "w-full" : "w-36 shrink-0"}>
+        <option value="all">Any receipt</option>
+        <option value="has">Has receipt</option>
+        <option value="missing">Missing receipt</option>
+      </NativeSelect>
+      {receiptFilter === "missing" && <Input inputMode="decimal" value={over} onChange={(e) => setOver(e.target.value)} placeholder={`Over ${base}`} aria-label={`Only above this amount in ${base}`} className={inSheet ? "w-full" : "w-24 shrink-0"} />}
+    </>
+  );
+
   return (
     <section className="card overflow-hidden" aria-label="Expenses">
       <div className="flex flex-col gap-2 border-b border-border p-4">
-        <div className="flex flex-col gap-2">
-          <div className="relative">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search expenses" className="pl-9" aria-label="Search expenses" />
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-wrap">
-            <NativeSelect value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country" className="lg:w-40">
-              <option value="all">All countries</option>
-              <option value="none">Whole trip</option>
-              {countries.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.flag} {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category" className="lg:w-40">
-              <option value="all">All categories</option>
-              {EXPENSE_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {EXPENSE_CATEGORY_META[c].label}
-                </option>
-              ))}
-            </NativeSelect>
-            <NativeSelect value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind" className="lg:w-40">
-              <option value="all">Planned + spent</option>
-              <option value="actual">Spent</option>
-              <option value="planned">Planned</option>
-            </NativeSelect>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" className="lg:w-40" />
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" className="lg:w-40" />
-            <NativeSelect value={receiptFilter} onChange={(e) => setReceiptFilter(e.target.value)} aria-label="Receipts" className="lg:w-40">
-              <option value="all">Any receipt</option>
-              <option value="has">Has receipt</option>
-              <option value="missing">Missing receipt</option>
-            </NativeSelect>
-            {receiptFilter === "missing" && <Input inputMode="decimal" value={over} onChange={(e) => setOver(e.target.value)} placeholder={`Over ${base}`} aria-label={`Only above this amount in ${base}`} className="lg:w-28" />}
-            <Button variant="secondary" onClick={exportCsv} disabled={!rows.length}>
-              <Download /> CSV
+          <div className="hidden items-center gap-2 xl:flex">{filters(false)}</div>
+          <Button variant="secondary" className="xl:hidden" onClick={() => setFiltersOpen(true)} aria-label={`Filters${chips.length ? `, ${chips.length} on` : ""}`}>
+            <SlidersHorizontal /> Filters{chips.length ? ` · ${chips.length}` : ""}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="grid size-10 shrink-0 place-items-center rounded-xl border border-border text-muted hover:bg-ink/5" aria-label="Export">
+              {zipping ? <Loader2 className="size-4 animate-spin" /> : <MoreHorizontal className="size-4" />}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={exportCsv} disabled={!rows.length}>
+                <Download /> Export CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void downloadZip()} disabled={!zipRows.length || Boolean(zipping)}>
+                <FileArchive /> {zipping ? `Receipts ${zipping.done}/${zipping.total}` : "Receipts ZIP"}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {chips.length > 0 && (
+          <ul className="flex flex-wrap items-center gap-1.5" aria-label="Active filters">
+            {chips.map((c) => (
+              <li key={c.key}>
+                <button type="button" onClick={c.clear} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1.5 text-xs ring-1 ring-border hover:ring-ink/30" aria-label={`Remove filter ${c.label}`}>
+                  {c.label} <X className="size-3 text-muted" />
+                </button>
+              </li>
+            ))}
+            {chips.length > 1 && (
+              <li>
+                <button type="button" onClick={clearAll} className="px-1.5 text-xs font-medium text-accent">
+                  Clear all
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+      <ResponsiveSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="Filters">
+        <div className="flex flex-col gap-3 p-5 pt-8">
+          <h2 className="text-lg font-semibold">Filters</h2>
+          {filters(true)}
+          <div className="mt-2 flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={clearAll}>
+              Clear all
             </Button>
-            <Button variant="secondary" onClick={downloadZip} disabled={!zipRows.length || Boolean(zipping)}>
-              {zipping ? <Loader2 className="animate-spin" /> : <FileArchive />} {zipping ? `${zipping.done}/${zipping.total}` : "Receipts ZIP"}
+            <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
+              Show {pluralize(rows.length, "expense")}
             </Button>
           </div>
         </div>
-      </div>
+      </ResponsiveSheet>
       {rows.length ? (
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="w-full min-w-[820px] text-sm">
             <thead className="border-b border-border bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
               <tr>
                 <Th k="date" sort={sort} onSort={onSort}>Date</Th>
                 <Th k="title" sort={sort} onSort={onSort}>Expense</Th>
                 <Th k="category" sort={sort} onSort={onSort}>Category</Th>
                 <th className="px-3 py-3 font-medium">Kind</th>
-                <th className="px-3 py-3 text-right font-medium">Amount</th>
+                {foreign && <th className="px-3 py-3 text-right font-medium">Amount</th>}
                 <Th k="amount_base" sort={sort} onSort={onSort} className="text-right">
                   {base}
                 </Th>
@@ -254,10 +357,14 @@ export function ExpenseTable({
               {rows.map((e) => {
                 const cat = e.category as ExpenseCategory;
                 const Icon = EXPENSE_CATEGORY_ICON[cat] ?? EXPENSE_CATEGORY_ICON.other;
-                const c = countries.find((x) => x.id === e.trip_country_id);
+                const where = [scopeName(e), cities.find((c) => c.id === e.city_id)?.name].filter(Boolean).join(" · ");
                 const isEditing = (f: string) => editing?.id === e.id && editing.field === f;
+                const booking = e.booking_id ? bookings.find((b) => b.id === e.booking_id) : null;
+                const cancelled = Boolean(e.cancelled_at);
+                const perDay = e.per_day_rate != null ? Number(e.per_day_rate) : null;
+                const days = perDay ? Math.round(Number(e.amount) / perDay) : null;
                 return (
-                  <tr key={e.id} className="group hover:bg-ink/[0.02]">
+                  <tr key={e.id} className={cn("group hover:bg-ink/[0.02]", cancelled && "text-muted")}>
                     <td className="num whitespace-nowrap px-3 py-2 text-muted">
                       {isEditing("date") ? (
                         <Input type="date" autoFocus value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="h-8 w-36" />
@@ -271,17 +378,36 @@ export function ExpenseTable({
                       {isEditing("title") ? (
                         <Input autoFocus value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="h-8" />
                       ) : (
-                        <button type="button" onClick={() => (setEditing({ id: e.id, field: "title" }), setDraft(e.title ?? ""))} className="flex flex-col text-left" aria-label="Edit title">
-                          <span className="flex items-center gap-1.5 font-medium">
-                            {e.title || EXPENSE_CATEGORY_META[cat]?.label}
-                            {e.payment_method === "cash" && (
-                              <span className="inline-flex items-center gap-0.5 text-[11px] font-normal text-muted">
-                                <Banknote className="size-3" /> Cash
+                        <div className="flex items-start gap-1.5">
+                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "title" }), setDraft(e.title ?? ""))} className="flex min-w-0 flex-col text-left" aria-label="Edit note">
+                            <span className={cn("flex items-center gap-1.5 font-medium", cancelled && "line-through")}>
+                              <span className="line-clamp-1 whitespace-pre-line">{e.title || EXPENSE_CATEGORY_META[cat]?.label}</span>
+                              {e.payment_method === "cash" && (
+                                <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-normal text-muted">
+                                  <Banknote className="size-3" /> Cash
+                                </span>
+                              )}
+                            </span>
+                            {where && <span className="text-xs text-muted">{where}</span>}
+                            {perDay !== null && days && (
+                              <span className="num text-xs text-muted">
+                                {formatMoney(perDay, e.currency)} × {pluralize(days, "day")} = {formatMoney(Number(e.amount), e.currency)}
                               </span>
                             )}
-                          </span>
-                          {c && <span className="text-xs text-muted">{c.flag} {c.name}</span>}
-                        </button>
+                            {e.review_note && (
+                              <span className="inline-flex items-center gap-1 text-xs text-[#b57a14] dark:text-planned">
+                                <Flag className="size-3" /> {e.review_note}
+                              </span>
+                            )}
+                          </button>
+                          {booking && (
+                            <Tooltip content={`Booking: ${booking.title}`}>
+                              <button type="button" onClick={() => setOpenBooking(booking)} className="grid size-6 shrink-0 place-items-center rounded-md text-accent hover:bg-accent-soft" aria-label={`Open booking ${booking.title}`}>
+                                <Plane className="size-3.5" />
+                              </button>
+                            </Tooltip>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="px-3 py-2">
@@ -298,25 +424,53 @@ export function ExpenseTable({
                       </label>
                     </td>
                     <td className="px-3 py-2">
-                      <button
-                        type="button"
-                        onClick={() => save(e, { kind: e.kind === "actual" ? "planned" : "actual" })}
-                        className={cn("rounded-full px-2 py-1 text-xs font-medium", e.kind === "actual" ? "bg-visited-soft text-ink" : "bg-planned-soft text-ink")}
-                        aria-label={`Kind: ${e.kind}. Click to toggle`}
-                      >
-                        {e.kind === "actual" ? "Spent" : "Planned"}
-                      </button>
-                    </td>
-                    <td className="num whitespace-nowrap px-3 py-2 text-right">
-                      {isEditing("amount") ? (
-                        <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ml-auto h-8 w-28 text-right" />
-                      ) : (
-                        <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label="Edit amount">
-                          {formatMoney(Number(e.amount), e.currency)}
+                      {cancelled ? (
+                        <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-medium">Cancelled</span>
+                      ) : e.kind === "actual" ? (
+                        <span className="inline-flex items-center gap-1">
+                          <span className="rounded-full bg-visited-soft px-2 py-1 text-xs font-medium text-ink">Spent</span>
+                          <VarianceChip value={varianceOf(e)} currency={base} />
+                        </span>
+                      ) : onMarkPaid ? (
+                        <button type="button" onClick={() => onMarkPaid(e)} className="group/paid inline-flex items-center gap-1 rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink hover:ring-1 hover:ring-planned" aria-label={`Mark ${e.title || "this estimate"} as paid`}>
+                          Planned <CircleCheck className="size-3 opacity-50 group-hover/paid:opacity-100" />
                         </button>
+                      ) : (
+                        <span className="rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink">Planned</span>
                       )}
                     </td>
-                    <td className="num whitespace-nowrap px-3 py-2 text-right font-medium">{formatMoney(Number(e.amount_base), base)}</td>
+                    {foreign && (
+                      <td className="num whitespace-nowrap px-3 py-2 text-right">
+                        {isEditing("amount") ? (
+                          <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ml-auto h-8 w-28 text-right" />
+                        ) : e.currency === base ? (
+                          <span className="text-muted">—</span>
+                        ) : (
+                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label="Edit amount">
+                            {formatMoney(Number(e.amount), e.currency)}
+                          </button>
+                        )}
+                      </td>
+                    )}
+                    <td className={cn("num whitespace-nowrap px-3 py-2 text-right font-medium", cancelled && "line-through")}>
+                      {e.currency === base ? (
+                        foreign ? (
+                          formatMoney(Number(e.amount_base), base)
+                        ) : isEditing("amount") ? (
+                          <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ml-auto h-8 w-28 text-right" />
+                        ) : (
+                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label="Edit amount">
+                            {formatMoney(Number(e.amount_base), base)}
+                          </button>
+                        )
+                      ) : (
+                        <Tooltip content={`1 ${e.currency} = ${Number(e.fx_rate).toFixed(Number(e.fx_rate) < 0.01 ? 6 : 4)} ${base} · rate of ${fmtDate(e.created_at ?? e.date)}`}>
+                          <span tabIndex={0} className="cursor-help underline decoration-dotted decoration-muted underline-offset-4">
+                            {formatMoney(Number(e.amount_base), base)}
+                          </span>
+                        </Tooltip>
+                      )}
+                    </td>
                     <td className="px-1 py-2">
                       <ReceiptCell receipts={receipts[e.id] ?? []} onManage={() => setManaging(e.id)} />
                     </td>
@@ -326,9 +480,19 @@ export function ExpenseTable({
                           <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
+                          {onMarkPaid && e.kind === "planned" && !cancelled && (
+                            <DropdownMenuItem onSelect={() => onMarkPaid(e)}>
+                              <CircleCheck /> Mark as paid
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem onSelect={() => onEdit(e)}>
                             <Pencil /> Edit all fields
                           </DropdownMenuItem>
+                          {booking && (
+                            <DropdownMenuItem onSelect={() => setOpenBooking(booking)}>
+                              <Plane /> Open booking
+                            </DropdownMenuItem>
+                          )}
                           <DropdownMenuItem onSelect={() => setManaging(e.id)}>
                             <Paperclip /> Receipts
                           </DropdownMenuItem>
@@ -355,8 +519,8 @@ export function ExpenseTable({
             </tbody>
             <tfoot className="border-t border-border bg-surface-2">
               <tr>
-                <td colSpan={5} className="px-3 py-3 text-sm text-muted">
-                  {rows.length} {rows.length === 1 ? "expense" : "expenses"}
+                <td colSpan={foreign ? 5 : 4} className="px-3 py-3 text-sm text-muted">
+                  {pluralize(rows.length, "expense")}
                 </td>
                 <td className="num px-3 py-3 text-right font-semibold">{formatMoney(total, base)}</td>
                 <td />
@@ -369,6 +533,7 @@ export function ExpenseTable({
         <p className="px-4 py-12 text-center text-sm text-muted">No expenses match these filters.</p>
       )}
       {managed && <ReceiptsDialog expense={managed} receipts={receipts[managed.id] ?? []} userId={userId} onOpenChange={(o) => !o && setManaging(null)} />}
+      {openBooking && <BookingDialog open onOpenChange={(o) => !o && setOpenBooking(null)} booking={openBooking} />}
     </section>
   );
 }

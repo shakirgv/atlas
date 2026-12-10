@@ -56,7 +56,7 @@ export function SettingsView({ settings, email, hasSample, mfaEnabled, hasPin, s
   const fileRef = useRef<HTMLInputElement>(null);
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(settingsSchema),
-    values: { display_name: settings?.display_name ?? "", base_currency: settings?.base_currency ?? "USD", theme: (settings?.theme as Out["theme"]) ?? "system" },
+    values: { display_name: settings?.display_name ?? "", base_currency: settings?.base_currency ?? "USD", theme: (settings?.theme as Out["theme"]) ?? "system", exchange_margin: Number((settings as { exchange_margin?: number } | null)?.exchange_margin ?? 3) },
   });
   const { register, handleSubmit, watch, setValue, formState } = form;
   const theme = watch("theme");
@@ -101,6 +101,9 @@ export function SettingsView({ settings, email, hasSample, mfaEnabled, hasPin, s
                 <option key={c}>{c}</option>
               ))}
             </NativeSelect>
+          </Field>
+          <Field label="Cash margin (%)" htmlFor="s-margin" error={formState.errors.exchange_margin?.message} hint="The cash plan suggests bringing this much more than your cash estimates add up to.">
+            <Input id="s-margin" inputMode="decimal" className="w-28" {...register("exchange_margin")} />
           </Field>
         </Section>
         <Section icon={Palette} title="Appearance" description="Dark mode is first-class. System follows your device.">

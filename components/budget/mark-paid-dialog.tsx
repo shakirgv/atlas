@@ -1,0 +1,192 @@
+"use client";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { toast } from "sonner";
+import { listWalletOptions, type WalletOption } from "@/actions/cash";
+import { markExpensePaid } from "@/actions/expenses";
+import { PAYMENT_METHODS, type Expense } from "@/lib/types";
+import { CURRENCIES, formatMoney, rateToBase, round2 } from "@/lib/money";
+import { cn } from "@/lib/utils";
+import { useRates } from "@/hooks/use-rates";
+import { Button } from "@/components/ui/button";
+import { Field, Input, NativeSelect } from "@/components/ui/input";
+import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
+import { Checkbox } from "@/components/ui/misc";
+import { DatePicker } from "@/components/forms/date-picker";
+import { SubmitButton } from "@/components/forms/form-bits";
+import { addReceipts, pickReceiptFiles } from "@/components/budget/receipts";
+import { Paperclip, X } from "lucide-react";
+
+export const CARD_LABEL_KEY = "atlas:card-label";
+
+/** "planned AZN 320 → actual AZN 342 (+22)": what an estimate turned out to cost. */
+export function paidSummary(estimateBase: number, paidBase: number, currency: string) {
+  const diff = round2(paidBase - estimateBase);
+  const sign = diff > 0 ? "+" : diff < 0 ? "−" : "±";
+  return `Planned ${formatMoney(estimateBase, currency)} → actual ${formatMoney(paidBase, currency)} (${sign}${Math.abs(diff).toLocaleString("en", { maximumFractionDigits: 2 })})`;
+}
+
+/**
+ * "Mark as paid": the estimate's amount, currency and payment filled in, ready to correct to what was really
+ * paid. Paid in full turns the estimate into spending; "Only part of it" leaves the rest planned.
+ */
+export function MarkPaidDialog({ expense, baseCurrency, userId, duringTrip, today, onOpenChange }: { expense: Expense; baseCurrency: string; userId: string; duringTrip: boolean; today: string; onOpenChange: (open: boolean) => void }) {
+  const { rates } = useRates(baseCurrency, true);
+  const [pending, start] = useTransition();
+  const [amount, setAmount] = useState(String(expense.amount));
+  const [currency, setCurrency] = useState(expense.currency);
+  const [date, setDate] = useState(duringTrip ? today : expense.date);
+  const [method, setMethod] = useState<(typeof PAYMENT_METHODS)[number]>((expense.payment_method as (typeof PAYMENT_METHODS)[number]) ?? "card");
+  const [cardLabel, setCardLabel] = useState(() => (typeof window === "undefined" ? "" : (localStorage.getItem(CARD_LABEL_KEY) ?? "")));
+  const [walletId, setWalletId] = useState(expense.wallet_id ?? "");
+  const [wallets, setWallets] = useState<WalletOption[]>([]);
+  const [partial, setPartial] = useState(false);
+  const [manualRate, setManualRate] = useState<string | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    void listWalletOptions(expense.trip_id).then((r) => alive && r.ok && setWallets(r.data));
+    return () => {
+      alive = false;
+    };
+  }, [expense.trip_id]);
+
+  const autoRate = currency === baseCurrency ? 1 : currency === expense.currency ? (rateToBase(rates, currency) ?? Number(expense.fx_rate)) : rateToBase(rates, currency);
+  const rate = manualRate != null ? Number(manualRate.replace(",", ".")) || 0 : (autoRate ?? 0);
+  const value = Number(amount.replace(",", ".")) || 0;
+  const paidBase = round2(value * rate);
+  const estimateBase = Number(expense.amount_base);
+  const choices = wallets.filter((w) => w.currency === currency);
+  const wallet = choices.find((w) => w.id === walletId) ?? choices[0] ?? null;
+  const after = method === "cash" && wallet ? wallet.balance - value : null;
+  const diff = round2(paidBase - estimateBase);
+  const currencies = useMemo(() => [...new Set([expense.currency, baseCurrency, ...CURRENCIES])], [expense.currency, baseCurrency]);
+
+  const submit = () =>
+    start(async () => {
+      if (!value) return void toast.error("Enter the amount paid");
+      if (!rate) return void toast.error(`Enter a rate for ${currency} → ${baseCurrency}`);
+      const res = await markExpensePaid(expense.id, { amount: value, currency, fx_rate: rate, date, payment_method: method, wallet_id: method === "cash" ? (wallet?.id ?? "") : "", card_label: method === "card" ? cardLabel : "", partial });
+      if (!res.ok) return void toast.error(res.error);
+      if (method === "card" && cardLabel.trim()) localStorage.setItem(CARD_LABEL_KEY, cardLabel.trim());
+      const r = res.data!;
+      if (files.length) void addReceipts(userId, r.paidId, files);
+      toast.success(r.full ? paidSummary(r.estimateBase, r.paidBase, baseCurrency) : `Paid ${formatMoney(r.paidBase, baseCurrency)} · ${formatMoney(r.remainingBase, baseCurrency)} still planned`, {
+        description: r.needsMigration,
+      });
+      onOpenChange(false);
+    });
+
+  return (
+    <ResponsiveDialog
+      open
+      onOpenChange={onOpenChange}
+      title="Mark as paid"
+      description={`${expense.title?.split("\n")[0] || "Estimate"} · planned ${formatMoney(estimateBase, baseCurrency)}`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <SubmitButton form="mark-paid-form" pending={pending}>
+            {partial ? "Save payment" : "Mark as paid"}
+          </SubmitButton>
+        </>
+      }
+    >
+      <form
+        id="mark-paid-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        className="flex flex-col gap-4 pb-2"
+      >
+        <div className="flex items-stretch gap-2">
+          <Input autoFocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount paid" className="num h-14 flex-1 text-[28px] font-semibold max-md:h-14 max-md:text-[28px]" />
+          <NativeSelect value={currency} onChange={(e) => { setCurrency(e.target.value); setManualRate(null); }} aria-label="Currency" className="w-28 [&_select]:h-14 [&_select]:text-base [&_select]:font-medium">
+            {currencies.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+        <p className="num -mt-2 text-sm text-muted">
+          {currency !== baseCurrency && <>≈ {formatMoney(paidBase, baseCurrency)} · </>}
+          {value > 0 && rate > 0 && !partial ? (
+            <span className={cn("font-medium", diff > 0 ? "text-danger" : diff < 0 ? "text-success" : "text-ink")}>
+              {diff === 0 ? "Exactly as planned" : `${diff > 0 ? "+" : "−"}${formatMoney(Math.abs(diff), baseCurrency)} ${diff > 0 ? "over" : "under"} the estimate`}
+            </span>
+          ) : partial && value > 0 && rate > 0 ? (
+            <span>{formatMoney(Math.max(0, round2(estimateBase - paidBase)), baseCurrency)} stays planned</span>
+          ) : null}
+        </p>
+        {currency !== baseCurrency && (
+          <Field label={`Rate: 1 ${currency} in ${baseCurrency}`} htmlFor="paid-fx">
+            <Input id="paid-fx" inputMode="decimal" value={manualRate ?? (autoRate ? String(Number(autoRate.toFixed(6))) : "")} onChange={(e) => setManualRate(e.target.value)} />
+          </Field>
+        )}
+        <div role="radiogroup" aria-label="Paid with" className="grid grid-cols-3 rounded-xl border border-border bg-surface-2 p-1">
+          {PAYMENT_METHODS.map((m) => (
+            <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} className={cn("h-9 rounded-lg text-sm font-medium capitalize text-muted transition-colors", method === m && "bg-surface text-ink shadow-sm ring-1 ring-border")}>
+              {m}
+            </button>
+          ))}
+        </div>
+        {method === "card" && (
+          <Field label="Card" htmlFor="paid-card" hint="Remembered for next time">
+            <Input id="paid-card" value={cardLabel} onChange={(e) => setCardLabel(e.target.value)} placeholder="e.g. Visa ·· 4821" />
+          </Field>
+        )}
+        {method === "cash" && (
+          <div className="flex flex-col gap-1.5">
+            {choices.length > 1 && (
+              <NativeSelect aria-label="Wallet" value={wallet?.id ?? ""} onChange={(e) => setWalletId(e.target.value)}>
+                {choices.map((w) => (
+                  <option key={w.id} value={w.id}>
+                    {w.label ?? `${w.currency} cash`} · {formatMoney(w.balance, w.currency)}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+            {!wallet ? (
+              <p className="text-xs text-muted">A {currency} wallet will be created for this.</p>
+            ) : after !== null && after < 0 ? (
+              <p className="text-xs font-medium text-danger" role="alert">
+                This takes your {currency} wallet to {formatMoney(after, currency)}. You can still save it.
+              </p>
+            ) : (
+              <p className="num text-xs text-muted">
+                From {wallet.label ?? `${currency} cash`}: {formatMoney(after ?? 0, currency)} left after this.
+              </p>
+            )}
+          </div>
+        )}
+        <Field label="Paid on" htmlFor="paid-date">
+          <DatePicker id="paid-date" value={date} onChange={(v) => setDate(v ?? today)} />
+        </Field>
+        <label className="flex items-start gap-2.5 text-sm">
+          <Checkbox checked={partial} onCheckedChange={(v) => setPartial(v === true)} className="mt-0.5" />
+          <span>
+            Only part of it (a deposit)
+            <span className="block text-xs text-muted">The rest stays planned.</span>
+          </span>
+        </label>
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Button type="button" variant="secondary" size="sm" onClick={() => pickReceiptFiles((f) => setFiles((p) => [...p, ...f]))}>
+            <Paperclip /> Add receipt
+          </Button>
+          {files.length > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1 text-xs ring-1 ring-border">
+              {files.length} to attach
+              <button type="button" onClick={() => setFiles([])} className="grid size-6 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label="Remove receipts to attach">
+                <X className="size-3" />
+              </button>
+            </span>
+          )}
+        </div>
+      </form>
+    </ResponsiveDialog>
+  );
+}

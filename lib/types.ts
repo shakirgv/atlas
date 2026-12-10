@@ -157,6 +157,8 @@ export type CityOption = {
   lat: number | null;
   lng: number | null;
   country_code: string;
+  arrive_date?: string | null;
+  depart_date?: string | null;
 };
 
 export type TripOption = Pick<Trip, "id" | "title" | "status" | "start_date" | "end_date" | "is_sample">;

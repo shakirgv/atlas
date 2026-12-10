@@ -145,14 +145,14 @@ isOneToOne: false
     }
                   ]
                 },"cash_wallets": {
-                  Row: {
+                  Row: {"trip_id"?: string | null,"archived_at"?: string | null,
                     "created_at": string,"currency": string,"id": string,"label": string | null,"low_balance_alert": number | null,"user_id": string
                   }
                   ComputedFields: never
-                  Insert: {
+                  Insert: {"trip_id"?: string | null,"archived_at"?: string | null,
                     "created_at"?: string,"currency": string,"id"?: string,"label"?: string | null,"low_balance_alert"?: number | null,"user_id"?: string
                   }
-                  Update: {
+                  Update: {"trip_id"?: string | null,"archived_at"?: string | null,
                     "created_at"?: string,"currency"?: string,"id"?: string,"label"?: string | null,"low_balance_alert"?: number | null,"user_id"?: string
                   }
                   Relationships: [
@@ -245,14 +245,14 @@ isOneToOne: true
     }
                   ]
                 },"expenses": {
-                  Row: {
+                  Row: {"scope"?: string | null,"booking_id"?: string | null,"estimate_id"?: string | null,"estimate_amount_base"?: number | null,"per_day_rate"?: number | null,"per_day_days"?: number | null,"card_label"?: string | null,"cancelled_at"?: string | null,"review_note"?: string | null,
                     "amount": number,"amount_base": number,"category": string,"city_id": string | null,"created_at": string,"currency": string,"date": string,"fx_rate": number,"id": string,"kind": string,"notes": string | null,"payment_method": string,"title": string | null,"trip_country_id": string | null,"trip_id": string,"user_id": string,"wallet_id": string | null
                   }
                   ComputedFields: never
-                  Insert: {
+                  Insert: {"scope"?: string | null,"booking_id"?: string | null,"estimate_id"?: string | null,"estimate_amount_base"?: number | null,"per_day_rate"?: number | null,"per_day_days"?: number | null,"card_label"?: string | null,"cancelled_at"?: string | null,"review_note"?: string | null,
                     "amount": number,"amount_base": number,"category"?: string,"city_id"?: string | null,"created_at"?: string,"currency"?: string,"date"?: string,"fx_rate"?: number,"id"?: string,"kind"?: string,"notes"?: string | null,"payment_method"?: string,"title"?: string | null,"trip_country_id"?: string | null,"trip_id": string,"user_id"?: string,"wallet_id"?: string | null
                   }
-                  Update: {
+                  Update: {"scope"?: string | null,"booking_id"?: string | null,"estimate_id"?: string | null,"estimate_amount_base"?: number | null,"per_day_rate"?: number | null,"per_day_days"?: number | null,"card_label"?: string | null,"cancelled_at"?: string | null,"review_note"?: string | null,
                     "amount"?: number,"amount_base"?: number,"category"?: string,"city_id"?: string | null,"created_at"?: string,"currency"?: string,"date"?: string,"fx_rate"?: number,"id"?: string,"kind"?: string,"notes"?: string | null,"payment_method"?: string,"title"?: string | null,"trip_country_id"?: string | null,"trip_id"?: string,"user_id"?: string,"wallet_id"?: string | null
                   }
                   Relationships: [
@@ -481,14 +481,14 @@ isOneToOne: false
     }
                   ]
                 },"settings": {
-                  Row: {
+                  Row: {"exchange_margin"?: number,
                     "base_currency": string,"birth_date"?: string | null,"created_at": string,"display_name": string | null,"home_city": string | null,"home_lat": number | null,"home_lng": number | null,"home_timezone": string | null,"lock_timeout_minutes": number,"passport_country": string | null,"theme": string,"user_id": string
                   }
                   ComputedFields: never
-                  Insert: {
+                  Insert: {"exchange_margin"?: number,
                     "base_currency"?: string,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
                   }
-                  Update: {
+                  Update: {"exchange_margin"?: number,
                     "base_currency"?: string,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
                   }
                   Relationships: [
@@ -529,14 +529,14 @@ isOneToOne: false
     }
                   ]
                 },"trips": {
-                  Row: {
+                  Row: {"transit_cap"?: number | null,"category_limits"?: Json,
                     "packing_prefs"?: Json,"archived_at"?: string | null,"countdown_done": string[],"cover_path": string | null,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"is_sample": boolean,"start_date": string | null,"status": string,"title": string,"total_budget": number | null,"travellers"?: number | null,"user_id": string
                   }
                   ComputedFields: never
-                  Insert: {
+                  Insert: {"transit_cap"?: number | null,"category_limits"?: Json,
                     "packing_prefs"?: Json,"archived_at"?: string | null,"countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title": string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
                   }
-                  Update: {
+                  Update: {"transit_cap"?: number | null,"category_limits"?: Json,
                     "packing_prefs"?: Json,"archived_at"?: string | null,"countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title"?: string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
                   }
                   Relationships: [
