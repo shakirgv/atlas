@@ -22,6 +22,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import type { PhotoView } from "@/lib/types";
+import { Emoji, useEmojiName } from "@/components/common/emoji";
 
 type CountryRef = { id: string; name: string; flag: string };
 type CityRef = { id: string; name: string };
@@ -93,7 +94,9 @@ export function MemoryCard({
   const fav = favorite ?? m.favorite ?? false;
   const weather = weatherOf(m.weather);
   const WeatherIcon = weather ? weatherFromCode(weather.code).icon : null;
-  const mood = moodLabel(m.mood);
+  const preset = moodLabel(m.mood);
+  const emojiName = useEmojiName(m.mood, Boolean(preset));
+  const mood = preset ?? emojiName;
 
   const toggleFavorite = () =>
     start(async () => {
@@ -130,8 +133,8 @@ export function MemoryCard({
               )}
               {m.mood ? (
                 <Tooltip content={mood ?? m.mood}>
-                  <span className="text-base leading-none" role="img" aria-label={mood ?? "Mood"}>
-                    {m.mood}
+                  <span className="text-lg leading-none">
+                    <Emoji emoji={m.mood} label={mood ?? "Mood"} />
                   </span>
                 </Tooltip>
               ) : null}

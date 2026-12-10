@@ -1,12 +1,13 @@
 "use client";
 import { Heart, Search, X } from "lucide-react";
 import { clearFilters, hasFilters, moodList, withCity, withCountry, type FilterOption, type MemoryFilters } from "@/lib/memory-filters";
-import { MEMORY_TYPE_HINT, MEMORY_TYPE_LABEL, MEMORY_TYPES, MOODS } from "@/lib/memory-checks";
+import { MEMORY_TYPE_HINT, MEMORY_TYPE_LABEL, MEMORY_TYPES, MOODS, moodLabel } from "@/lib/memory-checks";
 import { cn, pluralize } from "@/lib/utils";
 import { Combobox } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { FilterChip } from "@/components/ui/misc";
 import { Tooltip } from "@/components/ui/tooltip";
+import { Emoji } from "@/components/common/emoji";
 
 type Options = { countries: FilterOption[]; cities: (FilterOption & { country: string })[]; years: FilterOption[]; tags: FilterOption[] };
 const ALL = "__all";
@@ -55,7 +56,9 @@ export function MemoryFilterBar({
   const active = hasFilters(filters, defaultTrip);
   const picked = moodList(filters.mood);
   const toggleMood = (m: string) => onChange({ ...filters, mood: (picked.includes(m) ? picked.filter((x) => x !== m) : [...picked, m]).join(",") });
-  const moodChips = MOODS.filter((m) => moods.includes(m.emoji) || picked.includes(m.emoji));
+  // Presets in their usual order, then the emoji I picked myself.
+  const present = [...new Set([...moods, ...picked])];
+  const moodChips = [...MOODS.filter((m) => present.includes(m.emoji)), ...present.filter((e) => !moodLabel(e)).map((e) => ({ emoji: e, label: null }))];
   return (
     <div className="flex flex-col gap-2" role="search" aria-label="Filter memories">
       <div className="flex flex-wrap gap-2">
@@ -90,15 +93,15 @@ export function MemoryFilterBar({
             <span className="mx-1 h-5 w-px bg-border" aria-hidden />
             <div role="group" aria-label="Mood" className="flex flex-wrap gap-1">
               {moodChips.map((m) => (
-                <Tooltip key={m.emoji} content={m.label}>
+                <Tooltip key={m.emoji} content={m.label ?? m.emoji}>
                   <button
                     type="button"
                     aria-pressed={picked.includes(m.emoji)}
-                    aria-label={m.label}
+                    aria-label={m.label ?? m.emoji}
                     onClick={() => toggleMood(m.emoji)}
                     className={cn("grid size-8 place-items-center rounded-full text-base transition-colors max-md:size-10", picked.includes(m.emoji) ? "bg-accent-soft ring-2 ring-accent" : "hover:bg-ink/5")}
                   >
-                    {m.emoji}
+                    <Emoji emoji={m.emoji} label={m.label ?? m.emoji} />
                   </button>
                 </Tooltip>
               ))}

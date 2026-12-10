@@ -10,7 +10,7 @@ import { memorySchema, type z } from "@/lib/validation";
 import type { MemoryVM } from "@/lib/data";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { dayLabel, type LinkDay, type LinkPlace } from "@/lib/memory-links";
-import { autofillFromPhotos, autoMemoryType, coverFirst, memoryConflicts, MEMORY_TYPE_HINT, MEMORY_TYPE_LABEL, MOODS, moodLabel, photoSuggestion, type MemoryPatch } from "@/lib/memory-checks";
+import { autofillFromPhotos, autoMemoryType, coverFirst, memoryConflicts, MEMORY_TYPE_HINT, MEMORY_TYPE_LABEL, photoSuggestion, type MemoryPatch } from "@/lib/memory-checks";
 import { placeOnDate } from "@/lib/stay";
 import { readPhotoExif, uploadPhotosIndexed, type UploadProgress } from "@/lib/upload";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,7 @@ import { PhotoSuggestionNote } from "@/components/memories/photo-suggestion";
 import { useDefaultTripId, useWorkspace } from "@/components/shell/workspace";
 import { DatePicker } from "./date-picker";
 import { FormSection, SubmitButton } from "./form-bits";
+import { MoodPicker } from "@/components/memories/mood-picker";
 import { TripPhotoPicker, useTripPhotos } from "./trip-photo-picker";
 
 type In = z.input<typeof memorySchema>;
@@ -385,32 +386,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
       <Controller
         control={control}
         name="mood"
-        render={({ field }) => {
-          const label = moodLabel(field.value);
-          return (
-            <div className="flex flex-col gap-1">
-              <div role="radiogroup" aria-label="Mood" className="flex flex-wrap gap-1">
-                {MOODS.map((m) => (
-                  <Tooltip key={m.emoji} content={m.label}>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={field.value === m.emoji}
-                      aria-label={m.label}
-                      onClick={() => field.onChange(field.value === m.emoji ? "" : m.emoji)}
-                      className={cn("grid size-9 place-items-center rounded-full text-lg transition-transform hover:scale-110", field.value === m.emoji && "bg-accent-soft ring-2 ring-accent")}
-                    >
-                      {m.emoji}
-                    </button>
-                  </Tooltip>
-                ))}
-              </div>
-              <p className="h-4 pl-1 text-xs text-muted" aria-live="polite">
-                {label ? `${label} · click again to clear` : field.value ? field.value : ""}
-              </p>
-            </div>
-          );
-        }}
+        render={({ field }) => <MoodPicker value={field.value ?? ""} onChange={field.onChange} />}
       />
       {conflicts.length > 0 && (
         <div className="flex flex-col gap-1.5" role="alert">

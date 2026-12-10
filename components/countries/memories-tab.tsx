@@ -12,6 +12,7 @@ import { useWorkspace } from "@/components/shell/workspace";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Checkbox, Segmented } from "@/components/ui/misc";
+import { Emoji } from "@/components/common/emoji";
 
 /** Plain text from Markdown-ish notes, for a two-line excerpt. */
 const excerpt = (body: string | null) => (body ?? "").replace(/[#>*_`~[\]()!-]+/g, " ").replace(/\s+/g, " ").trim();
@@ -25,7 +26,9 @@ function MemoryCard({ m, city }: { m: MemoryVM; city: string | null }) {
         {photo?.thumb_url ? (
           <img src={photo.thumb_url} alt={photo.caption ?? m.title ?? ""} className="absolute inset-0 size-full object-cover" loading="lazy" />
         ) : (
-          <span className="absolute inset-0 grid place-items-center text-4xl">{m.mood ?? "📝"}</span>
+          <span className="absolute inset-0 grid place-items-center text-4xl">
+            <Emoji emoji={m.mood ?? "📝"} />
+          </span>
         )}
         <span className="absolute right-2.5 top-2.5 inline-flex h-6 items-center gap-1 rounded-full bg-black/45 px-2 text-[11px] font-medium text-white backdrop-blur">
           <Images className="size-3" /> {pluralize(m.photos.length, "photo")}

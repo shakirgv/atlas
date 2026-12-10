@@ -9,6 +9,7 @@ import { CLIMATE_LABEL, climateKey, MONTH_NAMES, VERDICT_META, verdictForMonth }
 import { fmtDate } from "@/lib/dates";
 import type { MemoryVM } from "@/lib/data";
 import { formatMoney } from "@/lib/money";
+import { Emoji } from "@/components/common/emoji";
 
 function Widget({ id, title, icon: Icon, href, linkLabel = "Open", children }: { id: string; title: string; icon: typeof Wallet; href?: string; linkLabel?: string; children: React.ReactNode }) {
   return (
@@ -154,7 +155,7 @@ export function MemoriesWidget({ tripId, memories }: { tripId: string; memories:
             <li key={m.id}>
               <Link href={`/trips/${tripId}?tab=memories&focus=${m.id}`} className="flex items-center gap-3 rounded-xl p-1 hover:bg-ink/[0.04]">
                 <span className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2 text-xl ring-1 ring-border">
-                  {m.photos[0]?.thumb_url ? <img src={m.photos[0].thumb_url} alt="" loading="lazy" className="size-full object-cover" /> : (m.mood ?? "📝")}
+                  {m.photos[0]?.thumb_url ? <img src={m.photos[0].thumb_url} alt="" loading="lazy" className="size-full object-cover" /> : <Emoji emoji={m.mood ?? "📝"} />}
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">{m.title ?? "Untitled"}</span>

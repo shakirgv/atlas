@@ -3970,7 +3970,9 @@
       "saveDraft": "Save draft",
       "publish": "Publish",
       "draftSaved": "Draft saved. Find it under Drafts.",
-      "published": "Memory published"
+      "published": "Memory published",
+      "moodOwn": "Your emoji · click again to clear",
+      "moodChooseOther": "Choose another emoji"
     },
     "moods": {
       "happy": "Happy",
@@ -5544,5 +5546,24 @@
     "pickEnd": "{start} – pick the end",
     "previousMonth": "Previous month",
     "nextMonth": "Next month"
+  },
+  "emoji": {
+    "search": "Search emoji, or paste one",
+    "searchLabel": "Search emoji",
+    "groups": "Emoji groups",
+    "recent": "Recently used",
+    "useThis": "Use this emoji",
+    "results": "Results",
+    "loading": "Loading emoji…",
+    "noMatch": "No emoji match “{query}”. Paste one to use it.",
+    "groupSmileys": "Smileys & emotion",
+    "groupPeople": "People & body",
+    "groupAnimals": "Animals & nature",
+    "groupFood": "Food & drink",
+    "groupTravel": "Travel & places",
+    "groupActivities": "Activities",
+    "groupObjects": "Objects",
+    "groupSymbols": "Symbols",
+    "groupFlags": "Flags"
   }
 }

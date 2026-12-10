@@ -10,6 +10,7 @@ import { AiMarkdown, SourceLinks } from "./ai-markdown";
 import { ActionCard } from "./action-card";
 import { Composer } from "./composer";
 import { useChat, type AssistantItem } from "./use-chat";
+import { Emoji } from "@/components/common/emoji";
 
 const TOOL_LABELS: Record<string, string> = { web_search: "web search" };
 
@@ -76,7 +77,7 @@ export function ChatView({
             item.kind === "user" ? (
               <div key={item.id} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[14.5px] text-bg">
                 {item.text}
-                {item.images > 0 && <span className="mt-1 block text-xs opacity-70">📎 {item.images} image{item.images > 1 ? "s" : ""}</span>}
+                {item.images > 0 && <span className="mt-1 block text-xs opacity-70"><Emoji emoji="📎" /> {item.images} image{item.images > 1 ? "s" : ""}</span>}
               </div>
             ) : (
               <AssistantBubble key={item.id} item={item} isLast={idx === lastAssistant} busy={chat.busy} onRegenerate={chat.regenerate} onProposal={chat.updateProposal} />

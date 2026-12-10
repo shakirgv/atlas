@@ -3,6 +3,7 @@ import { Images } from "lucide-react";
 import type { MemoryVM } from "@/lib/data";
 import { fmtDate } from "@/lib/dates";
 import { gradientFor } from "@/lib/utils";
+import { Emoji } from "@/components/common/emoji";
 
 /** Photo-first compact memory card. */
 export function MemoryMini({ m }: { m: MemoryVM }) {
@@ -13,7 +14,9 @@ export function MemoryMini({ m }: { m: MemoryVM }) {
         {photo?.thumb_url ? (
           <img src={photo.thumb_url} alt={photo.caption ?? m.title ?? ""} className="absolute inset-0 size-full object-cover" loading="lazy" />
         ) : (
-          <span className="absolute inset-0 grid place-items-center text-5xl">{m.mood ?? "📝"}</span>
+          <span className="absolute inset-0 grid place-items-center text-5xl">
+            <Emoji emoji={m.mood ?? "📝"} />
+          </span>
         )}
         <div className="photo-gradient absolute inset-0" />
         {m.photos.length > 1 && (
@@ -23,7 +26,7 @@ export function MemoryMini({ m }: { m: MemoryVM }) {
         )}
         <div className="absolute inset-x-3 bottom-3 text-white">
           <p className="text-xs text-white/80">
-            {fmtDate(m.date)} {m.mood && photo ? m.mood : ""}
+            {fmtDate(m.date)} {m.mood && photo ? <Emoji emoji={m.mood} /> : null}
           </p>
           <p className="line-clamp-1 font-display text-lg font-semibold">{m.title ?? ((m.body ?? "").slice(0, 40) || "Untitled")}</p>
         </div>

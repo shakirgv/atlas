@@ -11,6 +11,7 @@ import { cn, gradientFor, pluralWord } from "@/lib/utils";
 import { Markdown } from "@/components/common/markdown";
 import { PrintButton } from "@/components/trips/print-button";
 import { Button } from "@/components/ui/button";
+import { Emoji } from "@/components/common/emoji";
 
 export type JournalEntry = { memory: MemoryVM; dayNumber: number | null; city: string | null };
 
@@ -143,9 +144,10 @@ export function TripJournal({
             <article key={m.id} className={cn("print-break", i > 0 && "mt-8 border-t border-[#E7E1D6] pt-6")}>
               {newDay && <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${muted}`}>{[dayNumber ? `Day ${dayNumber}` : null, city, fmtDate(m.date, "EEEE, d MMMM yyyy")].filter(Boolean).join(" · ")}</p>}
               {m.title && <h3 className="mt-1 font-display text-[22px] font-semibold leading-snug">{m.title}</h3>}
-              {(mood || weather) && (
-                <p className={`mt-0.5 text-xs ${muted}`}>
-                  {[m.mood && mood ? `${m.mood} ${mood}` : null, weather ? weatherText(weather) : null].filter(Boolean).join(" · ")}
+              {(m.mood || weather) && (
+                <p className={`mt-0.5 flex items-center gap-1 text-xs ${muted}`}>
+                  {m.mood ? <Emoji emoji={m.mood} label={mood ?? "Mood"} className="text-sm" /> : null}
+                  {[mood, weather ? weatherText(weather) : null].filter(Boolean).join(" · ")}
                 </p>
               )}
               {m.body && <Markdown className="mt-2 text-[13px] leading-relaxed [&_*]:!text-[#15181E]">{m.body}</Markdown>}
