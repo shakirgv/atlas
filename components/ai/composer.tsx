@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import type { ImageAttachment } from "./use-chat";
+import { NativeSelect } from "@/components/ui/input";
 
 const VOICE_LANGS = [
   { value: "az-AZ", label: "AZ" },
@@ -151,21 +152,22 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
             <Button type="button" size="icon-sm" variant="ghost" aria-label={listening ? "Stop voice input" : "Voice input"} onClick={toggleMic} disabled={disabled} className={cn(listening && "text-accent")}>
               {listening ? <MicOff /> : <Mic />}
             </Button>
-            <select
+            <NativeSelect
+              variant="ghost"
               aria-label="Voice language"
               value={lang}
               onChange={(e) => {
                 setLang(e.target.value);
                 localStorage.setItem(LANG_KEY, e.target.value);
               }}
-              className="h-8 rounded-md bg-transparent px-1 text-xs text-muted outline-none hover:text-ink"
+              triggerClassName="text-muted hover:text-ink"
             >
               {VOICE_LANGS.map((l) => (
                 <option key={l.value} value={l.value}>
                   {l.label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </>
         )}
         <div className="ml-auto">

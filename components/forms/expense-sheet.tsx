@@ -394,7 +394,7 @@ export function ExpenseSheet({
               />
               {perDay && kind === "planned" && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">/ day</span>}
             </div>
-            <NativeSelect {...register("currency")} aria-label="Currency" className={cn("w-28 [&_select]:h-14 [&_select]:text-base [&_select]:font-medium", hl("currency"))}>
+            <NativeSelect {...register("currency")} aria-label="Currency" className={cn("w-28 [&_[data-slot=select-trigger]]:h-14 [&_[data-slot=select-trigger]]:text-base [&_[data-slot=select-trigger]]:font-medium", hl("currency"))}>
               {[base, ...CURRENCIES.filter((c) => c !== base)].map((c) => (
                 <option key={c} value={c}>
                   {c}

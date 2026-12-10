@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Search } from "lucide-react";
 import { GROUP_META, groupOfSection, searchSettings, SETTINGS_GROUPS, settingsHref, type SettingsEntry, type SettingsGroup } from "@/lib/settings-registry";
 import { cn } from "@/lib/utils";
+import { NativeSelect } from "@/components/ui/input";
 
 const currentGroup = (pathname: string): SettingsGroup => (SETTINGS_GROUPS.find((g) => pathname.startsWith(`/settings/${g}`)) ?? "account");
 
@@ -145,7 +146,7 @@ export function SettingsNav() {
         <label htmlFor="settings-jump" className="sr-only">
           Settings section
         </label>
-        <select
+        <NativeSelect
           id="settings-jump"
           value={`${group}#${active ?? GROUP_META[group].sections[0].id}`}
           onChange={(e) => {
@@ -155,7 +156,7 @@ export function SettingsNav() {
               flash(s);
             } else router.push(`/settings/${g}#${s}`);
           }}
-          className="h-11 w-full appearance-none rounded-[10px] border border-border bg-surface px-3 text-base"
+          aria-label="Settings section"
         >
           {SETTINGS_GROUPS.map((g) => (
             <optgroup key={g} label={GROUP_META[g].title}>
@@ -166,7 +167,7 @@ export function SettingsNav() {
               ))}
             </optgroup>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <nav aria-label="Settings" className="sticky top-6 hidden max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-soft md:block">
         <ul className="flex flex-col gap-4">

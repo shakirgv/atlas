@@ -240,7 +240,7 @@ export function DayCard({
                 className="w-full min-w-0 flex-1 bg-transparent font-display text-[22px] font-semibold leading-tight outline-none placeholder:text-muted/60 focus:underline focus:decoration-accent/50 focus:underline-offset-4"
               />
               <div onClick={(e) => e.stopPropagation()}>
-                <NativeSelect value={cityValue} onChange={(e) => changeCity(e.target.value)} aria-label="City" className={cn("[&_select]:h-9", travel ? "sm:w-60" : "sm:w-36")}>
+                <NativeSelect value={cityValue} onChange={(e) => changeCity(e.target.value)} aria-label="City" className={cn("[&_[data-slot=select-trigger]]:h-9", travel ? "sm:w-60" : "sm:w-36")}>
                   <option value="">No city</option>
                   {travel && <option value="both">Both: {travel.label}</option>}
                   {cities.map((c) => (

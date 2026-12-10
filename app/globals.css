@@ -171,8 +171,7 @@
   input[type="radio"]:not(:disabled),
   input[type="range"]:not(:disabled),
   input[type="file"]:not(:disabled),
-  input[type="color"]:not(:disabled),
-  input::-webkit-calendar-picker-indicator {
+  input[type="color"]:not(:disabled) {
     cursor: pointer;
   }
   button:disabled,
@@ -186,13 +185,201 @@
   ::selection {
     background: var(--accent-soft);
   }
-  input[type="date"]::-webkit-calendar-picker-indicator,
-  input[type="time"]::-webkit-calendar-picker-indicator {
-    opacity: 0.6;
+  /* ---- Browser chrome, restyled to the app (date, time and select pickers are components) ---- */
+  :root {
+    accent-color: var(--accent);
   }
-  .dark input[type="date"]::-webkit-calendar-picker-indicator,
-  .dark input[type="time"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: var(--accent);
+  }
+  /* Scrollbars everywhere: thin, a soft thumb, no grey track or arrow buttons. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--muted) 40%, transparent) transparent;
+  }
+  /* Number fields: no spinner arrows; type, paste or use the arrow keys. */
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  /* Search fields: the app's round clear button instead of the browser's blue cross. */
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+  }
+  input[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-left: 6px;
+    cursor: pointer;
+    background-color: var(--muted);
+    opacity: 0.8;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.5 12.1-1.4 1.4L12 13.4l-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.5 12.1-1.4 1.4L12 13.4l-2.1 2.1-1.4-1.4 2.1-2.1-2.1-2.1 1.4-1.4 2.1 2.1 2.1-2.1 1.4 1.4-2.1 2.1 2.1 2.1Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  input[type="search"]::-webkit-search-cancel-button:hover {
+    opacity: 1;
+  }
+  /* Autofill keeps the field's own colours instead of Chrome's pale blue or yellow. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--ink);
+    caret-color: var(--ink);
+    box-shadow: 0 0 0 1000px var(--surface) inset;
+    transition: background-color 9999s ease-out 0s;
+  }
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--ink);
+    box-shadow:
+      0 0 0 1000px var(--surface) inset,
+      0 0 0 4px color-mix(in oklab, var(--ring) 30%, transparent);
+  }
+  /* Radio buttons and any plain checkbox: drawn like the app's Checkbox. */
+  input[type="radio"],
+  input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    transition:
+      background-color 150ms,
+      border-color 150ms;
+  }
+  input[type="radio"] {
+    border-radius: 999px;
+  }
+  input[type="checkbox"] {
+    border-radius: 6px;
+  }
+  input[type="radio"]::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #fff;
+    transform: scale(0);
+    transition: transform 150ms;
+  }
+  input[type="checkbox"]::before {
+    content: "";
+    width: 11px;
+    height: 11px;
+    background: #fff;
+    transform: scale(0);
+    transition: transform 150ms;
+    clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  }
+  input[type="radio"]:checked,
+  input[type="checkbox"]:checked {
+    border-color: var(--visited);
+    background: var(--visited);
+  }
+  input[type="radio"]:checked::before,
+  input[type="checkbox"]:checked::before {
+    transform: scale(1);
+  }
+  input[type="radio"]:hover:not(:checked):not(:disabled),
+  input[type="checkbox"]:hover:not(:checked):not(:disabled) {
+    border-color: color-mix(in oklab, var(--ink) 30%, var(--border));
+  }
+  input[type="radio"]:disabled,
+  input[type="checkbox"]:disabled {
+    opacity: 0.5;
+  }
+  /* Sliders: a slim track and a round thumb in the accent colour. */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    background: transparent;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ink) 14%, transparent);
+  }
+  input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--ink) 14%, transparent);
+  }
+  input[type="range"]::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -7px;
+    border-radius: 999px;
+    border: 2px solid var(--surface);
+    background: var(--accent);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+    transition: transform 150ms;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    border: 2px solid var(--surface);
+    background: var(--accent);
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+  }
+  input[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+  input[type="range"]:focus-visible {
+    outline: none;
+  }
+  input[type="range"]:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px var(--ring);
+  }
+  /* Disclosure rows bring their own chevron; no browser triangle. */
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  /* A plain file input's button looks like the app's secondary button. */
+  input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  /* Images are not dragged out as a ghost picture. */
+  img {
+    -webkit-user-drag: none;
   }
 }
 

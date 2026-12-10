@@ -14,7 +14,7 @@ import { fmtDate } from "@/lib/dates";
 import { cn, uid } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Kbd, Progress, Switch } from "@/components/ui/misc";
+import { Checkbox, Kbd, Progress, Switch } from "@/components/ui/misc";
 import { EmptyState } from "@/components/common/empty-state";
 import { VerificationLabel, type Speaker } from "./phrase-bits";
 
@@ -301,12 +301,10 @@ function DeckOptions({ directions, typing, newPerDay, onChange }: { directions: 
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       {CARD_DIRECTIONS.map((d) => (
         <label key={d} className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            className="accent-[var(--accent)]"
+          <Checkbox
             checked={directions.includes(d)}
-            onChange={(e) => {
-              const next = e.target.checked ? [...directions, d] : directions.filter((x) => x !== d);
+            onCheckedChange={(v) => {
+              const next = v === true ? [...directions, d] : directions.filter((x) => x !== d);
               if (next.length) onChange({ directions: next });
             }}
           />

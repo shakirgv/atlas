@@ -8,6 +8,7 @@ import type { Language, Phrase } from "@/lib/language/types";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/misc";
+import { Checkbox } from "@/components/ui/misc";
 
 /** Small print mark for the verification state: ✓ verified, AI = not verified AI text, M = manual. */
 const mark = (p: Phrase) => (p.verified ? "✓" : p.source === "ai" ? "AI" : "M");
@@ -37,13 +38,13 @@ export function PrintPhrases({ language, phrases }: { language: Language; phrase
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <Segmented value={size} onChange={setSize} options={[{ value: "a4", label: "A4 sheet" }, { value: "a6", label: "A6 pocket" }]} />
           <label className="flex items-center gap-2">
-            <input type="checkbox" className="accent-[var(--accent)]" checked={translit} onChange={(e) => setTranslit(e.target.checked)} /> Transliteration column
+            <Checkbox checked={translit} onCheckedChange={(v) => setTranslit(v === true)} /> Transliteration column
           </label>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {present.map((c) => (
             <label key={c} className="flex items-center gap-1.5">
-              <input type="checkbox" className="accent-[var(--accent)]" checked={cats.includes(c)} onChange={(e) => setCats(e.target.checked ? [...cats, c] : cats.filter((x) => x !== c))} /> {c}
+              <Checkbox checked={cats.includes(c)} onCheckedChange={(v) => setCats(v === true ? [...cats, c] : cats.filter((x) => x !== c))} /> {c}
             </label>
           ))}
         </div>

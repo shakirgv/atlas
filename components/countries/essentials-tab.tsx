@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { Car, Clock, Coins, CreditCard, ExternalLink, Info, Landmark, Loader2, NotebookPen, Pencil, Phone, Plug, Plus, Printer, Siren } from "lucide-react";
+import { Car, Clock, Coins, CreditCard, ExternalLink, Info, Landmark, Loader2, NotebookPen, Pencil, Phone, Plug, Plus, Printer, Siren, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { saveCountryInfo, type CountryInfoPatch } from "@/actions/country-info";
 import { getCountry } from "@/lib/countries";
@@ -263,8 +263,10 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
               })}
             </ul>
           )}
-          <details className="text-sm">
-            <summary className="cursor-pointer text-muted hover:text-ink">{emergency.length ? "Edit numbers" : "Add numbers"}</summary>
+          <details className="group text-sm">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden /> {emergency.length ? "Edit numbers" : "Add numbers"}
+            </summary>
             <div className="mt-2 flex flex-col gap-2.5">
               {EMERGENCY.map((e) => (
                 <Row key={e.field} label={e.label}>

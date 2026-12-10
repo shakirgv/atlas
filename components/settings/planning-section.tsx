@@ -33,8 +33,8 @@ export function PlanningSection({ initial, margin, visaOn, passportCountry }: { 
       </SettingRow>
       <SettingRow id="s-check-times" label="Default check-in and check-out" hint="Used for new stays and accommodation bookings without a time.">
         <div className="flex items-start gap-2">
-          <BlurField id="s-check-in" type="time" aria-label="Default check-in time" value={p.checkIn} className="w-[120px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ checkIn: v })} />
-          <BlurField id="s-check-out" type="time" aria-label="Default check-out time" value={p.checkOut} className="w-[120px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ checkOut: v })} />
+          <BlurField id="s-check-in" type="time" aria-label="Default check-in time" value={p.checkIn} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ checkIn: v })} />
+          <BlurField id="s-check-out" type="time" aria-label="Default check-out time" value={p.checkOut} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ checkOut: v })} />
         </div>
       </SettingRow>
       <SettingRow id="s-visit-durations" full label="Default visit durations" hint="How long the planner reserves for a place of each kind when the place has no time of its own.">
@@ -61,7 +61,7 @@ export function PlanningSection({ initial, margin, visaOn, passportCountry }: { 
       <SettingsSubheading>Reminders</SettingsSubheading>
       <SettingRow id="s-memory-prompt" label="Daily memory prompt" hint="During a trip, a gentle nudge to write down the day. Off hides it.">
         <div className="flex items-center gap-2">
-          {p.memoryPromptTime !== null ? <BlurField id="s-memory-time" type="time" aria-label="Memory prompt time" value={p.memoryPromptTime} className="w-[120px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ memoryPromptTime: v })} /> : null}
+          {p.memoryPromptTime !== null ? <BlurField id="s-memory-time" type="time" aria-label="Memory prompt time" value={p.memoryPromptTime} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ memoryPromptTime: v })} /> : null}
           <Switch checked={p.memoryPromptTime !== null} onCheckedChange={(v) => void save({ planning: { memoryPromptTime: v ? "19:00" : null } }, { planning: { memoryPromptTime: p.memoryPromptTime } })} aria-label="Daily memory prompt" />
         </div>
       </SettingRow>

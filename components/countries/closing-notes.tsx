@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
+import { SuggestInput } from "@/components/ui/suggest-input";
 
 type In = z.input<typeof countryReviewSchema>;
 type Out = z.output<typeof countryReviewSchema>;
@@ -184,14 +185,7 @@ export function ClosingNotesDialog({
           <Input id="cn-over" placeholder="An activity you'd skip next time" {...register("overpriced")} />
         </Field>
         <Field label="Hotel you'd recommend" htmlFor="cn-hotel">
-          <Input id="cn-hotel" list="cn-hotels" placeholder="Name and why" {...register("recommended_hotel")} />
-          {hotels.length > 0 && (
-            <datalist id="cn-hotels">
-              {hotels.map((h) => (
-                <option key={h} value={h} />
-              ))}
-            </datalist>
-          )}
+          <SuggestInput id="cn-hotel" suggestions={hotels} placeholder="Name and why" {...register("recommended_hotel")} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="How many days would have been enough?" htmlFor="cn-days" error={formState.errors.enough_days?.message} hint={stayed ? `You stayed ${pluralize(stayed, "day")}.` : undefined}>

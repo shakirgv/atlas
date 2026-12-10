@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { useRates } from "@/hooks/use-rates";
 import { useDefaultTripId, useWorkspace } from "@/components/shell/workspace";
 import { CARD_LABEL_KEY } from "./mark-paid-dialog";
+import { Checkbox } from "@/components/ui/misc";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"] as const;
 const AGAIN_KEY = "atlas:quick-again";
@@ -145,14 +146,12 @@ export function QuickSpend({ open, onOpenChange }: { open: boolean; onOpenChange
               })}
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={again}
-                onChange={(e) => {
-                  setAgain(e.target.checked);
-                  localStorage.setItem(AGAIN_KEY, e.target.checked ? "1" : "0");
+                onCheckedChange={(v) => {
+                  setAgain(v === true);
+                  localStorage.setItem(AGAIN_KEY, v === true ? "1" : "0");
                 }}
-                className="size-4 accent-[var(--color-accent)]"
               />
               Save &amp; add another
             </label>

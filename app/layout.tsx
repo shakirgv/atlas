@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa";
+import { NativeChrome } from "@/components/ui/native-chrome";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 import "./globals.css";
 
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Toaster />
           <PwaRegister />
+          <NativeChrome />
         </ThemeProvider>
       </body>
     </html>

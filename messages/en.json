@@ -6661,7 +6661,14 @@
     "pickEnd": "{start} – pick the end",
     "previousMonth": "Previous month",
     "nextMonth": "Next month",
-    "clear": "Clear"
+    "clear": "Clear",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "amOrPm": "AM or PM",
+    "am": "AM",
+    "pm": "PM",
+    "now": "Now",
+    "choose": "Choose"
   },
   "emoji": {
     "search": "Search emoji, or paste one",

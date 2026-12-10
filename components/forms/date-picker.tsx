@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addMonths, endOfMonth, startOfMonth } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { fmtDate, fmtRange, isoDate, toDate } from "@/lib/dates";
+import { fmtDate, fmtRange, isoDate, toDate, todayIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -58,15 +58,66 @@ function Calendar({ range, onPick, months: count, min, max, start }: { range: Ra
  * The app's date picker: a button with the date that opens a calendar. `note` is shown beside the date,
  * such as "Day 3 · Moscow"; `marks` are dates worth a dot, such as the trip's days.
  */
-export function DatePicker({ id, value, onChange, min, max, note, className, clearable, "aria-label": ariaLabel }: { id?: string; value: string; onChange: (date: string) => void; min?: string; max?: string; note?: React.ReactNode; className?: string; /** Offers "Clear" for a date that may be left empty. */ clearable?: boolean; "aria-label"?: string }) {
-  const [open, setOpen] = useState(false);
-  const start = value || isoDate(new Date());
+export function DatePicker({
+  id,
+  value,
+  onChange,
+  min,
+  max,
+  note,
+  className,
+  clearable,
+  disabled,
+  invalid,
+  pattern = "EEE, d MMM yyyy",
+  placeholder = "Pick a date",
+  triggerRef,
+  onOpenChange,
+  autoFocus,
+  "aria-label": ariaLabel,
+  "aria-describedby": ariaDescribedby,
+}: {
+  id?: string;
+  value: string;
+  onChange: (date: string) => void;
+  min?: string;
+  max?: string;
+  note?: React.ReactNode;
+  className?: string;
+  /** Offers "Clear" for a date that may be left empty. */
+  clearable?: boolean;
+  disabled?: boolean;
+  invalid?: boolean;
+  /** The date-fns pattern of the date on the button; leave out for "Mon, 8 Dec 2026", or pass "" for the format chosen in Settings. */
+  pattern?: string;
+  placeholder?: string;
+  triggerRef?: React.Ref<HTMLButtonElement>;
+  onOpenChange?: (open: boolean) => void;
+  autoFocus?: boolean;
+  "aria-label"?: string;
+  "aria-describedby"?: string;
+}) {
+  const [open, setOpen_] = useState(false);
+  const setOpen = (o: boolean) => (setOpen_(o), onOpenChange?.(o));
+  const start = value || (max && isoDate(new Date()) > max ? max : min && isoDate(new Date()) < min ? min : isoDate(new Date()));
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button id={id} type="button" variant="secondary" aria-label={ariaLabel} className={cn("w-full min-w-0 justify-start font-normal", className)}>
-          <CalendarDays />
-          <span className="truncate">{value ? fmtDate(value, "EEE, d MMM yyyy") : "Pick a date"}</span>
+        <Button
+          ref={triggerRef}
+          id={id}
+          type="button"
+          variant="secondary"
+          disabled={disabled}
+          autoFocus={autoFocus}
+          aria-label={ariaLabel}
+          aria-describedby={ariaDescribedby}
+          aria-invalid={invalid || undefined}
+          data-slot="date-trigger"
+          className={cn("w-full min-w-0 justify-start px-3 font-normal aria-invalid:border-danger", className)}
+        >
+          <CalendarDays className="text-muted" />
+          <span className={cn("truncate", !value && "text-muted/80")}>{value ? fmtDate(value, pattern || undefined) : placeholder}</span>
           {note && <span className="ml-auto truncate pl-2 text-xs text-muted">{note}</span>}
         </Button>
       </PopoverTrigger>
@@ -89,7 +140,7 @@ export function DatePicker({ id, value, onChange, min, max, note, className, cle
               Clear
             </Button>
           )}
-          <Button variant="ghost" size="sm" onClick={() => (onChange(isoDate(new Date())), setOpen(false))}>
+          <Button variant="ghost" size="sm" disabled={Boolean((min && todayIso() < min) || (max && todayIso() > max))} onClick={() => (onChange(isoDate(new Date())), setOpen(false))}>
             Today
           </Button>
         </div>

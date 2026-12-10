@@ -3,6 +3,7 @@ import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 /**
  * The one layout every Settings section uses: a header row (icon, title, one-line description, status
@@ -161,15 +162,15 @@ export function BlurField({ id, value, onCommit, validate, className, inputClass
     }, 0);
     return () => clearTimeout(t);
   }, [value]);
-  const commit = async () => {
-    if (draft === saved) return setError(null);
-    const problem = validate?.(draft) ?? null;
+  const commit = async (next = draft) => {
+    if (next === saved) return setError(null);
+    const problem = validate?.(next) ?? null;
     setError(problem);
     if (problem) return;
     const before = saved;
-    const res = await onCommit(draft);
+    const res = await onCommit(next);
     if (!res.ok) return setError(res.error ?? "Couldn't save");
-    setSaved(draft);
+    setSaved(next);
     savedToast(async () => {
       const back = await onCommit(before);
       if (back.ok) {
@@ -178,6 +179,31 @@ export function BlurField({ id, value, onCommit, validate, className, inputClass
       }
     });
   };
+  // Dates and times come from the app's own pickers, which save as soon as a value is picked.
+  if (props.type === "date" || props.type === "time") {
+    return (
+      <div className={cn("flex flex-col gap-1", className)}>
+        <Input
+          id={id}
+          {...props}
+          required={props.required ?? props.type === "time"}
+          value={draft}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            void commit(e.target.value);
+          }}
+          className={inputClassName}
+        />
+        {error ? (
+          <p id={`${id}-error`} className="text-xs text-danger" role="alert">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className={cn("flex flex-col gap-1", className)}>
       <input

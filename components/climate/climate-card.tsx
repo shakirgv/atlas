@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { CloudOff, CloudSun, Droplets, Star, Wind } from "lucide-react";
+import { CloudOff, CloudSun, Droplets, Star, Wind, ChevronRight } from "lucide-react";
 import { CLIMATE_LABEL, climateKey, weatherFromCode, type ForecastDay, isBestMonth, MONTH_NAMES, monthsInStay, placeChartLabels, verdictForStay, verdictReason, type ChartLabelCandidate, type ClimateMonth } from "@/lib/climate";
 import { useClimate, useForecast } from "@/hooks/use-climate";
 import { forecastForStay, forecastOn } from "@/lib/city-page";
@@ -187,8 +187,10 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
               </p>
             )}
           </div>
-          <details className="mt-3 text-xs">
-            <summary className="cursor-pointer text-muted hover:text-ink">See the numbers</summary>
+          <details className="group mt-3 text-xs">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden /> See the numbers
+            </summary>
             <table className="num mt-2 w-full text-right">
               <thead className="text-muted">
                 <tr>

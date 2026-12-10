@@ -12,6 +12,7 @@ import { Phrasebook } from "./phrasebook";
 import { Flashcards } from "./flashcards";
 import { AlphabetTrainer } from "./alphabet-trainer";
 import { Practice } from "./practice";
+import { Checkbox } from "@/components/ui/misc";
 
 export type LanguageDetailProps = {
   language: Language;
@@ -75,7 +76,7 @@ export function LanguageDetail({ language, phrases, cards, settings, newStartedT
         />
       ) : null}
       <label className="flex w-fit items-center gap-2 text-sm text-muted">
-        <input type="checkbox" checked={showTranslit} onChange={(e) => setShowTranslit(e.target.checked)} className="accent-[var(--accent)]" /> Show transliteration
+        <Checkbox checked={showTranslit} onCheckedChange={(v) => setShowTranslit(v === true)} /> Show transliteration
       </label>
 
       <Tabs defaultValue={tab}>

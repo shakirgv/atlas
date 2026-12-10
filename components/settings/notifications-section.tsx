@@ -140,7 +140,7 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
                   {isPractice && practice?.reminder_on ? (
                     <label className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
                       at
-                      <BlurField id="s-practice-time" type="time" aria-label="Practice reminder time" value={practice.reminder_time} className="w-[110px]" inputClassName="h-8 max-md:h-9" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => savePractice({ reminder_time: v })} />
+                      <BlurField id="s-practice-time" type="time" aria-label="Practice reminder time" value={practice.reminder_time} className="w-[128px]" inputClassName="h-8 max-md:h-9" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => savePractice({ reminder_time: v })} />
                     </label>
                   ) : null}
                 </div>
@@ -169,9 +169,9 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
         <div className="flex items-center gap-2">
           {prefs.quiet.on ? (
             <>
-              <BlurField id="s-quiet-start" type="time" aria-label="Quiet hours start" value={prefs.quiet.start} className="w-[110px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => commit({ quiet: { start: v } })} />
+              <BlurField id="s-quiet-start" type="time" aria-label="Quiet hours start" value={prefs.quiet.start} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => commit({ quiet: { start: v } })} />
               <span className="text-sm text-muted">–</span>
-              <BlurField id="s-quiet-end" type="time" aria-label="Quiet hours end" value={prefs.quiet.end} className="w-[110px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => commit({ quiet: { end: v } })} />
+              <BlurField id="s-quiet-end" type="time" aria-label="Quiet hours end" value={prefs.quiet.end} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => commit({ quiet: { end: v } })} />
             </>
           ) : null}
           <Switch checked={prefs.quiet.on} onCheckedChange={(v) => void save({ quiet: { on: v } }, { quiet: { on: !v } })} aria-label="Quiet hours" />

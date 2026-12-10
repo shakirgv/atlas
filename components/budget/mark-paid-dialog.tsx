@@ -104,7 +104,7 @@ export function MarkPaidDialog({ expense, baseCurrency, userId, duringTrip, toda
       >
         <div className="flex items-stretch gap-2">
           <Input autoFocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount paid" className="num h-14 flex-1 text-[28px] font-semibold max-md:h-14 max-md:text-[28px]" />
-          <NativeSelect value={currency} onChange={(e) => { setCurrency(e.target.value); setManualRate(null); }} aria-label="Currency" className="w-28 [&_select]:h-14 [&_select]:text-base [&_select]:font-medium">
+          <NativeSelect value={currency} onChange={(e) => { setCurrency(e.target.value); setManualRate(null); }} aria-label="Currency" className="w-28 [&_[data-slot=select-trigger]]:h-14 [&_[data-slot=select-trigger]]:text-base [&_[data-slot=select-trigger]]:font-medium">
             {currencies.map((c) => (
               <option key={c} value={c}>
                 {c}

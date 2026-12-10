@@ -16,11 +16,11 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Segmented } from "@/components/ui/misc";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Tooltip } from "@/components/ui/tooltip";
-import { DateRangeField } from "@/components/forms/date-picker";
+import { DatePicker, DateRangeField } from "@/components/forms/date-picker";
 import { BookingDialog } from "@/components/forms/booking-dialog";
 import { ScopeFilter, type ScopeOption } from "./scope-filter";
 
@@ -370,13 +370,13 @@ export function ExpenseTable({
                 return (
                   <tr key={e.id} className={cn("group hover:bg-ink/[0.02]", cancelled && "text-muted")}>
                     <td className="num whitespace-nowrap px-3 py-2 text-muted">
-                      {isEditing("date") ? (
-                        <Input type="date" autoFocus value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="h-8 w-36" />
-                      ) : (
-                        <button type="button" onClick={() => (setEditing({ id: e.id, field: "date" }), setDraft(e.date))} className="hover:text-ink" aria-label="Edit date">
-                          {fmtDate(e.date)}
-                        </button>
-                      )}
+                      <DatePicker
+                        value={e.date}
+                        onChange={(d) => d && d !== e.date && save(e, { date: d })}
+                        pattern=""
+                        aria-label="Edit date"
+                        className="num h-8 w-auto border-transparent bg-transparent px-1.5 text-muted shadow-none hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5 [&>svg]:hidden"
+                      />
                     </td>
                     <td className="px-3 py-2">
                       {isEditing("title") ? (
@@ -415,17 +415,27 @@ export function ExpenseTable({
                       )}
                     </td>
                     <td className="px-3 py-2">
-                      <label className="relative inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium" style={{ background: `${EXPENSE_CATEGORY_META[cat]?.color}1f` }}>
-                        <Icon className="size-3.5" style={{ color: EXPENSE_CATEGORY_META[cat]?.color }} />
-                        {EXPENSE_CATEGORY_META[cat]?.label}
-                        <select value={e.category} onChange={(ev) => save(e, { category: ev.target.value })} className="absolute inset-0 cursor-pointer opacity-0" aria-label="Change category">
-                          {EXPENSE_CATEGORIES.map((x) => (
-                            <option key={x} value={x}>
-                              {EXPENSE_CATEGORY_META[x].label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button type="button" aria-label="Change category" className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium" style={{ background: `${EXPENSE_CATEGORY_META[cat]?.color}1f` }}>
+                            <Icon className="size-3.5" style={{ color: EXPENSE_CATEGORY_META[cat]?.color }} />
+                            {EXPENSE_CATEGORY_META[cat]?.label}
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="scrollbar-soft max-h-80 overflow-y-auto">
+                          <DropdownMenuRadioGroup value={e.category} onValueChange={(v) => v !== e.category && save(e, { category: v })}>
+                            {EXPENSE_CATEGORIES.map((x) => {
+                              const XIcon = EXPENSE_CATEGORY_ICON[x] ?? EXPENSE_CATEGORY_ICON.other;
+                              return (
+                                <DropdownMenuRadioItem key={x} value={x}>
+                                  <XIcon className="size-4" style={{ color: EXPENSE_CATEGORY_META[x].color }} />
+                                  {EXPENSE_CATEGORY_META[x].label}
+                                </DropdownMenuRadioItem>
+                              );
+                            })}
+                          </DropdownMenuRadioGroup>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </td>
                     <td className="px-3 py-2">
                       {cancelled ? (

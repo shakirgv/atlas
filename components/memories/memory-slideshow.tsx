@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { fmtDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { NativeSelect } from "@/components/ui/input";
 
 export type SlideItem = { id: string; url: string; width: number | null; height: number | null; caption: string | null; city: string | null; date: string };
 
@@ -147,13 +148,13 @@ export function MemorySlideshow({ slides, onClose, start = 0 }: { slides: SlideI
         <div className="flex items-center gap-1.5">
           <label className="flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1 text-sm backdrop-blur">
             <span className="sr-only sm:not-sr-only">Seconds per photo</span>
-            <select value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} className="bg-transparent outline-none" aria-label="Seconds per photo">
+            <NativeSelect variant="ghost" value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} aria-label="Seconds per photo" triggerClassName="h-6 px-1 text-sm text-white">
               {SLIDE_SECONDS.map((n) => (
-                <option key={n} value={n} className="text-black">
+                <option key={n} value={n}>
                   {n} s
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
           <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause" : "Play"} className="grid size-10 place-items-center rounded-full bg-black/40 backdrop-blur hover:bg-black/60">
             {playing ? <Pause className="size-4" /> : <Play className="size-4" />}

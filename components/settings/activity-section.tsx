@@ -6,7 +6,7 @@ import { ACTIVITY_CATEGORIES, activityCsv, CATEGORY_LABEL, filterActivity, group
 import { fmtDateTime, fmtClock } from "@/lib/format";
 import { epochMs, fmtDate } from "@/lib/dates";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { EmptyState, SettingRow, SettingsSection, StatusChip } from "./ui";
 
 const clockOf = (iso: string) => fmtClock(new Date(iso).toTimeString().slice(0, 5));
@@ -112,14 +112,14 @@ export function ActivitySection() {
                   </option>
                 ))}
               </NativeSelect>
-              <label className="flex items-center gap-2 text-xs text-muted">
-                From
-                <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-10 flex-1 rounded-[10px] border border-border bg-surface px-2 text-sm text-ink" />
-              </label>
-              <label className="flex items-center gap-2 text-xs text-muted">
-                To
-                <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="h-10 flex-1 rounded-[10px] border border-border bg-surface px-2 text-sm text-ink" />
-              </label>
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <span aria-hidden>From</span>
+                <Input type="date" aria-label="From" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="flex-1" />
+              </div>
+              <div className="flex items-center gap-2 text-xs text-muted">
+                <span aria-hidden>To</span>
+                <Input type="date" aria-label="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="flex-1" />
+              </div>
               <Button variant="secondary" onClick={exportCsv} disabled={!filtered.length}>
                 <Download /> Export CSV
               </Button>
