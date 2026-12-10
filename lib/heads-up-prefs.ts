@@ -10,6 +10,8 @@ export function alertType(a: Pick<Alert, "id" | "kind">): NotifyType | null {
   if (a.id.startsWith("doc-")) return "document_expiry";
   if (a.kind === "budget") return "budget_over";
   if (a.kind === "packing") return "packing";
+  if (a.id.startsWith("holiday-")) return "public_holidays";
+  if (a.id.startsWith("event-")) return "event_reminders";
   return null;
 }
 

@@ -73,6 +73,8 @@ export function CityDetail({
   transfers,
   home,
   editContext,
+  events,
+  inspiration,
 }: {
   city: CityVM;
   pins: PhotoPin[];
@@ -98,6 +100,10 @@ export function CityDetail({
   fx: { rate: number; code: string } | null;
   localInfo: CityInfo;
   transfers: TransferNote[];
+  /** The city's Events list (holidays, Ticketmaster, AI-found and my own). */
+  events?: React.ReactNode;
+  /** "Inspiration (N)": saved links and notes for this city. */
+  inspiration?: React.ReactNode;
   home: { tz: string; name: string };
   editContext: CityEditContext;
 }) {
@@ -292,6 +298,7 @@ export function CityDetail({
         <div className="flex flex-col gap-6 lg:grid lg:grid-cols-12 lg:items-start">
           <div className="max-lg:contents lg:col-span-8 lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
             {placesSection}
+            {events ? <div className="min-w-0 max-lg:order-3">{events}</div> : null}
             {!onMap && hasMap && (
               <section className="min-w-0 max-lg:order-4" aria-labelledby="map-title">
                 <SectionTitle>
@@ -338,6 +345,7 @@ export function CityDetail({
                 <CountryPhraseList cca2={city.country_code} kind="emergency" />
               </div>
             )}
+            {inspiration ? <div className="min-w-0 max-lg:order-10">{inspiration}</div> : null}
             <div className="min-w-0 max-lg:order-10">{memoriesSection}</div>
           </aside>
         </div>

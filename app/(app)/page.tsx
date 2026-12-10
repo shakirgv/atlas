@@ -16,7 +16,8 @@ import { tripDocumentSlots } from "@/lib/document-slots";
 import { cashNeeds, cashPlan, categoryLimitRows, categoryTotals, parseCategoryLimits, placesOf, summarizeBudget, todayAllowance } from "@/lib/budget";
 import { budgetAlerts, CASH_ALERT_DAYS } from "@/lib/budget-alerts";
 import { crossingLegs, legLabel } from "@/lib/leg-costs";
-import { daysBetween, daysUntil, todayIso } from "@/lib/dates";
+import { daysBetween, daysUntil, shiftIso, todayIso } from "@/lib/dates";
+import { HOLIDAY_LEAD_DAYS, holidayAlerts, inspirationAlerts } from "@/lib/events/heads-up";
 import { Dashboard } from "@/components/dashboard/dashboard";
 import { packingReminders } from "@/lib/packing-reminders";
 import type { NextDestinationData } from "@/components/dashboard/next-destination-card";
@@ -266,6 +267,23 @@ export default async function DashboardPage() {
     ...mustSeeAlerts(livePlaces, scheduledPlaceIds),
   ];
 
+  // Public holidays on days with plans (7 days ahead), and inspiration still to review for trips within 30 days.
+  // Both tables come from 031_inspiration_events.sql: before it runs (or on any error) these lines are just absent.
+  const [holidayRows, inspirationRows, pendingRows] = await Promise.all([
+    supabase.from("events").select("id, category, status, start_date, country_code, trip_id, title").eq("category", "holiday").gte("start_date", today).lte("start_date", shiftIso(today, HOLIDAY_LEAD_DAYS)),
+    supabase.from("inspiration_items").select("id, trip_id").not("trip_id", "is", null).neq("status", "archived"),
+    supabase.from("inspiration_suggestions").select("item_id").eq("status", "pending"),
+  ]);
+  const tripOfDay = new Map(g.countries.map((c) => [c.id, c.trip_id]));
+  const plannedDates = new Set(g.days.filter((d) => d.date && g.items.some((i) => i.day_id === d.id)).map((d) => `${tripOfDay.get(d.trip_country_id)}:${d.date}`));
+  const pendingItems = new Set((pendingRows.data ?? []).map((r) => r.item_id));
+  const pendingByTrip = new Map<string, number>();
+  for (const i of inspirationRows.data ?? []) if (i.trip_id && pendingItems.has(i.id)) pendingByTrip.set(i.trip_id, (pendingByTrip.get(i.trip_id) ?? 0) + 1);
+  const eventAlerts = [
+    ...holidayAlerts((holidayRows.data ?? []).map((e) => ({ id: e.id, category: e.category as "holiday", status: e.status as "suggested", startDate: e.start_date, countryCode: e.country_code, tripId: e.trip_id, title: e.title })), plannedDates, today),
+    ...inspirationAlerts(pendingByTrip, scope.trips, today),
+  ];
+
   return (
     <Dashboard
       visitChecks={visitChecks}
@@ -305,7 +323,7 @@ export default async function DashboardPage() {
         .filter((d) => d.daysLeft >= 0)
         .map((d) => ({ id: d.id, name: d.sensitive ? DOCUMENT_TYPE_META[normalizeDocumentType(d.type)].label : d.title, expiry: d.expiry_date! }))}
       notify={{ notify: prefs.notify, quiet: prefs.quiet, zone: destination && !destination.isHome && destination.tz ? destination.tz : (scope.settings?.home_timezone ?? null), memoryPromptTime: prefs.notify.memory_prompt.on ? prefs.planning.memoryPromptTime : null }}
-      alerts={applyHeadsUpPrefs([...checks, ...placeAlerts, ...buildAlerts({
+      alerts={applyHeadsUpPrefs([...checks, ...placeAlerts, ...eventAlerts, ...buildAlerts({
         documents: g.documents,
         trips: g.trips,
         countries: g.countries,

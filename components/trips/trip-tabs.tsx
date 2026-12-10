@@ -1,7 +1,7 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
 import { useEffect, useRef } from "react";
-import { Camera, FileText, LayoutDashboard, ListChecks, Loader2, Luggage, Ticket, Wallet } from "lucide-react";
+import { Camera, FileText, LayoutDashboard, ListChecks, Loader2, Luggage, PartyPopper, Ticket, Wallet } from "lucide-react";
 import { TRIP_TABS, type TripTab } from "@/lib/trip-tabs";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +9,7 @@ const META: Record<TripTab, { label: string; icon: typeof Wallet }> = {
   overview: { label: "Overview", icon: LayoutDashboard },
   itinerary: { label: "Itinerary", icon: ListChecks },
   bookings: { label: "Bookings", icon: Ticket },
+  events: { label: "Events", icon: PartyPopper },
   budget: { label: "Budget", icon: Wallet },
   packing: { label: "Packing", icon: Luggage },
   documents: { label: "Documents", icon: FileText },

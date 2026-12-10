@@ -10,7 +10,7 @@ import type { ActionResult } from "@/lib/types";
  * Settings → Integrations. Only "configured / missing" ever leaves the server: never a key, not even a
  * part of one. A test makes one tiny read-only call and reports ok or the HTTP status.
  */
-const SERVICES = ["supabase_admin", "anthropic", "tomtom", "tomtom_map", "unsplash", "foursquare", "wikimedia", "frankfurter", "open_meteo", "cron"] as const;
+const SERVICES = ["supabase_admin", "anthropic", "tomtom", "tomtom_map", "unsplash", "foursquare", "wikimedia", "frankfurter", "open_meteo", "nager", "ticketmaster", "instagram", "cron"] as const;
 export type ServiceId = (typeof SERVICES)[number];
 
 export type IntegrationRow = {
@@ -39,6 +39,9 @@ const META: Record<ServiceId, { name: string; uses: string; offWithout: string |
   wikimedia: { name: "Wikipedia & Commons", uses: "Cover photo fallback. No key needed.", offWithout: null, keys: [], testable: true, provider: "wikimedia" },
   frankfurter: { name: "Frankfurter exchange rates", uses: "Currency conversion and historical rates. No key needed.", offWithout: null, keys: [], testable: true },
   open_meteo: { name: "Open-Meteo weather", uses: "Forecasts and climate averages. No key needed.", offWithout: null, keys: [], testable: true },
+  nager: { name: "Nager.Date public holidays", uses: "Public holidays on trip days and in Events. No key needed.", offWithout: null, keys: [], testable: true },
+  ticketmaster: { name: "Ticketmaster Discovery", uses: "Find events: concerts, sports, arts and family events near a trip city.", offWithout: "Find events (Ticketmaster) is hidden; holidays, AI and manual events still work.", keys: ["TICKETMASTER_API_KEY"], testable: true },
+  instagram: { name: "Instagram oEmbed", uses: "Captions and thumbnails of Instagram links saved to Inspiration.", offWithout: "Instagram links save without a caption: paste it or add a screenshot.", keys: ["INSTAGRAM_OEMBED_TOKEN"], testable: false },
   cron: { name: "Scheduled jobs", uses: "The hourly enrichment job and daily clean-ups.", offWithout: "The hourly job refuses to run; use Run a batch now instead.", keys: ["CRON_SECRET"], testable: false },
 };
 
@@ -115,6 +118,12 @@ export async function testIntegration(id: ServiceId): Promise<ActionResult<{ ms:
         break;
       case "open_meteo":
         await ping("https://api.open-meteo.com/v1/forecast?latitude=48.85&longitude=2.35&current=temperature_2m");
+        break;
+      case "nager":
+        await ping("https://date.nager.at/api/v3/AvailableCountries");
+        break;
+      case "ticketmaster":
+        await ping(`https://app.ticketmaster.com/discovery/v2/events.json?size=1&keyword=music&apikey=${encodeURIComponent(key("TICKETMASTER_API_KEY"))}`);
         break;
       default:
         throw new Error("This one can't be tested from here.");

@@ -1,5 +1,5 @@
 "use client";
-import { Building2, Camera, FileText, Flag, MapPin, Plus, Wallet } from "lucide-react";
+import { Building2, Camera, FileText, Flag, MapPin, PartyPopper, Plus, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useWorkspace, type QuickAddKind } from "./workspace";
@@ -11,6 +11,7 @@ export const QUICK_ADD_ITEMS: { kind: QuickAddKind; label: string; icon: typeof 
   { kind: "expense", label: "Expense", icon: Wallet, hint: "Planned or spent" },
   { kind: "memory", label: "Memory", icon: Camera, hint: "Photos and notes" },
   { kind: "document", label: "Document", icon: FileText, hint: "Passport, visa, tickets" },
+  { kind: "event", label: "Event", icon: PartyPopper, hint: "Festival, concert, market" },
 ];
 
 export function QuickAddMenu() {

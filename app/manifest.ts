@@ -18,9 +18,12 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
+    // Android: Share from TikTok, Instagram, YouTube or Chrome opens "Add inspiration" with the link filled in.
+    share_target: { action: "/inspiration", method: "GET", params: { title: "title", text: "text", url: "url" } },
     shortcuts: [
       { name: "Add expense", url: "/budget", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Itinerary", url: "/itinerary", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Inspiration", url: "/inspiration", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

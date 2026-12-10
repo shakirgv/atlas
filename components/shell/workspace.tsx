@@ -3,7 +3,7 @@ import * as React from "react";
 import type { CityOption, CountryOption, ExpenseCategory, ExpenseKind, Settings, TripOption } from "@/lib/types";
 import type { VaultState } from "@/lib/vault-mask";
 
-export type QuickAddKind = "trip" | "country" | "city" | "place" | "expense" | "memory" | "document" | "booking";
+export type QuickAddKind = "trip" | "country" | "city" | "place" | "expense" | "memory" | "document" | "booking" | "event";
 
 /** How the expense form starts when opened for one purpose, such as an estimate for one city. */
 export type ExpensePreset = { kind?: ExpenseKind; category?: ExpenseCategory; cityId?: string | null; amount?: number; currency?: string; title?: string; date?: string };

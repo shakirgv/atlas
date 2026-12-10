@@ -1,4 +1,5 @@
 "use client";
+import { EventsTodayLink, HolidayChip, type DayEvents } from "@/components/events/day-chips";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -76,7 +77,10 @@ export function ItineraryPlanner({
   expenses = [],
   baseCurrency = "USD",
   rates = null,
+  dayEvents = {},
 }: {
+  /** Public holidays and other events by date, from the Events list. */
+  dayEvents?: Record<string, DayEvents>;
   /** Planned food spending per city, in the base currency: the food part of a day's cost. */
   expenses?: { category: string; city_id: string | null; kind: string; amount_base: number }[];
   baseCurrency?: string;
@@ -784,10 +788,16 @@ export function ItineraryPlanner({
                           onToggle={compact ? () => setFolded(true) : () => toggleDay(d.id)}
                           onFocusStop={(key) => focusStop(d.id, key)}
                           onMoveStop={moveStop}
-                          chips={<IssuesChip count={timing.get(d.id)?.issues.count ?? 0} />}
+                          chips={
+                            <>
+                              <IssuesChip count={timing.get(d.id)?.issues.count ?? 0} />
+                              {d.date ? <HolidayChip names={dayEvents[d.date]?.holidays ?? []} /> : null}
+                            </>
+                          }
                           headerExtra={
                             <>
                               <DayInfo info={dayInfo(d)} />
+                              {d.date && country ? <EventsTodayLink tripId={country.trip_id} date={d.date} count={dayEvents[d.date]?.count ?? 0} /> : null}
                               {!compact && timing.get(d.id) && <DayBar bar={timing.get(d.id)!.bar} />}
                               {timing.get(d.id)?.issues.overloaded && <OverloadNote minutes={timing.get(d.id)!.issues.overloaded!.minutes} />}
                             </>

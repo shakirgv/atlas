@@ -11,7 +11,7 @@ export const DATE_FORMATS = ["dmy", "mdy", "ymd", "text"] as const;
 export const TIME_FORMATS = ["24h", "12h"] as const;
 export const NUMBER_FORMATS = ["en", "eu"] as const;
 
-export const NOTIFY_TYPES = ["checkin", "free_cancel", "payment_due", "packing", "document_expiry", "visa_apply_by", "budget_over", "memory_prompt", "on_this_day", "language_practice", "jetlag"] as const;
+export const NOTIFY_TYPES = ["checkin", "free_cancel", "payment_due", "packing", "document_expiry", "visa_apply_by", "budget_over", "memory_prompt", "on_this_day", "language_practice", "jetlag", "public_holidays", "event_reminders"] as const;
 export type NotifyType = (typeof NOTIFY_TYPES)[number];
 
 export const NOTIFY_META: Record<NotifyType, { label: string; hint: string; timing?: { label: string; unit: "days" | "list"; min: number; max: number } }> = {
@@ -26,6 +26,8 @@ export const NOTIFY_META: Record<NotifyType, { label: string; hint: string; timi
   on_this_day: { label: "On this day", hint: "A memory from the same day in an earlier year." },
   language_practice: { label: "Language practice", hint: "Once a day when flashcards are due." },
   jetlag: { label: "Jet lag plan", hint: "Bedtime and light reminders on the days of a jet lag plan." },
+  public_holidays: { label: "Public holidays during trips", hint: "7 days before a public holiday on a day with plans: opening hours may differ." },
+  event_reminders: { label: "Event reminders", hint: "For events you're going to: the day before, and 2 hours before they start." },
 };
 
 export const RECAP_SPEEDS = ["slow", "normal", "fast"] as const;
@@ -59,6 +61,8 @@ export const NOTIFY_DEFAULTS: Record<NotifyType, NotifyPref> = {
   on_this_day: { on: true, headsUp: true },
   language_practice: { on: false, headsUp: false, at: "20:00" },
   jetlag: { on: true, headsUp: false },
+  public_holidays: { on: true, headsUp: true },
+  event_reminders: { on: true, headsUp: true },
 };
 
 /** Settings → Safety: people at home to call in an emergency. */

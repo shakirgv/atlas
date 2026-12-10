@@ -17,6 +17,10 @@ import { travelDays } from "@/lib/stay";
 import { effectiveTripStatus } from "@/lib/trip-status";
 import { todayIso } from "@/lib/dates";
 import { CityDetail } from "@/components/cities/city-detail";
+import { InspirationStrip } from "@/components/inspiration/inspiration-strip";
+import { loadInspiration } from "@/lib/server/inspiration";
+import { SectionTitle } from "@/components/common/page-header";
+import { EventsSection } from "@/components/events/events-section";
 
 export const metadata: Metadata = { title: "City" };
 
@@ -49,7 +53,13 @@ export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
   });
   const trip = scope.trips.find((t) => t.id === tripId);
   const localCode = country ? destinationCurrency(country.code) : null;
-  const [{ pins }, attribution, rates] = await Promise.all([loadPhotoPins(supabase, g), coverAttribution(supabase, city.cover_path), getRates(scope.baseCurrency)]);
+  const [{ pins }, attribution, rates, insp] = await Promise.all([
+    loadPhotoPins(supabase, g),
+    coverAttribution(supabase, city.cover_path),
+    getRates(scope.baseCurrency),
+    // Before 031_inspiration_events.sql (or on any error) the section just stays hidden.
+    loadInspiration(supabase, { cityId: id }).catch(() => null),
+  ]);
   const rate = localCode && localCode !== scope.baseCurrency ? (rates?.rates[localCode] ?? null) : null;
   const home = homeStop(scope.settings);
   const raw = city as unknown as { budget_cap?: number | null; local_info?: unknown; transfer_notes?: unknown };
@@ -82,6 +92,17 @@ export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
       localInfo={readCityInfo(raw.local_info)}
       transfers={readTransferNotes(raw.transfer_notes)}
       home={{ tz: home?.tz ?? HOME_CITY.tz, name: home?.name ?? HOME_CITY.name }}
+      events={
+        insp && !insp.missing ? (
+          <section aria-labelledby="events-title">
+            <SectionTitle>
+              <span id="events-title">Events</span>
+            </SectionTitle>
+            <EventsSection supabase={supabase} userId={scope.userId} tripIds={[tripId]} cityId={id} />
+          </section>
+        ) : null
+      }
+      inspiration={insp && !insp.missing ? <InspirationStrip items={insp.items} suggestions={insp.suggestions} filter={{ city: id }} /> : null}
       editContext={{
         parent: { arrive: country?.arrive_date ?? null, depart: country?.depart_date ?? null },
         others: tripCityRows.filter((c) => c.trip_country_id === city.trip_country_id && c.id !== id).map((c) => ({ id: c.id, name: c.name, arrive_date: c.arrive_date, depart_date: c.depart_date })),

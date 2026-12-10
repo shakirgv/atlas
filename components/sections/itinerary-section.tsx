@@ -6,6 +6,30 @@ import { travelDayLabel, travelDays } from "@/lib/stay";
 import { tripRoute } from "@/lib/server/route-data";
 import { ItineraryPlanner } from "@/components/itinerary/planner";
 import type { SectionContext } from "./bookings-section";
+import type { DayEvents } from "@/components/events/day-chips";
+import { loadEvents, syncTripHolidays } from "@/lib/server/events";
+import { shiftIso } from "@/lib/dates";
+
+/** Holidays and the count of other events per date, for the day headers. Syncs holidays (throttled); before 031 it's empty. */
+async function eventsByDate(supabase: SectionContext["supabase"], userId: string, tripId: string): Promise<Record<string, DayEvents>> {
+  try {
+    await syncTripHolidays(supabase, userId, tripId).catch(() => null);
+    const { events } = await loadEvents(supabase, { tripIds: [tripId] });
+    const out: Record<string, DayEvents> = {};
+    for (const e of events) {
+      if (e.status === "dismissed") continue;
+      for (let d = e.startDate; d <= (e.endDate ?? e.startDate); d = shiftIso(d, 1)) {
+        const slot = (out[d] ??= { holidays: [], count: 0 });
+        if (e.category === "holiday") slot.holidays.push(e.title);
+        else slot.count += 1;
+        if (d >= shiftIso(e.startDate, 60)) break;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
 
 export async function ItinerarySection({ supabase, scope, tripIds, showTripName, country, day }: SectionContext & { showTripName: boolean; country?: string | string[]; day?: string | string[] }) {
   // Rates come from a cached service and never hold the page up for long; without them costs in other currencies are left out.
@@ -37,6 +61,7 @@ export async function ItinerarySection({ supabase, scope, tripIds, showTripName,
     for (const [date, t] of travelDays(stops.map((s) => ({ id: s.id, name: s.name, arrive: s.arrive, depart: s.depart })))) travel[date] = { label: travelDayLabel(t), fromId: t.from.id, toId: t.to.id };
   }
   const initialDayId = typeof day === "string" ? day : null;
+  const dayEvents = selected ? await eventsByDate(supabase, scope.userId, selected.trip_id) : {};
   const withDays = new Set(g.days.map((d) => d.trip_country_id));
   return (
     <ItineraryPlanner
@@ -56,6 +81,7 @@ export async function ItinerarySection({ supabase, scope, tripIds, showTripName,
       rates={rates}
       initialDayId={initialDayId}
       showTripName={showTripName}
+      dayEvents={dayEvents}
     />
   );
 }

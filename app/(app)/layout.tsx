@@ -8,6 +8,7 @@ import type { CityOption, CountryOption } from "@/lib/types";
 import { getVaultState } from "@/lib/vault";
 import { isSharingEnabled } from "@/lib/supabase/admin";
 import { PracticeReminder } from "@/components/language/practice-reminder";
+import { EventReminderNotifier } from "@/components/events/event-reminder-notifier";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   if (!isSupabaseConfigured) return <SetupRequired />;
@@ -53,6 +54,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       }}
     >
       <PracticeReminder />
+      <EventReminderNotifier />
       {children}
     </AppShell>
   );

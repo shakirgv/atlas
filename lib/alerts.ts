@@ -11,7 +11,7 @@ import type { LegView } from "@/lib/server/route-data";
 import type { CountryVM } from "@/lib/data";
 import { normalizeDocumentType, type DocumentRow, type Expense, type Trip } from "@/lib/types";
 
-export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" | "booking" | "packing" | "insurance" | "weather" | "places"; /** Label of the link, when the kind's usual one doesn't say enough. */ action?: string };
+export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" | "booking" | "packing" | "insurance" | "weather" | "places" | "events"; /** Label of the link, when the kind's usual one doesn't say enough. */ action?: string };
 
 /**
  * Passport must be valid 6 months after a trip's end date. Built from the one deduplicated list

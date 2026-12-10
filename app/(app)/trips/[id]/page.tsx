@@ -20,6 +20,11 @@ import { TripHero } from "@/components/trips/trip-hero";
 import { TripOverview } from "@/components/trips/trip-overview";
 import { TripScope } from "@/components/trips/trip-scope";
 import { TripTabs } from "@/components/trips/trip-tabs";
+import { InspirationStrip } from "@/components/inspiration/inspiration-strip";
+import { loadInspiration } from "@/lib/server/inspiration";
+import { EventsSection } from "@/components/events/events-section";
+import { HolidayStrip } from "@/components/events/holiday-strip";
+import { loadEvents, syncTripHolidays } from "@/lib/server/events";
 
 export const metadata: Metadata = { title: "Trip" };
 
@@ -32,6 +37,8 @@ function Section({ tab, ctx, tripId, query }: { tab: Exclude<TripTab, "overview"
       return <ItinerarySection {...props} showTripName={false} country={query.country} day={query.day} />;
     case "bookings":
       return <BookingsSection {...props} />;
+    case "events":
+      return <EventsSection supabase={ctx.supabase} userId={ctx.scope.userId} tripIds={[tripId]} tripId={tripId} initialDate={typeof query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(query.date) ? query.date : null} />;
     case "budget":
       return <BudgetSection {...props} tripId={tripId} tab={query.view} />;
     case "packing":
@@ -56,6 +63,16 @@ function jetlagInput(g: Awaited<ReturnType<typeof loadTripPage>>["g"], settings:
   return { legs, missing };
 }
 
+async function overviewHolidays(supabase: Awaited<ReturnType<typeof getScope>>["supabase"], userId: string, tripId: string) {
+  try {
+    const sync = await syncTripHolidays(supabase, userId, tripId);
+    const { events, missing } = await loadEvents(supabase, { tripIds: [tripId] });
+    return missing ? null : { events: events.filter((e) => e.category === "holiday"), unsupported: sync.unsupported };
+  } catch {
+    return null;
+  }
+}
+
 export default async function TripPage({ params, searchParams }: PageProps<"/trips/[id]">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const ctx = await getScope();
@@ -63,7 +80,12 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
   const trip = scope.trips.find((t) => t.id === id);
   if (!trip) notFound();
   const tab = tripTab(query.tab);
-  const { g, head, overview } = await loadTripPage(supabase, scope, trip, tab === "overview");
+  const [{ g, head, overview }, insp, holidays] = await Promise.all([
+    loadTripPage(supabase, scope, trip, tab === "overview"),
+    tab === "overview" ? loadInspiration(supabase, { tripId: id }).catch(() => null) : null,
+    // Before 031_inspiration_events.sql (or when Nager.Date can't be reached) the holidays just stay hidden.
+    tab === "overview" ? overviewHolidays(supabase, scope.userId, id) : null,
+  ]);
 
   return (
     <TripScope
@@ -83,7 +105,11 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         />
         <TripTabs tripId={id} active={tab} />
         {overview ? (
+          <>
           <TripOverview trip={trip} route={overview.route} countries={g.countries} climateStops={overview.climateStops} data={overview.data} jetlag={{ ...jetlagInput(g, scope.settings), sleep: normalizeSleep(readPrefs(scope.settings?.prefs).sleep), dayDates: g.days.flatMap((d) => (d.date ? [d.date] : [])) }} />
+          {holidays ? <HolidayStrip tripId={id} holidays={holidays.events} unsupported={holidays.unsupported} /> : null}
+          {insp && !insp.missing ? <InspirationStrip items={insp.items} suggestions={insp.suggestions} filter={{ trip: id }} /> : null}
+          </>
         ) : (
           <div>
             <Section tab={tab as Exclude<TripTab, "overview">} ctx={ctx} tripId={id} query={query} />

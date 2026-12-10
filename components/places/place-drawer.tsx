@@ -400,6 +400,18 @@ export function PlaceDrawerContent({
             </ul>
           </div>
         )}
+        {place.source?.startsWith("Saved from: ") ? (
+          <p className="text-sm">
+            <span className="text-muted">Saved from: </span>
+            {place.source_url ? (
+              <a href={place.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-accent hover:underline">
+                {place.source.slice("Saved from: ".length)} ↗
+              </a>
+            ) : (
+              place.source.slice("Saved from: ".length)
+            )}
+          </p>
+        ) : null}
         {place.notes && (
           <div>
             <p className="eyebrow mb-1">Notes</p>
