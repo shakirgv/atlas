@@ -195,14 +195,14 @@ isOneToOne: false
                   ]
                 },"documents": {
                   Row: {
-                    "created_at": string,"expiry_date": string | null,"file_name": string | null,"file_path": string | null,"id": string,"is_sample": boolean,"issue_date": string | null,"mime_type": string | null,"notes": string | null,"reference_no": string | null,"sensitive": boolean,"size_bytes": number | null,"title": string,"trip_country_id": string | null,"trip_id": string | null,"type": string,"user_id": string
+                    "created_at": string,"expiry_date": string | null,"file_name": string | null,"file_path": string | null,"id": string,"is_sample": boolean,"issue_date": string | null,"mime_type": string | null,"notes": string | null,"reference_no": string | null,"sensitive": boolean,"size_bytes": number | null,"title": string,"trip_country_id": string | null,"trip_id": string | null,"type": string,"archived_at"?: string | null,"replaced_by"?: string | null,"page_count"?: number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"expiry_date"?: string | null,"file_name"?: string | null,"file_path"?: string | null,"id"?: string,"is_sample"?: boolean,"issue_date"?: string | null,"mime_type"?: string | null,"notes"?: string | null,"reference_no"?: string | null,"sensitive"?: boolean,"size_bytes"?: number | null,"title": string,"trip_country_id"?: string | null,"trip_id"?: string | null,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"expiry_date"?: string | null,"file_name"?: string | null,"file_path"?: string | null,"id"?: string,"is_sample"?: boolean,"issue_date"?: string | null,"mime_type"?: string | null,"notes"?: string | null,"reference_no"?: string | null,"sensitive"?: boolean,"size_bytes"?: number | null,"title": string,"trip_country_id"?: string | null,"trip_id"?: string | null,"type"?: string,"archived_at"?: string | null,"replaced_by"?: string | null,"page_count"?: number | null,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"expiry_date"?: string | null,"file_name"?: string | null,"file_path"?: string | null,"id"?: string,"is_sample"?: boolean,"issue_date"?: string | null,"mime_type"?: string | null,"notes"?: string | null,"reference_no"?: string | null,"sensitive"?: boolean,"size_bytes"?: number | null,"title"?: string,"trip_country_id"?: string | null,"trip_id"?: string | null,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"expiry_date"?: string | null,"file_name"?: string | null,"file_path"?: string | null,"id"?: string,"is_sample"?: boolean,"issue_date"?: string | null,"mime_type"?: string | null,"notes"?: string | null,"reference_no"?: string | null,"sensitive"?: boolean,"size_bytes"?: number | null,"title"?: string,"trip_country_id"?: string | null,"trip_id"?: string | null,"type"?: string,"archived_at"?: string | null,"replaced_by"?: string | null,"page_count"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     {

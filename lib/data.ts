@@ -63,6 +63,8 @@ type Opts = {
   /** Keep drafts in `memories`. Only the Memories page wants them; everything else sees published memories. */
   drafts?: boolean;
   documents?: boolean;
+  /** Keep replaced (archived) document versions. Only the Documents page wants them. */
+  archivedDocuments?: boolean;
   bookings?: boolean;
   packing?: boolean;
   entries?: boolean;
@@ -120,7 +122,7 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
       ? safe(supabase.from("documents").select("*").order("expiry_date", { ascending: true, nullsFirst: false }), [] as DocumentRow[]).then(async (rows) => {
           if (!rows.length) return rows;
           const vault = await getVaultState();
-          return rows.map((d) => maskDocument({ ...d, type: normalizeDocumentType(d.type) }, vault));
+          return rows.filter((d) => opts.archivedDocuments || !d.archived_at).map((d) => maskDocument({ ...d, type: normalizeDocumentType(d.type) }, vault));
         })
       : Promise.resolve([] as DocumentRow[]),
     opts.bookings && !none ? safe(supabase.from("bookings").select("*").in("trip_id", tripIds).order("start_at"), [] as Booking[]) : Promise.resolve([] as Booking[]),

@@ -82,6 +82,12 @@ export const DOCUMENT_TYPES = [
   "accommodation",
   "insurance",
   "vaccination",
+  "driving_licence",
+  "residence_permit",
+  "student_id",
+  "bank_statement",
+  "invitation_letter",
+  "admission_letter",
   "other",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];

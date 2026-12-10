@@ -58,7 +58,7 @@ describe("gating", () => {
     expect(isDocumentLocked({ sensitive: true }, noPin)).toBe(false);
   });
   it("covers the spec's document types", () => {
-    expect([...SENSITIVE_TYPES].sort()).toEqual(["id", "insurance", "passport", "vaccination", "visa"]);
+    expect([...SENSITIVE_TYPES].sort()).toEqual(["bank_statement", "driving_licence", "id", "insurance", "passport", "residence_permit", "student_id", "vaccination", "visa"]);
   });
 });
 

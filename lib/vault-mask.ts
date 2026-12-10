@@ -1,10 +1,13 @@
+import { DOCUMENT_TYPE_RULES } from "@/lib/document-types";
 /** Sent by actions when the vault must be opened first; the UI answers it with the keypad. */
 export const VAULT_LOCKED = "VAULT_LOCKED";
 /** Stands in for a real storage path, so the client still knows a locked document has a file. */
 export const LOCKED_FILE = "locked";
 export const PIN_PATTERN = /^\d{4,8}$/;
-/** Locked by default; each document can opt out. */
-export const SENSITIVE_TYPES: readonly string[] = ["passport", "id", "visa", "insurance", "vaccination"];
+/** Locked by default; each document can opt out. The list comes from the type rules. */
+export const SENSITIVE_TYPES: readonly string[] = Object.entries(DOCUMENT_TYPE_RULES)
+  .filter(([, r]) => r.sensitive)
+  .map(([t]) => t);
 export const LOCK_TIMEOUTS = [1, 5, 15, 30] as const;
 
 export type VaultState = { hasPin: boolean; unlocked: boolean; pinLength: number | null; lockedUntil: string | null };

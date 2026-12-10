@@ -23,4 +23,30 @@ create index if not exists entry_requirements_expense_id_idx on public.entry_req
 -- Unverified visa suggestions (hints only) can be turned off in Settings.
 alter table public.settings add column if not exists visa_suggestions boolean not null default true;
 
+-- ---------------------------------------------------------------------------
+-- 3. More document types, versions (replace / renew) and the page count of a file.
+--    A replaced document is archived and points at the version that replaced it.
+-- ---------------------------------------------------------------------------
+alter table public.documents
+  add column if not exists archived_at timestamptz,
+  add column if not exists replaced_by uuid references public.documents on delete set null,
+  add column if not exists page_count int check (page_count is null or page_count between 1 and 10000);
+create index if not exists documents_replaced_by_idx on public.documents (replaced_by);
+
+do $$
+declare
+  c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid = 'public.documents'::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%(type = any%'
+  loop
+    execute format('alter table public.documents drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.documents add constraint documents_type_check check (type in (
+  'passport', 'id', 'visa', 'ticket', 'accommodation', 'insurance', 'vaccination',
+  'driving_licence', 'residence_permit', 'student_id', 'bank_statement', 'invitation_letter', 'admission_letter', 'other'
+));
+
 notify pgrst, 'reload schema';

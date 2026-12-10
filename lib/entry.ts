@@ -223,12 +223,14 @@ export type EntryRow = {
   applyBy: string | null;
   /** Copied from an unverified suggestion and not verified since. */
   draft: boolean;
+  /** The visa or permit document linked on the Entry tab. */
+  documentId?: string | null;
   warnings: EntryWarning[];
   ready: boolean;
 };
 
 type CountryLite = { id: string; trip_id?: string; order_index?: number | null; code: string; name: string; flag: string; trip_title: string; arrive_date: string | null; depart_date: string | null };
-type RowFacts = EntryFacts & { trip_country_id: string };
+type RowFacts = EntryFacts & { trip_country_id: string; document_id?: string | null };
 
 /** One row per trip country, most urgent first, then by arrival date. */
 export function entryOverview(countries: CountryLite[], entries: RowFacts[], ctx: { today: string; passportExpiry: string | null; passportCountry?: string | null; dreamTripIds?: ReadonlySet<string> }): EntryRow[] {
@@ -252,6 +254,7 @@ export function entryOverview(countries: CountryLite[], entries: RowFacts[], ctx
       lastVerified: req?.last_verified_on ?? null,
       applyBy: entryStatus(req?.status) === "to_apply" ? effectiveApplyBy(req, c.arrive_date) : null,
       draft: Boolean(req?.draft_source),
+      documentId: req?.document_id ?? null,
       warnings,
       ready: isEntryReady(req, warnings),
     };

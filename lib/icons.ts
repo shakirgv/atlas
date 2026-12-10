@@ -33,6 +33,10 @@ import {
   TrainFront,
   UtensilsCrossed,
   Wallet,
+  GraduationCap,
+  House,
+  Mail,
+  School,
 } from "lucide-react";
 import type { BookingType, DocumentType, ExpenseCategory, PlaceCategory, StopType } from "@/lib/types";
 
@@ -79,6 +83,12 @@ export const DOCUMENT_TYPE_META: Record<DocumentType, { label: string; icon: Luc
   accommodation: { label: "Accommodation", icon: Hotel },
   insurance: { label: "Insurance", icon: ShieldCheck },
   vaccination: { label: "Vaccination", icon: Syringe },
+  driving_licence: { label: "Driving licence", icon: CarFront },
+  residence_permit: { label: "Residence permit", icon: House },
+  student_id: { label: "Student ID", icon: GraduationCap },
+  bank_statement: { label: "Bank statement", icon: Landmark },
+  invitation_letter: { label: "Invitation letter", icon: Mail },
+  admission_letter: { label: "University admission letter", icon: School },
   other: { label: "Other", icon: FileText },
 };
 

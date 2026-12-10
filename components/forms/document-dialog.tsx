@@ -4,7 +4,12 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { FileUp, Paperclip, X } from "lucide-react";
-import { attachDocumentFile, createDocument, updateDocument } from "@/actions/documents";
+import { attachDocumentFile, createDocument, replaceDocument, updateDocument } from "@/actions/documents";
+import { setPassportCountry } from "@/actions/settings";
+import { ruleOf } from "@/lib/document-types";
+import { canReadMrz } from "@/lib/mrz-ocr";
+import { pdfPageCount } from "@/lib/pdf-text";
+import { MrzAutofill } from "@/components/documents/mrz-autofill";
 import { documentSchema, type z } from "@/lib/validation";
 import { DOCUMENT_TYPES, type DocumentRow } from "@/lib/types";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
@@ -33,8 +38,27 @@ function fmtSize(n: number) {
 /** How a new document starts when opened for one slot, such as "Travel insurance" for a trip. */
 export type DocumentPreset = { type?: string; title?: string; tripId?: string; tripCountryId?: string };
 
-export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; document?: DocumentRow | null; preset?: DocumentPreset; /** Called with the document's id once it and its file are saved. */ onSaved?: (id: string) => void }) {
+export function DocumentDialog({
+  open,
+  onOpenChange,
+  document,
+  preset,
+  onSaved,
+  replaces,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  document?: DocumentRow | null;
+  preset?: DocumentPreset;
+  /** Called with the document's id once it and its file are saved. */
+  onSaved?: (id: string) => void;
+  /** "Replace with new version": a new document, prefilled from this one, that archives it once saved. */
+  replaces?: DocumentRow | null;
+}) {
   const ws = useWorkspace();
+  const [pendingCountry, setPendingCountry] = useState<string | null>(null);
+  const [mrzKey, setMrzKey] = useState(0);
+  const from = replaces ?? null;
   const [pending, start] = useTransition();
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false);
@@ -43,19 +67,21 @@ export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }
   const form = useForm<In, unknown, Out>({
     resolver: zodResolver(documentSchema),
     values: {
-      title: document?.title ?? preset?.title ?? "",
-      type: (document?.type as Out["type"]) ?? (preset?.type as Out["type"] | undefined) ?? "passport",
-      trip_id: document?.trip_id ?? preset?.tripId ?? (ws.isAll ? "" : (ws.activeTripId ?? "")),
-      trip_country_id: document?.trip_country_id ?? preset?.tripCountryId ?? "",
+      title: document?.title ?? from?.title ?? preset?.title ?? "",
+      type: (document?.type as Out["type"]) ?? (from?.type as Out["type"] | undefined) ?? (preset?.type as Out["type"] | undefined) ?? "passport",
+      trip_id: document?.trip_id ?? from?.trip_id ?? preset?.tripId ?? (ws.isAll || from ? "" : (ws.activeTripId ?? "")),
+      trip_country_id: document?.trip_country_id ?? from?.trip_country_id ?? preset?.tripCountryId ?? "",
       issue_date: document?.issue_date ?? "",
       expiry_date: document?.expiry_date ?? "",
       reference_no: document?.reference_no ?? "",
-      notes: document?.notes ?? "",
-      sensitive: document?.sensitive ?? true,
+      notes: document?.notes ?? from?.notes ?? "",
+      sensitive: document?.sensitive ?? from?.sensitive ?? SENSITIVE_TYPES.includes(preset?.type ?? "passport"),
     },
   });
   const { register, handleSubmit, control, watch, setValue, formState } = form;
   const tripId = watch("trip_id");
+  const type = watch("type");
+  const rule = ruleOf(type);
 
   const pick = (f: File | undefined) => {
     if (!f) return;
@@ -67,6 +93,7 @@ export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }
 
   const onSubmit = handleSubmit((values) =>
     start(async () => {
+      if (from && !file) return void toast.error("Choose the new version's file");
       let id = document?.id;
       if (document) {
         const res = await updateDocument(document.id, values);
@@ -78,14 +105,23 @@ export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }
       }
       if (file && id) {
         try {
-          const uploaded = await uploadDocumentFile(ws.userId, id, file);
-          const res = await attachDocumentFile(id, uploaded);
+          const [uploaded, pages] = await Promise.all([uploadDocumentFile(ws.userId, id, file), /\.pdf$/i.test(file.name) || file.type === "application/pdf" ? pdfPageCount(file) : Promise.resolve(1)]);
+          const res = await attachDocumentFile(id, { ...uploaded, pages });
           if (!res.ok) throw new Error(res.error);
         } catch (e) {
           return void toast.error(e instanceof Error ? e.message : "Upload failed");
         }
       }
-      toast.success(document ? "Document updated" : "Document saved");
+      if (from && id) {
+        const res = await replaceDocument(from.id, id);
+        if (!res.ok) return void toast.error(res.error);
+      }
+      if (pendingCountry) {
+        const res = await setPassportCountry(pendingCountry);
+        if (!res.ok) toast.error(res.error);
+        setPendingCountry(null);
+      }
+      toast.success(from ? "New version saved. The old one is archived." : document ? "Document updated" : "Document saved");
       setFile(null);
       if (id) onSaved?.(id);
       onOpenChange(false);
@@ -96,15 +132,15 @@ export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={document ? "Edit document" : "Upload a document"}
-      description={document ? undefined : "Files are private and open only through 5-minute links."}
+      title={from ? "Replace with new version" : document ? "Edit document" : "Upload a document"}
+      description={from ? `“${from.title}” will be archived, and its links to trips, bookings and entry requirements move to the new version.` : document ? undefined : "Files are private and open only through 5-minute links."}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
           <SubmitButton form="document-form" pending={pending}>
-            {document ? "Save changes" : "Save document"}
+            {from ? "Save new version" : document ? "Save changes" : "Save document"}
           </SubmitButton>
         </>
       }
@@ -152,6 +188,21 @@ export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }
           )}
           <input ref={inputRef} type="file" hidden accept={DOCUMENT_ACCEPT} onChange={(e) => (pick(e.target.files?.[0]), (e.target.value = ""))} />
         </div>
+        {file && rule.mrz && canReadMrz(file) && (
+          <MrzAutofill
+            key={`${file.name}-${mrzKey}`}
+            file={file}
+            passportCountry={ws.settings?.passport_country ?? null}
+            onConfirm={(v) => {
+              if (v.number) setValue("reference_no", v.number, { shouldDirty: true });
+              if (v.expiry) setValue("expiry_date", v.expiry, { shouldDirty: true });
+              if (v.issue) setValue("issue_date", v.issue, { shouldDirty: true });
+              setPendingCountry(v.setPassportCountry ? v.nationality : null);
+              setMrzKey((k) => k + 1);
+              toast.success("Details filled in. Check them, then save.");
+            }}
+          />
+        )}
         <Field label="Title" htmlFor="doc-title" error={formState.errors.title?.message}>
           <Input id="doc-title" placeholder="Passport" {...register("title")} />
         </Field>
@@ -178,9 +229,15 @@ export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }
             )}
           />
         </Field>
-        <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message} hint="We'll warn you 90 and 30 days before.">
-          <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
-        </Field>
+        {rule.expiry === "recency" ? (
+          <Field label="Issue date" htmlFor="doc-issue-main" hint={`Embassies often want one from the last ${rule.recentDays ?? 30} days. We'll show how old it is.`}>
+            <Controller control={control} name="issue_date" render={({ field }) => <DatePicker id="doc-issue-main" clearable value={field.value ?? ""} onChange={field.onChange} />} />
+          </Field>
+        ) : rule.expiry === "expires" ? (
+          <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message} hint="We'll warn you 90 and 30 days before.">
+            <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
+          </Field>
+        ) : null}
         <Controller
           control={control}
           name="sensitive"
@@ -194,11 +251,22 @@ export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }
             </label>
           )}
         />
-        <MoreDetails defaultOpen={Boolean(document?.reference_no || document?.trip_id)}>
+        <MoreDetails defaultOpen={Boolean(document?.reference_no || document?.trip_id || from?.trip_id || watch("reference_no"))}>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Issue date" htmlFor="doc-issue">
-              <Controller control={control} name="issue_date" render={({ field }) => <DatePicker id="doc-issue" clearable value={field.value ?? ""} onChange={field.onChange} />} />
-            </Field>
+            {rule.expiry === "recency" ? (
+              <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message}>
+                <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
+              </Field>
+            ) : (
+              <Field label="Issue date" htmlFor="doc-issue">
+                <Controller control={control} name="issue_date" render={({ field }) => <DatePicker id="doc-issue" clearable value={field.value ?? ""} onChange={field.onChange} />} />
+              </Field>
+            )}
+            {rule.expiry === "none" && (
+              <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message}>
+                <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
+              </Field>
+            )}
             <Field label="Reference no." htmlFor="doc-ref">
               <Input id="doc-ref" {...register("reference_no")} />
             </Field>

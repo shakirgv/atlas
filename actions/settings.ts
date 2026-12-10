@@ -114,3 +114,16 @@ export async function backfillTimezones(): Promise<ActionResult<{ updated: numbe
     return fail(e);
   }
 }
+
+/** The passport country, from a confirmed MRZ read on the Documents page. Only the code is sent, never the scan. */
+export async function setPassportCountry(code: string): Promise<ActionResult> {
+  try {
+    const { supabase, user } = await requireUser();
+    const value = z.string().regex(/^[A-Z]{2}$/, "Pick a country").parse(code.trim().toUpperCase());
+    must(await supabase.from("settings").upsert({ user_id: user.id, passport_country: value }, { onConflict: "user_id" }));
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}

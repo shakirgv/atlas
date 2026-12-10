@@ -6,5 +6,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|emoji/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|emoji/|tesseract/|tesseract-lang/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

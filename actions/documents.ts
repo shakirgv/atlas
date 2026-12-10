@@ -7,7 +7,7 @@ import { assertDocumentOpen } from "@/lib/vault";
 import { SENSITIVE_TYPES } from "@/lib/vault-mask";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { MAX_UPLOAD_BYTES } from "@/lib/config";
-import { fail, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_027, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
 
 /** Reads the real flag from the database, so a caller can't talk its way past the vault. */
@@ -44,18 +44,22 @@ export async function updateDocument(id: string, input: DocumentInput): Promise<
 /** Record the uploaded file (uploaded by the browser straight to the private bucket). */
 export async function attachDocumentFile(
   id: string,
-  file: { path: string; name: string; mime: string; size: number },
+  file: { path: string; name: string; mime: string; size: number; pages?: number | null },
 ): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
     const did = z.uuid().parse(id);
     await assertOpen(supabase, did);
     const f = z
-      .object({ path: z.string().min(10).max(400), name: z.string().max(255), mime: z.string().max(120), size: z.number().int().max(MAX_UPLOAD_BYTES) })
+      .object({ path: z.string().min(10).max(400), name: z.string().max(255), mime: z.string().max(120), size: z.number().int().max(MAX_UPLOAD_BYTES), pages: z.number().int().min(1).max(10000).nullish() })
       .parse(file);
     if (!f.path.startsWith(`${user.id}/document/${did}/`)) throw new Error("Invalid upload path");
     const prev = must(await supabase.from("documents").select("file_path").eq("id", did).single());
-    must(await supabase.from("documents").update({ file_path: f.path, file_name: f.name, mime_type: f.mime, size_bytes: f.size }).eq("id", did));
+    const fields = { file_path: f.path, file_name: f.name, mime_type: f.mime, size_bytes: f.size };
+    // The page count needs migration 027; without it the file is still attached.
+    const res = await supabase.from("documents").update({ ...fields, page_count: f.pages ?? null }).eq("id", did);
+    if (isMissingSchema(res.error)) must(await supabase.from("documents").update(fields).eq("id", did));
+    else must(res);
     if (prev.file_path && prev.file_path !== f.path) await removeFiles(supabase, "documents", [prev.file_path]);
     refreshAll();
     return ok();
@@ -88,6 +92,41 @@ export async function deleteDocument(id: string): Promise<ActionResult> {
     await assertDocumentOpen(doc);
     must(await supabase.from("documents").delete().eq("id", did));
     await removeFiles(supabase, "documents", [doc.file_path]);
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * "Replace with new version": the new document (already saved, with its file) takes the old one's place.
+ * The old one is archived and points at the new one; bookings and entry requirements linked to it move over.
+ * Trip and country links were copied into the new one when it was created, so its required slots follow too.
+ */
+export async function replaceDocument(oldId: string, newId: string): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const from = z.uuid().parse(oldId);
+    const to = z.uuid().parse(newId);
+    if (from === to) throw new Error("A document can't replace itself.");
+    const old = must(await supabase.from("documents").select("*").eq("id", from).single());
+    const next = must(await supabase.from("documents").select("*").eq("id", to).single());
+    // Both must be open: replacing is a change to the old one, and the new one may be sensitive too.
+    await assertDocumentOpen(old);
+    await assertDocumentOpen(next);
+    if (!("archived_at" in old)) throw new Error(MIGRATION_027);
+    if (old.archived_at) throw new Error("This version was already replaced.");
+    if (next.archived_at) throw new Error("The new version is archived.");
+    must(await supabase.from("documents").update({ archived_at: new Date().toISOString(), replaced_by: to }).eq("id", from));
+    must(await supabase.from("bookings").update({ document_id: to }).eq("document_id", from));
+    must(await supabase.from("entry_requirements").update({ document_id: to }).eq("document_id", from));
+    // Attachments (migration 022): several documents per booking. Absent before it, which is fine.
+    const links = await supabase.from("booking_documents").select("booking_id").eq("document_id", from);
+    if (links.data?.length) {
+      must(await supabase.from("booking_documents").upsert(links.data.map((l) => ({ booking_id: l.booking_id, document_id: to })), { onConflict: "booking_id,document_id", ignoreDuplicates: true }));
+      must(await supabase.from("booking_documents").delete().eq("document_id", from));
+    } else if (links.error && !isMissingSchema(links.error)) throw new Error(links.error.message);
     refreshAll();
     return ok();
   } catch (e) {

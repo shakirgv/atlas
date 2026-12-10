@@ -641,7 +641,13 @@
       "insurance": "Insurance",
       "vaccination": "Vaccination",
       "ticket": "Ticket / boarding pass",
-      "other": "Other"
+      "other": "Other",
+      "driving_licence": "Driving licence",
+      "residence_permit": "Residence permit",
+      "student_id": "Student ID",
+      "bank_statement": "Bank statement",
+      "invitation_letter": "Invitation letter",
+      "admission_letter": "University admission letter"
     },
     "bookingType": {
       "flight": "Flight",
@@ -3737,12 +3743,89 @@
       "searchCountries": "Search countries",
       "noSuchCountry": "No such country",
       "trip": "Trip",
-      "country": "Country"
+      "country": "Country",
+      "recencyHint": "Embassies often want one from the last {days} days. We'll show how old it is.",
+      "mrzFilled": "Details filled in. Check them, then save."
     },
     "warnings": {
       "count": "{count, plural, one {# document warning} other {# document warnings}}",
       "hide": "Hide warnings",
       "dreamNotes": "{count, plural, one {Dream trips (# note)} other {Dream trips (# notes)}}"
+    },
+    "validity": {
+      "validUntil": "Valid until {date} · {span} left",
+      "noIssueDate": "No issue date",
+      "issuedToday": "Issued today",
+      "issuedAgo": "{count, plural, one {Issued # day ago} other {Issued # days ago}}",
+      "olderThan": "{issued} · older than {days} days"
+    },
+    "list": {
+      "searchPlaceholder": "Search title or reference no.",
+      "searchLabel": "Search documents",
+      "groupBy": "Group by",
+      "groupByType": "Group by type",
+      "groupByTrip": "Group by trip",
+      "groupByCountry": "Group by country",
+      "noSuchGrouping": "No such grouping",
+      "allTypes": "All types",
+      "allTrips": "All trips",
+      "allCountries": "All countries",
+      "dreamTrip": "{title} (dream)",
+      "expiryFilter": "Filter by expiry",
+      "anyExpiry": "Any expiry",
+      "expired": "Expired",
+      "expiresSoon": "Expires within 90 days",
+      "validLong": "Valid for 90+ days",
+      "sensitiveOnly": "Sensitive only",
+      "archived": "Archived",
+      "clearFilters": "Clear filters",
+      "noMatch": "No documents match these filters.",
+      "noArchivedMatch": "No archived documents match.",
+      "notLinkedTrip": "Not linked to a trip",
+      "notLinkedCountry": "Not linked to a country",
+      "otherForTrip": "Other documents for this trip",
+      "slotsReady": "{ready} of {total} ready",
+      "slotReady": "Ready",
+      "slotMissing": "Missing",
+      "upload": "Upload"
+    },
+    "card": {
+      "noFile": "No file",
+      "file": "File",
+      "pages": "{count, plural, one {# page} other {# pages}}",
+      "usedByBookings": "{count, plural, one {Used by # booking} other {Used by # bookings}}",
+      "archivedOn": "Archived · replaced on {date}",
+      "moreTrips": "+{count}"
+    },
+    "replace": {
+      "action": "Replace with new version",
+      "chooseFile": "Choose the new version's file",
+      "saved": "New version saved. The old one is archived.",
+      "save": "Save new version",
+      "saveChanges": "Save changes",
+      "archivedNotice": "Archived: replaced by a newer version on {date}.",
+      "openCurrent": "Open the current version",
+      "versions": "Earlier versions",
+      "replacedOn": "Replaced {date}"
+    },
+    "mrz": {
+      "read": "Read details from the MRZ",
+      "failed": "Couldn't read the MRZ. Fill in the details by hand.",
+      "preparing": "Preparing the reader on this device…",
+      "reading": "Reading the MRZ on this device…",
+      "notFound": "No MRZ found. Try a sharper, straight photo of the page with the two lines of <<< at the bottom.",
+      "tryAgain": "Try again",
+      "checkEach": "Read on this device. Check each value before using it.",
+      "number": "Document number",
+      "expiry": "Expiry date",
+      "issue": "Issue date",
+      "issueMissing": "Not in the MRZ: enter it from the page",
+      "nationality": "Nationality",
+      "holder": "Holder (not saved)",
+      "checkDigitFailed": "Check digit failed: compare with the page",
+      "usePassportCountry": "Use {country} as my passport country in Settings",
+      "discard": "Discard",
+      "use": "Use these details"
     }
   },
   "entry": {
