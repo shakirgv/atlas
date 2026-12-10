@@ -18,7 +18,7 @@ export async function startMfaEnroll(): Promise<ActionResult<{ factorId: string;
     for (const f of factors?.all ?? []) {
       if (f.status !== "verified") await supabase.auth.mfa.unenroll({ factorId: f.id });
     }
-    const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "Atlas" });
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "Atlas", issuer: "Atlas" });
     if (error) throw new Error(error.message);
     // Kept encrypted on the server so a recovery code can stand in for the phone later.
     await storeAuthenticatorKey(user.id, data.id, data.totp.secret).catch(() => undefined);
