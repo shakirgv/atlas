@@ -1,8 +1,10 @@
 "use client";
 import { forwardRef, useMemo } from "react";
 import { pluralize } from "@/lib/plural";
-import { geoNaturalEarth1, geoPath } from "d3-geo";
-import { SHAPES, buildRouteLegs, type RoutePoint } from "@/components/map/world-map";
+import { buildRouteLegs, type RoutePoint } from "@/components/map/world-map";
+import { useMapSnapshot, useTomTomCaption } from "@/components/map/map-snapshot";
+import { cameraFor } from "@/lib/map-camera";
+import { posterProjection } from "@/lib/poster";
 import { fmtDate } from "@/lib/dates";
 import { EXPORT_PALETTES, wrapText } from "@/lib/map-export";
 import { EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
@@ -31,30 +33,20 @@ function T({ y, size, children, fill = P.ink, family, weight = 500, x = M, ancho
 }
 
 function RouteMap({ route, top, height }: { route: RecapStats["route"]; top: number; height: number }) {
-  const { projection, shapes, sphere } = useMemo(() => {
-    const projection = geoNaturalEarth1();
-    const box: [[number, number], [number, number]] = [[M / 2, top], [SLIDE_W - M / 2, top + height]];
-    // A long route shows the world; a short one zooms to it, but never closer than a region.
+  const rect = useMemo(() => ({ x: 0, y: top, w: SLIDE_W, h: height }), [top, height]);
+  // A long route shows the world; a short one zooms to it, but never closer than a region.
+  const projection = useMemo(() => {
     const span = Math.max(...route.map((r) => r.lng)) - Math.min(...route.map((r) => r.lng));
-    if (span > 120) projection.fitExtent(box, { type: "Sphere" });
-    else {
-      const pad = Math.max(6, span * 0.25);
-      const lats = route.map((r) => r.lat);
-      const lngs = route.map((r) => r.lng);
-      projection.fitExtent(box, { type: "MultiPoint", coordinates: [[Math.min(...lngs) - pad, Math.min(...lats) - pad], [Math.max(...lngs) + pad, Math.max(...lats) + pad]] });
-    }
-    projection.clipExtent([[0, top], [SLIDE_W, top + height]]);
-    const path = geoPath(projection);
-    return { projection, sphere: path({ type: "Sphere" }) ?? "", shapes: SHAPES.map((s) => ({ id: s.id, d: path(s.feature) ?? "" })) };
-  }, [route, top, height]);
+    return posterProjection(rect, span > 120 ? "world" : "trip", route);
+  }, [route, rect]);
+  const map = useMapSnapshot({ width: rect.w, height: rect.h, pixelRatio: 1, ...cameraFor(projection, rect), theme: "dark" });
+  const caption = useTomTomCaption();
   const points: RoutePoint[] = route.map((r, i) => ({ id: String(i), code: "", lat: r.lat, lng: r.lng, name: r.name, mode: r.mode }));
   const legs = buildRouteLegs(points, projection);
   return (
     <g>
-      <path d={sphere} fill={P.ocean} />
-      {shapes.map((s) => (
-        <path key={s.id} d={s.d} fill={P.land} stroke={P.landStroke} strokeWidth={0.8} />
-      ))}
+      <rect x={rect.x} y={rect.y} width={rect.w} height={rect.h} fill={P.ocean} />
+      {map.url && <image href={map.url} x={rect.x} y={rect.y} width={rect.w} height={rect.h} preserveAspectRatio="none" />}
       <g fill="none" strokeLinecap="round">
         {legs.map((leg) => {
           const meta = transportMeta(leg.mode);
@@ -65,6 +57,9 @@ function RouteMap({ route, top, height }: { route: RecapStats["route"]; top: num
         const xy = projection([pt.lng, pt.lat]);
         return xy ? <circle key={pt.id} cx={xy[0]} cy={xy[1]} r={8} fill={P.ink} stroke={P.bg ?? "#000"} strokeWidth={2.5} /> : null;
       })}
+      <text x={rect.x + rect.w - 24} y={rect.y + rect.h - 20} textAnchor="end" fontSize={18} fill={P.muted}>
+        {caption}
+      </text>
     </g>
   );
 }

@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { CountUp, PageTransition, Stagger, StaggerItem } from "@/components/common/motion";
 import { StatTile } from "@/components/common/stat-tile";
-import { WorldMap, DEFAULT_LAYERS } from "@/components/map/world-map";
+import { StaticMap } from "@/components/map/static-map";
 import { Ring } from "@/components/charts/charts";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/misc";
@@ -87,7 +87,7 @@ export function StatsView({ input, initialYear, hasTrips }: { input: StatsInput;
             </label>
           )}
           <div className="bg-ocean pt-24 sm:pt-16">
-            <WorldMap compact cropSouth translucent fitRoute={false} states={states} layers={{ ...DEFAULT_LAYERS, dream: showDream, route: false }} className="h-[240px] sm:h-[340px]" />
+            <StaticMap label="World map of your countries" states={states} layers={{ dream: showDream }} className="h-[240px] sm:h-[340px]" />
           </div>
           <div className="flex flex-wrap gap-3 px-5 py-3 text-xs text-muted">
             <Legend color="var(--visited)" label="Visited" />

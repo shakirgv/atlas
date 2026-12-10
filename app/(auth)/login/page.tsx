@@ -21,8 +21,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <span className="font-display text-xl font-semibold">{APP_NAME}</span>
         </div>
         <StaticWorld
-          className="pointer-events-none absolute left-1/2 top-1/2 w-[130%] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-90"
-          highlight={["792", "380", "392"]}
+          className="pointer-events-none !absolute inset-0 opacity-90"
+          highlight={["TR", "IT", "JP"]}
         />
         <div className="relative max-w-md">
           <p className="font-display text-[40px] font-semibold leading-[1.05]">

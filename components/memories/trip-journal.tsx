@@ -6,7 +6,8 @@ import type { MemoryVM } from "@/lib/data";
 import { coverFirst, moodLabel } from "@/lib/memory-checks";
 import { JOURNAL_PHOTOS, JOURNAL_SIZES, journalPhotos, type JournalOptions } from "@/lib/journal";
 import { weatherOf, weatherText } from "@/lib/memory-view";
-import { PAPER_PALETTE, routeMapPaths, type RoutePoint } from "@/lib/route-map";
+import type { RoutePoint } from "@/lib/route-map";
+import { StaticMap } from "@/components/map/static-map";
 import { cn, gradientFor, pluralWord } from "@/lib/utils";
 import { Markdown } from "@/components/common/markdown";
 import { PrintButton } from "@/components/trips/print-button";
@@ -59,7 +60,6 @@ export function TripJournal({
   options: JournalOptions;
 }) {
   const size = JOURNAL_SIZES[options.size];
-  const map = routeMapPaths(1000, 700, points, codes);
   const href = (o: Partial<JournalOptions>) => {
     const next = { ...options, ...o };
     return `/trips/${trip.id}/journal?photos=${next.photos}&size=${next.size}`;
@@ -114,21 +114,17 @@ export function TripJournal({
         <section className={cn(page, ink)} style={pageStyle} aria-label="Route">
           <h2 className="font-display text-2xl font-semibold">The route</h2>
           <p className={`text-sm ${muted}`}>{points.map((p) => p.name).join(" → ")}</p>
-          <svg viewBox="0 0 1000 700" className="mt-5 w-full rounded-lg" role="img" aria-label={`Route map: ${points.map((p) => p.name).join(", ")}`}>
-            <rect width="1000" height="700" fill={PAPER_PALETTE.ocean} />
-            {map.countries.map((c, i) => (
-              <path key={`${c.id}-${i}`} d={c.d} fill={c.visited ? PAPER_PALETTE.visited : PAPER_PALETTE.land} stroke={PAPER_PALETTE.landStroke} strokeWidth={0.8} />
-            ))}
-            {map.line && <path d={map.line} fill="none" stroke={PAPER_PALETTE.route} strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />}
-            {map.dots.map((d, i) => (
-              <g key={`${d.name}-${i}`}>
-                <circle cx={d.x} cy={d.y} r={6} fill={PAPER_PALETTE.dot} stroke="#fff" strokeWidth={2} />
-                <text x={d.x + 11} y={d.y + 5} fontSize={18} fontWeight={600} fill={PAPER_PALETTE.label} stroke="#fff" strokeWidth={4} paintOrder="stroke">
-                  {d.name}
-                </text>
-              </g>
-            ))}
-          </svg>
+          <StaticMap
+            label={`Route map: ${points.map((p) => p.name).join(", ")}`}
+            theme="light"
+            fills={Object.fromEntries(codes.map((c) => [c, "var(--visited)"]))}
+            routes={points.length > 1 ? [points.map((p, i) => ({ id: String(i), lat: p.lat, lng: p.lng, mode: "other" }))] : []}
+            dots={points.map((p) => ({ lat: p.lat, lng: p.lng, label: p.name, showLabel: points.length <= 16 }))}
+            fit={points}
+            maxZoom={6}
+            padding={60}
+            className="mt-5 aspect-[10/7] w-full rounded-lg"
+          />
         </section>
       )}
 

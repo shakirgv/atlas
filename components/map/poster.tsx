@@ -1,8 +1,6 @@
 "use client";
 import { forwardRef, useId, useMemo, type ReactNode } from "react";
 import { pluralize } from "@/lib/plural";
-import { geoPath } from "d3-geo";
-import type { Feature, Geometry } from "geojson";
 import { Check, Compass, House, Plane } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
 import type { ExportPalette } from "@/lib/map-export";
@@ -13,7 +11,6 @@ import { TRANSPORT_MODES } from "@/lib/types";
 import { buildRouteLegs, GHOST_DASH, modesInUse } from "./world-map";
 
 export type PosterFonts = { display: string; body: string; hand: string; mono: string };
-export type PosterShape = { id: string; code: string | null; feature: Feature<Geometry> };
 
 /** The colour a template paints under everything; the video fills it first, then the map, then the poster on top. */
 export function posterBackground(template: PosterTemplate, p: ExportPalette): string | null {
@@ -29,7 +26,10 @@ type Props = {
   palette: ExportPalette;
   fonts: PosterFonts;
   framing: Framing;
-  shapes: PosterShape[];
+  /** The TomTom map picture for the map's rectangle (components/map/map-snapshot.ts); the ocean colour until it's in. */
+  mapImage?: string | null;
+  /** Fill the rectangle with the picture, cropping it (template thumbnails, whose map has another shape). */
+  mapSlice?: boolean;
   /** The credit line for the map's data. */
   attribution: string;
   /** Show the Atlas watermark in the credit's place instead of the credit line (the video). */
@@ -58,17 +58,11 @@ export const Poster = forwardRef<SVGSVGElement, Props>(function Poster(props, re
 });
 
 /** The map in its rectangle: countries by status, the route, cities and home. */
-function PosterMap({ plan, data, show, palette: p, framing, shapes, clipId, fonts }: Props & { clipId: string }) {
+function PosterMap({ plan, data, show, palette: p, framing, mapImage, mapSlice, clipId, fonts }: Props & { clipId: string }) {
   const r = plan.map;
   const u = plan.u;
   const projection = useMemo(() => posterProjection(r, framing, data.framePoints), [r, framing, data.framePoints]);
-  const path = useMemo(() => geoPath(projection), [projection]);
-  const countries = useMemo(() => shapes.map((s) => ({ id: s.id, code: s.code, d: path(s.feature) ?? "" })).filter((s) => s.d), [shapes, path]);
   const legs = useMemo(() => data.routes.flatMap((route) => buildRouteLegs(route, projection)), [data.routes, projection]);
-  const colorOf = (code: string | null) => {
-    const s = code ? data.states[code] : undefined;
-    return s && show[s] ? p[s] : p.land;
-  };
   const labels = framing === "trip" && show.cities && data.cities.length <= 16;
   const stops = data.routes.flat();
   return (
@@ -79,10 +73,8 @@ function PosterMap({ plan, data, show, palette: p, framing, shapes, clipId, font
         </clipPath>
       </defs>
       <g clipPath={`url(#${clipId})`}>
-        {framing === "trip" ? <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={p.ocean} /> : <path d={path({ type: "Sphere" }) ?? ""} fill={p.ocean} />}
-        {countries.map((s) => (
-          <path key={s.id} d={s.d} fill={colorOf(s.code)} stroke={p.landStroke} strokeWidth={0.8 * u} strokeLinejoin="round" />
-        ))}
+        <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={p.ocean} />
+        {mapImage && <image href={mapImage} x={r.x} y={r.y} width={r.w} height={r.h} preserveAspectRatio={mapSlice ? "xMidYMid slice" : "none"} data-testid="poster-map" />}
         {show.route && (
           <g fill="none" strokeLinecap="round">
             {legs.map((leg) => {

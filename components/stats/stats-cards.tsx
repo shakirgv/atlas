@@ -10,7 +10,7 @@ import { cn, pluralize } from "@/lib/utils";
 import { useReducedMotion } from "@/hooks/use-media-query";
 import { CategoryDonut } from "@/components/charts/charts";
 import { Progress, Segmented } from "@/components/ui/misc";
-import { MAP_SIZE, projectLngLat, SHAPES } from "@/components/map/world-map";
+import { StaticMap } from "@/components/map/static-map";
 import { UN_COUNTRIES_BY_CONTINENT } from "@/lib/continents";
 
 const nf = (n: number, digits = 0) => n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });
@@ -161,7 +161,6 @@ const EXTREME_ICON: Record<ExtremePoint["kind"], React.ComponentType<{ className
 export function ExtremesCard({ extremes }: { extremes: { completed: ExtremePoint[]; planned: ExtremePoint[] } }) {
   const [tab, setTab] = useState<Tab>("completed");
   const list = extremes[tab];
-  const H = MAP_SIZE.croppedHeight;
   return (
     <section className="card p-5" aria-label="Extreme points">
       <CardTitle icon={ArrowUpToLine} right={<Segmented size="sm" value={tab} onChange={setTab} options={TABS} />}>
@@ -169,23 +168,11 @@ export function ExtremesCard({ extremes }: { extremes: { completed: ExtremePoint
       </CardTitle>
       {list.length ? (
         <div className="grid gap-4 sm:grid-cols-[1.3fr_1fr]">
-          <svg viewBox={`0 0 ${MAP_SIZE.width} ${H}`} className="w-full rounded-xl bg-ocean" role="img" aria-label="Map of extreme points">
-            {SHAPES.filter((s) => s.id !== "010").map((s) => (
-              <path key={s.id} d={s.d} fill="var(--land)" stroke="var(--land-stroke)" strokeWidth={0.6} />
-            ))}
-            {list.map((e, i) => {
-              const xy = projectLngLat(e.lng, e.lat);
-              if (!xy) return null;
-              return (
-                <g key={e.kind} transform={`translate(${xy[0]},${xy[1]})`}>
-                  <circle r={11} fill={tab === "planned" ? "var(--planned)" : "var(--accent)"} stroke="var(--surface)" strokeWidth={2.5} />
-                  <text textAnchor="middle" dy="0.35em" fontSize={12} fontWeight={700} fill="var(--surface)">
-                    {i + 1}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
+          <StaticMap
+            label="Map of extreme points"
+            dots={list.map((e, i) => ({ lat: e.lat, lng: e.lng, text: String(i + 1), color: tab === "planned" ? "var(--planned)" : "var(--accent)" }))}
+            className="aspect-[2/1] w-full self-start rounded-xl"
+          />
           <ol className="flex flex-col gap-2.5">
             {list.map((e, i) => {
               const Icon = EXTREME_ICON[e.kind];

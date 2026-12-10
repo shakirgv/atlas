@@ -3,7 +3,8 @@ import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Download, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { APP_NAME } from "@/lib/config";
-import { canShareFile, copyImage, downloadBlob, embedFonts, fileSlug, fontStack, serializeSvg, svgToPng } from "@/lib/export-image";
+import { canShareFile, copyImage, downloadBlob, embedFonts, fileSlug, fontStack, inlineImages, serializeSvg, svgToPng } from "@/lib/export-image";
+import { cameraFor, worldMercator } from "@/lib/map-camera";
 import { EXPORT_ASPECTS, EXPORT_PALETTES, exportSize, type ExportPalette } from "@/lib/map-export";
 import type { MapCountryState } from "@/lib/map-status";
 import { POSTER_TEMPLATES } from "@/lib/poster";
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Segmented, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
-import { MAP_SIZE, SHAPES } from "@/components/map/world-map";
+import { useMapSnapshot, useTomTomCaption } from "@/components/map/map-snapshot";
 
 /** The World Map export's social shapes, themes and two of its templates; the layout is the stats card. */
 const SHAPES_ALLOWED = ["9:16", "1:1", "16:9"] as const;
@@ -29,22 +30,35 @@ const SHOW_LABELS: Record<keyof StatsShow, string> = { countries: "Countries", c
 
 const nf = (n: number) => Math.round(n).toLocaleString("en-US");
 
-type PosterProps = { W: number; H: number; template: Template; palette: ExportPalette; fonts: Fonts; title: string; yearLabel: string; show: StatsShow; view: StatsView; badges: BadgeState[]; states: Record<string, MapCountryState>; className?: string };
+type PosterProps = { W: number; H: number; template: Template; palette: ExportPalette; fonts: Fonts; title: string; yearLabel: string; show: StatsShow; view: StatsView; badges: BadgeState[]; mapImage: string | null; caption: string; className?: string };
+
+/** Height ÷ width of the whole world on Mercator without Antarctica. */
+const WORLD_RATIO = 0.45;
+
+/** Where the map goes: on top for tall and square shapes, on the right for wide ones. */
+export function statsMapRect(W: number, H: number, show: StatsShow) {
+  if (!show.map) return null;
+  const u = Math.min(W, H) / 100;
+  const pad = 7 * u;
+  const inner = { x: pad, y: pad, w: W - pad * 2, h: H - pad * 2 };
+  const wide = W > H * 1.2;
+  return wide ? { x: inner.x + inner.w * 0.45, y: inner.y + 14 * u, w: inner.w * 0.55, h: inner.h - 26 * u } : { x: inner.x, y: inner.y + 20 * u, w: inner.w, h: Math.min(inner.w * WORLD_RATIO, inner.h * 0.4) };
+}
+
+/** Visited and planned countries in the share image's colours. */
+export function statsFills(states: Record<string, MapCountryState>, p: ExportPalette) {
+  return Object.fromEntries(Object.entries(states).flatMap(([code, s]) => (s.status === "visited" || s.status === "planned" ? [[code, p[s.status]]] : [])));
+}
 
 /** The share image as SVG with explicit colours, so the preview and the saved file are the same drawing. */
-export const StatsPoster = forwardRef<SVGSVGElement, PosterProps>(function StatsPoster({ W, H, template, palette: p, fonts, title, yearLabel, show, view, badges, states, className }, ref) {
+export const StatsPoster = forwardRef<SVGSVGElement, PosterProps>(function StatsPoster({ W, H, template, palette: p, fonts, title, yearLabel, show, view, badges, mapImage, caption, className }, ref) {
   const u = Math.min(W, H) / 100;
   const pad = 7 * u;
   const card = template === "postcard";
   const bg = card ? p.paper : (p.bg ?? p.surface);
   const wide = W > H * 1.2;
   const inner = { x: pad, y: pad, w: W - pad * 2, h: H - pad * 2 };
-  const mapH = MAP_SIZE.croppedHeight;
-  // Map: on top for tall and square shapes, on the right for wide ones.
-  const mapRect = !show.map ? null : wide ? { x: inner.x + inner.w * 0.45, y: inner.y + 14 * u, w: inner.w * 0.55, h: inner.h - 26 * u } : { x: inner.x, y: inner.y + 20 * u, w: inner.w, h: Math.min(inner.w * (mapH / MAP_SIZE.width), inner.h * 0.4) };
-  const scale = mapRect ? Math.min(mapRect.w / MAP_SIZE.width, mapRect.h / mapH) : 1;
-  const mapX = mapRect ? mapRect.x + (mapRect.w - MAP_SIZE.width * scale) / 2 : 0;
-  const mapY = mapRect ? mapRect.y + (mapRect.h - mapH * scale) / 2 : 0;
+  const mapRect = statsMapRect(W, H, show);
   const statsTop = wide || !mapRect ? inner.y + 20 * u : mapRect.y + mapRect.h + 8 * u;
   const statsW = wide && mapRect ? inner.w * 0.42 : inner.w;
   const stats = [
@@ -57,10 +71,6 @@ export const StatsPoster = forwardRef<SVGSVGElement, PosterProps>(function Stats
   const cellH = 15 * u;
   const top = badges.filter((b) => b.earned).sort((a, b) => (b.earned ?? "").localeCompare(a.earned ?? "")).slice(0, 3);
   const badgeY = statsTop + Math.ceil(stats.length / cols) * cellH + 4 * u;
-  const fill = (code: string | null) => {
-    const s = code ? states[code] : undefined;
-    return s && (s.status === "visited" || s.status === "planned") ? p[s.status] : null;
-  };
   return (
     <svg ref={ref} viewBox={`0 0 ${W} ${H}`} xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={title} fontFamily={fonts.body}>
       <rect width={W} height={H} fill={card ? (p.bg ?? p.surface) : bg} />
@@ -74,16 +84,15 @@ export const StatsPoster = forwardRef<SVGSVGElement, PosterProps>(function Stats
         </text>
       )}
       {mapRect && (
-        <g transform={`translate(${mapX},${mapY}) scale(${scale})`}>
-          {SHAPES.filter((s) => s.id !== "010").map((s) => {
-            const c = fill(s.code);
-            return (
-              <g key={s.id}>
-                <path d={s.d} fill={p.land} stroke={p.landStroke} strokeWidth={0.6} />
-                {c && <path d={s.d} fill={c} fillOpacity={FILL_OPACITY * 1.6} />}
-              </g>
-            );
-          })}
+        <g>
+          <clipPath id="stats-map">
+            <rect x={mapRect.x} y={mapRect.y} width={mapRect.w} height={mapRect.h} rx={2 * u} />
+          </clipPath>
+          <rect x={mapRect.x} y={mapRect.y} width={mapRect.w} height={mapRect.h} rx={2 * u} fill={p.ocean} />
+          {mapImage && <image href={mapImage} x={mapRect.x} y={mapRect.y} width={mapRect.w} height={mapRect.h} preserveAspectRatio="none" clipPath="url(#stats-map)" />}
+          <text x={mapRect.x + mapRect.w - 1.2 * u} y={mapRect.y + mapRect.h - 1.2 * u} textAnchor="end" fontSize={1.7 * u} fill={p.muted}>
+            {caption}
+          </text>
         </g>
       )}
       {stats.map((s, i) => {
@@ -147,11 +156,19 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
 
   const base = EXPORT_ASPECTS[shape];
   const size = useMemo(() => exportSize(shape, 2), [shape]);
+  const palette = EXPORT_PALETTES[theme];
+  const caption = useTomTomCaption();
+  // The world map is a TomTom picture for the map's rectangle, at the file's resolution.
+  const mapRect = statsMapRect(base.width, base.height, show);
+  const fills = useMemo(() => statsFills(states, palette), [states, palette]);
+  const snapshot = useMapSnapshot(mapRect ? { width: mapRect.w, height: mapRect.h, pixelRatio: size.width / base.width, ...cameraFor(worldMercator(mapRect), mapRect), theme, fills, fillOpacity: FILL_OPACITY * 1.6 } : null);
   const name = `${fileSlug(title, "atlas-stats")}-${fileSlug(yearLabel)}-${shape.replace(":", "x")}`;
   const render = async () => {
     if (!svg.current) throw new Error("The preview isn't ready.");
+    const copy = svg.current.cloneNode(true) as SVGSVGElement;
+    await inlineImages(copy);
     const css = await embedFonts([fonts.display, fonts.body]);
-    return serializeSvg(svg.current.cloneNode(true) as SVGSVGElement, size, css);
+    return serializeSvg(copy, size, css);
   };
   const run = async (key: string, task: () => Promise<void>) => {
     setBusy(key);
@@ -186,14 +203,14 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
       footer={
         <>
           {canShare && (
-            <Button variant="secondary" onClick={share} disabled={Boolean(busy)}>
+            <Button variant="secondary" onClick={share} disabled={Boolean(busy) || snapshot.loading}>
               {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
             </Button>
           )}
-          <Button variant="secondary" onClick={copy} disabled={Boolean(busy)}>
+          <Button variant="secondary" onClick={copy} disabled={Boolean(busy) || snapshot.loading}>
             {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} Copy image
           </Button>
-          <Button onClick={png} disabled={Boolean(busy)}>
+          <Button onClick={png} disabled={Boolean(busy) || snapshot.loading}>
             {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} Download PNG
           </Button>
         </>
@@ -201,7 +218,7 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
     >
       <div className="grid gap-5 pb-2 md:h-[calc(min(88vh,780px)-13rem)] md:grid-cols-[minmax(0,1fr)_280px] md:pb-0">
         <div className="grid h-[34dvh] place-items-center overflow-hidden rounded-xl bg-surface-2 p-3 md:h-full">
-          <StatsPoster ref={svg} W={base.width} H={base.height} template={template} palette={EXPORT_PALETTES[theme]} fonts={fonts} title={title} yearLabel={yearLabel} show={show} view={view} badges={badges} states={states} className="max-h-full max-w-full rounded-lg shadow-lift" />
+          <StatsPoster ref={svg} W={base.width} H={base.height} template={template} palette={palette} fonts={fonts} title={title} yearLabel={yearLabel} show={show} view={view} badges={badges} mapImage={snapshot.url} caption={caption} className="max-h-full max-w-full rounded-lg shadow-lift" />
         </div>
         <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pr-2">
           <Field label="Title" htmlFor="share-title">

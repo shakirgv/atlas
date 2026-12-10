@@ -4,7 +4,11 @@ import { Clapperboard } from "lucide-react";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/export-image";
 import { fmtDate, fmtRange } from "@/lib/dates";
-import { drawRouteMap, NIGHT_PALETTE, routePoints } from "@/lib/route-map";
+import { drawRouteMap, NIGHT_PALETTE, routePoints, routeProjection } from "@/lib/route-map";
+import { cameraFor } from "@/lib/map-camera";
+import { FILL_OPACITY } from "@/lib/status-palette";
+import { mapSnapshot } from "@/components/map/map-snapshot";
+import { tomtomCaption } from "@/components/map/maplibre";
 import { encodeVideo, preloadImages, videoSupport } from "@/lib/video/encode";
 import { easeInOutCubic, slideshowAt } from "@/lib/video/timeline";
 import { pickVideoSlides, VIDEO_INTRO, VIDEO_MAX_SECONDS, VIDEO_OUTRO, VIDEO_SHAPES, type VideoShape } from "@/lib/memory-video";
@@ -66,6 +70,10 @@ export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { 
       if (!support) throw new Error("This browser can't export video. Try Chrome, Edge or Safari.");
       setFallback(support.mode === "recorder");
       const images = await preloadImages(picked.map((s) => s.url), ac.signal);
+      // The outro's TomTom map, drawn once for the route's framing.
+      const mapUrl = await mapSnapshot({ width: W, height: H, pixelRatio: 1, ...cameraFor(routeProjection(W, H, points), { x: 0, y: 0, w: W, h: H }), theme: "dark", fills: Object.fromEntries(codes.map((c) => [c, NIGHT_PALETTE.visited])), fillOpacity: FILL_OPACITY });
+      const caption = await tomtomCaption();
+      const mapImage = mapUrl ? (await preloadImages([mapUrl], ac.signal))[0] ?? null : null;
       const n = images.length;
       const unit = Math.min(W, H) / 1080;
       const out = await encodeVideo({
@@ -128,7 +136,7 @@ export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { 
           }
           // Outro: the route drawn across the map, then the title.
           const to = t - VIDEO_INTRO - n * seconds;
-          drawRouteMap(ctx, W, H, points, codes, NIGHT_PALETTE, easeInOutCubic(Math.min(1, to / 2)));
+          drawRouteMap(ctx, W, H, points, mapImage, NIGHT_PALETTE, easeInOutCubic(Math.min(1, to / 2)), caption);
           ctx.textAlign = "center";
           ctx.fillStyle = "rgba(7,9,13,0.55)";
           ctx.fillRect(0, 0, W, 150 * unit);

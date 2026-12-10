@@ -507,7 +507,6 @@
     "viewCards": "Cards",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "resetZoom": "Reset zoom",
     "resetView": "Reset view",
     "mapLayers": "Map layers",
     "mapCenter": "Map center",
@@ -4231,8 +4230,6 @@
     "worldLabel": "World map of your countries",
     "returnNotBooked": "Return to {place}: not booked yet",
     "legFromTo": "{from} → {to}",
-    "legByMode": "{from} to {to} by {mode}",
-    "unknownTransport": "unknown transport",
     "transportNotSet": "transport not set",
     "returnNotBookedShort": "return not booked",
     "homeNamed": "Home: {name}",
@@ -4288,7 +4285,6 @@
       "nextCity": "Next city"
     },
     "export": {
-      "dataCredit": "Map data: Natural Earth",
       "myTravels": "My travels",
       "videoUnsupported": "This browser can't export video. Try Chrome, Edge or Safari.",
       "pickOneTrip": "Pick one trip: the video flies its route.",
@@ -4297,6 +4293,7 @@
       "previewNotReady": "The preview isn't ready.",
       "imageFailed": "Could not export the image.",
       "loadingRoute": "Loading the map along the route…",
+      "loadingMap": "Loading the map…",
       "recordFailed": "Could not record the video.",
       "recordAgain": "Record again",
       "recordVideo": "Record video",

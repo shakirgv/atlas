@@ -14,7 +14,8 @@ import { fmtDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageTransition, Stagger, StaggerItem } from "@/components/common/motion";
-import { WorldMap, type MapCity, type MapCountryState, type RoutePoint } from "@/components/map/world-map";
+import type { MapCity, MapCountryState, RoutePoint } from "@/components/map/world-map";
+import { StaticMap } from "@/components/map/static-map";
 import { Button } from "@/components/ui/button";
 import { SetupBanner } from "@/components/common/setup-banner";
 import { ClosingPrompt, type ClosingCountry } from "@/components/countries/closing-notes";
@@ -216,7 +217,16 @@ export function Dashboard({
               Open map <ArrowRight className="size-4" />
             </Link>
             <Link href="/map" aria-label="Open world map" className="relative block h-full min-h-[300px] bg-ocean">
-              <WorldMap compact cropSouth focus={mapFocus} states={map.states} routes={map.routes} cities={map.cities} className="!absolute inset-x-0 bottom-0 top-12" />
+              <StaticMap
+                label="World map of your countries"
+                states={map.states}
+                layers={{ dream: false }}
+                routes={map.routes}
+                dots={map.routes.flat().flatMap((p) => (p.ret ? [] : [{ lat: p.lat, lng: p.lng, kind: p.home ? ("home" as const) : p.minor ? ("minor" as const) : ("stop" as const) }]))}
+                fit={mapFocus}
+                maxZoom={4}
+                className="!absolute inset-x-0 bottom-0 top-12"
+              />
             </Link>
           </section>
         </StaggerItem>

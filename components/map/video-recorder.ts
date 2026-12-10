@@ -7,16 +7,15 @@
  */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Map as MapLibreMap, type ExpressionSpecification, type MapOptions } from "maplibre-gl";
-import type { GeometryCollection, Topology } from "topojson-specification";
-import { countryCollection } from "@/lib/globe-map";
+import { Map as MapLibreMap, type MapOptions } from "maplibre-gl";
 import type { MapStatus } from "@/lib/map-status";
 import { buildPlayback, drawnLines, frameAt, type Frame, type Playback } from "@/lib/route-playback";
 import { FILL_OPACITY } from "@/lib/status-palette";
 import { transportMeta } from "@/lib/transport";
 import type { TripLeg } from "@/lib/trip-legs";
-import { abortError, encodeVideo, type EncodedVideo, type EncodeProgress } from "@/lib/video/encode";
-import { ensureWorker, STYLE_OPTIONS, styleFor, transformRequest } from "./maplibre";
+import { encodeVideo, type EncodedVideo, type EncodeProgress } from "@/lib/video/encode";
+import { ensureWorker, STYLE_OPTIONS, styleFor, tomtomCaption, transformRequest } from "./maplibre";
+import { addCountryFills, mapFrameReady, waitForLoad } from "./map-snapshot";
 import { iconRotation } from "./route-player";
 
 export type VideoShape = "9:16" | "1:1" | "16:9";
@@ -57,69 +56,9 @@ export type RecordOptions = {
   signal: AbortSignal;
 };
 
-function waitForLoad(map: MapLibreMap, timeout: number, signal: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    if (signal.aborted) return reject(abortError());
-    const done = () => {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", onAbort);
-      resolve();
-    };
-    const onAbort = () => {
-      clearTimeout(timer);
-      map.off("load", done);
-      reject(abortError());
-    };
-    const timer = setTimeout(() => {
-      map.off("load", done);
-      done();
-    }, timeout);
-    map.once("load", done);
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-}
-
-/** Resolves on the map's next "idle" or "data" event, or after `ms`, whichever comes first. */
-function nextMapEvent(map: MapLibreMap, ms: number) {
-  return new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      map.off("idle", done);
-      map.off("data", done);
-      resolve();
-    };
-    const timer = setTimeout(done, ms);
-    map.on("idle", done);
-    map.on("data", done);
-  });
-}
-
 /** Per-frame wait for tiles, then one retry, before a frame is used as it is. */
 const FRAME_TIMEOUT_MS = 3000;
 const FRAME_RETRIES = 1;
-
-/**
- * Draws the map for its current camera and resolves once every tile and the style are loaded and drawn: the same
- * state as MapLibre's "idle". The map is redrawn synchronously here instead of waiting for its own render loop,
- * which the browser pauses in background tabs. Returns false when a frame gave up waiting.
- */
-async function mapFrameReady(map: MapLibreMap, signal: AbortSignal): Promise<boolean> {
-  for (let attempt = 0; attempt <= FRAME_RETRIES; attempt++) {
-    const start = performance.now();
-    // The first redraw asks for the tiles the new camera needs.
-    map.redraw();
-    while (performance.now() - start < FRAME_TIMEOUT_MS) {
-      if (signal.aborted) throw abortError();
-      if (map.isStyleLoaded() && map.areTilesLoaded()) {
-        map.redraw();
-        return true;
-      }
-      await nextMapEvent(map, 50);
-      map.redraw();
-    }
-  }
-  return false;
-}
 
 /** Transport icons as images the canvas can draw, white on the accent badge. */
 async function iconImages(modes: (string | null)[]) {
@@ -142,7 +81,7 @@ function roundRect(ctx: CanvasRenderingContext2D, r: Rect) {
 }
 
 /** Paints one frame: map, drawn route, stops, icon and card inside the map's rectangle, then the poster on top. */
-function paint(ctx: CanvasRenderingContext2D, map: MapLibreMap, p: Playback, f: Frame, o: RecordOptions, icons: Map<string, HTMLImageElement>) {
+function paint(ctx: CanvasRenderingContext2D, map: MapLibreMap, p: Playback, f: Frame, o: RecordOptions, icons: Map<string, HTMLImageElement>, caption: string) {
   const { width: W, height: H } = o.size;
   const r = o.mapRect;
   const k = Math.min(W, H) / 1080;
@@ -252,6 +191,15 @@ function paint(ctx: CanvasRenderingContext2D, map: MapLibreMap, p: Playback, f: 
     ctx.textAlign = "start";
     ctx.globalAlpha = 1;
   }
+  // TomTom's copyright line in the map's corner, as their terms ask.
+  ctx.font = `500 ${Math.round(15 * k)}px ${o.fonts.body}`;
+  ctx.textAlign = "end";
+  ctx.lineWidth = 4 * k;
+  ctx.strokeStyle = o.colors.surface;
+  ctx.strokeText(caption, r.x + r.w - 12 * k, r.y + r.h - 12 * k);
+  ctx.fillStyle = o.colors.muted;
+  ctx.fillText(caption, r.x + r.w - 12 * k, r.y + r.h - 12 * k);
+  ctx.textAlign = "start";
   ctx.restore();
   ctx.drawImage(o.chrome, 0, 0, W, H);
 }
@@ -285,14 +233,9 @@ export async function recordRouteVideo(o: RecordOptions): Promise<EncodedVideo &
     map.setStyle(styleFor(o.theme), STYLE_OPTIONS);
     await waitForLoad(map, 20_000, o.signal);
     // Country colours under the labels, see-through like on the live map.
-    const topo = await import("world-atlas/countries-50m.json");
-    const countries = countryCollection((topo.default ?? topo) as unknown as Topology<{ countries: GeometryCollection }>);
-    const pairs = Object.entries(o.states).flatMap(([code, s]) => (o.shown[s] ? [code, o.colors[s]] : []));
-    const before = map.getStyle().layers?.find((l) => l.type === "symbol")?.id;
-    map.addSource("video-countries", { type: "geojson", data: countries });
-    const color = (fallback: string) => (pairs.length ? (["match", ["get", "code"], ...pairs, fallback] as unknown as ExpressionSpecification) : fallback);
-    map.addLayer({ id: "video-fill", type: "fill", source: "video-countries", paint: { "fill-color": color("rgba(0,0,0,0)"), "fill-opacity": FILL_OPACITY } }, before);
-    map.addLayer({ id: "video-border", type: "line", source: "video-countries", paint: { "line-color": color("rgba(0,0,0,0)"), "line-width": 1.2 } }, before);
+    const fills = Object.fromEntries(Object.entries(o.states).flatMap(([code, st]) => (o.shown[st] ? [[code, o.colors[st]]] : [])));
+    await addCountryFills(map, fills, FILL_OPACITY, "video");
+    const caption = await tomtomCaption();
 
     // Pre-warm: fly the whole route once, not recorded, so its tiles are cached before frame 0.
     const samples: number[] = [];
@@ -300,7 +243,7 @@ export async function recordRouteVideo(o: RecordOptions): Promise<EncodedVideo &
     samples.push(p.duration);
     for (let i = 0; i < samples.length; i++) {
       map.jumpTo(frameAt(p, samples[i]!, viewPx).camera);
-      await mapFrameReady(map, o.signal);
+      await mapFrameReady(map, o.signal, FRAME_TIMEOUT_MS, FRAME_RETRIES);
       o.onProgress({ phase: "tiles", fraction: (i + 1) / samples.length });
     }
     const icons = await iconImages(p.legs.map((l) => l.mode));
@@ -318,13 +261,13 @@ export async function recordRouteVideo(o: RecordOptions): Promise<EncodedVideo &
         const f = frameAt(p, Math.min(p.duration, t * speed), viewPx);
         map.jumpTo(f.camera);
         const started = performance.now();
-        const ready = await mapFrameReady(map, o.signal);
+        const ready = await mapFrameReady(map, o.signal, FRAME_TIMEOUT_MS, FRAME_RETRIES);
         const ms = performance.now() - started;
         if (!ready || ms > 1000) {
           slowFrames++;
           console.warn(`[video export] frame ${index} took ${Math.round(ms)} ms${ready ? "" : ", tiles still missing"}`);
         }
-        paint(ctx, map, p, f, o, icons);
+        paint(ctx, map, p, f, o, icons, caption);
       },
     });
     return { ...out, slowFrames };

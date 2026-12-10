@@ -1,39 +1,20 @@
-import { geoNaturalEarth1, geoPath } from "d3-geo";
-import { feature } from "topojson-client";
-import type { FeatureCollection, Geometry } from "geojson";
-import type { GeometryCollection, Topology } from "topojson-specification";
-import world from "world-atlas/countries-110m.json";
-import { getCountryByCcn3 } from "@/lib/countries";
+import { StaticMap } from "@/components/map/static-map";
+import { roundCoord } from "@/lib/geo";
 import type { PublicPoint } from "@/lib/share";
 
-const W = 960;
-const H = 500;
-const topo = world as unknown as Topology<{ countries: GeometryCollection }>;
-const FEATURES = (feature(topo, topo.objects.countries) as FeatureCollection<Geometry>).features.filter((f) => f.id !== undefined && f.id !== "");
-
 /**
- * Drawn entirely on the server, so only finished SVG shapes reach the page: no latitude or longitude
- * is ever sent to the visitor's browser, whichever location setting was chosen.
+ * The places of a shared story on a TomTom map. Points reach the visitor's browser rounded to about 11 km,
+ * whichever location setting was chosen: the map shows the whole world, where finer detail can't be seen anyway.
  */
 export function PublicMap({ countries, points }: { countries: string[]; points: PublicPoint[] }) {
-  const projection = geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: "Sphere" });
-  const path = geoPath(projection);
-  const highlight = new Set(countries);
-  const dots = points.flatMap((p) => {
-    const xy = projection([p.lng, p.lat]);
-    return xy ? [{ x: Math.round(xy[0] * 10) / 10, y: Math.round(xy[1] * 10) / 10 }] : [];
-  });
+  const route = points.map((p, i) => ({ id: String(i), lat: roundCoord(p.lat), lng: roundCoord(p.lng) }));
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="block w-full" role="img" aria-label="Map of the places in this story">
-      <path d={path({ type: "Sphere" }) ?? ""} fill="var(--ocean)" />
-      {FEATURES.map((f) => {
-        const code = getCountryByCcn3(String(f.id))?.cca2;
-        return <path key={String(f.id)} d={path(f) ?? ""} fill={code && highlight.has(code) ? "var(--visited)" : "var(--land)"} stroke="var(--land-stroke)" strokeWidth={0.5} />;
-      })}
-      {dots.length > 1 && <path d={`M${dots.map((d) => `${d.x},${d.y}`).join("L")}`} fill="none" stroke="var(--accent)" strokeWidth={1.6} strokeDasharray="5 5" strokeLinecap="round" />}
-      {dots.map((d, i) => (
-        <circle key={i} cx={d.x} cy={d.y} r={4} fill="var(--accent)" stroke="var(--surface)" strokeWidth={1.4} />
-      ))}
-    </svg>
+    <StaticMap
+      label="Map of the places in this story"
+      fills={Object.fromEntries(countries.map((c) => [c, "var(--visited)"]))}
+      routes={route.length > 1 ? [route] : []}
+      dots={route.map((p) => ({ lat: p.lat, lng: p.lng, color: "var(--accent)" }))}
+      className="block aspect-[96/50] w-full"
+    />
   );
 }

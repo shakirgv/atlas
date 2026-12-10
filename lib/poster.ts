@@ -2,7 +2,8 @@
  * Map posters (the Export dialog): what goes on them and where. Pure, so the SVG preview, the PNG/SVG
  * files and the video overlays all come from the same plan, and tests can check it.
  */
-import { geoMercator, geoNaturalEarth1, type GeoProjection } from "d3-geo";
+import { geoMercator, type GeoProjection } from "d3-geo";
+import { worldMercator } from "@/lib/map-camera";
 import { fmtRangeCompact } from "@/lib/dates";
 import { exportStats, type ExportLayers } from "@/lib/map-export";
 import { mapStatusOf, strongerMapStatus, type MapStatus } from "@/lib/map-status";
@@ -110,7 +111,7 @@ export function posterProjection(rect: Rect, framing: Framing, points: { lat: nu
     [rect.x + rect.w - pad, rect.y + rect.h - pad],
   ];
   const clip = inner(0);
-  if (framing === "world" || points.length === 0) return geoNaturalEarth1().fitExtent(inner(Math.min(rect.w, rect.h) * 0.03), { type: "Sphere" }).clipExtent(clip);
+  if (framing === "world" || points.length === 0) return worldMercator(rect, Math.min(rect.w, rect.h) * 0.03);
   // Centre on the trip's middle longitude, so a trip across the date line stays in one piece.
   const lngs = points.map((p) => p.lng);
   const mid = circularMean(lngs);

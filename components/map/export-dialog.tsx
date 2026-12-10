@@ -1,15 +1,15 @@
 "use client";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { GeometryCollection, Topology } from "topojson-specification";
 import { Check, Clapperboard, Copy, Download, FileCode2, Loader2, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { canShareFile, copyImage, downloadBlob, embedFonts, fileSlug, fontStack, inlineImages, serializeSvg, svgToPng } from "@/lib/export-image";
-import { countryCollection } from "@/lib/globe-map";
+import { cameraFor } from "@/lib/map-camera";
+import { FILL_OPACITY } from "@/lib/status-palette";
 import { EXPORT_ASPECTS, EXPORT_PALETTES, EXPORT_PRESETS, exportPresetFor, exportSize, type ExportAspect, type ExportPreset, type ExportTheme } from "@/lib/map-export";
 import type { MapStatus } from "@/lib/map-status";
 import type { MapTrip } from "@/lib/map-trips";
-import { POSTER_TEMPLATES, posterData, posterPlan, type Framing, type PosterShow, type PosterTemplate } from "@/lib/poster";
+import { POSTER_TEMPLATES, posterData, posterPlan, posterProjection, type Framing, type PosterShow, type PosterTemplate } from "@/lib/poster";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
@@ -17,9 +17,9 @@ import { Segmented, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { VideoExportProgress, type VideoExportState } from "@/components/common/video-export-progress";
 import { FALLBACK_NOTE, videoSupport, type VideoSupport } from "@/lib/video/encode";
-import { Poster, posterBackground, type PosterFonts, type PosterShape } from "./poster";
+import { useMapSnapshot, useTomTomCaption } from "./map-snapshot";
+import { Poster, posterBackground, type PosterFonts } from "./poster";
 import { recordRouteVideo, VIDEO_LENGTHS, VIDEO_SHAPES, videoSize, type VideoResolution, type VideoShape } from "./video-recorder";
-import { SHAPES } from "./world-map";
 
 export type ExportTrip = MapTrip;
 
@@ -28,8 +28,6 @@ const ALL = "all";
 const IMAGE_SHAPES = ["9:16", "1:1", "16:9", "a3"] as const satisfies readonly ExportAspect[];
 type ImageShape = (typeof IMAGE_SHAPES)[number];
 const SHAPE_LABEL = (a: ExportAspect) => `${EXPORT_ASPECTS[a].label} (${a === "a3" ? "print" : a})`;
-/** Image files credit the shapes they are drawn from; the video carries the Atlas watermark in that place instead. */
-const IMAGE_CREDIT = "Map data: Natural Earth";
 const MAX_PHOTOS = 4;
 
 function Toggle({ label, checked, onChange, disabled, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hint?: string }) {
@@ -55,23 +53,6 @@ function SettingsGroup({ title, children }: { title: string; children: React.Rea
 
 function Label({ children }: { children: React.ReactNode }) {
   return <span className="text-[13px] font-medium text-ink/90">{children}</span>;
-}
-
-/** The finer country shapes, for maps framed on one trip; the world view keeps the lighter set. */
-function useDetailedShapes() {
-  const [shapes, setShapes] = useState<PosterShape[] | null>(null);
-  useEffect(() => {
-    let live = true;
-    void import("world-atlas/countries-50m.json").then((m) => {
-      const topo = ((m as { default?: unknown }).default ?? m) as Topology<{ countries: GeometryCollection }>;
-      const list = countryCollection(topo).features.map((f, i) => ({ id: `${f.properties.code}-${i}`, code: f.properties.code, feature: f }));
-      if (live) setShapes(list);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-  return shapes;
 }
 
 type VideoResult = { url: string; blob: Blob; ext: "mp4" | "webm" };
@@ -105,7 +86,8 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const [result, setResult] = useState<VideoResult | null>(null);
   const abort = useRef<AbortController | null>(null);
   const svg = useRef<SVGSVGElement>(null);
-  const detailed = useDetailedShapes();
+  // Image files carry TomTom's copyright line; the video carries the Atlas watermark there and the line on its map.
+  const caption = useTomTomCaption();
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -137,7 +119,11 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const base = isVideo ? VIDEO_SHAPES[videoShape] : EXPORT_ASPECTS[aspect];
   const effFraming: Framing = isVideo ? "trip" : framing;
   const plan = useMemo(() => posterPlan(template, base.width, base.height, data, shown), [template, base.width, base.height, data, shown]);
-  const shapes: PosterShape[] = effFraming === "trip" && detailed ? detailed : SHAPES;
+  // The map itself is a TomTom picture for the poster's map rectangle, coloured like the live map.
+  const mapRect = plan.map;
+  const camera = useMemo(() => cameraFor(posterProjection(mapRect, effFraming, data.framePoints), mapRect), [mapRect, effFraming, data.framePoints]);
+  const fills = useMemo(() => Object.fromEntries(Object.entries(data.states).flatMap(([code, st]) => (shown[st] ? [[code, palette[st]]] : []))), [data.states, shown, palette]);
+  const snapshot = useMapSnapshot({ width: mapRect.w, height: mapRect.h, pixelRatio: isVideo ? 1 : size.width / base.width, ...camera, theme: (isVideo ? videoTheme : imageTheme) === "dark" ? "dark" : "light", fills, fillOpacity: FILL_OPACITY });
   const name = `${fileSlug(title, "atlas-map")}-${template}-${(isVideo ? videoShape : aspect).replace(":", "x")}`;
 
   const canVideo = Boolean(active) && (active?.legs.some((l) => l.from.lat != null && l.to.lat != null) ?? false);
@@ -176,7 +162,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
 
   /** The poster at video size with a hole for the live map, as an image to draw over every frame. */
   const chromeImage = async (vPlan: ReturnType<typeof posterPlan>) => {
-    const markup = renderToStaticMarkup(createElement(Poster, { template, plan: vPlan, data, show: shown, palette, fonts, framing: "trip", shapes: [], attribution: "", watermark: true, hole: true }));
+    const markup = renderToStaticMarkup(createElement(Poster, { template, plan: vPlan, data, show: shown, palette, fonts, framing: "trip", attribution: "", watermark: true, hole: true }));
     const el = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement as unknown as SVGSVGElement;
     await inlineImages(el);
     const css = await embedFonts([fonts.display, fonts.body, fonts.hand, fonts.mono]);
@@ -265,24 +251,24 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     )
   ) : (
     <>
-      <Button variant="secondary" onClick={svgFile} disabled={Boolean(busy)}>
+      <Button variant="secondary" onClick={svgFile} disabled={Boolean(busy) || snapshot.loading}>
         {busy === "svg" ? <Loader2 className="animate-spin" /> : <FileCode2 />} SVG
       </Button>
-      <Button variant="secondary" onClick={copy} disabled={Boolean(busy)}>
+      <Button variant="secondary" onClick={copy} disabled={Boolean(busy) || snapshot.loading}>
         {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} Copy image
       </Button>
       {canShare && (
-        <Button variant="secondary" onClick={share} disabled={Boolean(busy)}>
+        <Button variant="secondary" onClick={share} disabled={Boolean(busy) || snapshot.loading}>
           {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
         </Button>
       )}
-      <Button onClick={png} disabled={Boolean(busy)}>
+      <Button onClick={png} disabled={Boolean(busy) || snapshot.loading}>
         {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} Download PNG
       </Button>
     </>
   );
 
-  const posterProps = { data, show: shown, palette, fonts, attribution: IMAGE_CREDIT, watermark: isVideo };
+  const posterProps = { data, show: shown, palette, fonts, attribution: caption, watermark: isVideo, mapImage: snapshot.url };
 
   return (
     <ResponsiveDialog
@@ -305,7 +291,12 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
           {isVideo && result ? (
             <video src={result.url} controls playsInline className="size-full min-h-0 rounded-lg object-contain" data-testid="video-preview" />
           ) : (
-            <Poster ref={svg} template={template} plan={plan} framing={effFraming} shapes={shapes} {...posterProps} className="max-h-full max-w-full rounded-lg shadow-lift" />
+            <Poster ref={svg} template={template} plan={plan} framing={effFraming} {...posterProps} className="max-h-full max-w-full rounded-lg shadow-lift" />
+          )}
+          {snapshot.loading && !(isVideo && result) && (
+            <span className="absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1 text-xs text-muted shadow-sm backdrop-blur" role="status">
+              <Loader2 className="size-3.5 animate-spin" /> Loading the map…
+            </span>
           )}
           {isVideo && rec && <VideoExportProgress state={rec} fallback={format?.mode === "recorder"} className="absolute inset-x-6 bottom-6" />}
         </div>
@@ -475,7 +466,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
 }
 
 /** A small live poster for each template, in the current shape, theme and trip. */
-function TemplateThumb({ template, selected, onSelect, base, ...rest }: { template: PosterTemplate; selected: boolean; onSelect: () => void; base: { width: number; height: number } } & Omit<React.ComponentProps<typeof Poster>, "template" | "plan" | "shapes">) {
+function TemplateThumb({ template, selected, onSelect, base, ...rest }: { template: PosterTemplate; selected: boolean; onSelect: () => void; base: { width: number; height: number } } & Omit<React.ComponentProps<typeof Poster>, "template" | "plan">) {
   const plan = useMemo(() => posterPlan(template, base.width, base.height, rest.data, rest.show), [template, base.width, base.height, rest.data, rest.show]);
   return (
     <button
@@ -487,7 +478,7 @@ function TemplateThumb({ template, selected, onSelect, base, ...rest }: { templa
       data-testid={`template-${template}`}
     >
       <span className="grid h-20 w-full place-items-center overflow-hidden rounded bg-surface-2">
-        <Poster template={template} plan={plan} shapes={SHAPES} {...rest} className="pointer-events-none max-h-full max-w-full" />
+        <Poster template={template} plan={plan} mapSlice {...rest} className="pointer-events-none max-h-full max-w-full" />
       </span>
       <span className="flex items-center gap-1">
         {selected && <Check className="size-3" />}

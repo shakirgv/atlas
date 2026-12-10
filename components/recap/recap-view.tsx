@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { VideoExportProgress, type VideoExportState } from "@/components/common/video-export-progress";
+import { snapshotsIdle } from "@/components/map/map-snapshot";
 import { encodeVideo, preloadImages, videoSupport } from "@/lib/video/encode";
 import { slideshowAt } from "@/lib/video/timeline";
 import { RecapSlide, SLIDE_H, SLIDE_W, type SlideFonts } from "./recap-slide";
@@ -26,6 +27,12 @@ function drawZoomed(ctx: CanvasRenderingContext2D, img: HTMLImageElement, zoom: 
   ctx.globalAlpha = alpha;
   ctx.drawImage(img, (SLIDE_W - w) / 2, (SLIDE_H - h) / 2, w, h);
   ctx.globalAlpha = 1;
+}
+
+/** Waits until the route slide's TomTom map picture is drawn and on the slide. */
+async function mapsReady() {
+  await snapshotsIdle();
+  await new Promise((r) => setTimeout(r, 80));
 }
 
 /** Same pipeline as the map export. Photos become data URLs first, or the canvas couldn't be exported. */
@@ -85,7 +92,8 @@ export function RecapView({ stats, slides, currency, years, embedded, share }: {
     setBusy("one");
     try {
       await document.fonts.ready;
-      downloadBlob(await slideToPng(current.current, fonts), `${name}-${String(index + 1).padStart(2, "0")}-${slide}.png`);
+      await mapsReady();
+      downloadBlob(await slideToPng(current.current!, fonts), `${name}-${String(index + 1).padStart(2, "0")}-${slide}.png`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not export the slide.");
     } finally {
@@ -99,6 +107,7 @@ export function RecapView({ stats, slides, currency, years, embedded, share }: {
     try {
       // Every slide is mounted off screen for this, then taken down again.
       await new Promise((r) => setTimeout(r, 60));
+      await mapsReady();
       const JSZip = (await import("jszip")).default;
       const zip = new JSZip();
       for (let i = 0; i < slides.length; i++) {
@@ -130,6 +139,7 @@ export function RecapView({ stats, slides, currency, years, embedded, share }: {
       setFallback(support.mode === "recorder");
       await document.fonts.ready;
       await new Promise((r) => setTimeout(r, 60));
+      await mapsReady();
       for (let i = 0; i < slides.length; i++) {
         if (ac.signal.aborted) return;
         const svg = hidden.current[i];
