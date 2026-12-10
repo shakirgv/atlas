@@ -107,6 +107,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
         tags: memory.tags,
         memory_type: (memory.memory_type as In["memory_type"]) ?? "",
         is_private: memory.is_private ?? false,
+        exclude_from_recap: memory.exclude_from_recap ?? false,
         cover_photo_id: memory.cover_photo_id ?? "",
       };
     }
@@ -131,6 +132,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
       tags: [],
       memory_type: "",
       is_private: false,
+      exclude_from_recap: false,
       cover_photo_id: "",
     };
   }, [memory, preset, ws, defaultTrip]);
@@ -508,6 +510,16 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
                 <label className="flex h-10 items-center gap-2.5 text-sm">
                   <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label="Private" />
                   <Lock className="size-3.5 text-muted" /> Private <span className="text-xs text-muted">· never in shared links</span>
+                </label>
+              )}
+            />
+            <Controller
+              control={control}
+              name="exclude_from_recap"
+              render={({ field }) => (
+                <label className="flex h-10 items-center gap-2.5 text-sm">
+                  <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label="Leave out of the year recap" />
+                  <Sparkles className="size-3.5 text-muted" /> Leave out of the year recap
                 </label>
               )}
             />

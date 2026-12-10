@@ -70,6 +70,7 @@ export const MIGRATION_027 = "This needs one more SQL step: run supabase/migrati
 
 export const MIGRATION_026 = "Drafts need one more SQL step: run supabase/migrations/026_memory_drafts.sql in the Supabase SQL editor, then try again.";
 export const MIGRATION_028 = "This needs one more SQL step: run supabase/migrations/028_settings.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_029 = "Leaving a memory out of the recap needs one more SQL step: run supabase/migrations/029_recap.sql in the Supabase SQL editor, then try again.";
 export const MIGRATION_025 = "This needs one more SQL step: run supabase/migrations/025_memories.sql in the Supabase SQL editor, then try again.";
 
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */

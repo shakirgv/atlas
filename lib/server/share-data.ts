@@ -1,9 +1,9 @@
 import "server-only";
 import { cache } from "react";
 import { countryFlag, countryName } from "@/lib/countries";
-import { loadGraph } from "@/lib/data";
 import { todayIso } from "@/lib/dates";
-import { computeRecap } from "@/lib/recap";
+import { computeStory } from "@/lib/recap";
+import { withEffectiveStatus } from "@/lib/trip-status";
 import { buildMemoryView, buildRecapView, buildTripView, isPlanShare, isShareValid, parseShareConfig, shareablePhotoIds, type PublicView } from "@/lib/share";
 import { loadRecapInput } from "@/lib/server/recap";
 import { createAdminClient, isSharingEnabled } from "@/lib/supabase/admin";
@@ -72,15 +72,20 @@ async function loadTrip(admin: Admin, share: Share, config: ReturnType<typeof pa
 }
 
 async function loadRecap(admin: Admin, share: Share, config: ReturnType<typeof parseShareConfig>): Promise<PublicView | null> {
-  const { data: trips } = await admin.from("trips").select("*").eq("user_id", share.user_id);
-  // A shared recap never shows the sample trip.
-  const list = (trips ?? []).filter((t) => !t.is_sample);
+  const owner = share.user_id;
+  const [{ data: trips }, { data: settings }] = await Promise.all([admin.from("trips").select("*").eq("user_id", owner), admin.from("settings").select("*").eq("user_id", owner).maybeSingle()]);
+  // A shared recap never shows the sample trip. Statuses follow the dates, as on every page.
+  const list = withEffectiveStatus((trips ?? []).filter((t) => !t.is_sample), todayIso());
   const client = admin as unknown as ServerSupabase;
-  const g = await loadGraph(client, list, list.map((t) => t.id), { places: true, expenses: true, memories: true });
-  const stats = computeRecap(await loadRecapInput(client, null, g, todayIso()), share.year ?? "all");
-  const ids = stats.mosaic.map((p) => p.id);
-  const { data: photos } = ids.length ? await admin.from("photos").select("id, entity_id, width, height, caption").in("id", ids).eq("user_id", share.user_id) : { data: [] };
-  return buildRecapView(stats, photos ?? [], config);
+  const input = await loadRecapInput(client, { userId: owner, email: null, settings, baseCurrency: settings?.base_currency ?? "USD", trips: list });
+  if (!share.year) return null;
+  const story = computeStory(input, share.year);
+  if (!story.slides.length) return null;
+  // Money needs both: the link made with it, and the setting still on.
+  const withMoney = { ...config, include_money: config.include_money && input.prefs.includeMoney };
+  const ids = story.photos.slice(0, 12).map((p) => p.id);
+  const { data: photos } = ids.length ? await admin.from("photos").select("id, entity_id, width, height, caption").in("id", ids).eq("user_id", owner) : { data: [] };
+  return buildRecapView(story, photos ?? [], withMoney);
 }
 
 /**

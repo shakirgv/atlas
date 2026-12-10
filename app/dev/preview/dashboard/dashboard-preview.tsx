@@ -101,7 +101,7 @@ const BASE = {
     facts: goodToKnow({ code: "KZ", date: "2027-03-18", lat: 51.17, lng: 71.45, tz: "Asia/Almaty", override: null, rates: { AZN: 1, KZT: 308.4 } }),
   },
   onThisDay: [] as Props["onThisDay"],
-  recap: { year: 2026, prominent: false },
+  recap: { year: 2026, kind: "travelled", prominent: false },
   today: "2026-12-08",
   languages: [{ code: "ru", name: "Russian", learned: 12, phraseCount: 40, dueToday: 8, newAvailable: 10, minutesToday: 0, goalMinutes: 5, goal: { target: 50, departure: "2027-03-18", tripTitle: "Steppe and cities", startedOn: "2026-12-01" } }],
 } satisfies Props;
@@ -130,7 +130,7 @@ export function DashboardPreview() {
     state === "rich"
       ? {
           ...BASE,
-          recap: { year: 2026, prominent: true },
+          recap: { year: 2026, kind: "travelled", prominent: true },
           onThisDay: [
             { kind: "memory", id: "m", date: "2025-11-02", yearsAgo: 1, title: "First evening on the Bosphorus", place: "Istanbul", thumbUrl: swatch("#d9774a") },
             { kind: "photo", id: "p", date: "2023-11-03", yearsAgo: 3, title: "Trevi at dusk", place: "Rome", thumbUrl: swatch("#7c8db5"), url: swatch("#7c8db5"), caption: "Trevi at dusk" },

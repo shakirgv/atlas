@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { memorySchema, type MemoryInput } from "@/lib/validation";
 import { cleanupEntityPhotos, signPhotoPaths } from "@/lib/storage";
 import { tripPhotoRows } from "@/lib/server/trip-photos";
-import { fail, isMissingSchema, MIGRATION_007, MIGRATION_011, MIGRATION_025, MIGRATION_026, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_007, MIGRATION_011, MIGRATION_025, MIGRATION_026, MIGRATION_029, must, ok, refreshAll } from "@/actions/_util";
 import { getDayWeather } from "@/lib/server/weather";
 import { reverseGeocode } from "@/lib/server/reverse-geocode";
 import { weatherFromCode } from "@/lib/climate";
@@ -17,7 +17,7 @@ import type { MemoryLinkOptions, TripPhotoOption } from "@/lib/memory-links";
 type MemoryRow = z.output<typeof memorySchema>;
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
-const NEW_COLUMNS = ["memory_type", "is_private", "cover_photo_id", "weather", "is_draft"] as const;
+const NEW_COLUMNS = ["memory_type", "is_private", "cover_photo_id", "weather", "is_draft", "exclude_from_recap"] as const;
 type Write = MemoryRow & { weather?: unknown };
 
 /**
@@ -31,6 +31,12 @@ async function writeMemory(supabase: Client, data: Write, id?: string): Promise<
   const first = await run(data);
   if (!first.error) return { id: first.data.id, warning: null };
   if (!isMissingSchema(first.error)) throw new Error(first.error.message);
+  if (/exclude_from_recap/.test(first.error.message)) {
+    // Only the recap column (029) is missing: everything else saves, and leaving it out fails loudly.
+    if (data.exclude_from_recap) throw new Error(MIGRATION_029);
+    const { exclude_from_recap: _recap, ...rest } = data;
+    return writeMemory(supabase, rest, id);
+  }
   // A draft saved as published would show up everywhere, so it fails instead.
   if (data.is_draft) throw new Error(/is_draft/.test(first.error.message) ? MIGRATION_026 : MIGRATION_025);
   if (data.is_private) throw new Error(MIGRATION_025);

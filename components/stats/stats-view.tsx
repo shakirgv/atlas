@@ -1,6 +1,8 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Building2, CalendarDays, Earth, Flag, Globe2, MapPin, Plane, Share2, Wallet } from "lucide-react";
+import Link from "next/link";
+import { Building2, CalendarDays, Earth, Flag, Globe2, MapPin, Plane, Share2, Sparkles, Wallet } from "lucide-react";
+import type { RecapYear } from "@/lib/recap";
 import { countryStates, type StatusEntry } from "@/lib/map-status";
 import { formatMoney } from "@/lib/money";
 import { buildModel, calendar, computeStats, statsYears, timeline, type StatsInput, type YearFilter } from "@/lib/stats";
@@ -21,7 +23,7 @@ import { ShareStatsDialog } from "./share-stats-dialog";
 import { useYearParam, YearFilterControl } from "./year-filter";
 import { planningPrefs } from "@/lib/format";
 
-export function StatsView({ input, initialYear, hasTrips }: { input: StatsInput; initialYear: YearFilter; hasTrips: boolean }) {
+export function StatsView({ input, initialYear, hasTrips, recapYears = [] }: { input: StatsInput; initialYear: YearFilter; hasTrips: boolean; recapYears?: RecapYear[] }) {
   const model = useMemo(() => buildModel(input), [input]);
   const years = useMemo(() => statsYears(model), [model]);
   const [year, setYear] = useYearParam(initialYear);
@@ -68,7 +70,20 @@ export function StatsView({ input, initialYear, hasTrips }: { input: StatsInput;
           </Button>
         }
       />
-      <YearFilterControl years={years} value={year} onChange={setYear} />
+      <div className="flex flex-wrap items-center gap-2">
+        <YearFilterControl years={years} value={year} onChange={setYear} />
+        {(() => {
+          // Only years with a story get the link; "All time" opens the latest one.
+          const target = year === "all" ? recapYears[0] : recapYears.find((r) => r.year === year);
+          return target ? (
+            <Button variant="ghost" size="sm" asChild className="h-9">
+              <Link href={year === "all" ? "/recap" : `/recap/${target.year}`}>
+                <Sparkles className="!size-3.5 text-accent" /> View recap
+              </Link>
+            </Button>
+          ) : null;
+        })()}
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-12">
         <section className="card relative overflow-hidden lg:col-span-8" aria-label="Countries map">

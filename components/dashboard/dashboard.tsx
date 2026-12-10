@@ -106,7 +106,7 @@ export function Dashboard({
   onThisDay: OnThisDayItem[];
   /** Trip days for "How was Day 3?"; the card decides in the browser whether it's 19:00 yet. */
   promptDays?: PromptDay[];
-  recap: { year: number; prominent: boolean } | null;
+  recap: { year: number; kind: "travelled" | "planning"; prominent: boolean } | null;
   alerts: Alert[];
   prep: number | null;
   budgetExtras: BudgetExtras;
@@ -204,8 +204,8 @@ export function Dashboard({
             <Sparkles className="size-6" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-2xl font-semibold leading-tight">Your {recap.year} recap</span>
-            <span className="block text-sm opacity-80">Countries, kilometres, photos and your favourite moments.</span>
+            <span className="block font-display text-2xl font-semibold leading-tight">Your {recap.year} recap is ready</span>
+            <span className="block text-sm opacity-80">{recap.kind === "planning" ? "The trips you planned, your routes and the countdown." : "Countries, kilometres, photos and your favourite moments."}</span>
           </span>
           <ArrowRight className="size-5 shrink-0" />
         </Link>

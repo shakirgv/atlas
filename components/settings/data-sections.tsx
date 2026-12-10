@@ -8,23 +8,58 @@ import { deleteSampleData, loadSampleData } from "@/actions/sample";
 import { sampleCounts } from "@/actions/data-admin";
 import { Button } from "@/components/ui/button";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
-import { DangerRow, SettingRow, SettingsSection, StatusChip } from "./ui";
+import { DangerRow, Segmented, SettingRow, SettingsSection, StatusChip } from "./ui";
+import { usePrefs } from "./use-prefs";
+import { RECAP_FEATURED_MAX, RECAP_FEATURED_MIN, RECAP_SPEEDS, type Prefs } from "@/lib/prefs";
+import type { RecapYear } from "@/lib/recap";
+import { Switch } from "@/components/ui/misc";
+import { NativeSelect } from "@/components/ui/input";
 
-/** Settings → Year recap: links to the story for this year, last year and all time. */
-export function RecapSection() {
-  const year = new Date().getFullYear();
+/** Settings → Year recap: the years with a story (same rules as the recap) and what a story includes. */
+export function RecapSection({ years, initial }: { years: RecapYear[]; initial: Prefs }) {
+  const { prefs, save } = usePrefs(initial);
+  const r = prefs.recap;
+  const set = <K extends keyof Prefs["recap"]>(key: K, value: Prefs["recap"][K]) => void save({ recap: { [key]: value } }, { recap: { [key]: r[key] } });
   return (
-    <SettingsSection id="recap" icon={Sparkles} title="Year recap" description="Your travels as a story you can flip through and download. Sample trips are left out.">
-      <SettingRow label="Open a recap">
-        <Button size="sm" variant="secondary" asChild>
-          <Link href={`/recap/${year}`}>This year</Link>
-        </Button>
-        <Button size="sm" variant="secondary" asChild>
-          <Link href={`/recap/${year - 1}`}>Last year</Link>
-        </Button>
-        <Button size="sm" variant="secondary" asChild>
-          <Link href="/recap/all">All time</Link>
-        </Button>
+    <SettingsSection id="recap" icon={Sparkles} title="Year recap" description="Your travels as a story you can flip through, download and share. A year appears once a trip day is completed in it, or while you plan trips in it. Photo dates, covers, dream trips and sample trips never make a year.">
+      <SettingRow label="Years" hint={years.length ? "Travelled: a completed trip day in that year. Planning: trips planned, nothing travelled yet." : "No year has a recap yet: complete a trip day or plan a trip."} full={years.length > 0}>
+        {years.length > 0 && (
+          <ul className="flex flex-wrap gap-2" data-testid="recap-years">
+            {years.map((y) => (
+              <li key={y.year}>
+                <Button size="sm" variant="secondary" asChild>
+                  <Link href={`/recap/${y.year}`}>
+                    <span className="num">{y.year}</span>
+                    <StatusChip tone={y.kind === "travelled" ? "ok" : "muted"}>{y.kind === "travelled" ? "Travelled" : "Planning"}</StatusChip>
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </SettingRow>
+      <SettingRow label="Include money" hint="Adds a spending slide. Off by default; a share link shows money only if this is on and you confirm it when creating the link.">
+        <Switch checked={r.includeMoney} onCheckedChange={(v) => set("includeMoney", v)} aria-label="Include money" />
+      </SettingRow>
+      <SettingRow label="Dream trips as a “Someday” slide" hint="One slide with your dream trips' map, in a planning year. Dream trips never count anywhere else.">
+        <Switch checked={r.includeDreams} onCheckedChange={(v) => set("includeDreams", v)} aria-label="Include dream trips slide" />
+      </SettingRow>
+      <SettingRow label="Featured photos" htmlFor="s-recap-photos" hint="How many of your best photos make the cover collage.">
+        <NativeSelect id="s-recap-photos" value={String(r.featuredPhotos)} onChange={(e) => set("featuredPhotos", Number(e.target.value))} className="w-24">
+          {Array.from({ length: RECAP_FEATURED_MAX - RECAP_FEATURED_MIN + 1 }, (_, i) => RECAP_FEATURED_MIN + i).map((n) => (
+            <option key={n} value={n}>
+              {n}
+            </option>
+          ))}
+        </NativeSelect>
+      </SettingRow>
+      <SettingRow label="Autoplay speed" hint="How long each slide stays before the next one.">
+        <Segmented
+          label="Autoplay speed"
+          value={r.speed}
+          onChange={(v) => set("speed", v)}
+          options={RECAP_SPEEDS.map((v) => ({ value: v, label: v === "slow" ? "Slow" : v === "fast" ? "Fast" : "Normal" }))}
+        />
       </SettingRow>
     </SettingsSection>
   );

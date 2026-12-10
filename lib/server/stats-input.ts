@@ -1,5 +1,5 @@
 import "server-only";
-import { getScope } from "@/lib/scope";
+import { getScope, type Scope } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { loadMapData } from "@/lib/map-data";
 import { getRates } from "@/lib/fx";
@@ -8,11 +8,12 @@ import { tzForCoords } from "@/lib/server/tz-lookup";
 import { selectInBatches } from "@/lib/in-batches";
 import { addDays, buildModel, DEFAULT_HOME, parseYear, statsYears, type StatsInput, type StatsMemory, type YearFilter } from "@/lib/stats";
 import { todayIso } from "@/lib/dates";
+import type { ServerSupabase } from "@/lib/supabase/server";
 
 /** Money on the stats pages is in AZN. Expenses are stored converted to the base currency; any other base is converted with the cached rates. */
 const STATS_CURRENCY = "AZN";
 
-type Supa = Awaited<ReturnType<typeof getScope>>["supabase"];
+type Supa = Awaited<ReturnType<typeof getScope>>["supabase"] | ServerSupabase;
 
 /**
  * Memories with their photo counts, without signing any photo URL. Photos hang off a memory either as
@@ -41,9 +42,19 @@ export async function loadStatsInput(rawYear: string | string[] | undefined): Pr
   const { supabase, scope: full } = await getScope();
   // Sample trips are a demo: they stay out of every count.
   const scope = { ...full, trips: full.trips.filter((t) => !t.is_sample) };
+  const { input } = await buildStatsInput(supabase, scope);
+  const year = parseYear(rawYear, statsYears(buildModel(input)));
+  return { input, year, hasTrips: scope.trips.length > 0 };
+}
+
+/**
+ * The stats input for these trips (sample trips already left out), and the graph it was made from. The recap
+ * asks for more of the graph (memories, bookings, packing) with `extra`, so nothing is loaded twice.
+ */
+export async function buildStatsInput(supabase: Supa, scope: Pick<Scope, "userId" | "email" | "settings" | "baseCurrency" | "trips">, extra: Parameters<typeof loadGraph>[3] = {}) {
   const allIds = scope.trips.map((t) => t.id);
   const [g, map, memories] = await Promise.all([
-    loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true, days: true }),
+    loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true, days: true, ...extra }),
     loadMapData(supabase, { ...scope, tripIds: allIds, isAll: true, activeTrip: null }),
     loadMemoryCounts(supabase, allIds),
   ]);
@@ -110,6 +121,5 @@ export async function loadStatsInput(rawYear: string | string[] | undefined): Pr
     }),
     birthDate: (st as { birth_date?: string | null } | null)?.birth_date ?? null,
   };
-  const year = parseYear(rawYear, statsYears(buildModel(input)));
-  return { input, year, hasTrips: scope.trips.length > 0 };
+  return { input, g, map };
 }

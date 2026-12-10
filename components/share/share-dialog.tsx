@@ -105,6 +105,7 @@ export function ShareDialog({
   title,
   enabled,
   recapPhotos,
+  recap,
   onOpenChange,
   initial,
   memoryIds,
@@ -122,6 +123,8 @@ export function ShareDialog({
   enabled: boolean;
   /** A recap shows its mosaic, which the page already has. */
   recapPhotos?: SharePhotoOption[];
+  /** A recap: what the link will show, and whether spending may be offered (Settings → Year recap). */
+  recap?: { included: string[]; moneyAllowed: boolean };
   onOpenChange: (open: boolean) => void;
   /** Fixture data for the preview gallery. */
   initial?: { rows: ShareRow[]; photos: SharePhotoOption[] };
@@ -133,6 +136,8 @@ export function ShareDialog({
   const [preview, setPreview] = useState(true);
   const [excluded, setExcluded] = useState<string[]>([]);
   const [tags, setTags] = useState(false);
+  const [money, setMoney] = useState(false);
+  const [moneyOk, setMoneyOk] = useState(false);
   const idsKey = (memoryIds ?? []).join(",");
   const [photos, setPhotos] = useState<SharePhotoOption[]>(initial?.photos ?? recapPhotos ?? []);
   const [rows, setRows] = useState<ShareRow[]>(initial?.rows ?? []);
@@ -163,7 +168,7 @@ export function ShareDialog({
         target_id: targetId,
         year,
         expires_in_days: expiry === "never" ? null : (Number(expiry) as 7 | 30 | 90),
-        config: { exact_locations: exact, show_dates: dates, include_itinerary: itinerary, preview_image: preview, excluded_photo_ids: excluded, include_tags: tags, memory_ids: kind === "memories" && !targetId ? (memoryIds ?? []) : [] },
+        config: { exact_locations: exact, show_dates: dates, include_itinerary: itinerary, preview_image: preview, excluded_photo_ids: excluded, include_tags: tags, memory_ids: kind === "memories" && !targetId ? (memoryIds ?? []) : [], include_money: kind === "recap" && money && moneyOk },
       });
       if (!res.ok) return void toast.error(res.error);
       setCreated(res.data.token);
@@ -198,6 +203,29 @@ export function ShareDialog({
           {kind === "trip" && <Option label="Include itinerary" checked={itinerary} onChange={setItinerary} />}
           <Option label="Show preview image" hint="The picture messengers show next to the link." checked={preview} onChange={setPreview} />
         </div>
+        {recap && (
+          <section className="rounded-xl bg-surface-2 p-3" aria-label="What the link shows" data-testid="recap-share-included">
+            <h3 className="mb-1.5 text-[13px] font-medium">What the link shows</h3>
+            <ul className="flex flex-col gap-1 text-xs text-muted">
+              {recap.included.map((line) => (
+                <li key={line}>· {line}</li>
+              ))}
+              {money && moneyOk && <li>· Total spent and per day</li>}
+            </ul>
+            <p className="mt-2 text-xs text-muted">Never included: private memories, memories left out of the recap, photo GPS, documents and your home.{money && moneyOk ? "" : " Money isn't included."}</p>
+            {recap.moneyAllowed && (
+              <div className="mt-2 border-t border-border pt-2">
+                <Option label="Include money" hint="Total spent and per day. Off unless you turn it on here." checked={money} onChange={(v) => { setMoney(v); if (!v) setMoneyOk(false); }} />
+                {money && (
+                  <label className="flex items-start gap-2.5 py-1.5 text-xs">
+                    <Checkbox checked={moneyOk} onCheckedChange={(v) => setMoneyOk(v === true)} aria-label="Confirm sharing money" className="mt-0.5" />
+                    <span>Yes, anyone with this link may see what I spent.</span>
+                  </label>
+                )}
+              </div>
+            )}
+          </section>
+        )}
         {photos.length > 0 && (
           <fieldset>
             <legend className="mb-2 text-[13px] font-medium text-ink/90">
@@ -218,7 +246,7 @@ export function ShareDialog({
             </ul>
           </fieldset>
         )}
-        <Button onClick={create} disabled={!enabled || pending}>
+        <Button onClick={create} disabled={!enabled || pending || (money && !moneyOk)}>
           {pending ? <Loader2 className="animate-spin" /> : <Link2 />} Create link
         </Button>
         {created && (

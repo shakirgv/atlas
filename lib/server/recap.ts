@@ -1,51 +1,173 @@
 import "server-only";
-import type { Graph } from "@/lib/data";
-import { onThisDay, recapYears, type RecapInput, type RecapPhoto } from "@/lib/recap";
+import { onThisDay, recapYears, type RecapInput, type RecapMemory, type RecapPhotoRow, type RecapPrep, type RecapYear } from "@/lib/recap";
+import { readPrefs } from "@/lib/prefs";
+import { byNumber, selectInBatches } from "@/lib/in-batches";
 import { routesForTrips } from "@/lib/server/route-data";
+import { buildStatsInput } from "@/lib/server/stats-input";
+import { getClimate } from "@/lib/server/weather";
 import { signPhotoPaths, withPhotoUrls } from "@/lib/storage";
+import type { Scope } from "@/lib/scope";
 import type { ServerSupabase } from "@/lib/supabase/server";
-import type { Photo, Settings } from "@/lib/types";
+import type { Photo, Trip } from "@/lib/types";
 
-/** Everything a recap reads. `g` must hold every trip, with places, expenses and memories. */
-export async function loadRecapInput(supabase: ServerSupabase, settings: Settings | null, g: Graph, today: string): Promise<RecapInput> {
-  const { stops } = routesForTrips(g.trips.map((t) => t.id), g.countries, g.cities, settings);
-  // Downloaded Wikimedia covers aren't my photos, so they never count here.
-  const { data } = await supabase.from("photos").select("*").eq("source", "upload").in("entity_type", ["trip", "country", "city", "place"]);
-  const inScope = new Set([...g.trips.map((t) => t.id), ...g.countries.map((c) => c.id), ...g.cities.map((c) => c.id), ...g.places.map((p) => p.id)]);
-  const covers = new Set([...g.cities.map((c) => c.cover_path), ...g.places.map((p) => p.cover_path)]);
-  const own = await withPhotoUrls(supabase, ((data ?? []) as Photo[]).filter((p) => inScope.has(p.entity_id)));
+type RecapScope = Pick<Scope, "userId" | "email" | "settings" | "baseCurrency" | "trips">;
 
-  // A photo attached to a memory is already in that memory's list.
-  const inMemory = new Set(g.memories.flatMap((m) => m.photos.map((x) => x.id)));
-  const photos: RecapPhoto[] = [
+/** At most this many cities get a typical-climate lookup for "coldest day", and never for long. */
+const CLIMATE_CITIES = 8;
+const CLIMATE_TIMEOUT_MS = 4000;
+
+const tminOf = (weather: unknown) => {
+  const t = (weather as { tmin?: unknown } | null)?.tmin;
+  return typeof t === "number" && Number.isFinite(t) ? t : null;
+};
+
+/**
+ * Everything a recap is computed from, for these trips. `scope.trips` must already leave sample trips out.
+ * Photos are signed here; which of them count is decided in lib/recap.ts.
+ */
+export async function loadRecapInput(supabase: ServerSupabase, scope: RecapScope): Promise<RecapInput> {
+  const { input: stats, g } = await buildStatsInput(supabase, scope, { memories: true, bookings: true, packing: true, entries: true });
+  const prefs = readPrefs((scope.settings as { prefs?: unknown } | null)?.prefs).recap;
+  const placeIds = g.places.map((p) => p.id);
+  const coverPaths = g.trips.flatMap((t) => (t.cover_path ? [t.cover_path] : []));
+
+  const [placePhotos, ownCovers] = await Promise.all([
+    // Place photos I added. Downloaded covers have another source or a provider credit.
+    placeIds.length
+      ? selectInBatches<Photo>(placeIds, (ids) => supabase.from("photos").select("*").eq("entity_type", "place").eq("source", "upload").in("entity_id", ids), byNumber((p) => p.order_index)).then((r) => (r.data ?? []).filter((p) => !p.attribution))
+      : Promise.resolve([] as Photo[]),
+    coverPaths.length ? supabase.from("photos").select("path, source, attribution").in("path", coverPaths) : Promise.resolve({ data: [] as { path: string; source: string; attribution: string | null }[] }),
+  ]);
+  const signedPlaces = await withPhotoUrls(supabase, placePhotos);
+  const mediumUrls = await signPhotoPaths(supabase, placePhotos.map((p) => p.medium_path ?? null));
+  const mine = new Set((ownCovers.data ?? []).filter((p) => p.source === "upload" && !p.attribution).map((p) => p.path));
+
+  const memories: RecapMemory[] = g.memories.map((m) => {
+    const x = m;
+    return {
+      id: m.id,
+      tripId: m.trip_id,
+      cityId: m.city_id,
+      date: m.date,
+      title: m.title,
+      body: m.body,
+      mood: m.mood,
+      favorite: Boolean(x.favorite),
+      isPrivate: Boolean(x.is_private),
+      excluded: Boolean(x.exclude_from_recap),
+      coverPhotoId: x.cover_photo_id ?? null,
+      tmin: tminOf(x.weather),
+    };
+  });
+
+  const photos: RecapPhotoRow[] = [
     ...g.memories.flatMap((m) =>
-      m.photos.filter((p) => p.source === "upload").map((p): RecapPhoto => ({ id: p.id, url: p.url, thumbUrl: p.thumb_url, date: p.taken_at?.slice(0, 10) ?? m.date, caption: p.caption, linked: "memory" })),
+      m.photos.map((p) => ({
+        id: p.id,
+        url: p.medium_url ?? p.url,
+        thumbUrl: p.thumb_url,
+        caption: p.caption,
+        memoryId: m.id,
+        placeId: null,
+        takenAt: p.taken_at,
+        useOwnDate: Boolean((p as { use_own_date?: boolean }).use_own_date),
+        source: p.source,
+        attribution: p.attribution,
+        order: p.order_index,
+      })),
     ),
-    ...own.filter((p) => !inMemory.has(p.id)).map((p): RecapPhoto => ({ id: p.id, url: p.url, thumbUrl: p.thumb_url, date: (p.taken_at ?? p.created_at).slice(0, 10), caption: p.caption, linked: covers.has(p.path) ? "cover" : "other" })),
+    ...signedPlaces.map((p) => ({
+      id: p.id,
+      url: (p.medium_path && mediumUrls[p.medium_path]) || p.url,
+      thumbUrl: p.thumb_url,
+      caption: p.caption,
+      memoryId: null,
+      placeId: p.entity_id,
+      takenAt: p.taken_at,
+      useOwnDate: Boolean((p as { use_own_date?: boolean }).use_own_date),
+      source: p.source,
+      attribution: p.attribution,
+      order: p.order_index,
+    })),
   ];
 
+  const tripOfStay = new Map(g.countries.map((c) => [c.id, c.trip_id]));
+  const prep: RecapPrep[] = g.trips.map((t) => {
+    const packing = g.packing.filter((p) => p.trip_id === t.id && !(p as { leave_behind?: boolean }).leave_behind);
+    const entries = g.entries.filter((e) => tripOfStay.get(e.trip_country_id) === t.id);
+    return {
+      tripId: t.id,
+      bookings: g.bookings.filter((b) => b.trip_id === t.id && b.status !== "cancelled").length,
+      packed: packing.filter((p) => p.packed).length,
+      packing: packing.length,
+      docsReady: entries.filter((e) => e.status === "approved" || e.status === "not_needed").length,
+      docs: entries.length,
+    };
+  });
+
+  // "Coldest day" falls back to typical weather only where no memory measured it.
+  const measured = new Set(memories.filter((m) => m.tmin != null && m.cityId).map((m) => m.cityId));
+  const doneCities = g.cities.filter((c) => c.lat != null && c.lng != null && c.arrive_date && c.arrive_date <= stats.today && !measured.has(c.id)).slice(-CLIMATE_CITIES);
+  const climate: Record<string, number[]> = {};
+  await Promise.race([
+    Promise.all(
+      doneCities.map(async (c) => {
+        const months = await getClimate(c.lat!, c.lng!);
+        if (months?.length === 12) climate[c.id] = months.map((m) => m.tmin);
+      }),
+    ),
+    new Promise((r) => setTimeout(r, CLIMATE_TIMEOUT_MS)),
+  ]);
+
+  const { stops } = routesForTrips(g.trips.map((t) => t.id), g.countries, g.cities, scope.settings);
+  const cityModes: Record<string, string | null> = {};
+  for (const s of stops) if (s.kind === "city") cityModes[s.id] = s.transport ?? null;
+
   return {
-    today,
-    stays: g.countries.map((c) => ({ id: c.id, code: c.code, name: c.name, flag: c.flag, status: c.status, arrive: c.arrive_date, depart: c.depart_date })),
-    stops: stops.map((s) => ({ key: s.key, kind: s.kind, id: s.id, tripCountryId: s.tripCountryId, name: s.name, lat: s.lat, lng: s.lng, arrive: s.arrive, mode: s.transport })),
-    places: g.places.map((p) => ({ id: p.id, name: p.name, cityId: p.city_id, status: p.status, rating: p.rating })),
-    expenses: g.expenses.map((e) => ({ date: e.date, kind: e.kind, category: e.category, amount_base: e.amount_base })),
-    memories: g.memories.map((m) => ({ id: m.id, date: m.date, title: m.title, body: m.body })),
+    stats,
+    trips: g.trips.map((t) => ({ id: t.id, createdAt: t.created_at, coverUrl: t.cover_path && mine.has(t.cover_path) ? t.cover_url : null })),
+    places: g.places.map((p) => ({ id: p.id, status: p.status, rating: p.rating, mustSee: Boolean((p as { must_see?: boolean }).must_see) })),
+    memories,
     photos,
+    prep,
+    climate,
+    cityModes,
+    expenseCities: Object.fromEntries(g.expenses.map((e) => [e.id, e.city_id])),
+    prefs,
   };
 }
 
-/** The years with a trip that has begun, for the dashboard's recap link. */
-export async function loadRecapYears(supabase: ServerSupabase, today: string) {
-  const { data: stays } = await supabase.from("trip_countries").select("id, status, arrive_date, depart_date, country_code");
+/**
+ * The years with a recap, from trip dates alone (no photos, no memories), for the dashboard and Settings.
+ * `trips` must already leave sample trips out and carry their effective status.
+ */
+export async function loadRecapYears(supabase: ServerSupabase, trips: Trip[], today: string): Promise<RecapYear[]> {
+  const ids = trips.map((t) => t.id);
+  if (!ids.length) return [];
+  const { data: stays } = await selectInBatches<{ id: string; trip_id: string; country_code: string; arrive_date: string | null; depart_date: string | null }>(ids, (chunk) =>
+    supabase.from("trip_countries").select("id, trip_id, country_code, arrive_date, depart_date").in("trip_id", chunk),
+  );
   return recapYears({
-    today,
-    stays: (stays ?? []).map((s) => ({ id: s.id, code: s.country_code, name: "", flag: "", status: s.status, arrive: s.arrive_date, depart: s.depart_date })),
-    stops: [],
+    stats: {
+      today,
+      currency: "",
+      home: { name: "", lat: 0, lng: 0 },
+      trips: trips.map((t) => ({ id: t.id, title: t.title, status: t.status, start: t.start_date, end: t.end_date, travellers: t.travellers ?? null })),
+      stays: (stays ?? []).map((s) => ({ id: s.id, tripId: s.trip_id, code: s.country_code.trim(), arrive: s.arrive_date, depart: s.depart_date })),
+      cities: [],
+      places: [],
+      expenses: [],
+      legs: [],
+    },
+    trips: trips.map((t) => ({ id: t.id, createdAt: t.created_at, coverUrl: null })),
     places: [],
-    expenses: [],
     memories: [],
     photos: [],
+    prep: [],
+    climate: {},
+    cityModes: {},
+    expenseCities: {},
+    prefs: readPrefs(null).recap,
   });
 }
 

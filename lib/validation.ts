@@ -375,6 +375,8 @@ export const memorySchema = z.object({
   /** Needs migration 025. Empty = worked out from the date and the trip dates. */
   memory_type: z.union([z.enum(["before", "during", "after"]), z.literal("")]).nullish().transform((v) => v || null),
   is_private: z.boolean().optional(),
+  /** Needs migration 029. Leaves the memory's quote, mood and photos out of the Year Recap. */
+  exclude_from_recap: z.boolean().optional(),
   cover_photo_id: optUuid.optional(),
   /** Needs migration 026. A draft stays under Drafts on the Memories page and nowhere else. */
   is_draft: z.boolean().optional(),

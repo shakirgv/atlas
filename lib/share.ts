@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { fmtDate, fmtRange } from "@/lib/dates";
 import { roundCoord } from "@/lib/geo";
-import type { RecapStats } from "@/lib/recap";
+import { countryName } from "@/lib/countries";
+import { formatMoney } from "@/lib/money";
+import { shareFacts, type RecapSlide, type RecapStory } from "@/lib/recap";
 
 export const SHARE_EXPIRY_OPTIONS = [7, 30, 90] as const;
 export const DEFAULT_SHARE_EXPIRY = 30;
@@ -19,6 +21,8 @@ export const shareConfigSchema = z.object({
   include_tags: z.boolean().default(false),
   /** For a "memories" link: exactly these memories. Empty means every memory of the trip it points at. */
   memory_ids: z.array(z.uuid()).max(500).default([]),
+  /** A recap's spending. Only allowed when Settings → Year recap has money on, and the owner confirmed it. */
+  include_money: z.boolean().default(false),
 });
 export type ShareConfig = z.output<typeof shareConfigSchema>;
 
@@ -28,7 +32,7 @@ export const isPlanShare = (config: unknown) => typeof config === "object" && co
 /** Bad or missing stored config falls back to the most private settings, never the most open. */
 export function parseShareConfig(json: unknown): ShareConfig {
   const parsed = shareConfigSchema.safeParse(json);
-  return parsed.success ? parsed.data : { exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [], include_tags: false, memory_ids: [] };
+  return parsed.success ? parsed.data : { exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [], include_tags: false, memory_ids: [], include_money: false };
 }
 
 export function isShareValid(share: { revoked_at: string | null; expires_at: string | null } | null | undefined, now = new Date()) {
@@ -193,35 +197,50 @@ export function buildTripView(row: { trip: TripRow; countries: TripCountryRow[];
   };
 }
 
-/** A recap without its money: spending is never shared, whatever else is. */
-export function buildRecapView(stats: RecapStats, photos: PhotoRow[], config: ShareConfig): PublicView {
-  const mosaic = allowed(photos, config).filter((p) => stats.mosaic.some((m) => m.id === p.id));
-  const memory = stats.favoriteMemory;
-  const facts: [string, number][] = [
-    [stats.countries.length === 1 ? "country" : "countries", stats.countries.length],
-    [stats.cities.length === 1 ? "city" : "cities", stats.cities.length],
-    [stats.daysOnRoad === 1 ? "day on the road" : "days on the road", stats.daysOnRoad],
-    ["km, roughly", stats.distanceKm],
-    [stats.placesVisited === 1 ? "place visited" : "places visited", stats.placesVisited],
-    [stats.photoCount === 1 ? "photo" : "photos", stats.photoCount],
+/**
+ * A public recap. Built from the story, which already leaves out private memories, memories kept out of the
+ * recap, other people's pictures and (unless turned on) money. Money is shown only when `config.include_money`
+ * is set, which the server allows only when the owner's recap settings include it.
+ */
+export function buildRecapView(story: RecapStory, photos: PhotoRow[], config: ShareConfig): PublicView {
+  const find = <K extends RecapSlide["key"]>(k: K) => story.slides.find((x): x is Extract<RecapSlide, { key: K }> => x.key === k);
+  const facts = shareFacts(story, config.include_money);
+  const planned = facts.planned;
+  const map = find("map");
+  const codes = map?.countries ?? find("flags")?.countries.map((c) => c.code) ?? [];
+  const memory = find("memory");
+  const wanted = new Set(story.photos.slice(0, 12).map((p) => p.id));
+  const gallery = allowed(photos, config).filter((p) => wanted.has(p.id));
+  const n = (count: number, one: string, many: string): [string, number] => [count === 1 ? one : many, count];
+  const rows: [string, number][] = [
+    n(facts.countries, planned ? "country planned" : "country", planned ? "countries planned" : "countries"),
+    n(facts.cities, planned ? "city planned" : "city", planned ? "cities planned" : "cities"),
+    n(facts.days, planned ? "day planned" : "day on the road", planned ? "days planned" : "days on the road"),
+    ["km, roughly", facts.km],
+    n(facts.places, planned ? "place saved" : "place visited", planned ? "places saved" : "places visited"),
+    n(facts.photos, "photo", "photos"),
   ];
+  const trips = find("tripsPlanned");
   return {
     kind: "recap",
-    title: stats.period === "all" ? "All my travels" : `My ${stats.period} in travel`,
+    title: planned ? `${story.year}: the year I planned` : `My ${story.year} in travel`,
     dateLine: null,
-    placeLine: stats.countries.map((c) => c.name).slice(0, 8).join(" · ") || null,
-    intro: null,
-    coverId: mosaic[0]?.id ?? null,
+    placeLine: codes.map(countryName).slice(0, 8).join(" · ") || null,
+    intro: planned && trips ? trips.trips.map((t) => t.title).join(" · ") : null,
+    coverId: gallery[0]?.id ?? null,
     attribution: null,
-    countries: stats.countries.map((c) => c.code),
-    points: stats.route.flatMap((r) => {
+    countries: codes,
+    points: (map?.route ?? []).flatMap((r) => {
       const at = point(r.lat, r.lng, config.exact_locations);
       return at ? [at] : [];
     }),
-    stats: facts.filter(([, n]) => n > 0).map(([label, n]) => ({ label, value: n.toLocaleString("en-US") })),
+    stats: [
+      ...rows.filter(([, v]) => v > 0).map(([label, v]) => ({ label, value: v.toLocaleString("en-US") })),
+      ...(facts.money ? [{ label: "spent", value: formatMoney(facts.money.total, facts.money.currency) }, { label: "per day", value: formatMoney(facts.money.perDay, facts.money.currency) }] : []),
+    ],
     sections: memory
-      ? [{ heading: "A favourite memory", flag: null, subheading: null, days: [], items: [{ title: memory.title, date: config.show_dates ? fmtDate(memory.date, "dd MMM yyyy") : null, place: null, body: memory.excerpt, photos: [] }] }]
+      ? [{ heading: "A favourite memory", flag: null, subheading: null, days: [], items: [{ title: memory.title, date: config.show_dates ? fmtDate(memory.date, "dd MMM yyyy") : null, place: memory.city, body: memory.excerpt, photos: [] }] }]
       : [],
-    photos: mosaic.map(publicPhoto),
+    photos: gallery.map(publicPhoto),
   };
 }

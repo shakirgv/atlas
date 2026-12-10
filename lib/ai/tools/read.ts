@@ -3,7 +3,7 @@ import { tripProgress } from "@/lib/trip-progress";
 import { effectiveTripStatus, withEffectiveStatus } from "@/lib/trip-status";
 import { countryFlag, countryName } from "@/lib/countries";
 import { summarizeBudget } from "@/lib/budget";
-import { computeRecap, type RecapInput } from "@/lib/recap";
+import { buildModel, computeStats, DEFAULT_HOME, type StatsInput, type StatsLeg } from "@/lib/stats";
 import { distanceKm } from "@/lib/geo";
 import { rateToBase } from "@/lib/money";
 import type { CountryVM } from "@/lib/data";
@@ -354,35 +354,65 @@ export const readTools = [
     description: "Travel stats for a year or all time: countries, new countries, cities, days on the road, distance, places visited, money.",
     input: z.object({ year: z.number().int().min(1950).max(2100).optional() }),
     handler: async (i, ctx) => {
-      const [countries, cities, places, expenses, memories] = await Promise.all([
+      const [rows, countries, cities, places, expenses] = await Promise.all([
+        ctx.db.from("trips").select("id, title, status, start_date, end_date, total_budget, is_sample").then(must),
         ctx.db.from("trip_countries").select(TC_COLS).then(must),
         ctx.db.from("cities").select(CITY_COLS).then(must),
-        ctx.db.from("places").select("id, name, city_id, status, rating").then(must),
-        ctx.db.from("expenses").select("date, kind, category, amount_base").then(must),
-        ctx.db.from("memories").select("id, date, title, body").then(must),
+        ctx.db.from("places").select("id, name, city_id, category").then(must),
+        ctx.db.from("expenses").select("id, trip_id, date, kind, category, amount_base").then(must),
       ]);
-      const input: RecapInput = {
+      // The same definitions as Travel Stats: sample trips never count, dream trips stay apart in the model.
+      const trips = withEffectiveStatus(rows, ctx.today).filter((t) => !t.is_sample);
+      const tripIds = new Set(trips.map((t) => t.id));
+      const stays = countries.filter((c) => tripIds.has(c.trip_id));
+      const stayOf = new Map(stays.map((c) => [c.id, c]));
+      const cityRows = cities.filter((c) => stayOf.has(c.trip_country_id));
+      const cityOf = new Map(cityRows.map((c) => [c.id, c]));
+      const st = ctx.settings;
+      const home = st?.home_lat != null && st?.home_lng != null ? { name: st.home_city ?? "Home", lat: st.home_lat, lng: st.home_lng } : DEFAULT_HOME;
+      // Straight lines home → cities → home; the stats page refines these with real routes.
+      const legs: StatsLeg[] = trips.flatMap((t) => {
+        const stops = cityRows
+          .filter((c) => stayOf.get(c.trip_country_id)!.trip_id === t.id && c.lat != null && c.lng != null)
+          .sort((a, b) => (a.arrive_date ?? "").localeCompare(b.arrive_date ?? "") || stayOf.get(a.trip_country_id)!.order_index - stayOf.get(b.trip_country_id)!.order_index || a.order_index - b.order_index);
+        if (!stops.length) return [];
+        const pts = [{ ...home, date: t.start_date }, ...stops.map((c) => ({ lat: c.lat!, lng: c.lng!, date: c.arrive_date })), { ...home, date: t.end_date }];
+        return pts.slice(1).map((p, k) => ({ tripId: t.id, date: p.date, mode: null, km: distanceKm(pts[k]!, p), fromOffset: null, toOffset: null }));
+      });
+      const input: StatsInput = {
         today: ctx.today,
-        stays: countries.map((c) => ({ id: c.id, code: c.country_code.trim(), name: countryName(c.country_code.trim()), flag: countryFlag(c.country_code.trim()), status: c.status, arrive: c.arrive_date, depart: c.depart_date })),
-        stops: cities.map((c) => ({ key: c.id, kind: "city" as const, id: c.id, tripCountryId: c.trip_country_id, name: c.name, lat: c.lat, lng: c.lng, arrive: c.arrive_date, mode: null })),
-        places: places.map((p) => ({ id: p.id, name: p.name, cityId: p.city_id, status: p.status, rating: p.rating })),
-        expenses,
-        memories,
-        photos: [],
+        currency: st?.base_currency ?? "USD",
+        home,
+        trips: trips.map((t) => ({ id: t.id, title: t.title, status: t.status, start: t.start_date, end: t.end_date, travellers: null, budget: t.total_budget })),
+        stays: stays.map((c) => ({ id: c.id, tripId: c.trip_id, code: c.country_code.trim(), arrive: c.arrive_date, depart: c.depart_date })),
+        cities: cityRows.map((c) => {
+          const s = stayOf.get(c.trip_country_id)!;
+          return { id: c.id, tripId: s.trip_id, stayId: s.id, name: c.name, code: s.country_code.trim(), lat: c.lat, lng: c.lng, arrive: c.arrive_date, depart: c.depart_date, elevation: null };
+        }),
+        places: places.filter((p) => cityOf.has(p.city_id)).map((p) => {
+          const c = cityOf.get(p.city_id)!;
+          const s = stayOf.get(c.trip_country_id)!;
+          return { id: p.id, tripId: s.trip_id, cityId: c.id, name: p.name, code: s.country_code.trim(), category: p.category ?? undefined };
+        }),
+        expenses: expenses.filter((e) => tripIds.has(e.trip_id)).map((e) => ({ id: e.id, tripId: e.trip_id, code: null, category: e.category, kind: e.kind, amount: Number(e.amount_base), date: e.date })),
+        legs,
       };
-      const r = computeRecap(input, i.year ?? "all");
+      const v = computeStats(buildModel(input), i.year ?? "all");
       return read({
-        period: r.label,
-        countries: r.countries.map((c) => ({ name: c.name, isNew: c.isNew })),
-        newCountries: r.newCountries,
-        cities: r.cities.length,
-        daysOnRoad: r.daysOnRoad,
-        distanceKm: Math.round(r.distanceKm),
-        longestStay: r.longestStay,
-        placesVisited: r.placesVisited,
-        topPlaces: r.topPlaces,
-        money: r.money,
-        currency: ctx.settings?.base_currency ?? "USD",
+        period: i.year ?? "all time",
+        countriesVisited: v.countries.visited + v.countries.territories,
+        countriesPlanned: v.countries.planned + v.countries.plannedTerritories,
+        visitedCountries: v.countries.visitedCodes.map((c) => countryName(c)),
+        citiesVisited: v.cities.visited,
+        citiesPlanned: v.cities.planned,
+        daysOnRoad: v.days.completed,
+        daysPlanned: v.days.planned,
+        distanceKmApprox: Math.round(v.distance.completed.km),
+        placesVisited: v.places.visited,
+        tripsCompleted: v.trips.completed,
+        tripsPlanned: v.trips.planned,
+        money: { total: v.spending.total, perDay: v.spending.perDay },
+        currency: input.currency,
       });
     },
   }),

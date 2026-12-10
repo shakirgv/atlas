@@ -49,7 +49,7 @@ export default async function DashboardPage() {
     loadMapData(supabase, scope),
     loadCash(supabase, scope.baseCurrency),
     loadOnThisDay(supabase, todayDate),
-    loadRecapYears(supabase, todayDate),
+    loadRecapYears(supabase, scope.trips.filter((t) => !t.is_sample), todayDate),
     supabase.from("country_reviews").select("trip_country_id, completed_at, dismissed_at"),
     // Language goals are optional: before 010_language.sql runs (or on any error) the card just stays hidden.
     loadLanguageData(supabase, { trips: scope.trips, tz: scope.settings?.home_timezone }).catch(() => null),

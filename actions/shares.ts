@@ -1,6 +1,7 @@
 "use server";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
+import { readPrefs } from "@/lib/prefs";
 import { requireUser } from "@/lib/auth";
 import { logActivity } from "@/lib/server/activity";
 import { isPlanShare, shareConfigSchema, SHARE_EXPIRY_OPTIONS } from "@/lib/share";
@@ -42,6 +43,13 @@ export async function createShare(input: CreateShareInput): Promise<ActionResult
       if (found.length !== new Set(ids).size) throw new Error("Some of these memories are no longer there.");
     }
     if (d.kind !== "recap" && d.kind !== "memories" && !d.target_id) throw new Error("Nothing to share.");
+    if (d.kind === "recap" && !d.year) throw new Error("Nothing to share.");
+    if (d.kind !== "recap") d.config.include_money = false;
+    if (d.kind === "recap" && d.config.include_money) {
+      // Spending is shared only while Settings → Year recap includes it.
+      const row = (await supabase.from("settings").select("*").maybeSingle()).data as { prefs?: unknown } | null;
+      if (!readPrefs(row?.prefs).recap.includeMoney) throw new Error("Turn on “Include money” in Settings → Year recap first.");
+    }
     const token = randomBytes(32).toString("base64url");
     const inserted = await supabase.from("shares").insert({
         user_id: user.id,

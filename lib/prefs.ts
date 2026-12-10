@@ -27,6 +27,11 @@ export const NOTIFY_META: Record<NotifyType, { label: string; hint: string; timi
   language_practice: { label: "Language practice", hint: "Once a day when flashcards are due." },
 };
 
+export const RECAP_SPEEDS = ["slow", "normal", "fast"] as const;
+export type RecapSpeed = (typeof RECAP_SPEEDS)[number];
+export const RECAP_FEATURED_MIN = 1;
+export const RECAP_FEATURED_MAX = 6;
+
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
 
 const notifySchema = z.object({
@@ -82,9 +87,19 @@ export const prefsSchema = z.object({
     .prefault({}),
   quiet: z.object({ on: z.boolean().default(false), start: time.default("23:00"), end: time.default("08:00") }).prefault({}),
   backupReminder: z.enum(["off", "monthly", "weekly"]).default("off"),
+  /** Settings → Year recap. Money and the dream-trips slide stay out unless turned on here. */
+  recap: z
+    .object({
+      includeMoney: z.boolean().default(false),
+      includeDreams: z.boolean().default(false),
+      featuredPhotos: z.number().int().min(RECAP_FEATURED_MIN).max(RECAP_FEATURED_MAX).default(6),
+      speed: z.enum(RECAP_SPEEDS).default("normal"),
+    })
+    .prefault({}),
 });
 export type Prefs = z.infer<typeof prefsSchema>;
 export type UnitPrefs = Prefs["units"];
+export type RecapPrefs = Prefs["recap"];
 
 export const DEFAULT_PREFS: Prefs = prefsSchema.parse({});
 
@@ -123,6 +138,7 @@ export type PrefsPatch = {
   notify?: Partial<Record<NotifyType, Partial<NotifyPref>>>;
   quiet?: Partial<Prefs["quiet"]>;
   backupReminder?: Prefs["backupReminder"];
+  recap?: Partial<Prefs["recap"]>;
 };
 
 /** Whether `now` (HH:MM) falls inside quiet hours that may cross midnight. */

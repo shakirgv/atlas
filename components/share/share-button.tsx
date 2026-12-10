@@ -2,19 +2,46 @@
 import { useState } from "react";
 import { Share2 } from "lucide-react";
 import { useWorkspace } from "@/components/shell/workspace";
-import type { RecapStats } from "@/lib/recap";
+import { shareFacts, type RecapStory } from "@/lib/recap";
+import { Tooltip } from "@/components/ui/tooltip";
 import { ShareDialog } from "./share-dialog";
 
+/** What a public recap link will show, line by line, before it is made. */
+function includedLines(story: RecapStory) {
+  const f = shareFacts(story, false);
+  const p = f.planned ? " (planned)" : "";
+  const memory = story.slides.find((s) => s.key === "memory");
+  return [
+    `Countries, cities and days${p}`,
+    story.slides.some((s) => s.key === "map") ? "The route, at city level unless you choose exact locations" : null,
+    memory ? "One favourite memory quote" : null,
+    story.photos.length ? `Up to ${Math.min(12, story.photos.length)} of your own photos (untick any below)` : null,
+  ].filter((x): x is string => Boolean(x));
+}
+
 /** The recap's share button, styled for its dark top bar. */
-export function RecapShareButton({ stats }: { stats: RecapStats }) {
+export function RecapShareButton({ story, moneyAllowed }: { story: RecapStory; moneyAllowed: boolean }) {
   const ws = useWorkspace();
   const [open, setOpen] = useState(false);
+  const hasMoney = moneyAllowed && story.slides.some((s) => s.key === "money");
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-full hover:bg-white/10" aria-label="Share this recap" title="Share">
-        <Share2 className="size-5" />
-      </button>
-      {open && <ShareDialog kind="recap" year={stats.period === "all" ? null : stats.period} title={`${stats.label} recap`} enabled={ws.sharingEnabled} recapPhotos={stats.mosaic.map((p) => ({ id: p.id, thumb: p.thumbUrl }))} onOpenChange={setOpen} />}
+      <Tooltip content="Share a read-only link" side="bottom">
+        <button type="button" onClick={() => setOpen(true)} className="grid size-10 place-items-center rounded-full hover:bg-white/10" aria-label="Share this recap">
+          <Share2 className="size-5" />
+        </button>
+      </Tooltip>
+      {open && (
+        <ShareDialog
+          kind="recap"
+          year={story.year}
+          title={`${story.year} recap`}
+          enabled={ws.sharingEnabled}
+          recapPhotos={story.photos.slice(0, 12).map((p) => ({ id: p.id, thumb: p.thumbUrl ?? p.url }))}
+          recap={{ included: includedLines(story), moneyAllowed: hasMoney }}
+          onOpenChange={setOpen}
+        />
+      )}
     </>
   );
 }

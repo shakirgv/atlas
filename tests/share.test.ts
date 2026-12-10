@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { computeRecap } from "@/lib/recap";
+import { computeStory } from "@/lib/recap";
+import { recapFixture } from "@/lib/recap-fixture";
 import { buildMemoryView, buildRecapView, buildTripView, createRateLimiter, isLikelyBot, isShareValid, parseShareConfig, shareablePhotoIds, shareConfigSchema, type ShareConfig } from "@/lib/share";
 
 const config = (over: Partial<ShareConfig> = {}): ShareConfig => ({ ...shareConfigSchema.parse({}), ...over });
@@ -27,10 +28,10 @@ describe("token validity", () => {
 
 describe("defaults", () => {
   it("is private by default", () => {
-    expect(config()).toEqual({ exact_locations: false, show_dates: true, include_itinerary: false, preview_image: true, excluded_photo_ids: [], include_tags: false, memory_ids: [] });
+    expect(config()).toEqual({ exact_locations: false, show_dates: true, include_itinerary: false, preview_image: true, excluded_photo_ids: [], include_tags: false, memory_ids: [], include_money: false });
   });
   it("falls back to the most private settings on bad stored config", () => {
-    expect(parseShareConfig({ exact_locations: "yes" })).toEqual({ exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [], include_tags: false, memory_ids: [] });
+    expect(parseShareConfig({ exact_locations: "yes" })).toEqual({ exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [], include_tags: false, memory_ids: [], include_money: false });
     expect(parseShareConfig({}).show_dates).toBe(true);
   });
 });
@@ -143,33 +144,28 @@ describe("trip view", () => {
 });
 
 describe("recap view", () => {
-  const stats = computeRecap(
-    {
-      today: "2026-12-31",
-      stays: [{ id: "it", code: "IT", name: "Italy", flag: "F", status: "visited", arrive: "2026-05-01", depart: "2026-05-10" }],
-      stops: [
-        { key: "a", kind: "city", id: "a", tripCountryId: "it", name: "Rome", lat: 41.890251, lng: 12.492373, arrive: "2026-05-01", mode: null },
-        { key: "b", kind: "city", id: "b", tripCountryId: "it", name: "Florence", lat: 43.7696, lng: 11.2558, arrive: "2026-05-05", mode: "train" },
-      ],
-      places: [],
-      expenses: [{ date: "2026-05-02", kind: "actual", category: "food", amount_base: 987654 }],
-      memories: [{ id: "m1", date: "2026-05-02", title: "T", body: "Body text" }],
-      photos: [{ id: "a", url: "SECRET-URL", thumbUrl: "SECRET-URL", date: "2026-05-02", caption: null, linked: "memory" }],
-    },
-    2026,
-  );
+  const story = computeStory(recapFixture("2027-04-20", { includeMoney: true }), 2027);
 
-  it("never contains money", () => {
-    expect(stats.money?.total).toBe(987654);
-    const view = buildRecapView(stats, [photo("a")], config());
+  it("never contains money unless the link was made with it", () => {
+    expect(story.slides.some((s) => s.key === "money")).toBe(true);
+    const view = buildRecapView(story, [photo("ph-snow")], config());
     expectNoLeak(view);
-    expect(JSON.stringify(view)).not.toMatch(/SECRET|money|spent|fees/i);
+    expect(JSON.stringify(view)).not.toMatch(/spent|per day|1,200|1 200/i);
+    expect(buildRecapView(story, [], config({ include_money: true })).stats.map((s) => s.label)).toContain("spent");
+  });
+  it("never contains private or left-out memories", () => {
+    expect(JSON.stringify(buildRecapView(story, [], config()))).not.toMatch(/private note|Left out/i);
   });
   it("is city-level by default", () => {
-    expect(buildRecapView(stats, [], config()).points).toEqual([{ lat: 41.9, lng: 12.5 }, { lat: 43.8, lng: 11.3 }]);
+    expect(buildRecapView(story, [], config()).points[0]).toEqual({ lat: 55.8, lng: 37.6 });
   });
-  it("serves only mosaic photos that weren't unticked", () => {
-    expect([...shareablePhotoIds(buildRecapView(stats, [photo("a"), photo("other")], config()))]).toEqual(["a"]);
-    expect([...shareablePhotoIds(buildRecapView(stats, [photo("a")], config({ excluded_photo_ids: ["a"] })))]).toEqual([]);
+  it("serves only the story's own photos that weren't unticked", () => {
+    expect([...shareablePhotoIds(buildRecapView(story, [photo("ph-snow"), photo("ph-secret"), photo("ph-wiki")], config()))]).toEqual(["ph-snow"]);
+    expect([...shareablePhotoIds(buildRecapView(story, [photo("ph-snow")], config({ excluded_photo_ids: ["ph-snow"] })))]).toEqual([]);
+  });
+  it("labels a planning year's numbers as planned", () => {
+    const planning = buildRecapView(computeStory(recapFixture("2026-12-10"), 2026), [], config());
+    expect(planning.title).toBe("2026: the year I planned");
+    expect(planning.stats.map((s) => s.label)).toEqual(expect.arrayContaining(["countries planned", "days planned"]));
   });
 });

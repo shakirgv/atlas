@@ -1,289 +1,391 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Clapperboard, Compass, Download, FileArchive, GalleryVertical, Loader2, Play, X } from "lucide-react";
+import { Clapperboard, Compass, Download, FileArchive, GalleryVertical, Loader2, Maximize2, Minimize2, Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
-import { downloadBlob, embedFonts, fontStack, inlineImages, serializeSvg, svgToPng } from "@/lib/export-image";
-import type { RecapStats, SlideKey } from "@/lib/recap";
+import { downloadBlob, fontStack } from "@/lib/export-image";
+import { slideSeconds, type RecapStory, type RecapYear } from "@/lib/recap";
+import type { RecapSpeed } from "@/lib/prefs";
+import { videoSupport } from "@/lib/video/encode";
 import { cn } from "@/lib/utils";
+import { useReducedMotion } from "@/hooks/use-media-query";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { VideoExportProgress, type VideoExportState } from "@/components/common/video-export-progress";
-import { snapshotsIdle } from "@/components/map/map-snapshot";
-import { encodeVideo, preloadImages, videoSupport } from "@/lib/video/encode";
-import { slideshowAt } from "@/lib/video/timeline";
-import { RecapSlide, SLIDE_H, SLIDE_W, type SlideFonts } from "./recap-slide";
+import { createRecapRenderer, renderRecapVideo } from "./recap-export";
+import { useRecapMap } from "./recap-map";
+import { RecapSlideSvg, slideBackground, slidePhoto, slideSummary, type SlideFonts } from "./recap-slide";
+import { useAccent } from "./use-accent";
 
-const SIZE = { width: SLIDE_W, height: SLIDE_H };
-/** Recap video: seconds each slide is on screen, and how much of that is the crossfade into the next. */
-const VIDEO_SLIDE_SECONDS = 3.5;
-const VIDEO_FADE_SECONDS = 0.7;
+/** A hold longer than this pauses instead of moving on. */
+const HOLD_MS = 220;
+const SWIPE_PX = 50;
 
-/** Draws an image filling the frame, zoomed about its centre. */
-function drawZoomed(ctx: CanvasRenderingContext2D, img: HTMLImageElement, zoom: number, alpha: number) {
-  const w = SLIDE_W * zoom;
-  const h = SLIDE_H * zoom;
-  ctx.globalAlpha = alpha;
-  ctx.drawImage(img, (SLIDE_W - w) / 2, (SLIDE_H - h) / 2, w, h);
-  ctx.globalAlpha = 1;
+function ToolButton({ label, onClick, disabled, pressed, children }: { label: string; onClick: () => void; disabled?: boolean; pressed?: boolean; children: React.ReactNode }) {
+  return (
+    <Tooltip content={label} side="bottom">
+      <button type="button" onClick={onClick} disabled={disabled} aria-label={label} aria-pressed={pressed} className="grid size-10 place-items-center rounded-full hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white/70 disabled:opacity-50">
+        {children}
+      </button>
+    </Tooltip>
+  );
 }
 
-/** Waits until the route slide's TomTom map picture is drawn and on the slide. */
-async function mapsReady() {
-  await snapshotsIdle();
-  await new Promise((r) => setTimeout(r, 80));
+/** The year chips: the same look as before, with a dot for Travelled (filled) or Planning (ring). */
+function YearChips({ years, current }: { years: RecapYear[]; current: number }) {
+  if (!years.length) return null;
+  return (
+    <nav className="scrollbar-none flex max-w-[46vw] gap-1 overflow-x-auto" aria-label="Recap year">
+      {years.map((y) => (
+        <Link
+          key={y.year}
+          href={`/recap/${y.year}`}
+          aria-current={current === y.year ? "page" : undefined}
+          aria-label={`${y.year}, ${y.kind === "travelled" ? "Travelled" : "Planning"}`}
+          title={y.kind === "travelled" ? "Travelled" : "Planning"}
+          className={cn("num inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm", current === y.year ? "bg-white text-black" : "text-white/70 hover:text-white")}
+        >
+          <span aria-hidden className={cn("size-1.5 rounded-full", y.kind === "travelled" ? "bg-current" : "border border-current")} />
+          {y.year}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
-/** Same pipeline as the map export. Photos become data URLs first, or the canvas couldn't be exported. */
-async function slideToPng(svg: SVGSVGElement, fonts: SlideFonts) {
-  const copy = svg.cloneNode(true) as SVGSVGElement;
-  await inlineImages(copy);
-  const css = await embedFonts([fonts.display, fonts.body, fonts.flags]);
-  return svgToPng(serializeSvg(copy, SIZE, css), SIZE);
-}
-
-/** Full-screen story with a scroll view. `embedded` keeps it inside its parent. */
-export function RecapView({ stats, slides, currency, years, embedded, share }: { stats: RecapStats; slides: SlideKey[]; currency: string; years: number[]; embedded?: boolean; share?: React.ReactNode }) {
+/** Full-screen story: 9:16 frame, autoplay, hold or Space to pause, taps, arrows, swipes and exports. `embedded` keeps it inside its parent. */
+export function RecapView({ story, years, speed = "normal", embedded, share }: { story: RecapStory; years: RecapYear[]; speed?: RecapSpeed; embedded?: boolean; share?: React.ReactNode }) {
+  const router = useRouter();
+  const reduce = useReducedMotion();
+  const slides = story.slides;
+  const last = slides.length - 1;
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [elapsed, setElapsed] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [held, setHeld] = useState(false);
   const [scrolling, setScrolling] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const [fonts, setFonts] = useState<SlideFonts>({ display: "serif", body: "sans-serif", flags: "sans-serif" });
-  const [busy, setBusy] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState<"one" | "all" | "video" | null>(null);
   const [video, setVideo] = useState<VideoExportState | null>(null);
   const [fallback, setFallback] = useState(false);
   const videoAbort = useRef<AbortController | null>(null);
-  const current = useRef<SVGSVGElement>(null);
-  const hidden = useRef<(SVGSVGElement | null)[]>([]);
-  const touch = useRef<number | null>(null);
-  const last = slides.length - 1;
+  const shell = useRef<HTMLDivElement>(null);
+  const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> | null; held: boolean } | null>(null);
   const slide = slides[index] ?? slides[0];
-  const name = useMemo(() => `atlas-recap-${String(stats.period)}`, [stats.period]);
+  const duration = slide ? slideSeconds(slide.key, speed) : 5;
+  // Reduced motion: every slide is shown finished, and nothing moves on by itself.
+  const stopped = reduce || paused || held || busy !== null || scrolling;
+  const t = reduce ? Infinity : elapsed / 1000;
+  const name = `atlas-recap-${story.year}`;
+  const main = slide ? slidePhoto(slide) : null;
+  const accent = useAccent(main);
+  const map = useRecapMap(slide);
 
   useEffect(() => {
-    const t = setTimeout(() => setFonts({ display: fontStack("--font-fraunces"), body: fontStack("--font-geist"), flags: `${fontStack("--font-flags")}, ${fontStack("--font-geist")}` }), 0);
-    return () => clearTimeout(t);
+    const id = setTimeout(() => setFonts({ display: fontStack("--font-fraunces"), body: fontStack("--font-geist"), flags: `${fontStack("--font-flags")}, ${fontStack("--font-geist")}` }), 0);
+    return () => clearTimeout(id);
   }, []);
 
-  const go = useCallback(
-    (delta: number) => {
-      setDirection(delta);
-      setIndex((i) => Math.min(last, Math.max(0, i + delta)));
+  const goTo = useCallback(
+    (i: number) => {
+      const next = Math.min(last, Math.max(0, i));
+      setDirection(next >= index ? 1 : -1);
+      setIndex(next);
+      setElapsed(0);
     },
-    [last],
+    [index, last],
   );
+
+  // The clock: drives the animations and moves on when a slide's time is up. Stops at the end.
+  useEffect(() => {
+    if (stopped || !slide) return;
+    let raf = 0;
+    let prev = performance.now();
+    const tick = (now: number) => {
+      const dt = now - prev;
+      prev = now;
+      setElapsed((e) => e + dt);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [stopped, slide]);
+
+  useEffect(() => {
+    if (elapsed < duration * 1000) return;
+    if (index < last) {
+      const id = setTimeout(() => goTo(index + 1), 0);
+      return () => clearTimeout(id);
+    }
+    const id = setTimeout(() => setPaused(true), 0);
+    return () => clearTimeout(id);
+  }, [elapsed, duration, index, last, goTo]);
+
+  const close = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    router.push("/");
+  }, [router]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (scrolling) return;
-      if (e.key === "ArrowRight" || e.key === " ") {
+      if (scrolling || (e.target as HTMLElement | null)?.closest("input, textarea, [role=dialog]")) return;
+      if (e.key === "ArrowRight") goTo(index + 1);
+      else if (e.key === "ArrowLeft") goTo(index - 1);
+      else if (e.key === " ") {
         e.preventDefault();
-        go(1);
-      }
-      if (e.key === "ArrowLeft") go(-1);
+        if (index === last && elapsed >= duration * 1000) goTo(0);
+        setPaused((p) => !p);
+      } else if (e.key === "Escape" && !embedded && !document.fullscreenElement) close();
+      else return;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, scrolling]);
+  }, [goTo, index, last, elapsed, duration, scrolling, embedded, close]);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void shell.current?.requestFullscreen?.().catch(() => toast.error("Fullscreen isn't available here."));
+  };
+
+  // Tap the left third to go back, the rest to go on; hold to pause; swipe sideways on a phone.
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    const p = { x: e.clientX, y: e.clientY, timer: null as ReturnType<typeof setTimeout> | null, held: false };
+    p.timer = setTimeout(() => {
+      p.held = true;
+      setHeld(true);
+    }, HOLD_MS);
+    press.current = p;
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const p = press.current;
+    press.current = null;
+    if (!p) return;
+    if (p.timer) clearTimeout(p.timer);
+    if (p.held) {
+      setHeld(false);
+      return;
+    }
+    const dx = e.clientX - p.x;
+    if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(e.clientY - p.y)) return goTo(index + (dx < 0 ? 1 : -1));
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    goTo(index + (e.clientX - box.left < box.width / 3 ? -1 : 1));
+  };
+  const onPointerCancel = () => {
+    if (press.current?.timer) clearTimeout(press.current.timer);
+    press.current = null;
+    setHeld(false);
+  };
+
+  useEffect(() => () => videoAbort.current?.abort(), []);
 
   const downloadOne = async () => {
-    if (!current.current || !slide) return;
+    if (!slide) return;
     setBusy("one");
+    let r: Awaited<ReturnType<typeof createRecapRenderer>> | null = null;
     try {
-      await document.fonts.ready;
-      await mapsReady();
-      downloadBlob(await slideToPng(current.current!, fonts), `${name}-${String(index + 1).padStart(2, "0")}-${slide}.png`);
+      r = await createRecapRenderer({ ...story, slides: [slide] }, fonts);
+      downloadBlob(await r.png(0), `${name}-${String(index + 1).padStart(2, "0")}-${slide.key}.png`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not export the slide.");
     } finally {
+      r?.dispose();
       setBusy(null);
     }
   };
 
   const downloadAll = async () => {
     setBusy("all");
-    setAll(true);
+    let r: Awaited<ReturnType<typeof createRecapRenderer>> | null = null;
     try {
-      // Every slide is mounted off screen for this, then taken down again.
-      await new Promise((r) => setTimeout(r, 60));
-      await mapsReady();
+      r = await createRecapRenderer(story, fonts);
       const JSZip = (await import("jszip")).default;
       const zip = new JSZip();
-      for (let i = 0; i < slides.length; i++) {
-        const svg = hidden.current[i];
-        if (svg) zip.file(`${name}-${String(i + 1).padStart(2, "0")}-${slides[i]}.png`, await slideToPng(svg, fonts), { compression: "STORE" });
-      }
+      for (let i = 0; i < slides.length; i++) zip.file(`${name}-${String(i + 1).padStart(2, "0")}-${slides[i]!.key}.png`, await r.png(i), { compression: "STORE" });
       downloadBlob(await zip.generateAsync({ type: "blob" }), `${name}.zip`);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not export the slides.");
     } finally {
-      setAll(false);
+      r?.dispose();
       setBusy(null);
     }
   };
 
-  useEffect(() => () => videoAbort.current?.abort(), []);
-
-  /** All slides as one video: each holds, then crossfades into the next, rendered frame by frame. */
   const downloadVideo = async () => {
     const ac = new AbortController();
     videoAbort.current = ac;
     setBusy("video");
-    setAll(true);
     setVideo({ phase: "preparing", label: "Preparing the slides…", fraction: 0 });
-    const urls: string[] = [];
+    let r: Awaited<ReturnType<typeof createRecapRenderer>> | null = null;
     try {
-      const support = await videoSupport(SLIDE_W, SLIDE_H);
+      const support = await videoSupport();
       if (!support) throw new Error("This browser can't export video. Try Chrome, Edge or Safari.");
       setFallback(support.mode === "recorder");
-      await document.fonts.ready;
-      await new Promise((r) => setTimeout(r, 60));
-      await mapsReady();
-      for (let i = 0; i < slides.length; i++) {
-        if (ac.signal.aborted) return;
-        const svg = hidden.current[i];
-        if (!svg) throw new Error("Could not prepare the slides.");
-        urls.push(URL.createObjectURL(await slideToPng(svg, fonts)));
-        setVideo({ phase: "preparing", label: "Preparing the slides…", fraction: (i + 1) / slides.length });
-      }
-      setAll(false);
-      // Every slide is decoded before frame 0, so no frame waits on an image.
-      const images = await preloadImages(urls, ac.signal);
-      const out = await encodeVideo({
-        width: SLIDE_W,
-        height: SLIDE_H,
-        seconds: images.length * VIDEO_SLIDE_SECONDS,
-        signal: ac.signal,
-        onProgress: (e) => setVideo({ phase: "rendering", ...e }),
-        renderFrame: (ctx, t) => {
-          const f = slideshowAt(t, images.length, VIDEO_SLIDE_SECONDS, VIDEO_FADE_SECONDS);
-          ctx.fillStyle = "#07090D";
-          ctx.fillRect(0, 0, SLIDE_W, SLIDE_H);
-          drawZoomed(ctx, images[f.index]!, f.zoom, 1);
-          if (f.next !== null) drawZoomed(ctx, images[f.next]!, f.nextZoom, f.mix);
-        },
-      });
+      r = await createRecapRenderer(story, fonts, ac.signal, (fraction) => setVideo({ phase: "preparing", label: "Preparing the slides…", fraction }));
+      const out = await renderRecapVideo(r, story, ac.signal, (p) => setVideo({ phase: "rendering", ...p }));
       downloadBlob(out.blob, `${name}.${out.ext}`);
     } catch (e) {
       if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Could not export the video.");
     } finally {
-      urls.forEach((u) => URL.revokeObjectURL(u));
+      r?.dispose();
       videoAbort.current = null;
       setVideo(null);
-      setAll(false);
       setBusy(null);
     }
   };
 
-  if (!slide) {
-    return (
-      <div className="mx-auto max-w-xl py-16">
-        <EmptyState icon={Compass} title={`Nothing to recap for ${stats.label} yet`} description="Past trips, expenses, memories and photos appear here." action={<Button variant="secondary" asChild><Link href="/">Back to the dashboard</Link></Button>} />
-      </div>
-    );
-  }
+  const summary = useMemo(() => (slide ? slideSummary(slide, story) : ""), [slide, story]);
+  const frame = embedded ? "relative h-[820px] overflow-hidden rounded-2xl" : "fixed inset-0 z-50";
 
-  const shell = embedded ? "relative h-[820px] overflow-hidden rounded-2xl" : "fixed inset-0 z-50";
-
-  return (
-    <div className={cn(shell, "flex flex-col bg-[#07090D] text-white")} data-testid="recap">
-      <div className="absolute inset-x-0 top-0 z-20 flex flex-col gap-2 bg-gradient-to-b from-black/70 to-transparent p-3 pb-6">
-        {!scrolling && (
-          <div className="mx-auto flex w-full max-w-md gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={slides.length} aria-valuenow={index + 1} aria-label={`Slide ${index + 1} of ${slides.length}`}>
-            {slides.map((key, i) => (
-              <span key={key} className={cn("h-1 flex-1 rounded-full transition-colors", i <= index ? "bg-white" : "bg-white/25")} />
-            ))}
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            <Link href="/" className="grid size-10 place-items-center rounded-full hover:bg-white/10" aria-label="Close recap">
+  const topBar = (
+    <div className="relative z-20 flex items-center justify-between gap-2 p-3">
+      <div className="flex min-w-0 items-center gap-1">
+        {!embedded && (
+          <Tooltip content="Close (Esc)" side="bottom">
+            <Link href="/" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Close recap">
               <X className="size-5" />
             </Link>
-            {years.length > 1 && (
-              <nav className="scrollbar-none flex max-w-[40vw] gap-1 overflow-x-auto" aria-label="Recap year">
-                {years.map((y) => (
-                  <Link key={y} href={`/recap/${y}`} aria-current={stats.period === y ? "page" : undefined} className={cn("num rounded-full px-2.5 py-1 text-sm", stats.period === y ? "bg-white text-black" : "text-white/70 hover:text-white")}>
-                    {y}
-                  </Link>
-                ))}
-              </nav>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
-            {share}
-            <button type="button" onClick={() => setScrolling((s) => !s)} className="grid size-10 place-items-center rounded-full hover:bg-white/10" aria-label={scrolling ? "Story view" : "Scroll view"} aria-pressed={scrolling} title={scrolling ? "Story view" : "Scroll view"}>
-              {scrolling ? <Play className="size-5" /> : <GalleryVertical className="size-5" />}
-            </button>
-            {!scrolling && (
-              <button type="button" onClick={downloadOne} disabled={Boolean(busy)} className="grid size-10 place-items-center rounded-full hover:bg-white/10 disabled:opacity-50" aria-label="Download this slide" title="Download this slide">
-                {busy === "one" ? <Loader2 className="size-5 animate-spin" /> : <Download className="size-5" />}
-              </button>
-            )}
-            <button type="button" onClick={downloadVideo} disabled={Boolean(busy)} className="grid size-10 place-items-center rounded-full hover:bg-white/10 disabled:opacity-50" aria-label="Download as video" title="Download as video">
-              {busy === "video" ? <Loader2 className="size-5 animate-spin" /> : <Clapperboard className="size-5" />}
-            </button>
-            <button type="button" onClick={downloadAll} disabled={Boolean(busy)} className="grid size-10 place-items-center rounded-full hover:bg-white/10 disabled:opacity-50" aria-label="Download all slides" title="Download all">
-              {busy === "all" ? <Loader2 className="size-5 animate-spin" /> : <FileArchive className="size-5" />}
-            </button>
-          </div>
-        </div>
+          </Tooltip>
+        )}
+        <YearChips years={years} current={story.year} />
       </div>
-
-      {scrolling ? (
-        <div className="flex-1 overflow-y-auto px-3 pb-8 pt-20" data-testid="recap-scroll">
-          <div className="mx-auto flex max-w-md flex-col gap-4">
-            {slides.map((key) => (
-              <RecapSlide key={key} slide={key} stats={stats} currency={currency} fonts={fonts} className="w-full rounded-2xl" />
-            ))}
-          </div>
-        </div>
-      ) : (
-        <div
-          className="relative flex-1 touch-pan-y select-none overflow-hidden"
-          onTouchStart={(e) => {
-            touch.current = e.touches[0]!.clientX;
-          }}
-          onTouchEnd={(e) => {
-            if (touch.current === null) return;
-            const dx = e.changedTouches[0]!.clientX - touch.current;
-            touch.current = null;
-            if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-          }}
-        >
-          <AnimatePresence mode="wait" initial={false} custom={direction}>
-            <motion.div key={slide} className="absolute inset-0 grid place-items-center" initial={{ opacity: 0, x: direction * 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: direction * -24 }} transition={{ duration: 0.2, ease: "easeOut" }}>
-              <RecapSlide ref={current} slide={slide} stats={stats} currency={currency} fonts={fonts} className="h-full max-h-full w-auto max-w-full" />
-            </motion.div>
-          </AnimatePresence>
-          <button type="button" onClick={() => go(-1)} disabled={index === 0} className="absolute inset-y-0 left-0 z-10 flex w-1/3 items-center justify-start pl-2 text-white/70 hover:text-white disabled:pointer-events-none disabled:opacity-0" aria-label="Previous slide">
-            <ChevronLeft className="size-7" />
-          </button>
-          <button type="button" onClick={() => go(1)} disabled={index === last} className="absolute inset-y-0 right-0 z-10 flex w-2/3 items-center justify-end pr-2 text-white/70 hover:text-white disabled:pointer-events-none disabled:opacity-0" aria-label="Next slide">
-            <ChevronRight className="size-7" />
-          </button>
-        </div>
-      )}
-
-      {video && <VideoExportProgress state={video} fallback={fallback} onCancel={() => videoAbort.current?.abort()} className="absolute inset-x-4 bottom-6 z-30 mx-auto max-w-md" />}
-
-      {all && (
-        <div aria-hidden className="pointer-events-none fixed top-0" style={{ left: -20000, width: SLIDE_W, height: SLIDE_H }}>
-          {slides.map((key, i) => (
-            <RecapSlide
-              key={key}
-              ref={(el) => {
-                hidden.current[i] = el;
-              }}
-              slide={key}
-              stats={stats}
-              currency={currency}
-              fonts={fonts}
-            />
-          ))}
+      {slide && (
+        <div className="flex shrink-0 items-center gap-0.5">
+          {share}
+          <ToolButton label={scrolling ? "Story view" : "Scroll view"} onClick={() => setScrolling((s) => !s)} pressed={scrolling}>
+            {scrolling ? <Play className="size-5" /> : <GalleryVertical className="size-5" />}
+          </ToolButton>
+          {!scrolling && (
+            <ToolButton label="Download this slide (PNG)" onClick={downloadOne} disabled={busy !== null}>
+              {busy === "one" ? <Loader2 className="size-5 animate-spin" /> : <Download className="size-5" />}
+            </ToolButton>
+          )}
+          <ToolButton label="Download all slides (ZIP)" onClick={downloadAll} disabled={busy !== null}>
+            {busy === "all" ? <Loader2 className="size-5 animate-spin" /> : <FileArchive className="size-5" />}
+          </ToolButton>
+          <ToolButton label="Export video" onClick={downloadVideo} disabled={busy !== null}>
+            {busy === "video" ? <Loader2 className="size-5 animate-spin" /> : <Clapperboard className="size-5" />}
+          </ToolButton>
+          {!embedded && (
+            <ToolButton label={fullscreen ? "Exit fullscreen" : "Present (fullscreen)"} onClick={toggleFullscreen} pressed={fullscreen}>
+              {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
+            </ToolButton>
+          )}
         </div>
       )}
     </div>
   );
+
+  if (!slide) {
+    return (
+      <div ref={shell} className={cn(frame, "flex flex-col bg-[#07090D] text-white")} data-testid="recap">
+        {topBar}
+        <div className="mx-auto max-w-xl flex-1 px-4 py-16">
+          <EmptyState
+            icon={Compass}
+            title={`Nothing to recap for ${story.year}`}
+            description="A recap appears for a year with a completed trip day, or with trips planned in it. Photos alone don't make a year."
+            action={
+              <Button variant="secondary" asChild>
+                <Link href="/">Back to the dashboard</Link>
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={shell} className={cn(frame, "flex flex-col overflow-hidden bg-[#07090D] text-white")} data-testid="recap">
+      {/* The empty sides on a wide screen: the slide's own picture or colour, blurred and darkened. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 transition-[background-color] duration-700" style={{ backgroundColor: slideBackground(slide.key) }}>
+        {main && !scrolling && <div className="absolute inset-[-10%] scale-110 bg-cover bg-center opacity-60 blur-3xl brightness-[0.45] saturate-150 transition-opacity duration-700" style={{ backgroundImage: `url("${main}")` }} />}
+        <div className="absolute inset-0" style={{ background: `radial-gradient(ellipse at 50% 40%, ${accent}26 0%, transparent 60%), linear-gradient(to bottom, rgba(7,9,13,.55), rgba(7,9,13,.85))` }} />
+      </div>
+
+      {topBar}
+
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {`Slide ${index + 1} of ${slides.length}. ${summary}`}
+      </p>
+
+      {scrolling ? (
+        <div className="relative z-10 flex-1 overflow-y-auto px-3 pb-8" data-testid="recap-scroll">
+          <div className="mx-auto flex max-w-md flex-col gap-4">
+            {slides.map((s, i) => (
+              <ScrollSlide key={`${s.key}-${i}`} slide={s} story={story} fonts={fonts} speed={speed} />
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-2 pb-3 sm:pb-6">
+          <div className="relative aspect-[9/16] h-full max-h-full max-w-full overflow-hidden rounded-[28px] shadow-[0_30px_80px_rgba(0,0,0,.55)] ring-1 ring-white/10">
+            {/* Progress: one bar per slide; click one to jump there. */}
+            <div className="absolute inset-x-0 top-0 z-20 flex gap-1 bg-gradient-to-b from-black/50 to-transparent px-3 pb-6 pt-3" role="group" aria-label={`Slide ${index + 1} of ${slides.length}`}>
+              {slides.map((s, i) => {
+                const fill = i < index ? 1 : i > index ? 0 : reduce ? 1 : Math.min(1, elapsed / (duration * 1000));
+                return (
+                  <button key={`${s.key}-${i}`} type="button" onClick={() => goTo(i)} className="group flex h-4 flex-1 items-center" aria-label={`Go to slide ${i + 1}`} aria-current={i === index ? "step" : undefined}>
+                    <span className="block h-1 w-full overflow-hidden rounded-full bg-white/30 group-hover:bg-white/45">
+                      <span className="block h-full rounded-full bg-white" style={{ width: `${fill * 100}%` }} />
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {(paused || held) && !reduce && (
+              <div className="pointer-events-none absolute left-1/2 top-9 z-20 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-xs font-medium backdrop-blur" role="status">
+                <Pause className="size-3" /> Paused
+              </div>
+            )}
+            <div className="absolute inset-0 touch-pan-y select-none" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onPointerLeave={onPointerCancel} onContextMenu={(e) => e.preventDefault()}>
+              <AnimatePresence initial={false} custom={direction}>
+                <motion.div
+                  key={`${slide.key}-${index}`}
+                  className="absolute inset-0"
+                  initial={reduce ? { opacity: 0 } : { opacity: 0, x: `${direction * 12}%` }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={reduce ? { opacity: 0 } : { opacity: 0, x: `${direction * -12}%` }}
+                  transition={{ duration: reduce ? 0.15 : 0.35, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <RecapSlideSvg slide={slide} story={story} t={t} duration={duration} fonts={fonts} accent={accent} assets={{ img: (u) => u ?? null, map }} label={summary} className="size-full" />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+            {reduce && (
+              <div className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-2">
+                <Button size="sm" variant="secondary" onClick={() => goTo(index - 1)} disabled={index === 0}>
+                  Previous slide
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => goTo(index + 1)} disabled={index === last}>
+                  Next slide
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {video && <VideoExportProgress state={video} fallback={fallback} onCancel={() => videoAbort.current?.abort()} className="absolute inset-x-4 bottom-6 z-30 mx-auto max-w-md" />}
+    </div>
+  );
+}
+
+/** A finished slide in the scroll view, with its own map and accent. */
+function ScrollSlide({ slide, story, fonts, speed }: { slide: RecapStory["slides"][number]; story: RecapStory; fonts: SlideFonts; speed: RecapSpeed }) {
+  const map = useRecapMap(slide);
+  const accent = useAccent(slidePhoto(slide));
+  return <RecapSlideSvg slide={slide} story={story} t={Infinity} duration={slideSeconds(slide.key, speed)} fonts={fonts} accent={accent} assets={{ img: (u) => u ?? null, map }} label={slideSummary(slide, story)} className="w-full rounded-2xl" />;
 }
