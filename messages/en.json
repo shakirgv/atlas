@@ -7054,6 +7054,9 @@
       "search": "Search a time zone",
       "searchPlaceholder": "Search a city, e.g. New York",
       "remove": "Remove {name}"
-    }
+    },
+    "day": "Day",
+    "night": "Night",
+    "faceLabel": "{city}: {time}"
   }
 }

@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Clock3, Loader2, Plus, X } from "lucide-react";
+import { Clock3, Loader2, Moon, Plus, Sun, X } from "lucide-react";
 import { toast } from "sonner";
 import { savePrefs } from "@/actions/settings";
 import { useNow } from "@/hooks/use-now";
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useWorkspace } from "@/components/shell/workspace";
+import { AnalogClock, isNight, wallClock } from "./analog-clock";
 
 const ROLE_LABEL: Record<ClockRole, string> = { home: "Home", current: "Here", next: "Next", custom: "" };
 
@@ -45,20 +46,33 @@ function ClockRow({ clock, now, homeTz, large }: { clock: WorldClock; now: Date;
   );
 }
 
-/** Dashboard card: the clocks, large. */
+/** Dashboard card: a live round clock per zone, with the city, the time and how far it is from home. */
 export function WorldClocksCard() {
-  const now = useNow(30_000);
+  const now = useNow(1_000);
   const { clocks, homeTz } = useWorldClocks();
   if (clocks.length < 2 || !now) return null;
   return (
     <section className="card p-4" aria-label="World clocks">
-      <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
         <Clock3 className="size-4 text-accent" aria-hidden /> World clocks
       </h2>
-      <ul className="divide-y divide-border">
-        {clocks.map((c) => (
-          <ClockRow key={c.tz} clock={c} now={now} homeTz={homeTz} large />
-        ))}
+      <ul className={cn("grid gap-x-2 gap-y-4", clocks.length === 2 || clocks.length === 4 ? "grid-cols-2" : "grid-cols-3")}>
+        {clocks.map((c) => {
+          const off = c.role === "home" ? null : offsetLabel(offsetFromHome(c.tz, homeTz, now));
+          const night = isNight(wallClock(c.tz, now).h);
+          const time = formatLocalTime(c.tz, now);
+          return (
+            <li key={c.tz} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
+              <AnalogClock tz={c.tz} now={now} size={clocks.length > 3 ? 88 : 100} label={`${c.label}: ${time}`} />
+              <span className="mt-1 flex max-w-full items-center gap-1 truncate text-sm font-medium">
+                {night ? <Moon className="size-3.5 shrink-0 text-muted" aria-label="Night" /> : <Sun className="size-3.5 shrink-0 text-[#F2A93B]" aria-label="Day" />}
+                <span className="truncate">{c.label.split(",")[0]}</span>
+              </span>
+              <span className="text-lg font-semibold leading-none tabular-nums">{time}</span>
+              <span className="text-xs text-muted">{[ROLE_LABEL[c.role], off && off !== "same time" ? off : off ? "same time" : null].filter(Boolean).join(" · ")}</span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

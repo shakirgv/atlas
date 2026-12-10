@@ -64,3 +64,13 @@ describe("call planner", () => {
     expect(goodCallHours(clocks, "Asia/Baku", "2027-01-22")).toEqual([]);
   });
 });
+
+describe("analog clock hands", () => {
+  it("read the wall time of the zone, DST included", async () => {
+    const { wallClock, isNight } = await import("@/components/clocks/analog-clock");
+    expect(wallClock("Asia/Baku", new Date("2027-01-22T20:54:07Z"))).toEqual({ h: 0, m: 54, s: 7 });
+    expect(wallClock("America/New_York", new Date("2027-01-22T20:54:07Z")).h).toBe(15);
+    expect(wallClock("America/New_York", new Date("2027-07-22T20:54:07Z")).h).toBe(16);
+    expect([isNight(0), isNight(6), isNight(19), isNight(20)]).toEqual([true, false, false, true]);
+  });
+});
