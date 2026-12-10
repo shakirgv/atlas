@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CopyCheck, Heart, Loader2, MapPin, NotebookPen, Search, Star, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { createPlace, createTicketBooking, loadCityDays, loadCityPlaces, updatePlace } from "@/actions/places";
+import { saveLocalAddress } from "@/actions/safety";
 import { placeSchema, type z } from "@/lib/validation";
 import { mapPoiCategory } from "@/lib/poi";
 import { DURATION_PRESETS, defaultVisitMinutes, formatDuration } from "@/lib/place-visit";
@@ -171,6 +172,11 @@ export function PlaceDialog({
   );
 
   const [dupDismissed, setDupDismissed] = useState(false);
+  // Tied to the place being edited, so opening another place starts from its own values.
+  const fresh = { for: place?.id ?? null, address: place?.local_address ?? "", translit: place?.local_translit ?? "" };
+  const [localState, setLocalState] = useState(fresh);
+  const local = localState.for === fresh.for ? localState : fresh;
+  const setLocal = (v: { address: string; translit: string }) => setLocalState({ ...v, for: fresh.for });
   // Itinerary days in the chosen city, for "Add to day". Loaded once per city.
   const [daysByCity, setDaysByCity] = useState<Record<string, { id: string; day_number: number; date: string | null }[]>>({});
   useEffect(() => {
@@ -218,6 +224,12 @@ export function PlaceDialog({
     start(async () => {
       const res = place ? await updatePlace(place.id, values) : await createPlace(values);
       if (!res.ok) return void toast.error(res.error);
+      // The local-language address (migration 030) is saved on its own, and only when it changed.
+      const savedId = place?.id ?? (res.data as { id?: string } | undefined)?.id;
+      if (savedId && (local.address.trim() !== (place?.local_address ?? "") || local.translit.trim() !== (place?.local_translit ?? ""))) {
+        const r = await saveLocalAddress({ kind: "place", id: savedId, local: local.address, translit: local.translit || null });
+        if (!r.ok) toast.error(r.error);
+      }
       toast.success(place ? "Place updated" : "Place added");
       if (res.data?.needsMigration) toast.warning(MIGRATION_PLANNING_NOTE);
       if (res.data?.dayError) toast.error(res.data.dayError);
@@ -419,6 +431,14 @@ export function PlaceDialog({
             <Field label="Address" htmlFor="place-address" error={errors.address?.message}>
               <Input id="place-address" {...register("address")} />
             </Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Address (local language)" htmlFor="place-local-address" hint="For the SOS taxi card, in the local script.">
+                <Input id="place-local-address" value={local.address} onChange={(e) => setLocal({ ...local, address: e.target.value })} />
+              </Field>
+              <Field label="Transliteration" htmlFor="place-local-translit">
+                <Input id="place-local-translit" value={local.translit} onChange={(e) => setLocal({ ...local, translit: e.target.value })} />
+              </Field>
+            </div>
             <div className="flex flex-col gap-1.5">
               <span className="flex items-center justify-between gap-2 text-[13px] font-medium">
                 Pin

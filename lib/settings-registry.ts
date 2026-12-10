@@ -24,6 +24,7 @@ export const GROUP_META: Record<SettingsGroup, { title: string; sections: Settin
       { id: "planning", title: "Planning defaults" },
       { id: "notifications", title: "Notifications" },
       { id: "language", title: "Language" },
+      { id: "safety", title: "Safety & health" },
     ],
   },
   security: {
@@ -88,6 +89,9 @@ export const SETTINGS_ENTRIES: SettingsEntry[] = [
   e("travel", "language", "s-daily-goal", "Daily goal", "new cards per day minutes"),
   e("travel", "language", "s-speech", "Speech voices", "voice tts speed transliteration pronunciation"),
   e("travel", "language", "s-recordings", "Delete my recordings", "recordings microphone"),
+  e("travel", "safety", "s-emergency-contacts", "Emergency contacts", "sos emergency family call whatsapp telegram"),
+  e("travel", "safety", "s-sleep-times", "Usual bedtime and wake-up", "sleep jet lag bed wake"),
+  e("travel", "safety", "s-sleep-adapt", "How fast you adapt", "jet lag slow normal"),
   e("security", "security", "s-authenticator", "Authenticator app", "two-factor 2fa totp mfa"),
   e("security", "security", "s-recovery-codes", "Recovery codes", "authenticator lost backup codes"),
   e("security", "security", "s-pin", "PIN for sensitive documents", "pin vault lock"),

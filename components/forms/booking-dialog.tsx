@@ -57,6 +57,9 @@ type S = {
   guests: string;
   phone: string;
   email: string;
+  /** A stay's address in the local language and script, and its transliteration (SOS taxi card). */
+  local_address: string;
+  local_translit: string;
   confirmation_no: string;
   cost: string;
   currency: string;
@@ -114,6 +117,8 @@ function initial(src: BookingDraft | null, zones: Zones | null | undefined, fall
     guests: str(d.guests),
     phone: str(d.phone),
     email: str(d.email),
+    local_address: str(d.local_address),
+    local_translit: str(d.local_translit),
     confirmation_no: str(b.confirmation_no),
     cost: str(b.cost),
     currency: str(b.currency) || fallback.currency,
@@ -352,6 +357,8 @@ export function BookingDialog({
         guests: s.guests ? Number(s.guests) : null,
         phone: s.phone.trim() || null,
         email: s.email.trim() || null,
+        local_address: stay ? s.local_address.trim() || null : null,
+        local_translit: stay ? s.local_translit.trim() || null : null,
       };
       const twoEnds = group === "transport";
       const res = await saveBooking(booking?.id ?? null, {
@@ -491,6 +498,16 @@ export function BookingDialog({
             <Field label={label(c.from, "fromLabel")} htmlFor="bk-from">
               <AddressField id="bk-from" label={c.from} value={s.fromLabel} endpoint={s.from} onChange={(l, e) => (set("fromLabel", l), set("from", e))} placeholder={s.type === "tour" ? "Red Square, by the GUM entrance" : "Address or place"} />
             </Field>
+          )}
+          {stay && (
+            <div className={halfOnWide}>
+              <Field label="Address (local language)" htmlFor="bk-local-address" hint="For the SOS taxi card, in the local script.">
+                <Input id="bk-local-address" value={s.local_address} onChange={(e) => set("local_address", e.target.value)} placeholder="Тверская ул., 3, Москва" />
+              </Field>
+              <Field label="Transliteration" htmlFor="bk-local-translit">
+                <Input id="bk-local-translit" value={s.local_translit} onChange={(e) => set("local_translit", e.target.value)} placeholder="Tverskaya ul., 3, Moskva" />
+              </Field>
+            </div>
           )}
 
           {/* When */}

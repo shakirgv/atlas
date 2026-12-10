@@ -11,6 +11,7 @@ import { Topbar } from "./topbar";
 import { WelcomeDialog } from "./welcome-dialog";
 import { QuickAddDialogs } from "./quick-add-dialogs";
 import { AiPanelProvider } from "@/components/ai/ai-panel";
+import { SosLauncher } from "@/components/sos/sos-launcher";
 import { useKeepScrollOnSave } from "@/hooks/use-keep-scroll-on-save";
 import { WorkspaceProvider, type QuickAddKind, type QuickAddRequest, type Workspace } from "./workspace";
 import { setPlanningPrefs, setUnitPrefs } from "@/lib/format";
@@ -87,6 +88,7 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
               </div>
             </div>
             <MobileNav />
+            <SosLauncher />
             <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
             <WelcomeDialog open={!workspace.settings?.display_name} />
             <QuickAddDialogs quick={quick} onClose={() => setQuick(null)} />

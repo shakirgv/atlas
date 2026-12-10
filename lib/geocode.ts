@@ -147,6 +147,65 @@ export async function tomtom(input: GeoQuery, key: string, fetcher: Fetcher = fe
   return (json.results ?? []).map(fromTomTom).filter((r): r is GeoResult => Boolean(r));
 }
 
+/* ------------------------------------------------- TomTom: nearby help and reverse lookup (SOS) */
+
+/** TomTom category ids for the SOS page's "Nearby help". */
+export const HELP_CATEGORIES = { hospital: 7321, pharmacy: 9361, police: 9221 } as const;
+export type HelpKind = keyof typeof HELP_CATEGORIES;
+export type NearbyResult = GeoResult & { kind: HelpKind; distance: number | null };
+
+export function nearbyUrl(kind: HelpKind, lat: number, lng: number, key: string, radius = 10_000, limit = 5): URL {
+  const url = new URL("https://api.tomtom.com/search/2/nearbySearch/.json");
+  url.searchParams.set("key", key);
+  url.searchParams.set("lat", String(lat));
+  url.searchParams.set("lon", String(lng));
+  url.searchParams.set("radius", String(radius));
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("categorySet", String(HELP_CATEGORIES[kind]));
+  url.searchParams.set("language", "en-GB");
+  return url;
+}
+
+/** The nearest hospitals, pharmacies or police stations around a point, nearest first. */
+export async function tomtomNearby(kind: HelpKind, lat: number, lng: number, key: string, fetcher: Fetcher = fetch): Promise<NearbyResult[]> {
+  let res: Response;
+  try {
+    res = await fetcher(nearbyUrl(kind, lat, lng, key), { signal: AbortSignal.timeout(TOMTOM_TIMEOUT) });
+  } catch (e) {
+    throw new ProviderError("tomtom", null, `TomTom unreachable: ${(e as Error).name}`);
+  }
+  if (!res.ok) throw new ProviderError("tomtom", res.status, `TomTom ${res.status}`);
+  const json = (await res.json()) as { results?: (TomTomResult & { dist?: number })[] };
+  return (json.results ?? [])
+    .map((r) => {
+      const g = fromTomTom(r);
+      return g ? { ...g, kind, distance: Number.isFinite(r.dist) ? Math.round(r.dist!) : null } : null;
+    })
+    .filter((r): r is NearbyResult => Boolean(r))
+    .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
+}
+
+export function reverseUrl(lat: number, lng: number, key: string): URL {
+  const url = new URL(`https://api.tomtom.com/search/2/reverseGeocode/${lat},${lng}.json`);
+  url.searchParams.set("key", key);
+  url.searchParams.set("language", "en-GB");
+  return url;
+}
+
+/** The nearest address to a point, as one line, or null. */
+export async function tomtomReverse(lat: number, lng: number, key: string, fetcher: Fetcher = fetch): Promise<string | null> {
+  let res: Response;
+  try {
+    res = await fetcher(reverseUrl(lat, lng, key), { signal: AbortSignal.timeout(TOMTOM_TIMEOUT) });
+  } catch (e) {
+    throw new ProviderError("tomtom", null, `TomTom unreachable: ${(e as Error).name}`);
+  }
+  if (!res.ok) throw new ProviderError("tomtom", res.status, `TomTom ${res.status}`);
+  const json = (await res.json()) as { addresses?: { address?: { freeformAddress?: string; country?: string } }[] };
+  const a = json.addresses?.[0]?.address;
+  return [a?.freeformAddress, a?.country].filter(Boolean).join(", ") || null;
+}
+
 /* ---------------------------------------------------------------- Photon */
 
 export type PhotonFeature = {

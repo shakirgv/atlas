@@ -394,6 +394,11 @@ export const documentSchema = z
     reference_no: optText(120),
     notes: optText(5000),
     sensitive: z.boolean().optional(),
+    /** Insurance: insurer and 24/7 hotline (migration 030). Saved only for insurance documents. */
+    insurer: optText(120).optional(),
+    hotline: optText(40)
+      .optional()
+      .refine((v) => !v || /^\+?[\d\s\-()]{3,40}$/.test(v), "Use digits, +, spaces and dashes only"),
   })
   .superRefine(endAfterStart("issue_date", "expiry_date"));
 export type DocumentInput = z.input<typeof documentSchema>;

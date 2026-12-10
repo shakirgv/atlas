@@ -7,6 +7,7 @@ import { FileUp, Paperclip, X } from "lucide-react";
 import { attachDocumentFile, createDocument, replaceDocument, updateDocument } from "@/actions/documents";
 import { setPassportCountry } from "@/actions/settings";
 import { ruleOf } from "@/lib/document-types";
+import { insuranceDetails } from "@/lib/document-details";
 import { canReadMrz } from "@/lib/mrz-ocr";
 import { pdfPageCount } from "@/lib/pdf-text";
 import { MrzAutofill } from "@/components/documents/mrz-autofill";
@@ -74,6 +75,8 @@ export function DocumentDialog({
       issue_date: document?.issue_date ?? "",
       expiry_date: document?.expiry_date ?? "",
       reference_no: document?.reference_no ?? "",
+      insurer: insuranceDetails((document as { details?: unknown } | null | undefined)?.details).insurer ?? "",
+      hotline: insuranceDetails((document as { details?: unknown } | null | undefined)?.details).hotline ?? "",
       notes: document?.notes ?? from?.notes ?? "",
       sensitive: document?.sensitive ?? from?.sensitive ?? SENSITIVE_TYPES.includes(preset?.type ?? "passport"),
     },
@@ -251,6 +254,16 @@ export function DocumentDialog({
             </label>
           )}
         />
+        {type === "insurance" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Insurer" htmlFor="doc-insurer" error={formState.errors.insurer?.message}>
+              <Input id="doc-insurer" {...register("insurer")} autoComplete="off" />
+            </Field>
+            <Field label="24/7 hotline" htmlFor="doc-hotline" error={formState.errors.hotline?.message} hint="Shown on the SOS page, tap to call.">
+              <Input id="doc-hotline" type="tel" inputMode="tel" {...register("hotline")} autoComplete="off" />
+            </Field>
+          </div>
+        )}
         <MoreDetails defaultOpen={Boolean(document?.reference_no || document?.trip_id || from?.trip_id || watch("reference_no"))}>
           <div className="grid grid-cols-2 gap-3">
             {rule.expiry === "recency" ? (
@@ -267,7 +280,7 @@ export function DocumentDialog({
                 <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
               </Field>
             )}
-            <Field label="Reference no." htmlFor="doc-ref">
+            <Field label={type === "insurance" ? "Policy number" : "Reference no."} htmlFor="doc-ref">
               <Input id="doc-ref" {...register("reference_no")} />
             </Field>
             <Field label="Trip" htmlFor="doc-trip">

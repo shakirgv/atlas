@@ -667,3 +667,29 @@
     break-inside: avoid;
   }
 }
+
+/* SOS page: high contrast. Black and white with a yellow accent; every token the page uses is overridden. */
+.sos-hc {
+  --bg: #000;
+  --surface: #000;
+  --surface-2: #141414;
+  --border: #fff;
+  --ink: #fff;
+  --muted: #e6e6e6;
+  --accent: #ffd400;
+  --accent-soft: rgb(255 212 0 / 0.2);
+  --primary: #ffd400;
+  --primary-hover: #ffe24d;
+  --primary-fg: #000;
+  --danger: #ff3b3b;
+  --danger-soft: rgb(255 59 59 / 0.25);
+  --visited: #3cff9e;
+  --visited-soft: rgb(60 255 158 / 0.2);
+  --planned: #ffd400;
+  --planned-soft: rgb(255 212 0 / 0.2);
+  font-weight: 500;
+}
+.sos-hc .card {
+  border-width: 2px;
+  border-color: #fff;
+}

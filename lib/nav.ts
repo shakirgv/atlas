@@ -13,12 +13,13 @@ import {
   MapPin,
   Plane,
   Settings,
+  Siren,
   Sparkles,
   Ticket,
   Wallet,
 } from "lucide-react";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavItem = { href: string; label: string; icon: LucideIcon; /** A red icon, for SOS. */ tone?: "danger" };
 
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
@@ -49,6 +50,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/budget", label: "Budget", icon: Wallet },
       { href: "/memories", label: "Memories", icon: Camera },
       { href: "/documents", label: "Documents", icon: FileText },
+      { href: "/sos", label: "SOS", icon: Siren, tone: "danger" },
     ],
   },
 ];

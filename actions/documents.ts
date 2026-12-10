@@ -9,6 +9,8 @@ import { SENSITIVE_TYPES } from "@/lib/vault-mask";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { MAX_UPLOAD_BYTES } from "@/lib/config";
 import { fail, isMissingSchema, MIGRATION_027, must, ok, refreshAll } from "@/actions/_util";
+import type { Json } from "@/lib/database.types";
+import { MIGRATION_030 } from "@/lib/document-details";
 import type { ActionResult } from "@/lib/types";
 
 /** Reads the real flag from the database, so a caller can't talk its way past the vault. */
@@ -16,11 +18,26 @@ async function assertOpen(supabase: ServerSupabase, id: string) {
   await assertDocumentOpen(must(await supabase.from("documents").select("sensitive").eq("id", id).single()));
 }
 
+/**
+ * documents.details for an insurance document: insurer and hotline, kept with any other keys already there.
+ * Left out entirely when there is nothing to save, so saving works before migration 030 too.
+ */
+function insuranceColumns(type: string, d: { insurer?: string | null; hotline?: string | null }, current: unknown): { details?: Json } {
+  const prev = current && typeof current === "object" ? (current as Record<string, unknown>) : {};
+  if (type !== "insurance") return {};
+  const next = { ...prev, insurer: d.insurer ?? null, hotline: d.hotline ?? null };
+  if (!next.insurer && !next.hotline && !prev.insurer && !prev.hotline) return {};
+  return { details: next as Json };
+}
+
 export async function createDocument(input: DocumentInput): Promise<ActionResult<{ id: string }>> {
   try {
     const { supabase } = await requireUser();
-    const data = documentSchema.parse(input);
-    const row = must(await supabase.from("documents").insert({ ...data, sensitive: data.sensitive ?? SENSITIVE_TYPES.includes(data.type) }).select("id").single());
+    const { insurer, hotline, ...data } = documentSchema.parse(input);
+    const extra = insuranceColumns(data.type, { insurer, hotline }, null);
+    const res = await supabase.from("documents").insert({ ...data, ...extra, sensitive: data.sensitive ?? SENSITIVE_TYPES.includes(data.type) }).select("id").single();
+    if (extra.details && isMissingSchema(res.error)) throw new Error(MIGRATION_030);
+    const row = must(res);
     await logDocumentEvent(supabase, { documentId: row.id, title: data.title, action: "uploaded" });
     refreshAll();
     return ok({ id: row.id });
@@ -32,10 +49,14 @@ export async function createDocument(input: DocumentInput): Promise<ActionResult
 export async function updateDocument(id: string, input: DocumentInput): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
-    const data = documentSchema.parse(input);
+    const { insurer, hotline, ...data } = documentSchema.parse(input);
     const did = z.uuid().parse(id);
     await assertOpen(supabase, did);
-    must(await supabase.from("documents").update(data).eq("id", did));
+    const before = await supabase.from("documents").select("*").eq("id", did).single();
+    const extra = insuranceColumns(data.type, { insurer, hotline }, (before.data as { details?: unknown } | null)?.details);
+    const res = await supabase.from("documents").update({ ...data, ...extra }).eq("id", did);
+    if (extra.details && isMissingSchema(res.error)) throw new Error(MIGRATION_030);
+    must(res);
     await logDocumentEvent(supabase, { documentId: did, title: data.title, action: "edited" });
     refreshAll();
     return ok();

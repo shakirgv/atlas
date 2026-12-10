@@ -567,7 +567,8 @@
     "expandSidebar": "Expand sidebar",
     "skipToContent": "Skip to content",
     "toggleTheme": "Toggle theme",
-    "toggleDarkMode": "Toggle dark mode"
+    "toggleDarkMode": "Toggle dark mode",
+    "sos": "SOS"
   },
   "pageTitles": {
     "assistant": "Assistant",
@@ -1916,7 +1917,10 @@
       "dupLooksLike": "Looks like ‘{name}’ is already saved",
       "openIt": "Open it",
       "addAnyway": "Add anyway",
-      "openingHoursPlaceholder": "Opening hours"
+      "openingHoursPlaceholder": "Opening hours",
+      "localAddress": "Address (local language)",
+      "localAddressHint": "For the SOS taxi card, in the local script.",
+      "transliteration": "Transliteration"
     },
     "mapPopup": {
       "categoryCity": "{category} · {city}"
@@ -2589,7 +2593,10 @@
       "breakfastIncluded": "Breakfast included",
       "guests": "Guests",
       "propertyPhone": "Property phone",
-      "propertyEmail": "Property email"
+      "propertyEmail": "Property email",
+      "localAddress": "Address (local language)",
+      "localAddressHint": "For the SOS taxi card, in the local script.",
+      "transliteration": "Transliteration"
     },
     "calendar": {
       "name": "{title} · Itinerary"
@@ -3749,7 +3756,11 @@
       "trip": "Trip",
       "country": "Country",
       "recencyHint": "Embassies often want one from the last {days} days. We'll show how old it is.",
-      "mrzFilled": "Details filled in. Check them, then save."
+      "mrzFilled": "Details filled in. Check them, then save.",
+      "insurer": "Insurer",
+      "hotline": "24/7 hotline",
+      "hotlineHint": "Shown on the SOS page, tap to call.",
+      "policyNumber": "Policy number"
     },
     "warnings": {
       "count": "{count, plural, one {# document warning} other {# document warnings}}",
@@ -6649,6 +6660,41 @@
       "wrongCode": "That authenticator code isn't right. Wait for a new one and try again.",
       "noEmail": "This account has no email to check the password against.",
       "partial": "Some data couldn't be deleted ({tables}). Nothing else is affected; try again."
+    },
+    "safety": {
+      "title": "Safety & health",
+      "description": "Emergency contacts for the SOS page, and your usual sleep times for the jet lag planner.",
+      "contactsHeading": "Emergency contacts",
+      "contacts": "People to call",
+      "contactsHint": "Shown on the SOS page with call, WhatsApp and Telegram buttons. Never sent to the AI.",
+      "noContacts": "No emergency contacts yet.",
+      "name": "Name",
+      "relation": "Relation",
+      "relationPlaceholder": "Partner, parent, friend…",
+      "phone": "Phone",
+      "telegram": "Telegram username",
+      "whatsapp": "Reachable on WhatsApp at this number",
+      "whatsappLabel": "Reachable on WhatsApp",
+      "saveContact": "Save contact",
+      "addContact": "Add contact",
+      "editContact": "Edit {name}",
+      "removeContact": "Remove {name}",
+      "maxContacts": "Up to {count} contacts.",
+      "enterName": "Enter a name",
+      "enterPhone": "Enter a phone number",
+      "phoneFormat": "Use digits, +, spaces and dashes only",
+      "telegramFormat": "Use a Telegram username like @name",
+      "sleepHeading": "Sleep profile",
+      "sleepTimes": "Usual bedtime and wake-up",
+      "sleepTimesHint": "Jet lag plans move these step by step towards the destination's clock.",
+      "bedtime": "Usual bedtime",
+      "wake": "Usual wake-up time",
+      "adapt": "How fast you adapt",
+      "adaptHint": "Normal moves your sleep 1 hour a day before a flight. Slow moves it 45 minutes a day.",
+      "adaptNormal": "Normal",
+      "adaptSlow": "Slow",
+      "privateNote": "Medical card and insurance details live on the <link>SOS page</link>, behind your PIN.",
+      "searchContacts": "Emergency contacts"
     }
   },
   "notesEditor": {
@@ -6706,5 +6752,206 @@
     "linkAddress": "Link address",
     "linkPlaceholder": "Paste or type a link",
     "redo": "Redo"
+  },
+  "sos": {
+    "title": "SOS",
+    "launcher": "SOS: emergency numbers, location and help (Alt+Shift+S)",
+    "backToAtlas": "Back to Atlas",
+    "highContrast": "High contrast",
+    "when": {
+      "current": "Now",
+      "next": "Next trip",
+      "last": "Last trip"
+    },
+    "noTrip": "No trip",
+    "simulatedDate": "Showing {date} (simulated date).",
+    "signInToLoad": "Sign in to load your SOS page.",
+    "notCached": "Not cached yet. Open this page once while online.",
+    "offlineReady": "Offline ready · updated {when}",
+    "offlineShowing": "Offline · showing the copy from {when}",
+    "homeClock": "{city} (home)",
+    "copyFailed": "Couldn't copy. Select the text instead.",
+    "numbers": {
+      "title": "Emergency numbers",
+      "general": "Emergency",
+      "police": "Police",
+      "ambulance": "Ambulance",
+      "fire": "Fire",
+      "fallback": "International mobile emergency number. Check locally.",
+      "add": "Add emergency numbers"
+    },
+    "location": {
+      "title": "My location",
+      "show": "Show my location",
+      "finding": "Finding you…",
+      "denied": "Location is blocked for this site. Allow it in the browser's site settings and try again.",
+      "error": "Couldn't read the location. Go outside or near a window and try again.",
+      "privacy": "Read once when you tap, kept on this screen only. Atlas never stores your location.",
+      "lookingUp": "Looking up the nearest address…",
+      "offline": "Offline: no address lookup. The coordinates work anywhere.",
+      "accuracy": "Accurate to about {meters} m.",
+      "shareMessage": "My location:",
+      "update": "Update"
+    },
+    "stay": {
+      "tonight": "Where I'm staying",
+      "next": "Next stay",
+      "none": "No stay booked for this date. Add a hotel in <link>Bookings</link>.",
+      "from": "From {date}",
+      "call": "Call",
+      "copyAddress": "Copy address"
+    },
+    "embassy": {
+      "titleNamed": "{country} embassy",
+      "title": "My embassy",
+      "none": "No embassy details yet.",
+      "add": "Add them in Essentials",
+      "emergencyLine": "Emergency line"
+    },
+    "contacts": {
+      "title": "Emergency contacts",
+      "none": "No contacts yet. Add the people to call at home in <link>Settings → Safety</link>.",
+      "message": "Message"
+    },
+    "phrases": {
+      "title": "Emergency phrases",
+      "titleNamed": "Emergency phrases · {language}",
+      "none": "No emergency phrases for this language yet. Add some in <link>Language</link>.",
+      "say": "Say “{phrase}”",
+      "tapToShow": "Tap a phrase to show it full screen."
+    },
+    "nearby": {
+      "title": "Nearby help",
+      "hospitals": "Hospitals",
+      "pharmacies": "Pharmacies",
+      "police": "Police",
+      "searchHere": "Search around me",
+      "needsConnection": "Nearby search needs a connection. Call the emergency number above.",
+      "lookingAroundStay": "Looking around your stay…",
+      "tapLocation": "Tap “Show my location” above to search around you.",
+      "aroundStay": "Around {place} · cached on {date}",
+      "aroundYou": "Around your location · just now",
+      "nothing": "Nothing found within 10 km.",
+      "failed": "Nearby search failed.",
+      "noKey": "Nearby search needs the TomTom key.",
+      "call": "Call {name}",
+      "directions": "Directions to {name}"
+    },
+    "passport": {
+      "title": "Lost passport",
+      "embassy": "Contact the embassy or consulate",
+      "police": "File a police report and keep a copy",
+      "copy": "Use your passport copy",
+      "airline": "Tell the airline about upcoming flights",
+      "callEmbassy": "Call the embassy",
+      "callPolice": "Call the police ({number})",
+      "offlineCopy": "Offline copy",
+      "noFlights": "No upcoming flights in this trip.",
+      "offlineTicks": "Offline: ticks are kept on this device and saved when you're back online."
+    },
+    "taxi": {
+      "title": "Taxi card",
+      "none": "No destinations yet: add a stay in Bookings or places to the city.",
+      "destination": "Destination",
+      "hotel": "Hotel · {name}",
+      "departure": "Departure · {name}",
+      "showToDriver": "Show to driver",
+      "editLocal": "Edit local address",
+      "addLocal": "Add local address",
+      "translateAi": "Translate with AI",
+      "addInLanguage": "Add the address in {language} so a driver can read it.",
+      "addInLocal": "Add the address in the local language so a driver can read it.",
+      "aiCheck": "AI suggestion: check it before saving.",
+      "needsConnection": "Saving needs a connection.",
+      "saved": "Local address saved",
+      "addAddressFirst": "Add the address first."
+    },
+    "private": {
+      "title": "Insurance & medical",
+      "noPin": "Insurance details and the medical card show here behind your PIN. <link>Set a PIN</link> to use them.",
+      "pinTitle": "Enter your PIN to show insurance and medical info",
+      "notSaved": "Offline, and not saved on this device. Next time you're online, unlock with your PIN here and choose “Keep for offline”.",
+      "enterPassphrase": "Offline: enter your offline passphrase. Saved {date}.",
+      "passphrase": "Offline passphrase",
+      "unlock": "Unlock",
+      "notOnDevice": "Not saved on this device.",
+      "couldNotUnlock": "Could not unlock.",
+      "couldNotSave": "Could not save.",
+      "offlineCopyFrom": "Offline copy from {date}.",
+      "kept": "Kept for offline, encrypted on this device",
+      "keptOn": "Kept for offline · {date}",
+      "notKept": "Not kept for offline",
+      "keepHint": "Insurance and medical info, encrypted with your offline passphrase on this device only.",
+      "keep": "Keep for offline",
+      "passphraseHint": "The same as for offline documents. The first one you enter sets it (at least {min} characters)."
+    },
+    "insurance": {
+      "title": "Insurance",
+      "lock": "Lock",
+      "notCovered": "No policy covers this trip's dates.",
+      "none": "No travel insurance yet.",
+      "add": "Add it in Documents",
+      "hotline": "24/7 hotline",
+      "policyNumber": "Policy number",
+      "valid": "Valid",
+      "callHotline": "Call the hotline",
+      "copyPolicy": "Copy policy number",
+      "document": "Document",
+      "addHotline": "Add the insurer and 24/7 hotline to the insurance document."
+    },
+    "medical": {
+      "title": "Medical card",
+      "off": "Off. Fill in only what you want a medic to know, such as blood type or allergies. It stays behind your PIN.",
+      "setUp": "Set up the medical card",
+      "showToMedic": "Show to medic",
+      "editTranslation": "Edit translation",
+      "writeTranslation": "Write a {language} translation",
+      "translateAi": "Translate with AI",
+      "removeTranslation": "Remove translation",
+      "confirmTitle": "Send this to the AI to translate into {language}?",
+      "confirmBody": "{text}\n\nOnly this text is sent, once. You check the translation before it is saved.",
+      "confirmAction": "Translate",
+      "aiCheck": "AI translation: check it before saving.",
+      "labelTranslated": "{field} label, translated",
+      "valueTranslated": "{field}, translated",
+      "label": "Label",
+      "value": "Value",
+      "field": "Field",
+      "saveTranslation": "Save translation",
+      "translationSaved": "Translation saved",
+      "translationRemoved": "Translation removed",
+      "information": "Medical information",
+      "saved": "Medical card saved",
+      "showOnPage": "Show the medical card on the SOS page",
+      "editorHint": "Fill in only what you choose. Empty fields are left out. Never sent to the AI unless you ask to translate it.",
+      "removeField": "Remove {field}",
+      "needsPin": "Set a PIN in Settings → Security first: the medical card is shown only behind it.",
+      "fillFirst": "Fill in a field to translate first.",
+      "addLabel": "Add a label",
+      "suggestions": {
+        "bloodType": "Blood type",
+        "allergies": "Allergies",
+        "conditions": "Conditions",
+        "medications": "Medications",
+        "doctorPhone": "Doctor's phone",
+        "emergencyNote": "Emergency note"
+      }
+    },
+    "print": {
+      "button": "Print SOS card",
+      "description": "Wallet size (A6). Choose “Save as PDF” in the print dialog to keep a file.",
+      "includePolicy": "Include the insurance policy number",
+      "unlockInsurance": "Unlock insurance on this page to add its hotline and number.",
+      "includeMedical": "Include medical info",
+      "medicalWarning": "Anyone who finds the card can read it.",
+      "unlockMedical": "Unlock the medical card on this page to add it.",
+      "print": "Print / Save as PDF",
+      "heading": "SOS · {place}",
+      "embassyEmergency": "Emergency {number}",
+      "hotline": "24/7 {number}",
+      "policy": "Policy {number}",
+      "medical": "Medical"
+    },
+    "migration030": "One more SQL step: run supabase/migrations/030_safety.sql in Supabase to save this."
   }
 }

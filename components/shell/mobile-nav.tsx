@@ -103,7 +103,7 @@ export function MobileNav() {
                       isActive(pathname, item.href) && "border-accent/40 bg-accent-soft",
                     )}
                   >
-                    <item.icon className="size-5 text-accent" />
+                    <item.icon className={cn("size-5", item.tone === "danger" ? "text-danger" : "text-accent")} />
                     {item.label}
                   </Link>
                 ))}

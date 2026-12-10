@@ -23,7 +23,7 @@ function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: bool
         collapsed && "justify-center px-0",
       )}
     >
-      <item.icon className={cn("size-[18px] shrink-0", active ? "text-accent" : "text-muted group-hover:text-ink")} strokeWidth={1.9} />
+      <item.icon className={cn("size-[18px] shrink-0", item.tone === "danger" ? "text-danger" : active ? "text-accent" : "text-muted group-hover:text-ink")} strokeWidth={1.9} />
       {!collapsed && <span className="truncate">{item.label}</span>}
     </Link>
   );

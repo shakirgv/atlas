@@ -5,6 +5,7 @@ import { countryLanguageCodes } from "@/lib/language/catalog";
 import { PlanningSection } from "@/components/settings/planning-section";
 import { NotificationsSection } from "@/components/settings/notifications-section";
 import { LanguageSection } from "@/components/settings/language-section";
+import { SafetySection } from "@/components/settings/safety-section";
 
 export const metadata: Metadata = { title: "Travel settings" };
 
@@ -20,6 +21,7 @@ export default async function TravelSettingsPage() {
       <PlanningSection initial={prefs} margin={Number(s?.exchange_margin ?? 3)} visaOn={s?.visa_suggestions !== false} passportCountry={s?.passport_country ?? null} />
       <NotificationsSection initial={prefs} />
       <LanguageSection tripLanguages={tripLanguages} />
+      <SafetySection initial={prefs} />
     </>
   );
 }

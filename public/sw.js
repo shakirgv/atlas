@@ -9,7 +9,10 @@ const LANGUAGE = "atlas-language-v1";
 const PACKING = "atlas-packing-v1";
 // The offline documents viewer: a page with no data of its own (the encrypted copies live in IndexedDB).
 const OFFLINE = "atlas-offline-v1";
-const KEEP = [STATIC, LANGUAGE, PACKING, OFFLINE];
+// The SOS page (no data of its own) and its data: emergency numbers, stays, embassy, phrases. Nothing PIN-locked:
+// insurance and the medical card come from /api/sos/private, which is never cached here.
+const SOS = "atlas-sos-v1";
+const KEEP = [STATIC, LANGUAGE, PACKING, OFFLINE, SOS];
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
@@ -45,6 +48,23 @@ self.addEventListener("fetch", (event) => {
           return res;
         } catch (e) {
           const hit = await cache.match("/offline-documents");
+          if (hit) return hit;
+          throw e;
+        }
+      }),
+    );
+    return;
+  }
+  if (url.pathname === "/sos" || url.pathname === "/api/sos") {
+    const key = url.pathname;
+    event.respondWith(
+      caches.open(SOS).then(async (cache) => {
+        try {
+          const res = await fetch(req);
+          if (res.ok && !res.redirected && (key === "/api/sos" || req.mode === "navigate")) cache.put(key, res.clone());
+          return res;
+        } catch (e) {
+          const hit = await cache.match(key);
           if (hit) return hit;
           throw e;
         }

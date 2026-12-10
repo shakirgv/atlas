@@ -19,6 +19,9 @@ const CHECK = "atlas-offline-ok";
 type Sealed = { iv: Uint8Array; data: ArrayBuffer };
 type Verifier = { key: "verifier"; salt: Uint8Array; iterations: number } & Sealed;
 type DocRecord = { id: string; type: string; savedAt: string } & Sealed;
+/** Sealed JSON kept next to the passphrase check, such as the SOS page's private sections. */
+type JsonRecord = { key: string; savedAt: string } & Sealed;
+const JSON_PREFIX = "json:";
 export type OfflineCopy = { id: string; type: string; savedAt: string };
 export type OpenedCopy = { title: string; name: string | null; mime: string | null; bytes: ArrayBuffer };
 
@@ -105,6 +108,13 @@ export async function changeOfflinePassphrase(current: string | null, next: stri
   const resealed: DocRecord[] = [];
   for (const d of docs) resealed.push({ id: d.id, type: d.type, savedAt: d.savedAt, ...(await seal(newKey, await unseal(oldKey, d))) });
   for (const r of resealed) await run(DOCS, "readwrite", (s) => s.put(r));
+  const metas = await run<(JsonRecord | Verifier)[]>(META, "readonly", (s) => s.getAll());
+  for (const m of metas) {
+    if (!m.key.startsWith(JSON_PREFIX)) continue;
+    const j = m as JsonRecord;
+    const again: JsonRecord = { key: j.key, savedAt: j.savedAt, ...(await seal(newKey, await unseal(oldKey, j))) };
+    await run(META, "readwrite", (s) => s.put(again));
+  }
   const verifier: Verifier = { key: "verifier", salt, iterations: OFFLINE_ITERATIONS, ...(await seal(newKey, new TextEncoder().encode(CHECK))) };
   await run(META, "readwrite", (s) => s.put(verifier));
 }
@@ -137,6 +147,35 @@ export async function openOfflineCopy(key: CryptoKey, id: string): Promise<Opene
   return { ...details, bytes: plain.slice(4 + len).buffer };
 }
 
+/** Seals a JSON value under the offline key, replacing any earlier one with the same name. */
+export async function saveOfflineJson(key: CryptoKey, name: string, value: unknown) {
+  const record: JsonRecord = { key: JSON_PREFIX + name, savedAt: new Date().toISOString(), ...(await seal(key, new TextEncoder().encode(JSON.stringify(value)))) };
+  await run(META, "readwrite", (s) => s.put(record));
+}
+
+/** When a sealed JSON value was saved, readable without the passphrase; null when there is none. */
+export async function offlineJsonSavedAt(name: string): Promise<string | null> {
+  if (!offlineSupported()) return null;
+  try {
+    const rec = await run<JsonRecord | undefined>(META, "readonly", (s) => s.get(JSON_PREFIX + name));
+    return rec?.savedAt ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Opens a sealed JSON value; throws on a wrong key, null when there is none. */
+export async function openOfflineJson<T>(key: CryptoKey, name: string): Promise<{ value: T; savedAt: string } | null> {
+  const rec = await run<JsonRecord | undefined>(META, "readonly", (s) => s.get(JSON_PREFIX + name));
+  if (!rec) return null;
+  return { value: JSON.parse(new TextDecoder().decode(await unseal(key, rec))) as T, savedAt: rec.savedAt };
+}
+
+export async function removeOfflineJson(name: string) {
+  if (!offlineSupported()) return;
+  await run(META, "readwrite", (s) => s.delete(JSON_PREFIX + name));
+}
+
 export async function listOfflineCopies(): Promise<OfflineCopy[]> {
   if (!offlineSupported()) return [];
   try {
@@ -165,20 +204,27 @@ const STATIC_CACHE = "atlas-static-v1";
 const VIEWER_CACHE = "atlas-offline-v1";
 
 /**
- * Keeps the offline viewer usable without a connection: its page and every script and style it names.
- * The page holds no data of its own; the copies are only in IndexedDB.
+ * Keeps a page with no data of its own usable without a connection: the page and every script and style
+ * it names. Used for the offline documents viewer and the SOS page (the service worker serves them).
  */
-export async function warmOfflineViewer() {
-  if (typeof caches === "undefined") return;
+export async function warmStaticPage(path: string, cacheName: string): Promise<boolean> {
+  if (typeof caches === "undefined") return false;
   try {
-    const res = await fetch(VIEWER, { cache: "no-store", credentials: "same-origin" });
-    if (!res.ok || res.redirected) return;
+    const res = await fetch(path, { cache: "no-store", credentials: "same-origin" });
+    if (!res.ok || res.redirected) return false;
     const html = await res.clone().text();
-    await (await caches.open(VIEWER_CACHE)).put(VIEWER, res);
+    await (await caches.open(cacheName)).put(path, res);
     const assets = [...new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g) ?? [])];
     const cache = await caches.open(STATIC_CACHE);
     await Promise.all(assets.map((a) => cache.add(a).catch(() => undefined)));
+    return true;
   } catch {
-    // Offline or blocked: the viewer is cached next time.
+    // Offline or blocked: the page is cached next time.
+    return false;
   }
+}
+
+/** The offline viewer page. The copies themselves are only in IndexedDB. */
+export async function warmOfflineViewer() {
+  await warmStaticPage(VIEWER, VIEWER_CACHE);
 }
