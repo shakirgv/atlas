@@ -1,6 +1,6 @@
 "use client";
 import * as React from "react";
-import { Clock, X } from "lucide-react";
+import { Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtClock, hour12 } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -12,38 +12,79 @@ const parse = (v: string) => {
   return m ? { h: Math.min(23, Number(m[1])), m: Math.min(59, Number(m[2])) } : null;
 };
 
-/** One scrolling column of the clock: hours, minutes or AM/PM. Arrow keys move, Enter picks. */
-function Column({ label, items, selected, onPick }: { label: string; items: { value: number; text: string }[]; selected: number | null; onPick: (v: number) => void }) {
+/** Row height of the wheel, in px; the scroll maths below depend on it. */
+const ROW = 40;
+/** Fades the wheel out above and below the chosen row. */
+const FADE = "linear-gradient(to bottom, transparent, black 32%, black 68%, transparent)";
+
+/**
+ * One wheel of the clock (hours, minutes or AM/PM), as on a phone: scroll or swipe and it snaps, and the row
+ * that settles in the middle band is picked; a click picks a row too. Arrow keys, Home, End and Page keys work.
+ */
+function Wheel({ label, items, selected, onPick }: { label: string; items: { value: number; text: string }[]; selected: number | null; onPick: (v: number) => void }) {
   const ref = React.useRef<HTMLDivElement>(null);
+  const user = React.useRef(false);
+  const settle = React.useRef<number | undefined>(undefined);
+  const placed = React.useRef(false);
+  const id = React.useId();
+  const index = items.findIndex((it) => it.value === selected);
   React.useLayoutEffect(() => {
-    const col = ref.current;
-    const el = col?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (col && el) col.scrollTop = el.offsetTop - col.clientHeight / 2 + el.clientHeight / 2;
-  }, [selected]);
+    const el = ref.current;
+    if (!el || index < 0) return;
+    const top = index * ROW;
+    if (Math.abs(el.scrollTop - top) > 1) el.scrollTo({ top, behavior: placed.current ? "smooth" : "instant" });
+    placed.current = true;
+  }, [index]);
+  const onScroll = () => {
+    // Only a person's scroll picks; the wheel placing itself on open must not set a time.
+    if (!user.current) return;
+    window.clearTimeout(settle.current);
+    settle.current = window.setTimeout(() => {
+      const el = ref.current;
+      if (!el) return;
+      const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / ROW)));
+      if (items[i]!.value !== selected) onPick(items[i]!.value);
+    }, 110);
+  };
   const onKeyDown = (e: React.KeyboardEvent) => {
-    const btns = Array.from(ref.current?.querySelectorAll<HTMLButtonElement>("button") ?? []);
-    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
-    const to = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? btns.length - 1 : null;
-    if (to === null) return;
+    const from = index < 0 ? 0 : index;
+    const to = ({ ArrowDown: from + 1, ArrowUp: from - 1, Home: 0, End: items.length - 1, PageDown: from + 5, PageUp: from - 5 } as Record<string, number>)[e.key];
+    if (to === undefined) return;
     e.preventDefault();
-    btns[Math.max(0, Math.min(btns.length - 1, to))]?.focus();
+    onPick(items[Math.max(0, Math.min(items.length - 1, to))]!.value);
+  };
+  const touched = () => {
+    user.current = true;
   };
   return (
-    <div ref={ref} role="listbox" aria-label={label} onKeyDown={onKeyDown} className="scrollbar-soft relative flex h-56 w-14 flex-col gap-0.5 overflow-y-auto overscroll-contain py-[5.25rem]">
-      {items.map((it) => {
-        const on = it.value === selected;
+    <div
+      ref={ref}
+      role="listbox"
+      aria-label={label}
+      tabIndex={0}
+      aria-activedescendant={index >= 0 ? `${id}-${index}` : undefined}
+      onScroll={onScroll}
+      onWheel={touched}
+      onPointerDown={touched}
+      onTouchStart={touched}
+      onKeyDown={onKeyDown}
+      style={{ maskImage: FADE, WebkitMaskImage: FADE, height: ROW * 5, paddingBlock: ROW * 2 }}
+      className="scrollbar-none relative z-10 min-w-0 flex-1 snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+    >
+      {items.map((it, i) => {
+        const on = i === index;
         return (
-          <button
+          <div
             key={it.value}
-            type="button"
+            id={`${id}-${i}`}
             role="option"
             aria-selected={on}
-            tabIndex={on || (selected === null && it === items[0]) ? 0 : -1}
             onClick={() => onPick(it.value)}
-            className={cn("num h-9 shrink-0 rounded-lg text-sm transition-colors hover:bg-ink/5 dark:hover:bg-white/5", on && "bg-ink font-semibold text-bg hover:bg-ink dark:hover:bg-ink")}
+            style={{ height: ROW }}
+            className={cn("num flex cursor-pointer snap-center select-none items-center justify-center text-[17px] transition-colors", on ? "font-semibold text-ink" : "text-muted hover:text-ink")}
           >
             {it.text}
-          </button>
+          </div>
         );
       })}
     </div>
@@ -51,8 +92,8 @@ function Column({ label, items, selected, onPick }: { label: string; items: { va
 }
 
 /**
- * The app's time picker: a button with the time that opens a clock of scrolling columns (hours, minutes,
- * and AM/PM when Settings use a 12-hour clock). `value` is "HH:MM" or "". `step` is in minutes.
+ * The app's time picker: a button with the time that opens a wheel clock (hours, minutes, and AM/PM when
+ * Settings use a 12-hour clock). `value` is "HH:MM" or "". `step` is in minutes.
  */
 export function TimePicker({
   id,
@@ -94,18 +135,21 @@ export function TimePicker({
     minutes.push(t.m);
     minutes.sort((a, b) => a - b);
   }
-  const set = (h: number, m: number, close = false) => {
-    onChange(`${pad(h)}:${pad(m)}`);
-    if (close) toggle(false);
-  };
   const toggle = (next: boolean) => {
     setOpen(next);
     onOpenChange?.(next);
   };
+  const set = (h: number, m: number) => onChange(`${pad(h)}:${pad(m)}`);
   const pm = t ? t.h >= 12 : false;
   const hours = twelve ? [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((h) => ({ value: h, text: String(h) })) : Array.from({ length: 24 }, (_, h) => ({ value: h, text: pad(h) }));
   const shownHour = t ? (twelve ? t.h % 12 || 12 : t.h) : null;
   const to24 = (h: number, isPm: boolean) => (twelve ? (h % 12) + (isPm ? 12 : 0) : h);
+  const now = () => {
+    const d = new Date();
+    // Round to the step, carrying into the next hour (14:58 on a 5-minute step is 15:00).
+    const total = (Math.round((d.getHours() * 60 + d.getMinutes()) / every) * every) % (24 * 60);
+    set(Math.floor(total / 60), total % 60);
+  };
   return (
     <Popover open={open} onOpenChange={toggle}>
       <PopoverTrigger asChild>
@@ -126,21 +170,27 @@ export function TimePicker({
           <span className={cn("truncate", !value && "text-muted/80")}>{value ? fmtClock(value) : placeholder}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-auto p-2" onOpenAutoFocus={(e) => {
+      <PopoverContent
+        align="start"
+        className="w-64 overflow-hidden p-0"
+        onOpenAutoFocus={(e) => {
           e.preventDefault();
-          const root = e.currentTarget as HTMLElement;
-          (root.querySelector<HTMLButtonElement>('[aria-selected="true"]') ?? root.querySelector<HTMLButtonElement>('[role="option"]'))?.focus({ preventScroll: true });
-        }}>
-        <div className="relative flex gap-1">
-          {/* The band the chosen row sits in, as on a phone's clock wheel. */}
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-9 -translate-y-1/2 rounded-lg bg-ink/[0.04] dark:bg-white/[0.05]" />
-          <Column label="Hours" items={hours} selected={shownHour} onPick={(h) => set(to24(h, pm), t?.m ?? 0)} />
-          <span className="self-center text-sm font-semibold text-muted" aria-hidden>
+          (e.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="listbox"]')?.focus({ preventScroll: true });
+        }}
+      >
+        <div className="border-b border-border px-4 pb-2.5 pt-3 text-center">
+          <p className={cn("num font-display text-[28px] leading-none", !value && "text-muted/60")}>{value ? fmtClock(value) : placeholder}</p>
+        </div>
+        <div className="relative flex items-stretch gap-1 px-3 py-2">
+          {/* The band the chosen row settles in, across every wheel. */}
+          <div aria-hidden style={{ height: ROW }} className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 rounded-xl bg-ink/[0.05] dark:bg-white/[0.07]" />
+          <Wheel label="Hours" items={hours} selected={shownHour} onPick={(h) => set(to24(h, pm), t?.m ?? 0)} />
+          <span aria-hidden className="relative z-10 self-center pb-0.5 text-lg font-semibold text-muted">
             :
           </span>
-          <Column label="Minutes" items={minutes.map((m) => ({ value: m, text: pad(m) }))} selected={t?.m ?? null} onPick={(m) => set(t?.h ?? (twelve ? 12 : 0), m, true)} />
+          <Wheel label="Minutes" items={minutes.map((m) => ({ value: m, text: pad(m) }))} selected={t?.m ?? null} onPick={(m) => set(t?.h ?? (twelve ? 12 : 0), m)} />
           {twelve && (
-            <Column
+            <Wheel
               label="AM or PM"
               items={[
                 { value: 0, text: "AM" },
@@ -151,29 +201,18 @@ export function TimePicker({
             />
           )}
         </div>
-        <div className="mt-2 flex items-center justify-between gap-1 border-t border-border pt-2">
-          {clearable && value ? (
-            <Button variant="ghost" size="sm" onClick={() => (onChange(""), toggle(false))}>
-              <X /> Clear
+        <div className="flex items-center gap-1 border-t border-border p-2">
+          {clearable && value && (
+            <Button variant="ghost" size="sm" className="text-muted" onClick={() => (onChange(""), toggle(false))}>
+              Clear
             </Button>
-          ) : (
-            <span />
           )}
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                const d = new Date();
-                set(d.getHours(), every > 1 ? Math.round(d.getMinutes() / every) * every % 60 : d.getMinutes());
-              }}
-            >
-              Now
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => toggle(false)}>
-              Done
-            </Button>
-          </div>
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={now}>
+            Now
+          </Button>
+          <Button size="sm" onClick={() => toggle(false)}>
+            Done
+          </Button>
         </div>
       </PopoverContent>
     </Popover>

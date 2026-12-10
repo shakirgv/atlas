@@ -232,22 +232,6 @@
   input[type="search"]::-webkit-search-cancel-button:hover {
     opacity: 1;
   }
-  /* Autofill keeps the field's own colours instead of Chrome's pale blue or yellow. */
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  textarea:-webkit-autofill,
-  select:-webkit-autofill {
-    -webkit-text-fill-color: var(--ink);
-    caret-color: var(--ink);
-    box-shadow: 0 0 0 1000px var(--surface) inset;
-    transition: background-color 9999s ease-out 0s;
-  }
-  input:-webkit-autofill:focus {
-    -webkit-text-fill-color: var(--ink);
-    box-shadow:
-      0 0 0 1000px var(--surface) inset,
-      0 0 0 4px color-mix(in oklab, var(--ring) 30%, transparent);
-  }
   /* Radio buttons and any plain checkbox: drawn like the app's Checkbox. */
   input[type="radio"],
   input[type="checkbox"] {
@@ -381,6 +365,29 @@
   img {
     -webkit-user-drag: none;
   }
+}
+
+/*
+ * Autofill keeps the field's own colours instead of Chrome's pale blue. Outside any layer and !important,
+ * because the field's own shadow utility would otherwise win, and Chrome's blue only hides under an inset shadow.
+ */
+/* :is() forgives a pseudo-class one browser doesn't know, so the rule is never dropped whole. */
+:is(input, textarea, select):is(:-webkit-autofill, :autofill) {
+  -webkit-text-fill-color: var(--ink) !important;
+  caret-color: var(--accent) !important;
+  box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  transition:
+    background-color 600000s 0s,
+    color 600000s 0s !important;
+}
+:is(input, textarea, select):is(:-webkit-autofill, :autofill):focus {
+  box-shadow:
+    0 0 0 1000px var(--surface) inset,
+    0 0 0 4px color-mix(in oklab, var(--ring) 30%, transparent) !important;
+  -webkit-box-shadow:
+    0 0 0 1000px var(--surface) inset,
+    0 0 0 4px color-mix(in oklab, var(--ring) 30%, transparent) !important;
 }
 
 @layer components {

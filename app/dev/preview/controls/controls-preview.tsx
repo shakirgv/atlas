@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { SuggestInput } from "@/components/ui/suggest-input";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 type Form = { country: string; day: string; time: string; hotel: string; note: string };
 
@@ -87,6 +88,40 @@ export function ControlsPreview() {
           {JSON.stringify(submitted)}
         </pre>
       </form>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button variant="secondary" data-testid="open-dialog">
+            Open controls in a dialog
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>In a dialog</DialogTitle>
+            <DialogDescription>Pickers must stay open inside a modal.</DialogDescription>
+          </DialogHeader>
+          <DialogBody className="flex flex-col gap-4">
+            <Field label="Hotel" htmlFor="d-hotel">
+              <SuggestInput id="d-hotel" suggestions={["Hilton Baku", "Four Seasons", "Fairmont Flame Towers"]} />
+            </Field>
+            <Field label="City" htmlFor="d-city">
+              <NativeSelect id="d-city" value={city} onChange={(e) => setCity(e.target.value)}>
+                <option value="baku">Baku</option>
+                <option value="rome">Rome</option>
+                <option value="berlin">Berlin</option>
+              </NativeSelect>
+            </Field>
+            <Field label="Date" htmlFor="d-date">
+              <Input id="d-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            </Field>
+            <Field label="Time" htmlFor="d-time">
+              <Input id="d-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+            </Field>
+            <p className="num text-sm text-muted" data-testid="dialog-out">
+              {city} · {date} · {time}
+            </p>
+          </DialogBody>
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }
