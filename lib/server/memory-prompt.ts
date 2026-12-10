@@ -1,6 +1,5 @@
 import "server-only";
 import type { ServerSupabase } from "@/lib/supabase/server";
-import { exifDate } from "@/lib/memory-checks";
 import type { PromptDay } from "@/lib/memory-prompt";
 import { placeOnDate } from "@/lib/stay";
 import { shiftIso, todayIso } from "@/lib/dates";
@@ -34,15 +33,6 @@ export async function loadPromptDays(supabase: ServerSupabase, trips: TripLite[]
     const placeIds = [...new Set((items ?? []).map((i) => i.place_id).filter((x): x is string => Boolean(x)))];
     const { data: places } = placeIds.length ? await supabase.from("places").select("id, name").in("id", placeIds) : { data: [] };
     const placeName = new Map((places ?? []).map((p) => [p.id, p.name]));
-    // Trip photos (not receipts) taken on these days, to attach when I click Write.
-    const { data: photos } = await supabase
-      .from("photos")
-      .select("id, taken_at, entity_type, entity_id, memory_id")
-      .in("entity_type", ["trip", "country", "city", "place"])
-      .gte("taken_at", `${dates[0]}T00:00:00Z`)
-      .lte("taken_at", `${dates[2]}T23:59:59Z`)
-      .is("memory_id", null)
-      .limit(200);
     const cityRows = cities ?? [];
     const out: PromptDay[] = [];
     for (const trip of live) {
@@ -55,11 +45,6 @@ export async function loadPromptDays(supabase: ServerSupabase, trips: TripLite[]
         const stops = (items ?? []).filter((i) => i.day_id === day?.id);
         const names = stops.map((i) => ({ name: (i.place_id ? placeName.get(i.place_id) : null) ?? i.title, done: i.done }));
         names.sort((a, b) => Number(b.done) - Number(a.done));
-        const tripCityIds = new Set(cityRows.filter((c) => countries.some((x) => x.id === c.trip_country_id && x.trip_id === trip.id)).map((c) => c.id));
-        const tripCountryIds = new Set(countries.filter((c) => c.trip_id === trip.id).map((c) => c.id));
-        const photoIds = (photos ?? [])
-          .filter((p) => exifDate(p.taken_at) === date && (p.entity_type === "trip" ? p.entity_id === trip.id : p.entity_type === "country" ? tripCountryIds.has(p.entity_id) : p.entity_type === "city" ? tripCityIds.has(p.entity_id) : true))
-          .map((p) => p.id);
         out.push({
           tripId: trip.id,
           date,
@@ -71,7 +56,6 @@ export async function loadPromptDays(supabase: ServerSupabase, trips: TripLite[]
           tz: city?.timezone ?? null,
           dayTitle: day?.title?.trim() || null,
           places: names.filter((n, i) => names.findIndex((x) => x.name === n.name) === i).slice(0, 20),
-          photoIds,
           hasMemory: (memories ?? []).some((m) => m.trip_id === trip.id && m.date === date),
           skipped: (skips.data ?? []).some((s) => s.trip_id === trip.id && s.date === date),
         });

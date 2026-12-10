@@ -32,7 +32,7 @@ export function DailyPrompt({ days, className }: { days: PromptDay[]; className?
       kind: "memory",
       cityId: day.cityId ?? undefined,
       tripCountryId: day.countryId ?? undefined,
-      draft: { tripId: day.tripId, date: day.date, dayId: day.dayId ?? undefined, title: day.dayTitle ?? "", body: promptBody(day), photoIds: day.photoIds },
+      draft: { tripId: day.tripId, date: day.date, dayId: day.dayId ?? undefined, title: day.dayTitle ?? "", body: promptBody(day) },
     });
   const skip = () =>
     start(async () => {

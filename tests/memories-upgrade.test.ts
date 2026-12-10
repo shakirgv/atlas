@@ -139,7 +139,7 @@ describe("filters", () => {
 });
 
 describe("daily prompt", () => {
-  const day: PromptDay = { tripId: "ru", date: "2027-01-03", dayNumber: 3, dayId: "d3", countryId: "ru", cityId: "msk", cityName: "Moscow", tz: "Europe/Moscow", dayTitle: "Red Square & around", places: [{ name: "Red Square", done: true }, { name: "GUM", done: false }], photoIds: [], hasMemory: false, skipped: false };
+  const day: PromptDay = { tripId: "ru", date: "2027-01-03", dayNumber: 3, dayId: "d3", countryId: "ru", cityId: "msk", cityName: "Moscow", tz: "Europe/Moscow", dayTitle: "Red Square & around", places: [{ name: "Red Square", done: true }, { name: "GUM", done: false }], hasMemory: false, skipped: false };
   it("appears from 19:00 in the city's time zone", () => {
     expect(pickPromptDay([day], new Date("2027-01-03T15:59:00Z"))).toBeNull(); // 18:59 in Moscow
     expect(pickPromptDay([day], new Date("2027-01-03T16:00:00Z"))).toBe(day); // 19:00

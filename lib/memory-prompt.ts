@@ -21,8 +21,6 @@ export type PromptDay = {
   dayTitle: string | null;
   /** What was on the day: done stops first. */
   places: { name: string; done: boolean }[];
-  /** Trip photos taken that day, attached when I click Write. */
-  photoIds: string[];
   hasMemory: boolean;
   skipped: boolean;
 };
