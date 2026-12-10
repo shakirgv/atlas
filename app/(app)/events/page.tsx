@@ -12,12 +12,14 @@ export const maxDuration = 60;
 export default async function EventsPage() {
   const { supabase, scope } = await getScope();
   const today = todayIso();
-  // Trips still ahead or under way; past trips keep their events on their own Events tab.
-  const tripIds = scope.trips.filter((t) => !t.is_sample && (!t.end_date || t.end_date >= today)).map((t) => t.id);
+  // The trip picked in the header: only its countries' events. "All trips": every trip still ahead or under way
+  // (past trips keep their events on their own Events tab).
+  const trip = scope.isAll ? null : scope.activeTrip;
+  const tripIds = trip ? [trip.id] : scope.trips.filter((t) => !t.is_sample && !t.archived_at && (!t.end_date || t.end_date >= today)).map((t) => t.id);
   return (
     <>
-      <PageHeader title="Events" description="Public holidays, festivals, concerts and markets during your trips." />
-      <EventsSection supabase={supabase} userId={scope.userId} tripIds={tripIds} />
+      <PageHeader title="Events" description={trip ? `Public holidays, festivals, concerts and markets during ${trip.title}.` : "Public holidays, festivals, concerts and markets during your trips."} />
+      <EventsSection supabase={supabase} userId={scope.userId} tripIds={tripIds} tripId={trip?.id} />
     </>
   );
 }

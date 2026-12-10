@@ -2,7 +2,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarPlus, ExternalLink, Info, Loader2, MapPin, MoreHorizontal, PartyPopper, Pencil, Plus, Search, Sparkles, Star, Ticket, Trash2, Undo2, X } from "lucide-react";
+import { AlertTriangle, CalendarPlus, ChevronDown, ChevronsDownUp, ChevronsUpDown, ExternalLink, Info, Loader2, MapPin, MoreHorizontal, PartyPopper, Pencil, Plus, Search, Sparkles, Star, Ticket, Trash2, Undo2, X } from "lucide-react";
 import { createEventBooking, deleteEvent, findEventsWithAi, findTicketmasterEvents, setEventStatus } from "@/actions/events";
 import { CATEGORY_LABEL, EVENT_CATEGORIES, EVENT_SOURCES, eventConflicts, groupByDate, HOLIDAY_TIP, hhmm, SOURCE_BADGE, STATUS_LABEL, type EventCategory, type EventSource, type EventStatus, type EventView, type TimedStop } from "@/lib/events/model";
 import { countryName } from "@/lib/countries";
@@ -12,7 +12,7 @@ import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
-import { NativeSelect } from "@/components/ui/input";
+import { Input, NativeSelect } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AddToItineraryDialog } from "./add-to-itinerary-dialog";
@@ -173,6 +173,15 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
   );
 }
 
+/** Search: every word must appear in the title, venue, notes, city or country. */
+function matches(e: EventView, q: string, cities: EventCity[]) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const city = cities.find((c) => c.id === e.cityId)?.name ?? "";
+  const hay = [e.title, e.venue, e.notes, city, countryName(e.countryCode), CATEGORY_LABEL[e.category]].filter(Boolean).join(" ").toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+
 export type EventsPanelProps = {
   events: EventView[];
   cities: EventCity[];
@@ -201,6 +210,9 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
   const [planning, setPlanning] = useState<EventView | null>(null);
   const [searchCity, setSearchCity] = useState(scope.cityId ?? "");
   const [tmNote, setTmNote] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  // Dates whose events are folded away; a search shows every matching date open.
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [busy, start] = useTransition();
   const trips = useMemo(() => [...new Map(cities.map((c) => [c.tripId, { id: c.tripId, title: c.tripTitle }])).values()], [cities]);
   const scopedCities = cities.filter((c) => (!scope.tripId || c.tripId === scope.tripId) && (!tripId || c.tripId === tripId));
@@ -211,11 +223,28 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
       (status === "active" ? e.status !== "dismissed" : !status || e.status === status) &&
       (!tripId || e.tripId === tripId) &&
       (!cityId || e.cityId === cityId || (e.category === "holiday" && !e.cityId)) &&
-      (!date || (date >= e.startDate && date <= (e.endDate ?? e.startDate))),
+      (!date || (date >= e.startDate && date <= (e.endDate ?? e.startDate))) &&
+      matches(e, q, cities),
   );
   const groups = groupByDate(shown);
+  const searching = q.trim().length > 0;
+  const isOpen = (d: string) => searching || !collapsed.has(d);
+  const allClosed = groups.length > 0 && groups.every((g) => collapsed.has(g.date));
+  const toggle = (d: string) =>
+    setCollapsed((cur) => {
+      const next = new Set(cur);
+      if (next.has(d)) next.delete(d);
+      else next.add(d);
+      return next;
+    });
   const cityName = (id: string | null) => cities.find((c) => c.id === id)?.name ?? null;
   const targetCity = scope.cityId ?? searchCity;
+  // The trip picks which cities the search and the City filter offer; a city of another trip is cleared.
+  const pickTrip = (id: string) => {
+    setTripId(id);
+    if (id && searchCity && cities.find((c) => c.id === searchCity)?.tripId !== id) setSearchCity("");
+    if (id && cityId && cities.find((c) => c.id === cityId)?.tripId !== id) setCityId("");
+  };
 
   const findTm = () =>
     start(async () => {
@@ -244,13 +273,22 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
         <Button onClick={() => setEditing("new")}>
           <Plus /> Add event
         </Button>
+        {!scope.tripId && !scope.cityId && trips.length > 1 ? (
+          <NativeSelect value={tripId} onChange={(e) => pickTrip(e.target.value)} aria-label="Trip" className="h-10 w-auto max-w-56">
+            <option value="">All trips</option>
+            {trips.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title}
+              </option>
+            ))}
+          </NativeSelect>
+        ) : null}
         {!scope.cityId && (ticketmaster || aiEvents) ? (
-          <NativeSelect value={searchCity} onChange={(e) => setSearchCity(e.target.value)} aria-label="City to search" className="h-10 w-auto max-w-56">
-            <option value="">City to search…</option>
-            {scopedCities.map((c) => (
+          <NativeSelect value={searchCity} onChange={(e) => setSearchCity(e.target.value)} aria-label="City to search" className="h-10 w-auto max-w-56" disabled={!(tripId || scope.tripId) || !scopedCities.length}>
+            <option value="">{tripId || scope.tripId ? "City to search…" : "Pick a trip first…"}</option>
+            {(tripId || scope.tripId ? scopedCities : []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
-                {scope.tripId ? "" : ` · ${c.tripTitle}`}
               </option>
             ))}
           </NativeSelect>
@@ -274,17 +312,18 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
           Holiday data not available for {countryName(cc)}. Add its holidays by hand with Add event (category Public holiday).
         </p>
       ))}
-      <div className="flex flex-wrap gap-2">
-        {!scope.tripId && !scope.cityId && trips.length > 1 ? (
-          <NativeSelect value={tripId} onChange={(e) => setTripId(e.target.value)} aria-label="Trip" className="h-9 w-auto">
-            <option value="">All trips</option>
-            {trips.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title}
-              </option>
-            ))}
-          </NativeSelect>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1 basis-60">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, venues and cities" aria-label="Search events" className="h-9 pl-9" />
+        </div>
+        {groups.length > 1 && !searching ? (
+          <Button size="sm" variant="ghost" onClick={() => setCollapsed(allClosed ? new Set() : new Set(groups.map((g) => g.date)))}>
+            {allClosed ? <ChevronsUpDown /> : <ChevronsDownUp />} {allClosed ? "Expand all" : "Collapse all"}
+          </Button>
         ) : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
         {!scope.cityId ? (
           <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)} aria-label="City" className="h-9 w-auto">
             <option value="">All cities</option>
@@ -327,17 +366,26 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
         ) : null}
       </div>
       {!groups.length ? (
-        <EmptyState compact icon={PartyPopper} title={events.length ? "No events match" : "No events yet"} description={events.length ? "Try other filters." : "Public holidays appear on their own for trips with dates. Add your own, or find events for a city."} />
+        <EmptyState compact icon={PartyPopper} title={events.length ? "No events match" : "No events yet"} description={events.length ? (searching ? "Try a shorter search or other filters." : "Try other filters.") : "Public holidays appear on their own for trips with dates. Add your own, or find events for a city."} />
       ) : (
         <div className="flex flex-col gap-5">
           {groups.map((g) => (
             <section key={g.date} aria-label={fmtDate(g.date)}>
-              <h3 className="mb-2 text-[13px] font-semibold text-muted">{fmtDate(g.date, "EEEE d MMMM yyyy")}</h3>
-              <ul className="grid gap-2 md:grid-cols-2">
-                {g.events.map((e) => (
-                  <EventCard key={e.id} e={e} cityName={cityName(e.cityId)} stops={stops} onEdit={() => setEditing(e)} onPlan={() => setPlanning(e)} />
-                ))}
-              </ul>
+              <h3>
+                <button type="button" onClick={() => toggle(g.date)} aria-expanded={isOpen(g.date)} disabled={searching} className="mb-2 flex w-full items-center gap-2 rounded-lg py-1 text-left text-[13px] font-semibold text-muted hover:text-ink">
+                  <ChevronDown className={cn("size-4 shrink-0 transition-transform", !isOpen(g.date) && "-rotate-90")} />
+                  <span>{fmtDate(g.date, "EEEE d MMMM yyyy")}</span>
+                  <span className="rounded-full bg-ink/5 px-1.5 text-[11px] font-medium">{g.events.length}</span>
+                  {!isOpen(g.date) ? <span className="min-w-0 truncate font-normal">{g.events.map((e) => e.title).join(" · ")}</span> : null}
+                </button>
+              </h3>
+              {isOpen(g.date) ? (
+                <ul className="grid gap-2 md:grid-cols-2">
+                  {g.events.map((e) => (
+                    <EventCard key={e.id} e={e} cityName={cityName(e.cityId)} stops={stops} onEdit={() => setEditing(e)} onPlan={() => setPlanning(e)} />
+                  ))}
+                </ul>
+              ) : null}
             </section>
           ))}
         </div>

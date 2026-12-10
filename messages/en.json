@@ -7383,6 +7383,13 @@
     "reminderTomorrowAt": "Tomorrow at {time}",
     "reminderStartsAt": "Starts at {time}",
     "reminderIn": "{when} in {city}",
-    "dayLabel": "Day {number}"
+    "dayLabel": "Day {number}",
+    "searchPlaceholder": "Search events, venues and cities",
+    "searchLabel": "Search events",
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "noMatchSearch": "Try a shorter search or other filters.",
+    "descriptionTrip": "Public holidays, festivals, concerts and markets during {trip}.",
+    "pickTripFirst": "Pick a trip first…"
   }
 }
