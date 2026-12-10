@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarDays, Lock, PenLine, Sparkles, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, FilePen, Lock, PenLine, Send, Sparkles, X } from "lucide-react";
 import { createMemory, memoryLinkOptions, setMemoryPhotos, setPhotoDisplay, updateMemory } from "@/actions/memories";
 import { savePhotos } from "@/actions/photos";
 import { memorySchema, type z } from "@/lib/validation";
@@ -307,9 +307,16 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
     onCancel?.();
   };
 
-  const onSubmit = handleSubmit((values) =>
+  // Set by "Save as draft" just before submitting; Enter and the main button publish.
+  const asDraft = useRef(false);
+  const wasDraft = memory?.is_draft === true;
+  const onSubmit = handleSubmit((input) =>
     start(async () => {
-      if (!values.title && !values.body && !files.length && !savedPhotos.length && !selected.length) return void toast.error("Write something or add a photo");
+      const draft = asDraft.current;
+      asDraft.current = false;
+      if (!input.title && !input.body && !files.length && !savedPhotos.length && !selected.length) return void toast.error("Write something or add a photo");
+      // A published memory isn't sent the flag at all, so it saves before migration 026 too.
+      const values = draft || wasDraft ? { ...input, is_draft: draft } : input;
       const res = memory ? await updateMemory(memory.id, values) : await createMemory(values);
       if (!res.ok) return void toast.error(res.error);
       const id = res.data.id;
@@ -336,7 +343,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
         const linked = await setMemoryPhotos(id, selected);
         if (!linked.ok) toast.error(linked.error);
       }
-      toast.success(memory ? "Memory updated" : "Memory saved");
+      toast.success(draft ? "Draft saved. Find it under Drafts." : wasDraft ? "Memory published" : memory ? "Memory updated" : "Memory saved");
       if (!memory) reset({ ...initial, trip_id: values.trip_id });
       setFiles([]);
       setProgress({});
@@ -554,8 +561,28 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
         <Button variant="secondary" onClick={cancel} disabled={pending}>
           Cancel
         </Button>
+        {!memory || wasDraft ? (
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => {
+              asDraft.current = true;
+              void onSubmit();
+            }}
+          >
+            <FilePen /> {wasDraft ? "Save draft" : "Save as draft"}
+          </Button>
+        ) : null}
         <SubmitButton form={formId} pending={pending}>
-          <PenLine /> {memory ? "Save changes" : "Save memory"}
+          {wasDraft ? (
+            <>
+              <Send /> Publish
+            </>
+          ) : (
+            <>
+              <PenLine /> {memory ? "Save changes" : "Save memory"}
+            </>
+          )}
         </SubmitButton>
       </div>
     </div>

@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { memorySchema, type MemoryInput } from "@/lib/validation";
 import { cleanupEntityPhotos, signPhotoPaths } from "@/lib/storage";
 import { tripPhotoRows } from "@/lib/server/trip-photos";
-import { fail, isMissingSchema, MIGRATION_007, MIGRATION_011, MIGRATION_025, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_007, MIGRATION_011, MIGRATION_025, MIGRATION_026, must, ok, refreshAll } from "@/actions/_util";
 import { getDayWeather } from "@/lib/server/weather";
 import { reverseGeocode } from "@/lib/server/reverse-geocode";
 import { weatherFromCode } from "@/lib/climate";
@@ -17,7 +17,7 @@ import type { MemoryLinkOptions, TripPhotoOption } from "@/lib/memory-links";
 type MemoryRow = z.output<typeof memorySchema>;
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
-const NEW_COLUMNS = ["memory_type", "is_private", "cover_photo_id", "weather"] as const;
+const NEW_COLUMNS = ["memory_type", "is_private", "cover_photo_id", "weather", "is_draft"] as const;
 type Write = MemoryRow & { weather?: unknown };
 
 /**
@@ -31,7 +31,16 @@ async function writeMemory(supabase: Client, data: Write, id?: string): Promise<
   const first = await run(data);
   if (!first.error) return { id: first.data.id, warning: null };
   if (!isMissingSchema(first.error)) throw new Error(first.error.message);
+  // A draft saved as published would show up everywhere, so it fails instead.
+  if (data.is_draft) throw new Error(/is_draft/.test(first.error.message) ? MIGRATION_026 : MIGRATION_025);
   if (data.is_private) throw new Error(MIGRATION_025);
+  if (/is_draft/.test(first.error.message)) {
+    // Only the drafts column is missing: publishing still works without it.
+    const { is_draft: _draft, ...published } = data;
+    const retry = await run(published);
+    if (!retry.error) return { id: retry.data.id, warning: null };
+    if (!isMissingSchema(retry.error)) throw new Error(retry.error.message);
+  }
   const rest: Partial<Write> = { ...data };
   for (const k of NEW_COLUMNS) delete rest[k];
   const second = await run(rest);
@@ -110,6 +119,20 @@ export async function setMemoryFlags(id: string, flags: { favorite?: boolean; is
       .parse(flags);
     const res = await supabase.from("memories").update(data as never).eq("id", z.uuid().parse(id));
     if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025);
+    must(res);
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Publish a draft: it joins the timeline, gallery and map. */
+export async function publishMemory(id: string): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const res = await supabase.from("memories").update({ is_draft: false } as never).eq("id", z.uuid().parse(id));
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_026);
     must(res);
     refreshAll();
     return ok();

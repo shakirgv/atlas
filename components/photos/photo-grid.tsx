@@ -1,7 +1,7 @@
 "use client";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Lightbox from "yet-another-react-lightbox";
 import Captions from "yet-another-react-lightbox/plugins/captions";
@@ -18,6 +18,18 @@ import { useWorkspace } from "@/components/shell/workspace";
 
 /** Shared lightbox: shows captions and the Wikimedia attribution when present. */
 export function PhotoLightbox({ photos, index, onClose }: { photos: PhotoView[]; index: number; onClose: () => void }) {
+  // Built once per photo list: a new slides array makes the lightbox jump back to `index`.
+  const slides = useMemo(
+    () =>
+      photos.map((p) => ({
+        src: p.url ?? p.thumb_url ?? "",
+        width: p.width ?? undefined,
+        height: p.height ?? undefined,
+        title: p.caption ?? undefined,
+        description: [p.taken_at ? new Date(p.taken_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : null, p.attribution].filter(Boolean).join(" · ") || undefined,
+      })),
+    [photos],
+  );
   return (
     <Lightbox
       open={index >= 0}
@@ -26,13 +38,7 @@ export function PhotoLightbox({ photos, index, onClose }: { photos: PhotoView[];
       plugins={[Captions, Zoom]}
       captions={{ descriptionTextAlign: "start", descriptionMaxLines: 4 }}
       styles={{ container: { backgroundColor: "rgb(10 12 16 / 0.96)" } }}
-      slides={photos.map((p) => ({
-        src: p.url ?? p.thumb_url ?? "",
-        width: p.width ?? undefined,
-        height: p.height ?? undefined,
-        title: p.caption ?? undefined,
-        description: [p.taken_at ? new Date(p.taken_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : null, p.attribution].filter(Boolean).join(" · ") || undefined,
-      }))}
+      slides={slides}
     />
   );
 }

@@ -59,6 +59,8 @@ type Opts = {
   days?: boolean;
   expenses?: boolean;
   memories?: boolean | { limit: number };
+  /** Keep drafts in `memories`. Only the Memories page wants them; everything else sees published memories. */
+  drafts?: boolean;
   documents?: boolean;
   bookings?: boolean;
   packing?: boolean;
@@ -97,7 +99,7 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
             return typeof opts.memories === "object" ? q.limit(opts.memories.limit) : q;
           })(),
           [] as Memory[],
-        )
+        ).then((rows) => (opts.drafts ? rows : rows.filter((m) => !(m as { is_draft?: boolean }).is_draft)))
       : Promise.resolve([] as Memory[]);
 
   const [tcs, cities, days, memories, places, items, ownMemPhotos, attachedPhotos, entries, expenses, documents, bookings, packing, allReceipts] = await Promise.all([

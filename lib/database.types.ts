@@ -337,14 +337,14 @@ isOneToOne: false
                   ]
                 },"memories": {
                   Row: {
-                    "body": string | null,"city_id": string | null,"created_at": string,"date": string,"id": string,"itinerary_day_id": string | null,"mood": string | null,"place_id": string | null,"tags": (string)[],"title": string | null,"trip_country_id": string | null,"trip_id": string,"user_id": string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null
+                    "body": string | null,"city_id": string | null,"created_at": string,"date": string,"id": string,"itinerary_day_id": string | null,"mood": string | null,"place_id": string | null,"tags": (string)[],"title": string | null,"trip_country_id": string | null,"trip_id": string,"user_id": string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null,"is_draft"?: boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id": string,"user_id"?: string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null
+                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id": string,"user_id"?: string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null,"is_draft"?: boolean
                   }
                   Update: {
-                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id"?: string,"user_id"?: string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null
+                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id"?: string,"user_id"?: string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null,"is_draft"?: boolean
                   }
                   Relationships: [
                     {

@@ -376,6 +376,8 @@ export const memorySchema = z.object({
   memory_type: z.union([z.enum(["before", "during", "after"]), z.literal("")]).nullish().transform((v) => v || null),
   is_private: z.boolean().optional(),
   cover_photo_id: optUuid.optional(),
+  /** Needs migration 026. A draft stays under Drafts on the Memories page and nowhere else. */
+  is_draft: z.boolean().optional(),
 });
 export type MemoryInput = z.input<typeof memorySchema>;
 

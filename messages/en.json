@@ -3965,7 +3965,12 @@
       "tripLabel": "Trip",
       "dateLabel": "Date",
       "cityLabel": "City",
-      "countryLabel": "Country"
+      "countryLabel": "Country",
+      "saveAsDraft": "Save as draft",
+      "saveDraft": "Save draft",
+      "publish": "Publish",
+      "draftSaved": "Draft saved. Find it under Drafts.",
+      "published": "Memory published"
     },
     "moods": {
       "happy": "Happy",
@@ -4102,6 +4107,21 @@
       "title": "{trip}: memories",
       "allMemories": "{trip} (all memories)",
       "count": "{count, plural, one {# memory} other {# memories}}"
+    },
+    "drafts": {
+      "title": "Drafts",
+      "summary": "{count, plural, one {# draft} other {# drafts}} · only you see them here until you publish",
+      "untitled": "Untitled draft",
+      "continue": "Continue",
+      "publish": "Publish",
+      "published": "Memory published",
+      "delete": "Delete draft",
+      "deleteTitle": "Delete this draft?",
+      "deleteDescription": "Its text and its own photos are deleted.",
+      "deleteConfirm": "Delete",
+      "deleted": "Draft deleted",
+      "shareBlocked": "This memory is a draft. Publish it to share it.",
+      "migration": "Drafts need one more SQL step: run supabase/migrations/026_memory_drafts.sql in the Supabase SQL editor, then try again."
     }
   },
   "photos": {

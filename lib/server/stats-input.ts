@@ -20,8 +20,9 @@ type Supa = Awaited<ReturnType<typeof getScope>>["supabase"];
  */
 async function loadMemoryCounts(supabase: Supa, tripIds: string[]): Promise<StatsMemory[]> {
   if (!tripIds.length) return [];
-  const mem = await selectInBatches<{ id: string; trip_id: string; date: string }>(tripIds, (ids) => supabase.from("memories").select("id, trip_id, date").in("trip_id", ids));
-  const rows = mem.data ?? [];
+  // "*" so a database before 026 (no is_draft yet) still answers. Drafts don't count.
+  const mem = await selectInBatches<{ id: string; trip_id: string; date: string; is_draft?: boolean }>(tripIds, (ids) => supabase.from("memories").select("*").in("trip_id", ids));
+  const rows = (mem.data ?? []).filter((m) => !m.is_draft);
   if (!rows.length) return [];
   const memIds = rows.map((r) => r.id);
   const [own, attached] = await Promise.all([

@@ -28,6 +28,7 @@ export async function createShare(input: CreateShareInput): Promise<ActionResult
     if (d.kind === "memory") {
       const m = must(await supabase.from("memories").select("*").eq("id", d.target_id ?? "").single());
       if (m.is_private) throw new Error("This memory is private. Turn Private off to share it.");
+      if (m.is_draft) throw new Error("This memory is a draft. Publish it to share it.");
     }
     if (d.kind === "trip" || (d.kind === "memories" && d.target_id)) must(await supabase.from("trips").select("id").eq("id", d.target_id ?? "").single());
     if (d.kind === "memories" && !d.target_id) {
@@ -190,7 +191,7 @@ export async function listSharePhotos(kind: "memory" | "trip" | "memories", targ
     const id = targetId ? z.uuid().parse(targetId) : null;
     let memoryIds = id ? [id] : z.array(z.uuid()).max(500).parse(chosen ?? []);
     // Private memories are never shared, so their photos aren't offered either.
-    if (kind === "trip" || (kind === "memories" && id)) memoryIds = (must(await supabase.from("memories").select("*").eq("trip_id", id!)) as { id: string; is_private?: boolean }[]).filter((m) => !m.is_private).map((m) => m.id);
+    if (kind === "trip" || (kind === "memories" && id)) memoryIds = (must(await supabase.from("memories").select("*").eq("trip_id", id!)) as { id: string; is_private?: boolean; is_draft?: boolean }[]).filter((m) => !m.is_private && !m.is_draft).map((m) => m.id);
     if (!memoryIds.length) return ok([]);
     const photos = must(await supabase.from("photos").select("id, path, thumb_path").eq("entity_type", "memory").in("entity_id", memoryIds).order("order_index"));
     const urls = await signPhotoPaths(supabase, photos.map((p) => p.thumb_path ?? p.path));

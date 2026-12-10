@@ -25,7 +25,7 @@ export async function loadStatRows(supabase: ServerSupabase, trips: Trip[]) {
     all<StatRows["countries"][number]>(() => supabase.from("trip_countries").select("id, trip_id, country_code, status, arrive_date, depart_date, budget").order("id")),
     all<StatRows["cities"][number]>(() => supabase.from("cities").select("id, trip_country_id").order("id")),
     all<StatRows["places"][number]>(() => supabase.from("places").select("id, city_id, status").order("id")),
-    all<StatRows["memories"][number]>(() => supabase.from("memories").select("id, trip_id").order("id")),
+    all<StatRows["memories"][number] & { is_draft?: boolean }>(() => supabase.from("memories").select("*").order("id")).then((rows) => rows.filter((m) => !m.is_draft)),
     all<StatRows["expenses"][number]>(() => supabase.from("expenses").select("trip_id, kind, amount_base").order("id")),
     myPhotos(supabase).catch(() => [] as Photo[]),
   ]);

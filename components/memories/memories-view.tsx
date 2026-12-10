@@ -5,7 +5,7 @@ import { AlertTriangle, BookOpen, Camera, ChevronDown, Clapperboard, Images, Map
 import type { MemoryVM } from "@/lib/data";
 import { fmtDate, fmtMonth, monthKey } from "@/lib/dates";
 import { clearFilters, filterMemories, filterOptions, writeFilters, type MemoryFilters } from "@/lib/memory-filters";
-import { coverFirst, memoryConflicts, memoryTypeOf, photoLabelValues, type MemoryConflict, type MemoryType } from "@/lib/memory-checks";
+import { coverFirst, isDraft, memoryConflicts, memoryTypeOf, photoLabelValues, type MemoryConflict, type MemoryType } from "@/lib/memory-checks";
 import type { LinkDay, LinkPlace } from "@/lib/memory-links";
 import type { PromptDay } from "@/lib/memory-prompt";
 import { cn, pluralize } from "@/lib/utils";
@@ -21,6 +21,7 @@ import { useWorkspace } from "@/components/shell/workspace";
 import { CheckMemoriesDialog } from "./check-memories-dialog";
 import { DailyPrompt } from "./daily-prompt";
 import { MemoryCard } from "./memory-card";
+import { MemoryDrafts } from "./memory-drafts";
 import { MemoryFilterBar } from "./memory-filter-bar";
 import { MemoryMap } from "./memory-map";
 import { MemoryPhotoViewer, type ViewerItem } from "./memory-photo-viewer";
@@ -35,7 +36,7 @@ type TripLite = { id: string; title: string; start: string | null; end: string |
 const TABS = ["timeline", "gallery", "map"];
 
 export function MemoriesView({
-  memories,
+  memories: everything,
   countries,
   cities,
   places,
@@ -47,6 +48,7 @@ export function MemoriesView({
   initialTab,
   initialFilters,
 }: {
+  /** Published memories and drafts: drafts are listed on their own above the timeline. */
   memories: MemoryVM[];
   countries: CountryLite[];
   cities: CityLite[];
@@ -61,6 +63,8 @@ export function MemoriesView({
   initialFilters: MemoryFilters;
 }) {
   const ws = useWorkspace();
+  const memories = useMemo(() => everything.filter((m) => !isDraft(m)), [everything]);
+  const drafts = useMemo(() => everything.filter(isDraft), [everything]);
   const [tab, setTab] = useState(TABS.includes(initialTab) ? initialTab : "timeline");
   const [filters, setFilters] = useState<MemoryFilters>(initialFilters);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -73,7 +77,7 @@ export function MemoriesView({
   const inTrip = useMemo(() => (filters.trip ? memories.filter((m) => m.trip_id === filters.trip) : memories), [memories, filters.trip]);
   const options = useMemo(() => filterOptions(inTrip, ctx), [inTrip, ctx]);
   const shown = useMemo(() => filterMemories(memories, filters, ctx), [memories, filters, ctx]);
-  const editing = editingId ? memories.find((m) => m.id === editingId) : undefined;
+  const editing = editingId ? everything.find((m) => m.id === editingId) : undefined;
   const trip = trips.find((t) => t.id === filters.trip) ?? null;
 
   const byId = useMemo(
@@ -238,6 +242,7 @@ export function MemoriesView({
       <PageHeader eyebrow="Track" title="Memories" description={memories.length ? `${pluralize(memories.length, "memory", "memories")} · ${pluralize(photoTotal, "photo")}` : "Notes and photos from before, during and after the trip."} actions={memories.length ? menu : undefined} />
       <DailyPrompt days={promptDays} />
       <MemoryComposerCard />
+      <MemoryDrafts drafts={drafts} tripTitle={(id) => byId.trip.get(id)?.title ?? null} onEdit={setEditingId} />
       {!memories.length ? (
         <EmptyState icon={Camera} title="Your journal is empty" description="Write the first memory above — a sentence, a mood, a handful of photos. Dates and GPS come from your photos." />
       ) : (

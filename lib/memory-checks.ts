@@ -194,3 +194,6 @@ export function coverFirst<T extends { id: string }>(photos: T[], coverId: strin
   const i = coverId ? photos.findIndex((p) => p.id === coverId) : -1;
   return i <= 0 ? photos : [photos[i]!, ...photos.slice(0, i), ...photos.slice(i + 1)];
 }
+
+/** A draft stays under Drafts on the Memories page: it isn't in the timeline, stats, Dashboard, journal or shares. */
+export const isDraft = (m: { is_draft?: boolean | null }) => m.is_draft === true;

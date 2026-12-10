@@ -53,7 +53,7 @@ export async function loadRecapYears(supabase: ServerSupabase, today: string) {
 export async function loadOnThisDay(supabase: ServerSupabase, today: string) {
   const [{ data: memories }, { data: photos }, { data: cities }, { data: places }] = await Promise.all([
     // "*" so the cover (migration 025) is used once it exists.
-    supabase.from("memories").select("*"),
+    supabase.from("memories").select("*").then((r) => ({ ...r, data: (r.data ?? []).filter((m) => !m.is_draft) })),
     supabase.from("photos").select("*").eq("source", "upload").neq("entity_type", "expense").order("order_index"),
     supabase.from("cities").select("id, name"),
     supabase.from("places").select("id, name, city_id"),

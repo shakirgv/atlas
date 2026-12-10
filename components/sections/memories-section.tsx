@@ -13,7 +13,7 @@ type Query = Parameters<typeof parseFilters>[0];
 export async function MemoriesSection({ supabase, scope, tripIds, query, tab, allTrips = false }: SectionContext & { query: Query; tab?: string | string[]; allTrips?: boolean }) {
   const ids = allTrips ? scope.trips.map((t) => t.id) : tripIds;
   const defaultTrip = allTrips ? (scope.isAll ? "" : (scope.activeTrip?.id ?? "")) : tripIds.length === 1 ? tripIds[0]! : "";
-  const [g, promptDays] = await Promise.all([loadGraph(supabase, scope.trips, ids, { memories: true, places: true, days: true }), loadPromptDays(supabase, scope.trips.filter((t) => ids.includes(t.id)))]);
+  const [g, promptDays] = await Promise.all([loadGraph(supabase, scope.trips, ids, { memories: true, drafts: true, places: true, days: true }), loadPromptDays(supabase, scope.trips.filter((t) => ids.includes(t.id)))]);
   const focus = (query as Record<string, string | string[] | undefined>).focus;
   const trips = scope.trips.filter((t) => ids.includes(t.id));
   return (

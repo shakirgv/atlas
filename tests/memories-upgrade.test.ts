@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autofillFromPhotos, autoMemoryType, coverFirst, memoryConflicts, memoryTypeOf, moodLabel, photoLabelValues, photoSuggestion } from "@/lib/memory-checks";
+import { autofillFromPhotos, autoMemoryType, coverFirst, isDraft, memoryConflicts, memoryTypeOf, moodLabel, photoLabelValues, photoSuggestion } from "@/lib/memory-checks";
 import { clearFilters, filterMemories, hasFilters, NO_FILTERS, parseFilters, writeFilters } from "@/lib/memory-filters";
 import { localClock, pickPromptDay, promptBody, promptTitle, type PromptDay } from "@/lib/memory-prompt";
 import { photoFrame, weatherOf, weatherText } from "@/lib/memory-view";
@@ -186,5 +186,14 @@ describe("video, journal and route map", () => {
       expect(y).toBeLessThan(700);
     }
     expect(Number.isFinite(routeProjection(1000, 700, pts.slice(0, 1)).scale())).toBe(true);
+  });
+});
+
+describe("drafts", () => {
+  it("only a memory saved as a draft is one; older rows without the column are published", () => {
+    expect(isDraft({ is_draft: true })).toBe(true);
+    expect(isDraft({ is_draft: false })).toBe(false);
+    expect(isDraft({})).toBe(false);
+    expect(isDraft({ is_draft: null })).toBe(false);
   });
 });

@@ -23,7 +23,7 @@ async function loadMemory(admin: Admin, share: Share, config: ReturnType<typeof 
   // "*" so a database before migration 025 (no is_private yet) still answers.
   const { data: memory } = await admin.from("memories").select("*").eq("id", share.target_id!).eq("user_id", owner).maybeSingle();
   // A memory made private after the link was created stops showing at once.
-  if (!memory || memory.is_private) return null;
+  if (!memory || memory.is_private || memory.is_draft) return null;
   const [{ data: city }, { data: place }, { data: tc }, { data: photos }] = await Promise.all([
     memory.city_id ? admin.from("cities").select("name, lat, lng").eq("id", memory.city_id).eq("user_id", owner).maybeSingle() : Promise.resolve({ data: null }),
     memory.place_id ? admin.from("places").select("name, lat, lng").eq("id", memory.place_id).eq("user_id", owner).maybeSingle() : Promise.resolve({ data: null }),
@@ -48,7 +48,7 @@ async function loadTrip(admin: Admin, share: Share, config: ReturnType<typeof pa
     trip.cover_path ? admin.from("photos").select("id, attribution").eq("path", trip.cover_path).eq("user_id", owner).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   // Private memories are never shared, even in a whole-trip link.
-  const kept = (memories ?? []).filter((m) => !m.is_private && (!only?.ids || only.ids.includes(m.id)));
+  const kept = (memories ?? []).filter((m) => !m.is_private && !m.is_draft && (!only?.ids || only.ids.includes(m.id)));
   const memoryIds = kept.map((m) => m.id);
   const dayIds = (days ?? []).map((d) => d.id);
   const [{ data: photos }, { data: items }] = await Promise.all([
