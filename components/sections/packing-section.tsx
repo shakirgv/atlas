@@ -1,22 +1,16 @@
-import { PackingView } from "@/components/packing/packing-view";
+import { PackingView, PackingEmpty } from "@/components/packing/packing-view";
+import { MigrationNotice } from "@/components/common/migration-notice";
+import { loadPackingData } from "@/lib/server/packing-data";
 import type { SectionContext } from "./bookings-section";
 
-export async function PackingSection({ supabase, scope, tripId }: Omit<SectionContext, "tripIds"> & { tripId: string | null }) {
+export async function PackingSection({ supabase, scope, tripId, view }: Omit<SectionContext, "tripIds"> & { tripId: string | null; view?: string }) {
   const trip = scope.trips.find((t) => t.id === tripId) ?? null;
-  const [items, templates] = trip
-    ? await Promise.all([
-        supabase.from("packing_items").select("*").eq("trip_id", trip.id).order("order_index"),
-        supabase.from("packing_templates").select("*").order("created_at", { ascending: false }),
-      ])
-    : [{ data: [], error: null }, { data: [], error: null }];
-  return (
-    <PackingView
-      key={trip?.id}
-      trip={trip ? { id: trip.id, title: trip.title } : null}
-      trips={scope.trips.map((t) => ({ id: t.id, title: t.title }))}
-      items={items.data ?? []}
-      templates={(templates.data ?? []).map((t) => ({ id: t.id, name: t.name, items: (Array.isArray(t.items) ? t.items : []) as { label: string; category: string }[] }))}
-      missingTable={Boolean(items.error)}
-    />
-  );
+  if (!trip) return <PackingEmpty />;
+  const probe = await supabase.from("packing_items").select("id").limit(1);
+  // 002_extras.sql makes the packing tables; without them there is nothing to show.
+  if (probe.error) return <MigrationNotice />;
+  const data = await loadPackingData(supabase, scope, trip.id);
+  if (!data) return <PackingEmpty />;
+  const initialView = view === "shopping" || view === "return" || view === "list" ? view : undefined;
+  return <PackingView key={trip.id} data={data} initialView={initialView} />;
 }

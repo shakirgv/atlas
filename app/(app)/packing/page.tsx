@@ -9,5 +9,5 @@ export default async function PackingPage({ searchParams }: PageProps<"/packing"
   const ctx = await getScope();
   const { scope } = ctx;
   const requested = scope.trips.find((t) => t.id === sp.trip);
-  return <PackingSection {...ctx} tripId={(requested ?? scope.activeTrip ?? scope.trips[0])?.id ?? null} />;
+  return <PackingSection {...ctx} tripId={(requested ?? scope.activeTrip ?? scope.trips[0])?.id ?? null} view={typeof sp.view === "string" ? sp.view : undefined} />;
 }

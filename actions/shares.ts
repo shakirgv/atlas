@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { isPlanShare, shareConfigSchema, SHARE_EXPIRY_OPTIONS } from "@/lib/share";
+import { isPackingShare, packingShareConfigSchema } from "@/lib/packing-share";
 import { signPhotoPaths } from "@/lib/storage";
 import { isSharingEnabled } from "@/lib/supabase/admin";
 import { SHARE_KINDS, type ActionResult, type Share } from "@/lib/types";
@@ -69,7 +70,7 @@ export async function listShares(filter?: { kind: Share["kind"]; targetId: strin
           s.kind === "recap"
             ? `${s.year ?? "All-time"} recap`
             : s.kind === "trip"
-              ? `${((trips.data ?? []) as { id: string; title: string }[]).find((t) => t.id === s.target_id)?.title ?? "Trip"}${isPlanShare(s.config) ? " (plan link)" : ""}`
+              ? `${((trips.data ?? []) as { id: string; title: string }[]).find((t) => t.id === s.target_id)?.title ?? "Trip"}${isPackingShare(s.config) ? " (packing list)" : isPlanShare(s.config) ? " (plan link)" : ""}`
               : ((memories.data ?? []) as { id: string; title: string | null; date: string }[]).find((m) => m.id === s.target_id)?.title || "Memory",
       })),
     );
@@ -92,10 +93,10 @@ export async function revokeShare(id: string): Promise<ActionResult> {
 
 type Db = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
-/** The trip's live plan links. Row level security keeps this to my own rows. */
-async function planShares(supabase: Db, tripId: string) {
+/** The trip's live plan links (or, with `packing`, its packing list links). Row level security keeps this to my own rows. */
+async function planShares(supabase: Db, tripId: string, packing = false) {
   const rows = must(await supabase.from("shares").select("id, token, config").eq("kind", "trip").eq("target_id", tripId).is("revoked_at", null).order("created_at", { ascending: false }));
-  return rows.filter((s) => isPlanShare(s.config));
+  return rows.filter((s) => isPlanShare(s.config) && isPackingShare(s.config) === packing);
 }
 
 export async function getPlanLink(tripId: string): Promise<ActionResult<{ token: string | null }>> {
@@ -125,6 +126,39 @@ export async function setPlanLink(tripId: string, mode: "on" | "off" | "new"): P
     must(await supabase.from("trips").select("id").eq("id", id).single());
     const token = randomBytes(32).toString("base64url");
     must(await supabase.from("shares").insert({ user_id: user.id, kind: "trip", target_id: id, year: null, token, expires_at: null, config: { ...shareConfigSchema.parse({ preview_image: false }), plan: true } }));
+    refreshAll();
+    return ok({ token });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * The read-only packing list link: "on" gives the current link (saving new options) or makes one, "off"
+ * stops it, "new" replaces it with a fresh token.
+ */
+export async function setPackingLink(tripId: string, mode: "on" | "off" | "new", options?: z.input<typeof packingShareConfigSchema>): Promise<ActionResult<{ token: string | null }>> {
+  try {
+    const { supabase, user } = await requireUser();
+    const id = z.uuid().parse(tripId);
+    const want = z.enum(["on", "off", "new"]).parse(mode);
+    const opts = packingShareConfigSchema.parse(options ?? {});
+    const config = { ...shareConfigSchema.parse({ preview_image: false }), plan: true, packing: true, ...opts };
+    const live = await planShares(supabase, id, true);
+    if (want === "on" && live[0]) {
+      must(await supabase.from("shares").update({ config }).eq("id", live[0].id));
+      refreshAll();
+      return ok({ token: live[0].token });
+    }
+    if (live.length) must(await supabase.from("shares").update({ revoked_at: new Date().toISOString() }).in("id", live.map((s) => s.id)));
+    if (want === "off") {
+      refreshAll();
+      return ok({ token: null });
+    }
+    if (!isSharingEnabled()) throw new Error("Sharing needs a server key. See the README.");
+    must(await supabase.from("trips").select("id").eq("id", id).single());
+    const token = randomBytes(32).toString("base64url");
+    must(await supabase.from("shares").insert({ user_id: user.id, kind: "trip", target_id: id, year: null, token, expires_at: null, config }));
     refreshAll();
     return ok({ token });
   } catch (e) {

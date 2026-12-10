@@ -19,6 +19,7 @@ export type Photo = Row<"photos">;
 export type Booking = Row<"bookings">;
 export type PackingItem = Row<"packing_items">;
 export type PackingTemplate = Row<"packing_templates">;
+export type PackingBag = Row<"packing_bags">;
 export type EntryRequirement = Row<"entry_requirements">;
 export type CountryInfoOverride = Row<"country_info_overrides">;
 export type CashWallet = Row<"cash_wallets">;

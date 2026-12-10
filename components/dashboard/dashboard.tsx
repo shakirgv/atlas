@@ -1,5 +1,7 @@
 "use client";
 import { CheckInNotifier, type CheckInWatch } from "@/components/bookings/check-in-notifier";
+import { PackingReminderNotifier } from "@/components/packing/packing-notifier";
+import type { PackingReminder } from "@/lib/packing-reminders";
 import Link from "next/link";
 import { useMemo } from "react";
 import { HOME_CITY } from "@/lib/next-destination";
@@ -65,9 +67,12 @@ export function Dashboard({
   languages,
   today,
   checkIns = [],
+  packingReminders = [],
 }: {
   /** Flights whose online check-in opens soon, for the opt-in browser notification. */
   checkIns?: CheckInWatch[];
+  /** Packing reminders of the trip on screen, for browser notifications. */
+  packingReminders?: PackingReminder[];
   displayName: string;
   baseCurrency: string;
   activeTrip: Trip | null;
@@ -134,6 +139,7 @@ export function Dashboard({
   return (
     <PageTransition className="flex flex-col gap-5">
       <CheckInNotifier flights={checkIns} />
+      <PackingReminderNotifier reminders={packingReminders} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow">{fmtDate(new Date(), "EEEE, dd MMMM")}{activeTrip ? ` · ${activeTrip.title}` : " · All trips"}</p>

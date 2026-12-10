@@ -251,7 +251,7 @@ export const writeTools = [
   defineTool({
     name: "propose_packing_items",
     kind: "write",
-    description: "Propose packing-list items for a trip. Atlas has no bags or quantities: a quantity or bag is written into the label (e.g. 'Socks ×5 (carry-on)').",
+    description: "Propose packing-list items for a trip. A quantity can be written at the end of the label (e.g. 'Socks ×5'): Atlas stores it as the item's quantity. Apps and other things to set up before leaving go in the category 'Before you go'.",
     input: z.object({ tripId: uuid, items: z.array(z.object({ label: z.string().min(1).max(100), category: z.string().min(1).max(40), quantity: z.number().int().min(1).max(99).optional(), bag: z.string().max(30).optional() })).min(1).max(80) }),
     handler: async (i, ctx) => {
       const existing = must(await ctx.db.from("packing_items").select("label").eq("trip_id", i.tripId));

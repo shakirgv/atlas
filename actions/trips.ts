@@ -5,6 +5,7 @@ import { newTripExtrasSchema, tripSchema, type NewTripExtras, type TripInput } f
 import { getCountry } from "@/lib/countries";
 import { tzForCoords } from "@/lib/server/tz-lookup";
 import { defaultPacking } from "@/lib/trip-templates";
+import { insertPackingRows } from "@/lib/server/packing-rows";
 import { cleanupTrips } from "@/lib/entities";
 import { fail, isMissingSchema, MIGRATION_011, MIGRATION_013, MIGRATION_015, must, ok, refreshAll } from "@/actions/_util";
 import { copiedCover, discardTrip, insertPlan, loadCopySource } from "@/lib/server/trip-create";
@@ -53,7 +54,7 @@ export async function createTrip(input: TripInput, extras?: NewTripExtras): Prom
         );
       }
       await insertPlan(supabase, plan);
-      if (more.defaultPacking) must(await supabase.from("packing_items").insert(defaultPacking().map((item, i) => ({ ...item, trip_id: id, order_index: i }))));
+      if (more.defaultPacking) await insertPackingRows(supabase, defaultPacking().map((item, i) => ({ ...item, trip_id: id, order_index: i })));
     } catch (e) {
       await discardTrip(supabase, id, plan);
       throw e;

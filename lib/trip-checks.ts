@@ -6,6 +6,8 @@ import { formatMoney } from "@/lib/money";
 import { bookingDate, isStayBooking, matchStopsToBookings, modeInTitle, stopClass, type TimelineDay, type TimelineStop } from "@/lib/timeline";
 import { unpricedLegs, unpricedWarning, type LegCost } from "@/lib/leg-costs";
 import { citiesWithoutStay } from "@/lib/city-page";
+import { packingStats } from "@/lib/packing";
+import { packingReminders } from "@/lib/packing-reminders";
 import type { Booking, DocumentRow, PackingItem, Trip, TripCountry } from "@/lib/types";
 
 type Dated = Pick<TripCountry, "trip_id" | "arrive_date" | "depart_date">;
@@ -19,8 +21,10 @@ export function tripDates(trip: Pick<Trip, "id" | "start_date" | "end_date">, co
   return { departure, end: trip.end_date ?? departures.at(-1) ?? null };
 }
 
-/** Share of the packing list ticked off, 0 to 1. An empty list counts as not started. */
-export const packedShare = (items: Pick<PackingItem, "packed">[]) => (items.length ? items.filter((i) => i.packed).length / items.length : 0);
+type PackRow = Pick<PackingItem, "packed"> & { category?: string | null; to_buy?: boolean | null };
+
+/** Share of the things to pack that are packed, 0 to 1 ("Before you go" tasks left out). An empty list counts as not started. */
+export const packedShare = (items: PackRow[]) => packingStats(items).share;
 
 /** Flights and hotels written into the itinerary, or waiting as pending bookings, that nothing confirms. */
 export function unbooked(stops: TimelineStop[], bookings: Booking[], days: TimelineDay[], today: string, cityName?: (id: string | null) => string | null): string[] {
@@ -55,7 +59,7 @@ export type TripCheckInput = {
   bookings: Booking[];
   days: TimelineDay[];
   stops: TimelineStop[];
-  packing: Pick<PackingItem, "packed">[];
+  packing: PackRow[];
   budget: { total: number; planned: number };
   currency: string;
   cityName?: (id: string | null) => string | null;
@@ -101,17 +105,20 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
   }
 
   const left = departure ? differenceInCalendarDays(toDate(departure)!, toDate(today)!) : null;
-  if (left !== null && left >= 0) {
+  // In the last days: "Start packing: X items left", "X items not packed", "N things to buy".
+  const reminders = packingReminders({ tripId: trip.id, left, items: packing });
+  for (const r of reminders) out.push({ id: `packing-${r.kind}`, level: r.level, kind: "packing", title: r.title, detail: r.detail, href: r.href, action: r.kind === "buy" ? "Shopping list" : "Packing" });
+  if (left !== null && left >= 0 && !reminders.some((r) => r.kind !== "buy")) {
     const share = packedShare(packing);
     const soon = left <= 7;
-    if (share === 0 || (soon && share < 0.5)) {
+    if (packing.length === 0 || (share === 0 && left > 3) || (soon && share < 0.5 && left > 3)) {
       out.push({
         id: "packing",
         level: soon ? "warning" : "info",
         kind: "packing",
         title: share === 0 ? "Packing not started" : `Packing is ${Math.round(share * 100)}% done`,
         detail: left === 0 ? "You leave today." : `You leave in ${pluralize(left, "day")}, on ${fmtDate(departure)}.`,
-        href: "/packing",
+        href: `/packing?trip=${trip.id}`,
         action: "Packing",
       });
     }

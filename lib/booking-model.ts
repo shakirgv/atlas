@@ -65,6 +65,8 @@ export const detailsSchema = z.object({
   terminal_to: text(20),
   seat: text(40),
   baggage: text(120),
+  /** Checked baggage allowance in kg, all pieces together. Packing compares the checked bag against it. */
+  baggage_kg: z.number().min(0).max(200).nullish(),
   car_no: text(20),
   room_type: text(120),
   breakfast: z.boolean().nullish(),

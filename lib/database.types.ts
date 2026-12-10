@@ -380,14 +380,14 @@ isOneToOne: false
                   ]
                 },"packing_items": {
                   Row: {
-                    "category": string,"created_at": string,"id": string,"label": string,"order_index": number,"packed": boolean,"trip_id": string,"user_id": string
+                    "category": string,"created_at": string,"id": string,"label": string,"order_index": number,"packed": boolean,"trip_id": string,"user_id": string,"quantity"?: number,"note"?: string | null,"to_buy"?: boolean,"bag_id"?: string | null,"weight_g"?: number | null,"booking_id"?: string | null,"document_id"?: string | null,"leave_behind"?: boolean,"return_packed"?: boolean,"updated_at"?: string
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: string,"created_at"?: string,"id"?: string,"label": string,"order_index"?: number,"packed"?: boolean,"trip_id": string,"user_id"?: string
+                    "category"?: string,"created_at"?: string,"id"?: string,"label": string,"order_index"?: number,"packed"?: boolean,"trip_id": string,"user_id"?: string,"quantity"?: number,"note"?: string | null,"to_buy"?: boolean,"bag_id"?: string | null,"weight_g"?: number | null,"booking_id"?: string | null,"document_id"?: string | null,"leave_behind"?: boolean,"return_packed"?: boolean,"updated_at"?: string
                   }
                   Update: {
-                    "category"?: string,"created_at"?: string,"id"?: string,"label"?: string,"order_index"?: number,"packed"?: boolean,"trip_id"?: string,"user_id"?: string
+                    "category"?: string,"created_at"?: string,"id"?: string,"label"?: string,"order_index"?: number,"packed"?: boolean,"trip_id"?: string,"user_id"?: string,"quantity"?: number,"note"?: string | null,"to_buy"?: boolean,"bag_id"?: string | null,"weight_g"?: number | null,"booking_id"?: string | null,"document_id"?: string | null,"leave_behind"?: boolean,"return_packed"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -398,16 +398,36 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"packing_templates": {
+                },"packing_bags": {
                   Row: {
-                    "created_at": string,"id": string,"items": NonNullable<Json>,"name": string,"user_id": string
+                    "booking_id": string | null,"created_at": string,"id": string,"kind": string,"limit_kg": number | null,"name": string,"order_index": number,"trip_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"name": string,"user_id"?: string
+                    "booking_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"limit_kg"?: number | null,"name": string,"order_index"?: number,"trip_id": string,"user_id"?: string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"name"?: string,"user_id"?: string
+                    "booking_id"?: string | null,"created_at"?: string,"id"?: string,"kind"?: string,"limit_kg"?: number | null,"name"?: string,"order_index"?: number,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "packing_bags_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"packing_templates": {
+                  Row: {
+                    "created_at": string,"id": string,"items": NonNullable<Json>,"name": string,"user_id": string,"conditions"?: Json
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"name": string,"user_id"?: string,"conditions"?: Json
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"items"?: NonNullable<Json>,"name"?: string,"user_id"?: string,"conditions"?: Json
                   }
                   Relationships: [
                     
@@ -510,14 +530,14 @@ isOneToOne: false
                   ]
                 },"trips": {
                   Row: {
-                    "archived_at"?: string | null,"countdown_done": string[],"cover_path": string | null,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"is_sample": boolean,"start_date": string | null,"status": string,"title": string,"total_budget": number | null,"travellers"?: number | null,"user_id": string
+                    "packing_prefs"?: Json,"archived_at"?: string | null,"countdown_done": string[],"cover_path": string | null,"created_at": string,"description": string | null,"end_date": string | null,"id": string,"is_sample": boolean,"start_date": string | null,"status": string,"title": string,"total_budget": number | null,"travellers"?: number | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title": string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
+                    "packing_prefs"?: Json,"archived_at"?: string | null,"countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title": string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title"?: string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
+                    "packing_prefs"?: Json,"archived_at"?: string | null,"countdown_done"?: string[],"cover_path"?: string | null,"created_at"?: string,"description"?: string | null,"end_date"?: string | null,"id"?: string,"is_sample"?: boolean,"start_date"?: string | null,"status"?: string,"title"?: string,"total_budget"?: number | null,"travellers"?: number | null,"user_id"?: string
                   }
                   Relationships: [
                     

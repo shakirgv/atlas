@@ -4,6 +4,7 @@
  */
 import { differenceInCalendarDays } from "date-fns";
 import { pluralize } from "@/lib/plural";
+import { packingStats, prepShare } from "@/lib/packing";
 import { datesInRange, daysBetween, fmtShort, shiftIso, toDate } from "@/lib/dates";
 import { isDreamTrip } from "@/lib/map-status";
 import { bookingDate, isStayBooking, type TimelineBooking } from "@/lib/timeline";
@@ -47,7 +48,7 @@ export type ProgressInput = {
   days: { trip_country_id: string; date: string | null }[];
   expenses: { kind: string; amount_base: number }[];
   bookings: TimelineBooking[];
-  packing: { packed: boolean }[];
+  packing: { packed: boolean; category?: string | null; to_buy?: boolean | null }[];
   documents: { type: string; trip_id: string | null; expiry_date: string | null }[];
   legs: TripLeg[];
   /**
@@ -230,16 +231,23 @@ export function tripProgress(input: ProgressInput): TripProgress {
     });
 
     // 7. Packing
-    const packed = packing.filter((p) => p.packed).length;
-    const ratio = packing.length ? packed / packing.length : 0;
+    // Packed things and "Before you go" tasks done both count; the hint keeps them apart.
+    const ps = packingStats(packing);
+    const prep = prepShare(packing);
+    const packed = prep.done;
+    const ratio = prep.share;
     const left = departure ? gapDays(today, departure) : null;
     const due = left !== null && left <= PACKING_DUE_DAYS;
     add({
       key: "packing",
       label: "Pack",
       state: !due ? "not_due" : ratio >= PACKED_SHARE ? "done" : packed ? "partial" : "todo",
-      hint: !due ? `Not yet due: counts from ${pluralize(PACKING_DUE_DAYS, "day")} before you leave` : packing.length ? `${packed} of ${packing.length} packed` : "Start a packing list",
-      count: packing.length ? { done: packed, total: packing.length } : null,
+      hint: !due
+        ? `Not yet due: counts from ${pluralize(PACKING_DUE_DAYS, "day")} before you leave`
+        : packing.length
+          ? `${ps.packed} of ${ps.total} packed${ps.beforeYouGo.total ? `, ${ps.beforeYouGo.done} of ${ps.beforeYouGo.total} “Before you go” done` : ""}`
+          : "Start a packing list",
+      count: packing.length ? { done: packed, total: prep.total } : null,
       share: due ? Math.min(1, ratio / PACKED_SHARE) : 0,
       href: `${base}?tab=packing`,
     });

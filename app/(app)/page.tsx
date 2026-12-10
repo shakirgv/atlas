@@ -11,6 +11,7 @@ import { tripDocumentSlots } from "@/lib/document-slots";
 import { summarizeBudget } from "@/lib/budget";
 import { daysBetween, daysUntil, todayIso } from "@/lib/dates";
 import { Dashboard } from "@/components/dashboard/dashboard";
+import { packingReminders } from "@/lib/packing-reminders";
 import type { NextDestinationData } from "@/components/dashboard/next-destination-card";
 import { isHomeCity, nextDestination } from "@/lib/next-destination";
 import { routesForTrips } from "@/lib/server/route-data";
@@ -180,6 +181,9 @@ export default async function DashboardPage() {
   const now = new Date();
   checks.push(...bookingAlerts(alertBookings, now, today));
   const checkIns = upcomingCheckIns(alertBookings, now);
+  // Browser notifications for packing (same opt-in as check-in): the same reminders Heads-up shows.
+  const packingNotes =
+    trip && !over && span.departure ? packingReminders({ tripId: trip.id, left: daysBetween(today, span.departure) - 1, items: tripPacking }) : [];
 
   // Planned places whose last day has passed, newest first: "Did you visit it?".
   const dayOfId = new Map(g.days.map((d) => [d.id, d]));
@@ -238,6 +242,7 @@ export default async function DashboardPage() {
       countdown={trip && !over && span.departure ? { tripId: trip.id, departure: span.departure, today, done: tasksDone } : null}
       coldCheck={destination && !destination.isHome ? destination.weather : null}
       checkIns={checkIns}
+      packingReminders={packingNotes}
       alerts={[...checks, ...placeAlerts, ...buildAlerts({
         documents: g.documents,
         trips: g.trips,

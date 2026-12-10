@@ -1,14 +1,17 @@
 // Atlas service worker: makes the app installable and keeps the static shell fast.
 // Network-first for pages and data (private, always fresh); cache-first for hashed static assets.
-// Language pages are also kept for offline use (flashcards work without a connection): network first,
-// the last good copy when offline.
+// Language and packing pages are also kept for offline use (flashcards and packing work without a
+// connection): network first, the last good copy when offline. Packing ticks made offline wait in the page's
+// own queue and sync when the connection is back.
 const STATIC = "atlas-static-v1";
 const LANGUAGE = "atlas-language-v1";
+const PACKING = "atlas-packing-v1";
+const KEEP = [STATIC, LANGUAGE, PACKING];
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== STATIC && k !== LANGUAGE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => !KEEP.includes(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
   );
 });
 
@@ -29,9 +32,12 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-  if (url.pathname === "/language" || url.pathname.startsWith("/language/")) {
+  const language = url.pathname === "/language" || url.pathname.startsWith("/language/");
+  // The list of the trip in the URL (or the current one): /packing?trip=…, with and without the router's _rsc.
+  const packing = url.pathname === "/packing";
+  if (language || packing) {
     event.respondWith(
-      caches.open(LANGUAGE).then(async (cache) => {
+      caches.open(language ? LANGUAGE : PACKING).then(async (cache) => {
         try {
           const res = await fetch(req);
           if (res.ok && !res.redirected) cache.put(req, res.clone());

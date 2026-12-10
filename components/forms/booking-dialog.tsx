@@ -49,6 +49,7 @@ type S = {
   terminal_to: string;
   seat: string;
   baggage: string;
+  baggage_kg: string;
   car_no: string;
   room_type: string;
   breakfast: "" | "yes" | "no";
@@ -105,6 +106,7 @@ function initial(src: BookingDraft | null, zones: Zones | null | undefined, fall
     terminal_to: str(d.terminal_to),
     seat: str(d.seat),
     baggage: str(d.baggage),
+    baggage_kg: str(d.baggage_kg),
     car_no: str(d.car_no),
     room_type: str(d.room_type),
     breakfast: d.breakfast == null ? "" : d.breakfast ? "yes" : "no",
@@ -342,6 +344,7 @@ export function BookingDialog({
         terminal_to: s.terminal_to.trim() || null,
         seat: s.seat.trim() || null,
         baggage: s.baggage.trim() || null,
+        baggage_kg: s.type === "flight" && Number(s.baggage_kg) > 0 ? Math.min(200, Number(s.baggage_kg)) : null,
         car_no: s.car_no.trim() || null,
         room_type: s.room_type.trim() || null,
         breakfast: s.breakfast ? s.breakfast === "yes" : null,
@@ -563,6 +566,19 @@ export function BookingDialog({
               </Field>
               <Field label={label("Baggage", "baggage")} htmlFor="bk-bag">
                 <Input id="bk-bag" value={s.baggage} onChange={(e) => set("baggage", e.target.value)} placeholder="1 × 23 kg" />
+              </Field>
+              <Field label="Checked baggage, kg" htmlFor="bk-bag-kg" hint="Packing weighs your checked bag against this.">
+                <Input
+                  id="bk-bag-kg"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  max={200}
+                  step={0.5}
+                  value={s.baggage_kg}
+                  onChange={(e) => set("baggage_kg", e.target.value)}
+                  placeholder="23"
+                />
               </Field>
             </div>
           ) : s.type === "train" ? (

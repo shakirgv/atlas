@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { byNumber, selectInBatches } from "@/lib/in-batches";
 import { findShare } from "@/lib/server/share-data";
+import { isPackingShare } from "@/lib/packing-share";
 import { buildPlanView, type PlanView } from "@/lib/share-plan";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tripCoverPath } from "@/lib/trip-view";
@@ -17,7 +18,7 @@ const need = <T>(res: { data: T | null; error: { message: string } | null }): T 
  */
 export const loadPlanShare = cache(async (token: string) => {
   const share = await findShare(token, true);
-  if (!share || share.kind !== "trip" || !share.target_id) return null;
+  if (!share || share.kind !== "trip" || !share.target_id || isPackingShare(share.config)) return null;
   const admin = createAdminClient();
   const owner = share.user_id;
   const { data: trip } = await admin.from("trips").select("id, title, description, start_date, end_date, cover_path").eq("id", share.target_id).eq("user_id", owner).maybeSingle();

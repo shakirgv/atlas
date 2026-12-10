@@ -1,0 +1,37 @@
+"use client";
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import { GENERAL } from "@/lib/packing";
+import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
+import { Input } from "@/components/ui/input";
+import { useCategoryOptions } from "./item-dialogs";
+import { usePacking } from "./store";
+
+/** "Passport, Wool socks x5": comma-separated names, each with an optional quantity, into one category. */
+export function AddBar({ categories }: { categories: string[] }) {
+  const { add, pending } = usePacking();
+  const [text, setText] = useState("");
+  const [category, setCategory] = useState(GENERAL);
+  const options = useCategoryOptions(categories);
+  return (
+    <form
+      className="card flex flex-col gap-2 p-3 sm:flex-row"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const parts = text.split(",").map((s) => s.trim()).filter(Boolean);
+        if (!parts.length) return;
+        setText("");
+        add(parts.map((label) => ({ label, category })));
+      }}
+    >
+      <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add items, comma separated (e.g. Passport, Wool socks x5)" aria-label="New item" className="flex-1" />
+      <div className="flex gap-2">
+        <Combobox value={category} onChange={setCategory} options={options} aria-label="Category" placeholder="Category" searchPlaceholder="Find a category" emptyText="No category found" className="w-48 max-sm:flex-1" />
+        <Button type="submit" disabled={pending || !text.trim()}>
+          <Plus /> Add
+        </Button>
+      </div>
+    </form>
+  );
+}

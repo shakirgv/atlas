@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { useCheckInNotifications } from "@/components/bookings/check-in-notifier";
 import { Switch } from "@/components/ui/misc";
 
-/** Opt-in for the browser notification when a flight's online check-in opens. Kept in this browser only. */
+/** Opt-in for browser notifications: a flight's online check-in opening, and packing reminders. Kept in this browser only. */
 export function NotificationsSection() {
   const [on, setOn] = useCheckInNotifications();
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
@@ -20,17 +20,17 @@ export function NotificationsSection() {
     setPermission(result);
     if (result !== "granted") return void toast.error("Notifications are blocked for Atlas. Allow them in the browser's site settings, then try again.");
     setOn(true);
-    toast.success("You'll be notified when online check-in opens");
+    toast.success("You'll be notified when online check-in opens and when it's time to pack");
   };
 
   return (
     <div className="flex flex-col gap-3">
       <label className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
         <span>
-          Online check-in opens
-          <span className="block text-xs text-muted">A notification when a flight&rsquo;s check-in window opens, while Atlas is open in a tab. This browser only.</span>
+          Check-in and packing
+          <span className="block text-xs text-muted">A notification when a flight&rsquo;s check-in window opens, and packing reminders in the last days before a trip, while Atlas is open in a tab. This browser only.</span>
         </span>
-        <Switch checked={on && permission === "granted"} onCheckedChange={(v) => void toggle(v)} disabled={permission === "unsupported"} aria-label="Notify when online check-in opens" />
+        <Switch checked={on && permission === "granted"} onCheckedChange={(v) => void toggle(v)} disabled={permission === "unsupported"} aria-label="Notify when online check-in opens and when it's time to pack" />
       </label>
       {permission === "denied" ? <p className="text-xs text-danger">Notifications are blocked for this site in the browser&rsquo;s settings.</p> : null}
       {permission === "unsupported" ? <p className="text-xs text-muted">This browser can&rsquo;t show notifications.</p> : null}

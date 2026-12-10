@@ -1,243 +1,218 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BookmarkPlus, Check, Copy, Layers, Luggage, MoreHorizontal, Plus, RotateCcw, Trash2, X } from "lucide-react";
-import { toast } from "sonner";
-import { addPackingItems, deletePackingItem, deleteTemplate, resetPacking, saveAsTemplate, togglePacked } from "@/actions/packing";
-import { BUILTIN_TEMPLATES, PACKING_CATEGORIES } from "@/lib/packing-templates";
+import { ChevronsDownUp, ChevronsUpDown, CloudOff, EyeOff, Luggage, MoreHorizontal, PackageOpen, Plus, Printer, RotateCcw, Search, ShoppingCart, Smartphone, Trash2, Undo2, X } from "lucide-react";
+import { resetPacking } from "@/actions/packing";
+import { BEFORE_YOU_GO, isBeforeYouGo, itemState, orderCategories, packingStats } from "@/lib/packing";
+import type { PackingPageData } from "@/lib/server/packing-data";
 import type { PackingItem } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, pluralize } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
-import { MigrationNotice } from "@/components/common/migration-notice";
 import { PageHeader } from "@/components/common/page-header";
 import { useEmbedded } from "@/components/common/embedded";
 import { PageTransition } from "@/components/common/motion";
 import { Button } from "@/components/ui/button";
+import { Combobox } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input, NativeSelect } from "@/components/ui/input";
-import { Checkbox, Progress } from "@/components/ui/misc";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { FilterChip, Progress, Segmented } from "@/components/ui/misc";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { useWorkspace } from "@/components/shell/workspace";
+import { usePackingUi } from "@/hooks/use-packing-ui";
+import { AddBar } from "./add-bar";
+import { AddBagButton, BagMenu, BagMeta } from "./bag-tools";
+import { categoryIcon } from "./category-icon";
+import { CategoryDialog, CategoryMenu, ReorderDialog } from "./category-tools";
+import { DetailsDialog, MoveDialog } from "./item-dialogs";
+import { PackingList, type ListGroup } from "./packing-list";
+import { PackingMode } from "./packing-mode";
+import { PackingNotifier } from "./packing-notifier";
+import { ReturnView } from "./return-view";
+import { ShareListButton } from "./share-list";
+import { ShoppingList } from "./shopping-list";
+import { PackingProvider, usePacking } from "./store";
+import { SuggestionsPanel } from "./suggestions-panel";
+import { SaveTemplateButton, TemplatesMenu } from "./templates";
 
-type Tpl = { id?: string; name: string; items: { label: string; category: string }[] };
-
-export function PackingView({
-  trip,
-  trips,
-  items,
-  templates,
-  missingTable,
-}: {
-  trip: { id: string; title: string } | null;
-  trips: { id: string; title: string }[];
-  items: PackingItem[];
-  templates: Tpl[];
-  missingTable: boolean;
-}) {
-  const ws = useWorkspace();
-  const embedded = useEmbedded();
-  const router = useRouter();
-  const confirm = useConfirm();
-  const [label, setLabel] = useState("");
-  const [category, setCategory] = useState("General");
-  const [tplName, setTplName] = useState("");
-  const [optimistic, setOptimistic] = useState<Record<string, boolean>>({});
-  const [pending, start] = useTransition();
-
-  const packedOf = (i: PackingItem) => optimistic[i.id] ?? i.packed;
-  const done = items.filter(packedOf).length;
-  const grouped = useMemo(() => {
-    const cats = Array.from(new Set([...PACKING_CATEGORIES, ...items.map((i) => i.category)]));
-    return cats.map((c) => ({ c, list: items.filter((i) => i.category === c) })).filter((g) => g.list.length);
-  }, [items]);
-
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>, msg?: string) =>
-    start(async () => {
-      const res = await fn();
-      if (!res.ok) return void toast.error(res.error ?? "Failed");
-      if (msg) toast.success(msg);
-    });
-
-  const applyTemplate = (t: Tpl) => trip && run(() => addPackingItems(trip.id, t.items), `Added “${t.name}”`);
-
-  if (missingTable) {
-    return (
-      <PageTransition>
-        <PageHeader eyebrow="Plan" title="Packing" />
-        <MigrationNotice />
-      </PageTransition>
-    );
-  }
-  if (!trip) {
-    return (
-      <PageTransition>
-        <PageHeader eyebrow="Plan" title="Packing" />
-        <EmptyState icon={Luggage} title="Create a trip first" description="Each trip gets its own packing list." action={<Button onClick={() => ws.openQuickAdd("trip")}><Plus /> New trip</Button>} />
-      </PageTransition>
-    );
-  }
-
-  const templateMenu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="secondary">
-          <Layers /> Templates
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-64">
-        <DropdownMenuLabel>Add from a template</DropdownMenuLabel>
-        {BUILTIN_TEMPLATES.map((t) => (
-          <DropdownMenuItem key={t.name} onSelect={() => applyTemplate(t)}>
-            <Layers /> {t.name} <span className="ml-auto text-xs text-muted">{t.items.length}</span>
-          </DropdownMenuItem>
-        ))}
-        {templates.length > 0 && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>Your templates</DropdownMenuLabel>
-            {templates.map((t) => (
-              <DropdownMenuItem key={t.id} onSelect={() => applyTemplate(t)}>
-                <BookmarkPlus /> {t.name}
-                <button
-                  type="button"
-                  className="ml-auto rounded p-1 text-muted hover:text-danger"
-                  aria-label={`Delete template ${t.name}`}
-                  onClick={async (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (await confirm({ title: `Delete template “${t.name}”?`, confirmLabel: "Delete template" })) run(() => deleteTemplate(t.id!), "Template deleted");
-                  }}
-                >
-                  <X className="size-3.5" />
-                </button>
-              </DropdownMenuItem>
-            ))}
-          </>
-        )}
-        {trips.length > 1 && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel>Copy from another trip</DropdownMenuLabel>
-            {trips
-              .filter((t) => t.id !== trip.id)
-              .map((t) => (
-                <DropdownMenuItem
-                  key={t.id}
-                  onSelect={() =>
-                    start(async () => {
-                      const res = await fetch(`/api/packing/copy?from=${t.id}&to=${trip.id}`, { method: "POST" });
-                      if (!res.ok) return void toast.error("Copy failed");
-                      toast.success(`Copied from ${t.title}`);
-                      router.refresh();
-                    })
-                  }
-                >
-                  <Copy /> {t.title}
-                </DropdownMenuItem>
-              ))}
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+export function PackingView({ data, initialView }: { data: PackingPageData; initialView?: "list" | "shopping" | "return" }) {
+  return (
+    <PackingProvider data={data}>
+      <PackingPage initialView={initialView} />
+    </PackingProvider>
   );
+}
+
+/** No trip to pack for yet. */
+export function PackingEmpty() {
+  const ws = useWorkspace();
+  return (
+    <PageTransition>
+      <PageHeader eyebrow="Plan" title="Packing" />
+      <EmptyState icon={Luggage} title="Create a trip first" description="Each trip gets its own packing list." action={<Button onClick={() => ws.openQuickAdd("trip")}><Plus /> New trip</Button>} />
+    </PageTransition>
+  );
+}
+
+const matches = (i: PackingItem, q: string) => !q || i.label.toLowerCase().includes(q) || (i.note ?? "").toLowerCase().includes(q) || i.category.toLowerCase().includes(q);
+
+/** Groups by category or by bag, after search and "Hide packed". */
+export function useGroups(opts: { groupBy: "category" | "bag"; hidePacked: boolean; search: string; onRename?: (c: string) => void; onReorder?: () => void }) {
+  const { data, items } = usePacking();
+  const prefs = data.trip.prefs;
+  const q = opts.search.trim().toLowerCase();
+  const filtered = items.filter((i) => matches(i, q) && !(opts.hidePacked && itemState(i) === "packed"));
+  const categories = orderCategories(prefs, items.map((i) => i.category));
+  const filtering = Boolean(q) || opts.hidePacked;
+
+  const groups: ListGroup[] = [];
+  const byg = filtered.filter((i) => isBeforeYouGo(i.category));
+  if (opts.groupBy === "bag" && data.bags) {
+    if (byg.length) groups.push({ id: BEFORE_YOU_GO, title: BEFORE_YOU_GO, icon: categoryIcon(BEFORE_YOU_GO), items: byg, target: { category: BEFORE_YOU_GO }, tasks: true });
+    const things = filtered.filter((i) => !isBeforeYouGo(i.category));
+    const all = items.filter((i) => !isBeforeYouGo(i.category));
+    for (const b of data.bags) {
+      groups.push({
+        id: b.id,
+        title: b.name,
+        icon: Luggage,
+        items: things.filter((i) => i.bag_id === b.id),
+        target: { bagId: b.id },
+        meta: <BagMeta bag={b} items={all.filter((i) => i.bag_id === b.id)} />,
+        menu: <BagMenu bag={b} />,
+      });
+    }
+    const loose = things.filter((i) => !data.bags!.some((b) => b.id === i.bag_id));
+    if (loose.length || !filtering) groups.push({ id: "none", title: "Not in a bag", icon: PackageOpen, items: loose, target: { bagId: null } });
+  } else {
+    for (const c of categories) {
+      const list = filtered.filter((i) => i.category === c);
+      const own = prefs.categories.some((x) => x.name === c);
+      if (!list.length && (filtering || !own)) continue;
+      groups.push({
+        id: c,
+        title: c,
+        icon: categoryIcon(c, prefs),
+        items: list,
+        target: { category: c },
+        tasks: isBeforeYouGo(c),
+        menu: opts.onRename && opts.onReorder ? <CategoryMenu name={c} onRename={() => opts.onRename!(c)} onReorder={opts.onReorder} /> : undefined,
+      });
+    }
+  }
+  return { groups, categories };
+}
+
+function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "return" }) {
+  const { data, items, online, queued, run } = usePacking();
+  const { trip } = data;
+  const router = useRouter();
+  const embedded = useEmbedded();
+  const confirm = useConfirm();
+  const small = useMediaQuery("(max-width: 639px)");
+  const [ui, setUi] = usePackingUi(trip.id);
+  const [details, setDetails] = useState<PackingItem | null>(null);
+  const [moving, setMoving] = useState<PackingItem | null>(null);
+  const [catDialog, setCatDialog] = useState<{ mode: "new" | "rename"; from?: string } | null>(null);
+  const [reorder, setReorder] = useState(false);
+  const [mode, setMode] = useState(false);
+  // A link such as a reminder's "?view=shopping" opens that view once.
+  useEffect(() => {
+    if (initialView) setUi({ view: initialView });
+  }, [initialView, setUi]);
+
+  const stats = packingStats(items);
+  const lastDay = Boolean(trip.end && data.today >= trip.end);
+  const view = ui.view ?? (lastDay ? "return" : "list");
+  const hidePacked = ui.hidePacked ?? small;
+  const groupBy = ui.groupBy === "bag" && data.bags ? "bag" : "category";
+  const { groups, categories } = useGroups({ groupBy, hidePacked, search: ui.search, onRename: (c) => setCatDialog({ mode: "rename", from: c }), onReorder: () => setReorder(true) });
+  const collapsed = useMemo(() => new Set(ui.collapsed), [ui.collapsed]);
+  const toBuy = items.filter((i) => itemState(i) === "to_buy").length;
+  const percent = Math.round(stats.share * 100);
+
+  // Each trip once; dream trips last, under their own heading.
+  const tripOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const unique = data.trips.filter((t) => !seen.has(t.id) && seen.add(t.id));
+    return [...unique.filter((t) => !t.dream), ...unique.filter((t) => t.dream)].map((t) => ({ value: t.id, label: t.dream ? `${t.title} (dream)` : t.title }));
+  }, [data.trips]);
 
   return (
     <PageTransition className="flex flex-col gap-6">
+      <PackingNotifier />
       <PageHeader
         eyebrow="Plan"
         title="Packing"
-        description={items.length ? `${done} of ${items.length} packed for ${trip.title}` : `Your checklist for ${trip.title}.`}
+        description={
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{stats.total ? `${stats.packed} of ${stats.total} packed for ${trip.title}` : `Your checklist for ${trip.title}.`}</span>
+            <ShareListButton variant="status" />
+          </span>
+        }
         actions={
           <>
-            {trips.length > 1 && !embedded && (
-              <NativeSelect value={trip.id} onChange={(e) => router.push(`/packing?trip=${e.target.value}`)} aria-label="Trip" className="w-52">
-                {trips.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </NativeSelect>
+            {data.trips.length > 1 && !embedded && (
+              <Combobox value={trip.id} onChange={(id) => router.push(`/packing?trip=${id}`)} options={tripOptions} aria-label="Trip" placeholder="Choose a trip" searchPlaceholder="Find a trip" emptyText="No trip found" className="w-56" />
             )}
-            {templateMenu}
+            <TemplatesMenu />
           </>
         }
       />
-      <form
-        className="card flex flex-col gap-2 p-3 sm:flex-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const parts = label.split(",").map((s) => s.trim()).filter(Boolean);
-          if (!parts.length) return;
-          setLabel("");
-          run(() => addPackingItems(trip.id, parts.map((l) => ({ label: l, category }))));
-        }}
-      >
-        <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Add items — comma separated (e.g. Passport, Charger)" aria-label="New item" className="flex-1" />
-        <div className="flex gap-2">
-          <NativeSelect value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category" className="w-40">
-            {PACKING_CATEGORIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </NativeSelect>
-          <Button type="submit" disabled={pending || !label.trim()}>
-            <Plus /> Add
-          </Button>
+
+      {(!online || queued > 0) && (
+        <div role="status" className="flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">
+          <CloudOff className="size-4 shrink-0" aria-hidden />
+          {online ? `Syncing ${pluralize(queued, "change")}…` : `Offline: changes will sync${queued ? ` (${queued} waiting)` : ""}`}
         </div>
-      </form>
+      )}
+      {!data.ready && (
+        <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">
+          Quantities, notes, “To buy”, bags, weights and return packing need one more SQL step: run supabase/migrations/023_packing.sql in the Supabase SQL editor, then reload.
+        </p>
+      )}
+
+      <AddBar categories={categories} />
+      <SuggestionsPanel open={ui.suggestions} onOpenChange={(o) => setUi({ suggestions: o })} />
+
       {!items.length ? (
-        <EmptyState
-          icon={Luggage}
-          title="Nothing on the list yet"
-          description="Start from a template and tweak it, or type your own items above."
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              {BUILTIN_TEMPLATES.slice(0, 3).map((t) => (
-                <Button key={t.name} variant="secondary" size="sm" onClick={() => applyTemplate(t)}>
-                  <Layers /> {t.name}
-                </Button>
-              ))}
-            </div>
-          }
-        />
+        <EmptyState icon={Luggage} title="Nothing on the list yet" description="Start from a template or the suggestions above, or type your own items." action={<TemplatesMenu compact />} />
       ) : (
         <>
-          <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center">
+          <div className={cn("card flex flex-col gap-3 p-5 sm:flex-row sm:items-center", small && "sticky top-2 z-20 shadow-lg")}>
             <div className="flex-1">
-              <div className="mb-2 flex items-baseline justify-between">
+              <div className="mb-2 flex items-baseline justify-between gap-2">
                 <span className="font-display text-2xl font-semibold">
-                  <span className="num">{Math.round((done / items.length) * 100)}%</span> packed
+                  <span className="num">{percent}%</span> packed
                 </span>
                 <span className="num text-sm text-muted">
-                  {done}/{items.length}
+                  {stats.packed}/{stats.total}
                 </span>
               </div>
-              <Progress value={(done / items.length) * 100} color="var(--visited)" />
+              <Progress value={stats.share * 100} color="var(--visited)" />
+              <p className="num mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+                <span>To buy {stats.toBuy}</span>
+                <span>Ready {stats.ready}</span>
+                <span>Packed {stats.packed}</span>
+                {stats.beforeYouGo.total > 0 && (
+                  <span>
+                    {BEFORE_YOU_GO}: {stats.beforeYouGo.done}/{stats.beforeYouGo.total} done
+                  </span>
+                )}
+              </p>
             </div>
-            <div className="flex gap-2">
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button variant="secondary" size="sm">
-                    <BookmarkPlus /> Save as template
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent align="end">
-                  <form
-                    className="flex flex-col gap-2"
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      run(() => saveAsTemplate(trip.id, tplName), "Template saved");
-                      setTplName("");
-                    }}
-                  >
-                    <p className="text-sm font-medium">Name this template</p>
-                    <Input value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="City break" autoFocus aria-label="Template name" />
-                    <Button type="submit" size="sm" disabled={!tplName.trim()}>
-                      Save
-                    </Button>
-                  </form>
-                </PopoverContent>
-              </Popover>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => setMode(true)}>
+                <Smartphone /> Packing mode
+              </Button>
+              <SaveTemplateButton />
+              <Button variant="secondary" size="sm" asChild>
+                <Link href={`/packing/print?trip=${trip.id}${view === "shopping" ? "&list=shopping" : ""}`}>
+                  <Printer /> Print
+                </Link>
+              </Button>
+              <ShareListButton />
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon-sm" aria-label="More">
@@ -248,6 +223,12 @@ export function PackingView({
                   <DropdownMenuItem onSelect={() => run(() => resetPacking(trip.id, "unpack"), "Everything unpacked")}>
                     <RotateCcw /> Unpack all
                   </DropdownMenuItem>
+                  {data.ready && (
+                    <DropdownMenuItem onSelect={() => run(() => resetPacking(trip.id, "unpack_return"), "Return ticks cleared")}>
+                      <Undo2 /> Clear return ticks
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
                   <DropdownMenuItem destructive onSelect={async () => (await confirm({ title: "Clear the whole list?", confirmLabel: "Clear list" })) && run(() => resetPacking(trip.id, "clear"), "List cleared")}>
                     <Trash2 /> Clear list
                   </DropdownMenuItem>
@@ -255,43 +236,97 @@ export function PackingView({
               </DropdownMenu>
             </div>
           </div>
-          <div className="columns-1 gap-4 md:columns-2 xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
-            {grouped.map(({ c, list }) => {
-              const packed = list.filter(packedOf).length;
-              return (
-                <section key={c} className="card p-4" aria-label={c}>
-                  <h2 className="mb-2 flex items-center justify-between text-lg font-semibold">
-                    {c}
-                    <span className={cn("num rounded-full px-2 py-0.5 text-xs font-medium", packed === list.length ? "bg-visited-soft text-ink" : "text-muted")}>
-                      {packed === list.length ? <Check className="inline size-3" /> : null} {packed}/{list.length}
-                    </span>
-                  </h2>
-                  <ul className="flex flex-col">
-                    {list.map((i) => (
-                      <li key={i.id} className="group flex items-center gap-3 rounded-lg px-1 py-1.5 hover:bg-ink/[0.03]">
-                        <Checkbox
-                          id={`pk-${i.id}`}
-                          checked={packedOf(i)}
-                          onCheckedChange={(v) => {
-                            setOptimistic((o) => ({ ...o, [i.id]: Boolean(v) }));
-                            run(() => togglePacked(i.id, Boolean(v)));
-                          }}
-                        />
-                        <label htmlFor={`pk-${i.id}`} className={cn("flex-1 cursor-pointer text-sm", packedOf(i) && "text-muted line-through")}>
-                          {i.label}
-                        </label>
-                        <button type="button" onClick={() => run(() => deletePackingItem(i.id))} className="grid size-7 place-items-center rounded text-muted opacity-0 hover:text-danger group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100" aria-label={`Remove ${i.label}`}>
-                          <X className="size-3.5" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              );
-            })}
-          </div>
+
+          {lastDay && view !== "return" && (
+            <button type="button" onClick={() => setUi({ view: "return" })} className="rounded-xl bg-wishlist-soft px-3 py-2 text-left text-sm hover:bg-wishlist/20">
+              Heading home? Switch to <span className="font-medium text-accent">Return trip</span> for a separate checklist.
+            </button>
+          )}
+
+          <Segmented
+            value={view}
+            onChange={(v) => setUi({ view: v })}
+            options={[
+              { value: "list", label: "List", icon: <Luggage /> },
+              { value: "shopping", label: toBuy ? `Shopping list (${toBuy})` : "Shopping list", icon: <ShoppingCart /> },
+              { value: "return", label: "Return trip", icon: <Undo2 /> },
+            ]}
+            className="self-start"
+          />
+
+          {view === "shopping" ? (
+            <ShoppingList />
+          ) : view === "return" ? (
+            <ReturnView />
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-48 flex-1 sm:max-w-xs">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <Input value={ui.search} onChange={(e) => setUi({ search: e.target.value })} placeholder="Search the list" aria-label="Search the list" className="pl-9" />
+                  {ui.search && (
+                    <button type="button" className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted hover:text-ink" onClick={() => setUi({ search: "" })} aria-label="Clear search">
+                      <X className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+                <FilterChip active={hidePacked} onClick={() => setUi({ hidePacked: !hidePacked })}>
+                  <EyeOff /> Hide packed
+                </FilterChip>
+                {data.bags && (
+                  <Segmented
+                    size="sm"
+                    value={groupBy}
+                    onChange={(v) => setUi({ groupBy: v })}
+                    options={[
+                      { value: "category", label: "By category" },
+                      { value: "bag", label: "By bag" },
+                    ]}
+                  />
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setUi({ collapsed: collapsed.size ? [] : groups.map((g) => g.id) })}
+                  aria-label={collapsed.size ? "Expand all" : "Collapse all"}
+                >
+                  {collapsed.size ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                  <span className="max-sm:sr-only">{collapsed.size ? "Expand all" : "Collapse all"}</span>
+                </Button>
+                <span className="ml-auto" />
+                {groupBy === "bag" ? (
+                  <AddBagButton />
+                ) : (
+                  <Button variant="secondary" size="sm" onClick={() => setCatDialog({ mode: "new" })} disabled={!data.ready}>
+                    <Plus /> New category
+                  </Button>
+                )}
+              </div>
+              {groups.length ? (
+                <PackingList
+                  groups={groups}
+                  collapsed={collapsed}
+                  onToggle={(id) => setUi((u) => ({ collapsed: u.collapsed.includes(id) ? u.collapsed.filter((c) => c !== id) : [...u.collapsed, id] }))}
+                  showBag={groupBy === "category"}
+                  showWeight={groupBy === "bag"}
+                  onDetails={setDetails}
+                  onMove={setMoving}
+                  big={small}
+                  columns={!small}
+                />
+              ) : (
+                <p className="py-8 text-center text-sm text-muted">{hidePacked && !ui.search ? "Everything is packed." : "Nothing matches."}</p>
+              )}
+            </>
+          )}
         </>
       )}
+
+      {details && <DetailsDialog key={details.id} item={details} categories={categories} onClose={() => setDetails(null)} />}
+      {moving && <MoveDialog key={moving.id} item={moving} categories={categories} onClose={() => setMoving(null)} />}
+      {catDialog && <CategoryDialog mode={catDialog.mode} from={catDialog.from} onClose={() => setCatDialog(null)} />}
+      {reorder && <ReorderDialog categories={categories} onClose={() => setReorder(false)} />}
+      {mode && <PackingMode onClose={() => setMode(false)} onDetails={setDetails} onMove={setMoving} />}
     </PageTransition>
   );
 }
