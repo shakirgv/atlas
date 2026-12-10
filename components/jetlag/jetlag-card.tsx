@@ -50,7 +50,7 @@ function noteText(n: PlanNote, plan: Plan): string {
  * Trip page → Jet lag: one plan per journey (out, between countries, home). General sleep, light and caffeine
  * timing only, never medication. "Add to itinerary" saves the ticked steps as Wellbeing stops, only on apply.
  */
-export function JetLagCard({ tripId, legs, sleep, dayDates }: { tripId: string; legs: FlightLeg[]; sleep: SleepProfile; dayDates: string[] }) {
+export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tripId: string; legs: FlightLeg[]; missing?: string[]; sleep: SleepProfile; dayDates: string[] }) {
   const plans = useMemo(() => plansFor(legs, sleep), [legs, sleep]);
   return (
     <section id="jetlag" className="card flex flex-col gap-4 p-4 sm:p-5" aria-labelledby="jetlag-title">
@@ -60,8 +60,16 @@ export function JetLagCard({ tripId, legs, sleep, dayDates }: { tripId: string; 
           Jet lag
         </h2>
       </div>
+      {missing.length > 0 && (
+        <p className="rounded-lg bg-planned-soft px-3 py-2 text-sm">
+          {missing.length === 1 ? `“${missing[0]}” needs` : `${missing.length} flights need`} both a departure and an arrival time to be planned.{" "}
+          <a href="/bookings" className="font-medium text-accent">
+            Open bookings
+          </a>
+        </p>
+      )}
       {!plans.length ? (
-        <p className="text-sm text-muted">Add flight bookings with departure and arrival times to see a jet lag plan.</p>
+        !missing.length && <p className="text-sm text-muted">Add flight bookings with departure and arrival times to see a jet lag plan.</p>
       ) : (
         plans.map((p) => (p.kind === "none" ? <NoAdjustment key={p.chain.legs[0]!.id} plan={p} /> : <PlanView key={p.chain.legs[0]!.id} plan={p} tripId={tripId} dayDates={dayDates} />))
       )}

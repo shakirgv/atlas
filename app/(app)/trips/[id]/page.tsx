@@ -4,6 +4,8 @@ import { getScope } from "@/lib/scope";
 import { loadTripPage } from "@/lib/server/trip-page-data";
 import { tripTab, type TripTab } from "@/lib/trip-tabs";
 import { flightLegs } from "@/lib/jetlag-legs";
+import { zonesOf } from "@/lib/booking-place";
+import { placeContext } from "@/lib/server/booking-context";
 import { normalizeSleep } from "@/lib/jetlag-plan";
 import { readPrefs } from "@/lib/prefs";
 import { PageTransition } from "@/components/common/motion";
@@ -44,6 +46,16 @@ function Section({ tab, ctx, tripId, query }: { tab: Exclude<TripTab, "overview"
 /** "Enrich this trip" in the trip menu runs one enrichment batch (up to ~2 minutes). */
 export const maxDuration = 120;
 
+/** The trip's flights as jet lag legs (zones from the airports and cities when not saved), and the flights that can't be planned yet. */
+function jetlagInput(g: Awaited<ReturnType<typeof loadTripPage>>["g"], settings: Parameters<typeof placeContext>[0]["settings"]) {
+  const ctx = placeContext({ countries: g.countries, cities: g.cities, days: g.days, settings });
+  const zones = new Map(g.bookings.map((b) => [b.id, zonesOf(b, ctx)]));
+  const legs = flightLegs(g.bookings, (b) => zones.get(b.id) ?? null);
+  const planned = new Set(legs.map((l) => l.id));
+  const missing = g.bookings.filter((b) => b.type === "flight" && b.status !== "cancelled" && !planned.has(b.id)).map((b) => b.title);
+  return { legs, missing };
+}
+
 export default async function TripPage({ params, searchParams }: PageProps<"/trips/[id]">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const ctx = await getScope();
@@ -71,7 +83,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         />
         <TripTabs tripId={id} active={tab} />
         {overview ? (
-          <TripOverview trip={trip} route={overview.route} countries={g.countries} climateStops={overview.climateStops} data={overview.data} jetlag={{ legs: flightLegs(g.bookings), sleep: normalizeSleep(readPrefs(scope.settings?.prefs).sleep), dayDates: g.days.flatMap((d) => (d.date ? [d.date] : [])) }} />
+          <TripOverview trip={trip} route={overview.route} countries={g.countries} climateStops={overview.climateStops} data={overview.data} jetlag={{ ...jetlagInput(g, scope.settings), sleep: normalizeSleep(readPrefs(scope.settings?.prefs).sleep), dayDates: g.days.flatMap((d) => (d.date ? [d.date] : [])) }} />
         ) : (
           <div>
             <Section tab={tab as Exclude<TripTab, "overview">} ctx={ctx} tripId={id} query={query} />

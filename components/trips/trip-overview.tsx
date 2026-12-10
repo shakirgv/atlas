@@ -41,7 +41,7 @@ export function TripOverview({
   climateStops: Record<string, ClimateStop[]>;
   data: OverviewData;
   /** Flight legs, the sleep profile and the dates that have itinerary days, for the jet lag plan. */
-  jetlag?: { legs: FlightLeg[]; sleep: SleepProfile; dayDates: string[] };
+  jetlag?: { legs: FlightLeg[]; missing: string[]; sleep: SleepProfile; dayDates: string[] };
 }) {
   const [editing, setEditing] = useState(false);
   const { stats } = data;
@@ -69,7 +69,7 @@ export function TripOverview({
         climateStops={climateStops}
         widgets={widgets}
       />
-      {jetlag && jetlag.legs.length > 0 && <JetLagCard tripId={trip.id} {...jetlag} />}
+      {jetlag && <JetLagCard tripId={trip.id} {...jetlag} />}
       {editing && <TripDialog open onOpenChange={setEditing} trip={trip} />}
     </div>
   );
