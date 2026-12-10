@@ -2209,7 +2209,8 @@
       "shopping": "Shopping",
       "nature": "Nature",
       "free": "Free time",
-      "other": "Other"
+      "other": "Other",
+      "wellbeing": "Wellbeing"
     },
     "travelDay": "Travel day",
     "travelDayRoute": "Travel day: {route}",
@@ -2394,7 +2395,77 @@
     "moderate": "Moderate jet lag:",
     "east": "Going east: seek morning light and go to bed a little earlier for a few days before you leave.",
     "west": "Going west: seek evening light and stay up a little later for a few days before you leave.",
-    "disclaimer": "General guidance, not medical advice."
+    "disclaimer": "General guidance, not medical advice.",
+    "card": {
+      "title": "Jet lag",
+      "noFlights": "Add flight bookings with departure and arrival times to see a jet lag plan.",
+      "noAdjustment": "No adjustment needed",
+      "zoneTime": "{city} time",
+      "phase": {
+        "pre": "Before",
+        "flight": "Flight day",
+        "post": "After"
+      },
+      "dayNumber": "{phase} · day {number}",
+      "wake": "Wake",
+      "bed": "Bed",
+      "bothZones": "{homeTime} {homeCity} · {destTime} {destCity}",
+      "seekDaylight": "Seek daylight {from}–{to} {city}",
+      "avoidLight": "Avoid bright light {from}–{to} {city}",
+      "lastCoffee": "Last coffee {time}",
+      "chartLabel": "Jet lag plan by day, in {city} time",
+      "legend": "Legend",
+      "legendZone": "Times in the zone you are in that day",
+      "addToItinerary": "Add to itinerary"
+    },
+    "blocks": {
+      "sleep": "Sleep",
+      "onboardSleep": "Sleep on board",
+      "lightSeek": "Seek daylight",
+      "lightAvoid": "Avoid bright light",
+      "flight": "Flight",
+      "caffeine": "Last coffee"
+    },
+    "notes": {
+      "shiftEarlier": "Go to bed and get up {minutes} min earlier than usual.",
+      "shiftLater": "Go to bed and get up {minutes} min later than usual.",
+      "keepRoutine": "Keep your usual routine.",
+      "sleepOnBoard": "Sleep on board from {start} to {end} {city} time.",
+      "stayAwakeOnBoard": "Stay awake on board: it's daytime where you land.",
+      "localSchedule": "Eat, sleep and go out on local time.",
+      "noLongNaps": "Avoid naps over 30 min.",
+      "bigEastLight": "A big jump east: keep out of bright light for 3 hours after waking, then get daylight."
+    },
+    "proposals": {
+      "title": "Add to itinerary",
+      "description": "Ticked steps become Wellbeing stops on the trip's days. Nothing is saved until you add them.",
+      "add": "{count, plural, one {Add # stop} other {Add # stops}}",
+      "added": "{count, plural, one {# stop added to the itinerary} other {# stops added to the itinerary}}",
+      "noDays": "None of these dates has an itinerary day yet. Create the trip's days in the itinerary first.",
+      "outside": "{count, plural, one {# step falls on a day before or after the trip's itinerary and is only shown here.} other {# steps fall on days before or after the trip's itinerary and are only shown here.}}",
+      "when": "{date} · {time} {city}",
+      "stopTitle": {
+        "lightSeek": "Jet lag · Seek daylight",
+        "lightAvoid": "Jet lag · Avoid bright light",
+        "caffeine": "Jet lag · Last coffee",
+        "bed": "Jet lag · Bedtime"
+      },
+      "note": {
+        "lightSeek": "Until {time}. Outdoors is best. General guidance, not medical advice.",
+        "lightAvoid": "Until {time}. Sunglasses help outdoors. General guidance, not medical advice.",
+        "caffeine": "No coffee, strong tea or energy drinks after this. General guidance, not medical advice.",
+        "bedAfter": "Go to bed on local time. Avoid naps over 30 min. General guidance, not medical advice.",
+        "bedBefore": "Lights out around this time. General guidance, not medical advice."
+      }
+    },
+    "badge": "{hours} {direction} · plan ready",
+    "reminder": {
+      "flightTitle": "Jet lag plan · flight day",
+      "beforeTitle": "Jet lag plan · before the flight, day {number}",
+      "afterTitle": "Jet lag plan · after the flight, day {number}",
+      "flightBody": "Bed at {bed} local time where you land. Last coffee {coffee}.",
+      "dayBody": "Up at {wake}, bed at {bed}. Last coffee {coffee}."
+    }
   },
   "climate": {
     "onYourDates": "Climate on your dates",
@@ -6953,5 +7024,36 @@
       "medical": "Medical"
     },
     "migration030": "One more SQL step: run supabase/migrations/030_safety.sql in Supabase to save this."
+  },
+  "clocks": {
+    "title": "World clocks",
+    "role": {
+      "home": "Home",
+      "current": "Here",
+      "next": "Next"
+    },
+    "fromHome": "{offset} from home",
+    "sameTime": "same time",
+    "tabs": {
+      "clocks": "Clocks",
+      "call": "Plan a call",
+      "zones": "My zones"
+    },
+    "call": {
+      "zone": "Time zone of the call",
+      "date": "Date of the call",
+      "time": "Time of the call",
+      "nextDay": "next day",
+      "dayBefore": "day before",
+      "asleep": "· asleep",
+      "goodHours": "Waking hours for everyone (08–22): {from}–{to} {city}",
+      "noGoodHours": "No hour that day is within 08–22 for everyone."
+    },
+    "zones": {
+      "empty": "Home, the city you're in and the next one show on their own. Add up to {count} more.",
+      "search": "Search a time zone",
+      "searchPlaceholder": "Search a city, e.g. New York",
+      "remove": "Remove {name}"
+    }
   }
 }

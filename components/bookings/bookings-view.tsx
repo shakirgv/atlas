@@ -9,6 +9,7 @@ import { duplicateDraft } from "@/lib/booking-actions";
 import { BOOKING_GROUP_LABEL, BOOKING_GROUPS, bookingGroup, extrasOf, isCancelled, type BookingGroup, type Endpoint } from "@/lib/booking-model";
 import type { Gap } from "@/lib/booking-gaps";
 import { startUtc } from "@/lib/booking-time";
+import { flightLegs, jetLagBadges } from "@/lib/jetlag-legs";
 import { bookingSearchText, matchesBookingQuery } from "@/lib/booking-search";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -54,6 +55,11 @@ export function BookingsView({
   missingTable: boolean;
 }) {
   const ws = useWorkspace();
+  // "+5h east · plan ready" on the first flight of each journey with 2 h or more of time shift.
+  const jetlagBadges = useMemo(() => {
+    const zones = new Map(views.map((v) => [v.booking.id, v.zones]));
+    return jetLagBadges(flightLegs(views.map((v) => v.booking), (b) => zones.get(b.id) ?? null));
+  }, [views]);
   const confirm = useConfirm();
   const [dialog, setDialog] = useState<{ booking: Booking | null; draft?: BookingDraft; attachmentIds?: string[]; zones?: BookingView["zones"] } | null>(null);
   const edit = (v: BookingView) => setDialog({ booking: v.booking, attachmentIds: v.attachments.map((a) => a.id), zones: v.zones });
@@ -277,6 +283,7 @@ export function BookingsView({
                         <BookingCard
                           view={v}
                           now={now}
+                          jetlag={jetlagBadges.get(v.booking.id)}
                           baseCurrency={baseCurrency}
                           onEdit={() => edit(v)}
                           onDuplicate={() => setDialog({ booking: null, draft: duplicateDraft(v.booking) })}

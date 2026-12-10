@@ -11,6 +11,8 @@ import type { Trip } from "@/lib/types";
 import { NextSteps } from "./next-steps";
 import { BudgetWidget, CurrencyWidget, MemoriesWidget, NextBookingWidget, PackingWidget, WeatherWidget } from "./overview-widgets";
 import { TripRouteSection } from "./trip-route-section";
+import { JetLagCard } from "@/components/jetlag/jetlag-card";
+import type { FlightLeg, SleepProfile } from "@/lib/jetlag-plan";
 
 export type OverviewData = {
   stats: { cities: number; days: number; places: number; placesVisited: number };
@@ -31,12 +33,15 @@ export function TripOverview({
   countries,
   climateStops,
   data,
+  jetlag,
 }: {
   trip: Trip;
   route: RouteView;
   countries: CountryVM[];
   climateStops: Record<string, ClimateStop[]>;
   data: OverviewData;
+  /** Flight legs, the sleep profile and the dates that have itinerary days, for the jet lag plan. */
+  jetlag?: { legs: FlightLeg[]; sleep: SleepProfile; dayDates: string[] };
 }) {
   const [editing, setEditing] = useState(false);
   const { stats } = data;
@@ -64,6 +69,7 @@ export function TripOverview({
         climateStops={climateStops}
         widgets={widgets}
       />
+      {jetlag && jetlag.legs.length > 0 && <JetLagCard tripId={trip.id} {...jetlag} />}
       {editing && <TripDialog open onOpenChange={setEditing} trip={trip} />}
     </div>
   );

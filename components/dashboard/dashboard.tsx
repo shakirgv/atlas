@@ -38,6 +38,9 @@ import { LanguageGoalCards, type DashboardLanguage } from "./language-card";
 import type { OnThisDayItem } from "@/lib/recap";
 import { useWorkspace } from "@/components/shell/workspace";
 import { useQuietHours } from "@/components/common/use-quiet-hours";
+import { JetLagNotifier } from "@/components/jetlag/jetlag-notifier";
+import { WorldClocksCard } from "@/components/clocks/world-clocks";
+import type { JetLagReminder } from "@/lib/jetlag-legs";
 import type { Prefs } from "@/lib/prefs";
 
 /** Stable empty list, so a muted notifier doesn't re-run its effect. */
@@ -79,6 +82,7 @@ export function Dashboard({
   today,
   checkIns = [],
   packingReminders = [],
+  jetlagReminder = null,
   expiries = [],
   notify,
 }: {
@@ -90,6 +94,8 @@ export function Dashboard({
   expiries?: ExpiryWatch[];
   /** Packing reminders of the trip on screen, for browser notifications. */
   packingReminders?: PackingReminder[];
+  /** Today's jet lag step, for its browser notification. */
+  jetlagReminder?: JetLagReminder | null;
   displayName: string;
   baseCurrency: string;
   activeTrip: Trip | null;
@@ -161,6 +167,7 @@ export function Dashboard({
       <CheckInNotifier flights={quiet || notify?.notify.checkin.on === false ? NONE : checkIns} />
       <ExpiryNotifier documents={quiet || notify?.notify.document_expiry.on === false ? NONE : expiries} today={today} steps={notify?.notify.document_expiry.leads} />
       <PackingReminderNotifier reminders={quiet || notify?.notify.packing.on === false ? NONE : packingReminders} />
+      <JetLagNotifier reminder={quiet || notify?.notify.jetlag.on === false ? null : jetlagReminder} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow">{fmtDate(new Date(), "EEEE, dd MMMM")}{activeTrip ? ` · ${activeTrip.title}` : " · All trips"}</p>
@@ -246,8 +253,9 @@ export function Dashboard({
           </section>
         </StaggerItem>
 
-        <StaggerItem className="md:col-span-2 lg:col-span-4">
+        <StaggerItem className="flex flex-col gap-4 md:col-span-2 lg:col-span-4">
           <NextDestinationCard destination={destination} />
+          <WorldClocksCard />
         </StaggerItem>
 
         <StaggerItem className="md:col-span-1 lg:col-span-4">

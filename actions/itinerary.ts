@@ -469,3 +469,37 @@ export async function createPlaceFromStop(stopId: string): Promise<ActionResult<
     return fail(e);
   }
 }
+
+const wellbeingSchema = z
+  .array(z.object({ date: z.iso.date(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), title: z.string().trim().min(1).max(200), notes: z.string().max(1000) }))
+  .min(1)
+  .max(60);
+
+/**
+ * "Add to itinerary" from the jet lag plan: the stops I ticked, each on the trip's itinerary day of its date,
+ * shown as "Wellbeing" (from the "Jet lag ·" title). Dates without an itinerary day are skipped and counted.
+ */
+export async function addWellbeingStops(tripId: string, input: z.input<typeof wellbeingSchema>): Promise<ActionResult<{ added: number; skipped: number }>> {
+  try {
+    const { supabase } = await requireUser();
+    const tid = z.uuid().parse(tripId);
+    const items = wellbeingSchema.parse(input);
+    const tcs = must(await supabase.from("trip_countries").select("id").eq("trip_id", tid));
+    const days = tcs.length
+      ? must(await supabase.from("itinerary_days").select("id, date").in("trip_country_id", tcs.map((t) => t.id)).in("date", [...new Set(items.map((i) => i.date))]))
+      : [];
+    const dayOf = new Map(days.filter((d) => d.date).map((d) => [d.date!, d.id]));
+    let added = 0;
+    for (const item of items) {
+      const dayId = dayOf.get(item.date);
+      if (!dayId) continue;
+      const order_index = await slotFor(supabase, dayId, item.time);
+      must(await supabase.from("itinerary_items").insert({ day_id: dayId, order_index, type: "activity", title: item.title, start_time: item.time, notes: item.notes }));
+      added++;
+    }
+    if (added) refreshAll();
+    return ok({ added, skipped: items.length - added });
+  } catch (e) {
+    return fail(e);
+  }
+}

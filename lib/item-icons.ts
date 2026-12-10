@@ -12,6 +12,7 @@ import {
   Library,
   type LucideIcon,
   Mountain,
+  MoonStar,
   Plane,
   Sailboat,
   ShoppingBag,
@@ -21,7 +22,9 @@ import {
 } from "lucide-react";
 
 /** The kinds an itinerary item is shown as. Stored items only carry a coarse type, so the kind is derived. */
-export const ITEM_KINDS = ["flight", "train", "bus", "ferry", "car", "walk", "checkin", "checkout", "sight", "museum", "food", "cafe", "nightlife", "activity", "shopping", "nature", "free", "other"] as const;
+export const ITEM_KINDS = ["flight", "train", "bus", "ferry", "car", "walk", "checkin", "checkout", "sight", "museum", "food", "cafe", "nightlife", "activity", "shopping", "nature", "free", "wellbeing", "other"] as const;
+/** Kinds that are only derived from the title, never picked by hand (the database's check on `kind` doesn't list them). */
+export const DERIVED_ONLY_KINDS: readonly ItemKind[] = ["wellbeing"];
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const ITEM_KIND_META: Record<ItemKind, { label: string; icon: LucideIcon; color: string }> = {
@@ -42,10 +45,12 @@ export const ITEM_KIND_META: Record<ItemKind, { label: string; icon: LucideIcon;
   shopping: { label: "Shopping", icon: ShoppingBag, color: "#C46A9A" },
   nature: { label: "Nature", icon: Mountain, color: "#0E7C7B" },
   free: { label: "Free time", icon: Sun, color: "var(--visited)" },
+  wellbeing: { label: "Wellbeing", icon: MoonStar, color: "#6B5CA5" },
   other: { label: "Other", icon: Circle, color: "#9AA0A8" },
 };
 
 const TITLE_RULES: [RegExp, ItemKind][] = [
+  [/^jet lag/i, "wellbeing"],
   [/\b(flight|fly|flying|plane|airport|boarding)\b|✈/i, "flight"],
   [/\b(train|rail|metro|subway|sapsan|lastochka)\b/i, "train"],
   [/\b(bus|coach|marshrutka)\b/i, "bus"],

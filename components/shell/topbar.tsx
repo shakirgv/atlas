@@ -11,6 +11,7 @@ import { TripSwitcher } from "./trip-switcher";
 import { useWorkspace } from "./workspace";
 import { VaultLockButton } from "@/components/vault/vault-lock";
 import { AskAiButton } from "@/components/ai/ai-panel";
+import { ClockPopover } from "@/components/clocks/world-clocks";
 
 export function Topbar() {
   const pathname = usePathname();
@@ -37,6 +38,7 @@ export function Topbar() {
         </p>
         <div className="ml-auto flex items-center gap-2">
           {ws.vault.unlocked && <VaultLockButton />}
+          <ClockPopover />
           <AskAiButton />
           <button
             type="button"

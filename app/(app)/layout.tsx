@@ -19,7 +19,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       ? supabase.from("trip_countries").select("id, trip_id, country_code, order_index, arrive_date, depart_date, status").in("trip_id", scope.tripIds).order("order_index")
       : { data: [] },
     // Every city of this user, narrowed below, so this doesn't have to wait for the countries first.
-    supabase.from("cities").select("id, trip_country_id, name, lat, lng, order_index, arrive_date, depart_date").order("order_index"),
+    supabase.from("cities").select("id, trip_country_id, name, lat, lng, order_index, arrive_date, depart_date, timezone").order("order_index"),
     getVaultState(),
   ]);
   const tcIds = new Set((tcs ?? []).map((t) => t.id));
@@ -31,7 +31,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   const codeById = new Map(countries.map((c) => [c.id, c.country_code]));
   const cityOptions: CityOption[] = (cities ?? [])
     .filter((c) => tcIds.has(c.trip_country_id))
-    .map((c) => ({ id: c.id, trip_country_id: c.trip_country_id, name: c.name, lat: c.lat, lng: c.lng, country_code: codeById.get(c.trip_country_id) ?? "", arrive_date: c.arrive_date, depart_date: c.depart_date }))
+    .map((c) => ({ id: c.id, trip_country_id: c.trip_country_id, name: c.name, lat: c.lat, lng: c.lng, country_code: codeById.get(c.trip_country_id) ?? "", arrive_date: c.arrive_date, depart_date: c.depart_date, tz: c.timezone }))
     .sort((a, b) => countries.findIndex((x) => x.id === a.trip_country_id) - countries.findIndex((x) => x.id === b.trip_country_id));
 
   return (

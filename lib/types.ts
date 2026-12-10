@@ -174,6 +174,8 @@ export type CityOption = {
   country_code: string;
   arrive_date?: string | null;
   depart_date?: string | null;
+  /** IANA zone, for the world clocks. */
+  tz?: string | null;
 };
 
 export type TripOption = Pick<Trip, "id" | "title" | "status" | "start_date" | "end_date" | "is_sample">;

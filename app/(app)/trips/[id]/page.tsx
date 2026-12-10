@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
 import { loadTripPage } from "@/lib/server/trip-page-data";
 import { tripTab, type TripTab } from "@/lib/trip-tabs";
+import { flightLegs } from "@/lib/jetlag-legs";
+import { normalizeSleep } from "@/lib/jetlag-plan";
+import { readPrefs } from "@/lib/prefs";
 import { PageTransition } from "@/components/common/motion";
 import { BookingsSection } from "@/components/sections/bookings-section";
 import { BudgetSection } from "@/components/sections/budget-section";
@@ -68,7 +71,7 @@ export default async function TripPage({ params, searchParams }: PageProps<"/tri
         />
         <TripTabs tripId={id} active={tab} />
         {overview ? (
-          <TripOverview trip={trip} route={overview.route} countries={g.countries} climateStops={overview.climateStops} data={overview.data} />
+          <TripOverview trip={trip} route={overview.route} countries={g.countries} climateStops={overview.climateStops} data={overview.data} jetlag={{ legs: flightLegs(g.bookings), sleep: normalizeSleep(readPrefs(scope.settings?.prefs).sleep), dayDates: g.days.flatMap((d) => (d.date ? [d.date] : [])) }} />
         ) : (
           <div>
             <Section tab={tab as Exclude<TripTab, "overview">} ctx={ctx} tripId={id} query={query} />

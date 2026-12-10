@@ -3,7 +3,7 @@ import { useState, useTransition } from "react";
 import { Check, Loader2, Lock, X } from "lucide-react";
 import { toast } from "sonner";
 import { locateStop, updateStop } from "@/actions/itinerary";
-import { derivedKind, ITEM_KIND_META, ITEM_KINDS, itemKind, typeForKind, type ItemKind } from "@/lib/item-icons";
+import { DERIVED_ONLY_KINDS, derivedKind, ITEM_KIND_META, ITEM_KINDS, itemKind, typeForKind, type ItemKind } from "@/lib/item-icons";
 import { durationLabel, fromMinutes, toMinutes, type PlanStop } from "@/lib/day-plan";
 import { defaultVisitMinutes } from "@/lib/place-visit";
 import { fmtTime } from "@/lib/dates";
@@ -132,7 +132,7 @@ export function StopForm({
           aria-label="Type"
           className="col-span-2 sm:col-span-1"
         >
-          {ITEM_KINDS.map((k) => (
+          {ITEM_KINDS.filter((k) => !DERIVED_ONLY_KINDS.includes(k) || k === naturalKind).map((k) => (
             <option key={k} value={k}>
               {ITEM_KIND_META[k].label}
               {k === naturalKind && category ? " (from place)" : ""}

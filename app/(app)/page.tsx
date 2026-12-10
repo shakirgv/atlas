@@ -1,3 +1,5 @@
+import { flightLegs, jetLagReminder } from "@/lib/jetlag-legs";
+import { plansFor } from "@/lib/jetlag-plan";
 import { countryTabHref } from "@/lib/country-tabs";
 import { stopLegPrices, tripLegCosts } from "@/lib/leg-costs";
 import { getScope, pickDefaultTrip } from "@/lib/scope";
@@ -231,6 +233,10 @@ export default async function DashboardPage() {
   const prefs = readPrefs((scope.settings as { prefs?: unknown } | null)?.prefs);
   checks.push(...bookingAlerts(alertBookings, now, today, { payment: prefs.notify.payment_due.lead, cancel: prefs.notify.free_cancel.lead }));
   const checkIns = upcomingCheckIns(alertBookings, now);
+  // Today's jet lag step (Settings → Notifications → Jet lag plan), from the flights of trips that are not over.
+  const flightZones = new Map(alertBookings.map((a) => [a.booking.id, a.zones]));
+  const tripOfBooking = new Map(alertBookings.map((a) => [a.booking.id, a.booking.trip_id]));
+  const jetlagNote = jetLagReminder(plansFor(flightLegs(alertBookings.map((a) => a.booking), (b) => flightZones.get(b.id) ?? null), prefs.sleep), now, (id) => tripOfBooking.get(id) ?? null);
   // Browser notifications for packing (same opt-in as check-in): the same reminders Heads-up shows.
   const packingNotes =
     trip && !over && span.departure ? packingReminders({ tripId: trip.id, left: daysBetween(today, span.departure) - 1, items: tripPacking }) : [];
@@ -294,6 +300,7 @@ export default async function DashboardPage() {
       coldCheck={destination && !destination.isHome ? destination.weather : null}
       checkIns={checkIns}
       packingReminders={packingNotes}
+      jetlagReminder={jetlagNote}
       expiries={expiringDocuments(g.documents, today)
         .filter((d) => d.daysLeft >= 0)
         .map((d) => ({ id: d.id, name: d.sensitive ? DOCUMENT_TYPE_META[normalizeDocumentType(d.type)].label : d.title, expiry: d.expiry_date! }))}

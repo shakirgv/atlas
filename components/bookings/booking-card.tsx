@@ -10,6 +10,7 @@ import { bookingIcs, cancelState, directionsUrl, icsFileName, paymentDue } from 
 import { checkInLink } from "@/lib/airlines";
 import { codeInLabel, shortAirportName } from "@/lib/airports";
 import type { BookingView } from "@/lib/booking-view";
+import type { JetLagBadge } from "@/lib/jetlag-legs";
 import { fmtDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import { cn, pluralize } from "@/lib/utils";
@@ -78,7 +79,7 @@ export function bookingLinks(v: BookingView) {
   };
 }
 
-export function BookingCard({ view: v, baseCurrency, now, ...actions }: { view: BookingView; baseCurrency: string; now: Date } & CardActions) {
+export function BookingCard({ view: v, baseCurrency, now, jetlag, ...actions }: { view: BookingView; baseCurrency: string; now: Date; jetlag?: JetLagBadge } & CardActions) {
   const b = v.booking;
   const x = extrasOf(b);
   const meta = BOOKING_TYPE_META[b.type as BookingType] ?? BOOKING_TYPE_META.other;
@@ -108,7 +109,7 @@ export function BookingCard({ view: v, baseCurrency, now, ...actions }: { view: 
           </div>
           <CardMenu view={v} links={links} {...actions} />
         </header>
-        <Chips view={v} now={now} baseCurrency={baseCurrency} />
+        <Chips view={v} now={now} baseCurrency={baseCurrency} jetlag={jetlag} />
         <div className={cn(cancelled && "line-through decoration-muted")}>
           <Body view={v} layout={fields.layout} minutes={minutes} />
         </div>
@@ -178,7 +179,7 @@ function CardMenu({ view: v, links, onEdit, onDuplicate, onDelete, onAttachments
 }
 
 /** Booking status, payment status, free cancellation, what's still due, and a guessed zone. */
-function Chips({ view: v, now, baseCurrency }: { view: BookingView; now: Date; baseCurrency: string }) {
+function Chips({ view: v, now, baseCurrency, jetlag }: { view: BookingView; now: Date; baseCurrency: string; jetlag?: JetLagBadge }) {
   const b = v.booking;
   const x = extrasOf(b);
   const status = BOOKING_STATUS_META[b.status as keyof typeof BOOKING_STATUS_META] ?? BOOKING_STATUS_META.booked;
@@ -211,6 +212,11 @@ function Chips({ view: v, now, baseCurrency }: { view: BookingView; now: Date; b
         <span className={cn(chip, "bg-planned-soft text-ink")}>
           {[due.amount ? formatMoney(due.amount, due.currency ?? baseCurrency) : null, due.due ? `due on ${fmtDate(due.due, "d MMM")}` : "due"].filter(Boolean).join(" ")}
         </span>
+      ) : null}
+      {jetlag && b.status !== "cancelled" ? (
+        <a href={`/trips/${b.trip_id}#jetlag`} className={cn(chip, "bg-accent-soft text-ink hover:bg-accent/20")}>
+          <Moon className="size-3" aria-hidden /> {jetlag.hours} {jetlag.direction} · plan ready
+        </a>
       ) : null}
       {v.zones.guessed && bookingGroup(b.type) === "transport" && (b.start_at || b.end_at) ? (
         <Tooltip content="Time zones were filled in from the airports or cities. Check them and save the booking to confirm.">
