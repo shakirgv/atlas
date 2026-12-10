@@ -138,7 +138,7 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
     ...(covers === "none" ? [] : tcs.map((t) => t.cover_path)),
     ...(covers === "all" ? cities.map((c) => c.cover_path) : []),
     ...(covers === "all" ? places.map((p) => p.cover_path) : []),
-    ...memPhotos.flatMap((p) => [p.path, p.thumb_path]),
+    ...memPhotos.flatMap((p) => [p.path, p.thumb_path, p.medium_path ?? null]),
     ...receiptPhotos.flatMap((p) => [p.path, p.thumb_path]),
   ]);
   const u = (p: string | null) => (p ? (urls[p] ?? null) : null);
@@ -178,7 +178,7 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
     city_name: cityMap.get(p.city_id)?.name ?? "",
     country_code: cityMap.get(p.city_id)?.country_code ?? "",
   }));
-  const photoViews: PhotoView[] = memPhotos.map((p) => ({ ...p, url: u(p.path), thumb_url: u(p.thumb_path) ?? u(p.path) }));
+  const photoViews: PhotoView[] = memPhotos.map((p) => ({ ...p, url: u(p.path), thumb_url: u(p.thumb_path) ?? u(p.path), medium_url: u(p.medium_path ?? null) }));
   const receipts: Record<string, PhotoView[]> = {};
   for (const p of receiptPhotos) (receipts[p.entity_id] ??= []).push({ ...p, url: u(p.path), thumb_url: u(p.thumb_path) ?? u(p.path) });
   const memoryVMs: MemoryVM[] = memories.map((m) => ({ ...m, photos: photoViews.filter((p) => p.memory_id === m.id || (p.entity_type === "memory" && p.entity_id === m.id)) }));

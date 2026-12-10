@@ -5,45 +5,154 @@ import { requireUser } from "@/lib/auth";
 import { memorySchema, type MemoryInput } from "@/lib/validation";
 import { cleanupEntityPhotos, signPhotoPaths } from "@/lib/storage";
 import { tripPhotoRows } from "@/lib/server/trip-photos";
-import { fail, isMissingSchema, MIGRATION_007, MIGRATION_011, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_007, MIGRATION_011, MIGRATION_025, must, ok, refreshAll } from "@/actions/_util";
+import { getDayWeather } from "@/lib/server/weather";
+import { reverseGeocode } from "@/lib/server/reverse-geocode";
+import { weatherFromCode } from "@/lib/climate";
+import { todayIso } from "@/lib/dates";
+import type { MemoryPatch } from "@/lib/memory-checks";
 import type { ActionResult } from "@/lib/types";
 import type { MemoryLinkOptions, TripPhotoOption } from "@/lib/memory-links";
 
 type MemoryRow = z.output<typeof memorySchema>;
 type Client = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
+const NEW_COLUMNS = ["memory_type", "is_private", "cover_photo_id", "weather"] as const;
+type Write = MemoryRow & { weather?: unknown };
+
 /**
- * Insert or update one memory. Before migration 007 there is no itinerary_day_id column:
- * the write goes through without it, unless a day was actually picked.
+ * Insert or update one memory. Columns from later SQL steps are left out when the database doesn't have
+ * them yet: an itinerary day (007) or "Private" (025) fail loudly instead, because quietly dropping
+ * them would lose a link or share a memory I meant to keep to myself.
  */
-async function writeMemory(supabase: Client, data: MemoryRow, id?: string): Promise<string> {
-  const run = (row: Partial<MemoryRow>) =>
-    id ? supabase.from("memories").update(row).eq("id", id).select("id").single() : supabase.from("memories").insert(row as MemoryRow).select("id").single();
+async function writeMemory(supabase: Client, data: Write, id?: string): Promise<{ id: string; warning: string | null }> {
+  const run = (row: Partial<Write>) =>
+    id ? supabase.from("memories").update(row as never).eq("id", id).select("id").single() : supabase.from("memories").insert(row as never).select("id").single();
   const first = await run(data);
-  if (!first.error) return first.data.id;
+  if (!first.error) return { id: first.data.id, warning: null };
   if (!isMissingSchema(first.error)) throw new Error(first.error.message);
+  if (data.is_private) throw new Error(MIGRATION_025);
+  const rest: Partial<Write> = { ...data };
+  for (const k of NEW_COLUMNS) delete rest[k];
+  const second = await run(rest);
+  if (!second.error) return { id: second.data.id, warning: data.memory_type || data.cover_photo_id ? MIGRATION_025 : null };
+  if (!isMissingSchema(second.error)) throw new Error(second.error.message);
   if (data.itinerary_day_id) throw new Error(MIGRATION_007);
-  const { itinerary_day_id: _day, ...rest } = data;
-  return must(await run(rest)).id;
+  const { itinerary_day_id: _day, ...noDay } = rest;
+  return { id: must(await run(noDay)).id, warning: null };
 }
 
-export async function createMemory(input: MemoryInput): Promise<ActionResult<{ id: string }>> {
+/** A small weather snapshot for the memory's city and date; null when there is nothing to fetch or it failed. */
+async function weatherFor(supabase: Client, data: MemoryRow) {
+  if (!data.city_id) return null;
+  const city = (await supabase.from("cities").select("lat, lng").eq("id", data.city_id).maybeSingle()).data;
+  if (city?.lat == null || city.lng == null) return null;
+  const w = await getDayWeather(city.lat, city.lng, data.date, todayIso());
+  return w ? { ...w, label: weatherFromCode(w.code).label } : null;
+}
+
+export async function createMemory(input: MemoryInput): Promise<ActionResult<{ id: string; warning: string | null }>> {
   try {
     const { supabase } = await requireUser();
-    const id = await writeMemory(supabase, memorySchema.parse(input));
+    const data = memorySchema.parse(input);
+    const weather = await weatherFor(supabase, data);
+    const res = await writeMemory(supabase, weather ? { ...data, weather } : data);
     refreshAll();
-    return ok({ id });
+    return ok(res);
   } catch (e) {
     return fail(e);
   }
 }
 
-export async function updateMemory(id: string, input: MemoryInput): Promise<ActionResult> {
+export async function updateMemory(id: string, input: MemoryInput): Promise<ActionResult<{ id: string; warning: string | null }>> {
   try {
     const { supabase } = await requireUser();
-    await writeMemory(supabase, memorySchema.parse(input), z.uuid().parse(id));
+    const mid = z.uuid().parse(id);
+    const data = memorySchema.parse(input);
+    // Fetched again only when the date or city changed, or there is none yet.
+    const before = (await supabase.from("memories").select("*").eq("id", mid).single()).data as (MemoryRow & { weather?: unknown }) | null;
+    const stale = !before || before.date !== data.date || before.city_id !== data.city_id || !before.weather;
+    const row: Write = stale ? { ...data, weather: await weatherFor(supabase, data) } : data;
+    const res = await writeMemory(supabase, row, mid);
+    refreshAll();
+    return ok(res);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** A one-click fix from a conflict warning: only the fields named change. */
+export async function patchMemory(id: string, patch: MemoryPatch): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const data = z
+      .object({ city_id: z.uuid().nullish(), trip_country_id: z.uuid().nullish(), place_id: z.uuid().nullish(), itinerary_day_id: z.uuid().nullish(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() })
+      .strict()
+      .parse(patch);
+    const mid = z.uuid().parse(id);
+    const res = await supabase.from("memories").update(data).eq("id", mid);
+    if (res.error && isMissingSchema(res.error) && data.itinerary_day_id) throw new Error(MIGRATION_007);
+    must(res);
     refreshAll();
     return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Favourite, Private, the type and the cover: each saved on its own click. */
+export async function setMemoryFlags(id: string, flags: { favorite?: boolean; is_private?: boolean; memory_type?: string | null; cover_photo_id?: string | null }): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const data = z
+      .object({ favorite: z.boolean().optional(), is_private: z.boolean().optional(), memory_type: z.enum(["before", "during", "after"]).nullish(), cover_photo_id: z.uuid().nullish() })
+      .strict()
+      .parse(flags);
+    const res = await supabase.from("memories").update(data as never).eq("id", z.uuid().parse(id));
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025);
+    must(res);
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** "Use date" / "Use place" on a photo: its gallery label shows its own EXIF values. Nothing else changes. */
+export async function setPhotoDisplay(id: string, flags: { use_own_date?: boolean; use_own_place?: boolean }): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const data = z.object({ use_own_date: z.boolean().optional(), use_own_place: z.boolean().optional() }).strict().parse(flags);
+    const res = await supabase.from("photos").update(data as never).eq("id", z.uuid().parse(id));
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025);
+    must(res);
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** "Skip today" on the daily prompt. Remembered per trip and date. */
+export async function skipMemoryPrompt(tripId: string, date: string): Promise<ActionResult> {
+  try {
+    const { supabase } = await requireUser();
+    const res = await supabase.from("memory_prompt_skips").upsert({ trip_id: z.uuid().parse(tripId), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(date) }, { onConflict: "user_id,trip_id,date" });
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025);
+    must(res);
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** "Mahé, Seychelles" for a photo's GPS, in English. Null when the lookup fails: the UI then shows the coordinates. */
+export async function placeNameAt(lat: number, lng: number): Promise<ActionResult<string | null>> {
+  try {
+    await requireUser();
+    const p = z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).parse({ lat, lng });
+    return ok(await reverseGeocode(p.lat, p.lng));
   } catch (e) {
     return fail(e);
   }

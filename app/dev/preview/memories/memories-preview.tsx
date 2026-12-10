@@ -77,7 +77,19 @@ export function MemoriesPreview({ tab, filters, show }: { tab: string; filters: 
         <ConfirmProvider>
           <header className="sticky top-0 z-30 flex h-14 items-center border-b border-border bg-bg/75 px-4 backdrop-blur-xl md:h-16 md:px-8">Preview</header>
           <main className="mx-auto w-full max-w-[1280px] px-4 pb-32 pt-6 md:px-8 md:pt-8">
-            <MemoriesView memories={MEMORIES} countries={COUNTRIES} cities={CITIES} places={PLACES} days={DAYS} focus={null} initialTab={tab} initialFilters={filters} />
+            <MemoriesView
+              memories={MEMORIES}
+              countries={COUNTRIES}
+              cities={CITIES.map((c) => ({ arrive_date: null, depart_date: null, ...c }))}
+              places={PLACES}
+              days={DAYS}
+              trips={[{ id: "t", title: "World Tour", start: null, end: null }]}
+              defaultTrip="t"
+              promptDays={[]}
+              focus={null}
+              initialTab={tab}
+              initialFilters={filters}
+            />
           </main>
           {show === "new" && <MemoryDialog open onOpenChange={() => {}} preset={{ cityId: "kyoto" }} />}
           {show === "edit" && <MemoryEditDialog memory={MEMORIES[1]!} onOpenChange={() => {}} />}

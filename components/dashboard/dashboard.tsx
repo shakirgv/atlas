@@ -20,6 +20,8 @@ import { SetupBanner } from "@/components/common/setup-banner";
 import { ClosingPrompt, type ClosingCountry } from "@/components/countries/closing-notes";
 import { NextDestinationCard, type NextDestinationData } from "./next-destination-card";
 import { OnThisDay } from "./on-this-day";
+import { DailyPrompt } from "@/components/memories/daily-prompt";
+import type { PromptDay } from "@/lib/memory-prompt";
 import { BudgetCard, type BudgetExtras } from "./budget-card";
 import { VisitPrompt } from "@/components/places/place-bits";
 import { HeadsUp, type Countdown } from "./heads-up";
@@ -54,6 +56,7 @@ export function Dashboard({
   memories,
   strip,
   onThisDay,
+  promptDays,
   recap,
   alerts,
   prep,
@@ -87,6 +90,8 @@ export function Dashboard({
   memories: MemoryVM[];
   strip: PhotoStrip | null;
   onThisDay: OnThisDayItem[];
+  /** Trip days for "How was Day 3?"; the card decides in the browser whether it's 19:00 yet. */
+  promptDays?: PromptDay[];
   recap: { year: number; prominent: boolean } | null;
   alerts: Alert[];
   prep: number | null;
@@ -189,6 +194,8 @@ export function Dashboard({
           <ArrowRight className="size-5 shrink-0" />
         </Link>
       )}
+
+      <DailyPrompt days={promptDays ?? []} />
 
       <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
         <StaggerItem className="md:col-span-2 lg:col-span-7">

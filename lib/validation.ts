@@ -372,6 +372,10 @@ export const memorySchema = z.object({
   body: optText(50000),
   mood: optText(16),
   tags: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  /** Needs migration 025. Empty = worked out from the date and the trip dates. */
+  memory_type: z.union([z.enum(["before", "during", "after"]), z.literal("")]).nullish().transform((v) => v || null),
+  is_private: z.boolean().optional(),
+  cover_photo_id: optUuid.optional(),
 });
 export type MemoryInput = z.input<typeof memorySchema>;
 
@@ -506,6 +510,8 @@ export type CountryReviewInput = z.input<typeof countryReviewSchema>;
 export const photoMetaSchema = z.object({
   path: z.string().min(10).max(400),
   thumb_path: z.string().max(400).nullable(),
+  /** The 1024 px copy; needs migration 025, left out before it. */
+  medium_path: z.string().max(400).nullable().optional(),
   width: z.number().int().nullable(),
   height: z.number().int().nullable(),
   taken_at: z.string().nullable(),

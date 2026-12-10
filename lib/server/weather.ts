@@ -80,3 +80,27 @@ export async function getForecast(lat: number, lng: number): Promise<ForecastDay
     return null;
   }
 }
+
+/**
+ * One day's weather for a memory: past days from the archive, the last few days and today from the
+ * forecast API (which keeps recent days). Future dates and failures give null, quickly, so saving a
+ * memory never waits long or fails because of the weather.
+ */
+export async function getDayWeather(lat: number, lng: number, date: string, today: string): Promise<{ code: number; tmin: number; tmax: number; source: "archive" | "forecast" } | null> {
+  if (date > today) return null;
+  const recent = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`) <= 5 * 86_400_000;
+  const q = new URLSearchParams({ latitude: String(round1(lat)), longitude: String(round1(lng)), daily: "weather_code,temperature_2m_max,temperature_2m_min", timezone: "auto", start_date: date, end_date: date });
+  const url = recent ? `https://api.open-meteo.com/v1/forecast?${q}` : `https://archive-api.open-meteo.com/v1/archive?${q}`;
+  try {
+    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    const d = (await res.json())?.daily;
+    const code = d?.weather_code?.[0];
+    const tmax = d?.temperature_2m_max?.[0];
+    const tmin = d?.temperature_2m_min?.[0];
+    if (typeof code !== "number" || typeof tmax !== "number" || typeof tmin !== "number") return null;
+    return { code, tmin: Math.round(tmin), tmax: Math.round(tmax), source: recent ? "forecast" : "archive" };
+  } catch {
+    return null;
+  }
+}

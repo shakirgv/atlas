@@ -27,10 +27,10 @@ describe("token validity", () => {
 
 describe("defaults", () => {
   it("is private by default", () => {
-    expect(config()).toEqual({ exact_locations: false, show_dates: true, include_itinerary: false, preview_image: true, excluded_photo_ids: [] });
+    expect(config()).toEqual({ exact_locations: false, show_dates: true, include_itinerary: false, preview_image: true, excluded_photo_ids: [], include_tags: false, memory_ids: [] });
   });
   it("falls back to the most private settings on bad stored config", () => {
-    expect(parseShareConfig({ exact_locations: "yes" })).toEqual({ exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [] });
+    expect(parseShareConfig({ exact_locations: "yes" })).toEqual({ exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [], include_tags: false, memory_ids: [] });
     expect(parseShareConfig({}).show_dates).toBe(true);
   });
 });

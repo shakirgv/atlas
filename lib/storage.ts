@@ -81,10 +81,11 @@ export async function cleanupEntityPhotos(supabase: ServerSupabase, entityIds: s
   const paths: string[] = [];
   for (let i = 0; i < entityIds.length; i += 200) {
     const chunk = entityIds.slice(i, i + 200);
-    const { data } = await supabase.from("photos").select("id, path, thumb_path").in("entity_id", chunk);
+    const { data } = await supabase.from("photos").select("*").in("entity_id", chunk);
     for (const p of data ?? []) {
       paths.push(p.path);
       if (p.thumb_path) paths.push(p.thumb_path);
+      if (p.medium_path) paths.push(p.medium_path);
     }
     await supabase.from("photos").delete().in("entity_id", chunk);
   }
@@ -101,10 +102,16 @@ export async function unusedPhotoPaths(supabase: ServerSupabase, paths: (string 
   // Paths are long, so fewer fit in one request than ids.
   for (let i = 0; i < list.length; i += 40) {
     const chunk = list.slice(i, i + 40);
-    const [full, thumbs] = await Promise.all([supabase.from("photos").select("path").in("path", chunk), supabase.from("photos").select("thumb_path").in("thumb_path", chunk)]);
+    const [full, thumbs, mediums] = await Promise.all([
+      supabase.from("photos").select("path").in("path", chunk),
+      supabase.from("photos").select("thumb_path").in("thumb_path", chunk),
+      // Before migration 025 the column is missing; then no row can use a 1024 px copy either.
+      supabase.from("photos").select("medium_path").in("medium_path", chunk),
+    ]);
     if (full.error || thumbs.error) for (const p of chunk) used.add(p);
     for (const r of full.data ?? []) used.add(r.path);
     for (const r of thumbs.data ?? []) if (r.thumb_path) used.add(r.thumb_path);
+    for (const r of mediums.data ?? []) if (r.medium_path) used.add(r.medium_path);
   }
   return list.filter((p) => !used.has(p));
 }

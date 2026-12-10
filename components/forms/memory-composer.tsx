@@ -3,22 +3,29 @@ import { useEffect, useId, useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { CalendarDays, MapPin, PenLine, Sparkles, X } from "lucide-react";
-import { createMemory, memoryLinkOptions, setMemoryPhotos, updateMemory } from "@/actions/memories";
+import { AlertTriangle, CalendarDays, Lock, PenLine, Sparkles, X } from "lucide-react";
+import { createMemory, memoryLinkOptions, setMemoryPhotos, setPhotoDisplay, updateMemory } from "@/actions/memories";
 import { savePhotos } from "@/actions/photos";
 import { memorySchema, type z } from "@/lib/validation";
 import type { MemoryVM } from "@/lib/data";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { dayLabel, type LinkDay, type LinkPlace } from "@/lib/memory-links";
-import { haversineKm } from "@/lib/utils";
-import { uploadPhotos, type UploadProgress } from "@/lib/upload";
+import { autofillFromPhotos, autoMemoryType, coverFirst, memoryConflicts, MEMORY_TYPE_HINT, MEMORY_TYPE_LABEL, MOODS, moodLabel, photoSuggestion, type MemoryPatch } from "@/lib/memory-checks";
+import { placeOnDate } from "@/lib/stay";
+import { readPhotoExif, uploadPhotosIndexed, type UploadProgress } from "@/lib/upload";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm";
-import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Field, Input, Textarea } from "@/components/ui/input";
+import { Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
-import { PhotoGrid } from "@/components/photos/photo-grid";
+import { Tooltip } from "@/components/ui/tooltip";
 import { PhotoDropzone, type PendingFile } from "@/components/upload/photo-dropzone";
+import { MemoryPhotosEditor } from "@/components/memories/memory-photos-editor";
+import { PhotoSuggestionNote } from "@/components/memories/photo-suggestion";
 import { useDefaultTripId, useWorkspace } from "@/components/shell/workspace";
+import { DatePicker } from "./date-picker";
 import { FormSection, SubmitButton } from "./form-bits";
 import { TripPhotoPicker, useTripPhotos } from "./trip-photo-picker";
 
@@ -26,10 +33,13 @@ type In = z.input<typeof memorySchema>;
 type Out = z.output<typeof memorySchema>;
 export type PlaceLite = LinkPlace;
 
-/** Where a new memory starts when it's opened from a country or city page. */
-export type MemoryPreset = { tripCountryId?: string; cityId?: string; tripId?: string; date?: string; title?: string; body?: string; photoIds?: string[] };
+/** Where a new memory starts: from a country or city page, the daily prompt, or the assistant. */
+export type MemoryPreset = { tripCountryId?: string; cityId?: string; tripId?: string; date?: string; dayId?: string; title?: string; body?: string; photoIds?: string[] };
 
-const MOODS = ["😊", "🤩", "😌", "😋", "🥹", "😴", "🌅", "✨", "🥾", "😅"];
+type Exif = { taken_at: string | null; lat: number | null; lng: number | null };
+const fileKey = (f: File) => `${f.name}:${f.size}:${f.lastModified}`;
+const NONE = "__none";
+const OTHER = "__other";
 
 /** A trip's places and itinerary days, fetched once per trip while the form is open. */
 function useLinkOptions(tripId: string) {
@@ -50,6 +60,21 @@ function useLinkOptions(tripId: string) {
   return state.tripId === tripId ? state : { places: [], days: [] };
 }
 
+/** A Combobox whose empty value is "—", so a link can be cleared. */
+function Pick({ id, value, onChange, options, placeholder, label, disabled, allowNone = true }: { id: string; value: string; onChange: (v: string) => void; options: ComboOption[]; placeholder: string; label: string; disabled?: boolean; allowNone?: boolean }) {
+  const all = allowNone ? [{ value: NONE, label: "—" }, ...options] : options;
+  return <Combobox id={id} value={value} onChange={(v) => onChange(v === NONE ? "" : v)} options={all} placeholder={placeholder} searchPlaceholder={`Search ${label.toLowerCase()}`} emptyText="Nothing found" aria-label={label} disabled={disabled} searchAbove={6} />;
+}
+
+/** The trip's first and last day: its own dates, else its countries'. */
+function tripRange(tripId: string, ws: ReturnType<typeof useWorkspace>) {
+  const trip = ws.trips.find((t) => t.id === tripId);
+  const own = ws.countries.filter((c) => c.trip_id === tripId);
+  const start = trip?.start_date ?? own.map((c) => c.arrive_date).filter(Boolean).sort()[0] ?? null;
+  const end = trip?.end_date ?? own.map((c) => c.depart_date).filter(Boolean).sort().at(-1) ?? null;
+  return { start, end };
+}
+
 function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: MemoryVM; preset?: MemoryPreset; onDone?: () => void; onCancel?: () => void; autoFocus?: boolean }) {
   const ws = useWorkspace();
   const confirm = useConfirm();
@@ -59,7 +84,11 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   const [files, setFiles] = useState<PendingFile[]>([]);
   const [progress, setProgress] = useState<Record<number, UploadProgress>>({});
   const [tagInput, setTagInput] = useState("");
-  const [suggestion, setSuggestion] = useState<{ kind: "city" | "place"; id: string; name: string; km: number } | null>(null);
+  const [exif, setExif] = useState<Record<string, Exif>>({});
+  const [fileFlags, setFileFlags] = useState<Record<string, { date?: boolean; place?: boolean; ignored?: boolean }>>({});
+  const [autofillDismissed, setAutofillDismissed] = useState(false);
+  const [allPlaces, setAllPlaces] = useState(false);
+  const [sectionOpen, setSectionOpen] = useState(false);
 
   const initial = useMemo<In>(() => {
     if (memory) {
@@ -74,23 +103,35 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
         body: memory.body ?? "",
         mood: memory.mood ?? "",
         tags: memory.tags,
+        memory_type: (memory.memory_type as In["memory_type"]) ?? "",
+        is_private: memory.is_private ?? false,
+        cover_photo_id: memory.cover_photo_id ?? "",
       };
     }
     const presetCity = preset?.cityId ? ws.cities.find((c) => c.id === preset.cityId) : undefined;
     const presetCountry = ws.countries.find((c) => c.id === (presetCity?.trip_country_id ?? preset?.tripCountryId));
+    const tripId = presetCountry?.trip_id ?? preset?.tripId ?? defaultTrip ?? "";
+    // Today, unless the trip is over: then its last day, so a memory written afterwards lands on the trip.
+    const { end } = tripRange(tripId, ws);
+    const today = todayIso();
+    const date = preset?.date ?? (end && end < today && (preset?.tripId || presetCountry) ? end.slice(0, 10) : today);
+    const auto = !presetCity && !presetCountry ? placeOnDate(date, tripId, ws.countries, ws.cities).best : null;
     return {
-      trip_id: presetCountry?.trip_id ?? preset?.tripId ?? defaultTrip ?? "",
-      trip_country_id: presetCountry?.id ?? "",
-      city_id: presetCity?.id ?? "",
+      trip_id: tripId,
+      trip_country_id: presetCountry?.id ?? auto?.countryId ?? "",
+      city_id: presetCity?.id ?? auto?.cityId ?? "",
       place_id: "",
-      itinerary_day_id: "",
-      date: preset?.date ?? todayIso(),
+      itinerary_day_id: preset?.dayId ?? "",
+      date,
       title: preset?.title ?? "",
       body: preset?.body ?? "",
       mood: "",
       tags: [],
+      memory_type: "",
+      is_private: false,
+      cover_photo_id: "",
     };
-  }, [memory, preset, ws.cities, ws.countries, defaultTrip]);
+  }, [memory, preset, ws, defaultTrip]);
 
   const form = useForm<In, unknown, Out>({ resolver: zodResolver(memorySchema), defaultValues: initial });
   const { register, handleSubmit, control, watch, setValue, reset, formState } = form;
@@ -101,6 +142,9 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   const dayId = watch("itinerary_day_id") ?? "";
   const date = watch("date");
   const tags = watch("tags") ?? [];
+  const memoryType = watch("memory_type") ?? "";
+  const coverId = watch("cover_photo_id") ?? "";
+  const body = watch("body") ?? "";
 
   // Photos borrowed from elsewhere on the trip. `picked` stays null until I change the selection.
   const library = useTripPhotos(tripId, memory?.id);
@@ -109,108 +153,134 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   const wanted = picked ?? [...attached, ...(preset?.photoIds ?? [])];
   const selected = library.photos.filter((p) => wanted.includes(p.id)).map((p) => p.id);
   const selectionChanged = selected.length !== attached.length || selected.some((id) => !attached.includes(id));
-  const ownPhotos = memory?.photos.filter((p) => p.entity_type === "memory") ?? [];
+  const savedPhotos = useMemo(() => coverFirst(memory?.photos ?? [], memory?.cover_photo_id), [memory]);
 
   const { places, days } = useLinkOptions(tripId);
   const countries = ws.countries.filter((c) => c.trip_id === tripId);
-  const cities = ws.cities.filter((c) => (countryId ? c.trip_country_id === countryId : countries.some((x) => x.id === c.trip_country_id)));
-  const cityIds = new Set(cities.map((c) => c.id));
-  // Any place in the chosen city, else in the chosen country, else on the trip.
-  const placeChoices = places.filter((p) => (cityId ? p.city_id === cityId : cityIds.has(p.city_id)));
-  const dayChoices = days.filter((d) => (countryId ? d.trip_country_id === countryId : countries.some((c) => c.id === d.trip_country_id)));
+  const tripCities = ws.cities.filter((c) => countries.some((x) => x.id === c.trip_country_id));
+  const cities = countryId ? tripCities.filter((c) => c.trip_country_id === countryId) : tripCities;
   const cityName = (id: string | null | undefined) => ws.cities.find((c) => c.id === id)?.name ?? null;
   const flagOf = (tcId: string) => ws.countries.find((c) => c.id === tcId)?.flag ?? "";
+  const city = ws.cities.find((c) => c.id === cityId) ?? null;
+  const range = tripRange(tripId, ws);
+  const onDate = useMemo(() => placeOnDate(date, tripId, ws.countries, ws.cities), [date, tripId, ws.countries, ws.cities]);
+  const dayNote = onDate.day ? `Day ${onDate.day}${onDate.best ? ` · ${cityName(onDate.best.cityId) ?? ws.countries.find((c) => c.id === onDate.best!.countryId)?.name ?? ""}` : ""}` : null;
+  const autoType = date ? autoMemoryType(date, range.start, range.end) : "during";
 
-  // The folded section says what it holds, starting with the date.
-  const summary = useMemo(() => {
-    const place = places.find((p) => p.id === placeId)?.name;
-    const country = ws.countries.find((c) => c.id === countryId);
-    const where = place ?? cityName(cityId) ?? (country ? `${country.flag} ${country.name}` : null);
-    const day = days.find((d) => d.id === dayId);
-    return [date ? fmtDate(date, "EEE, d MMM yyyy") : "No date", where, day ? `Day ${day.day_number}` : null, tags.length ? tags.map((t) => `#${t}`).join(" ") : null].filter(Boolean).join(" · ");
-  }, [date, placeId, cityId, countryId, dayId, tags, places, days, ws.countries]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = (name: "trip_country_id" | "city_id" | "place_id" | "itinerary_day_id" | "date" | "cover_photo_id", value: string) => setValue(name, value, { shouldDirty: true });
+  const placeIn = (pid: string, cid: string) => !pid || places.find((p) => p.id === pid)?.city_id === cid;
 
-  // EXIF-based suggestion: nearest place (≤1.5 km) or city (≤50 km) to the first geotagged photo.
-  useEffect(() => {
-    let alive = true;
-    const run = async () => {
-      if (!files.length || cityId) return setSuggestion(null);
-      const exifr = (await import("exifr")).default;
-      for (const f of files) {
-        try {
-          const gps = (await exifr.gps(f.file)) as { latitude?: number; longitude?: number } | undefined;
-          if (!gps?.latitude || !gps?.longitude) continue;
-          const here = { lat: gps.latitude, lng: gps.longitude };
-          const nearPlace = places
-            .filter((p) => p.lat != null && p.lng != null)
-            .map((p) => ({ p, km: haversineKm(here, { lat: p.lat!, lng: p.lng! }) }))
-            .sort((a, b) => a.km - b.km)[0];
-          if (nearPlace && nearPlace.km <= 1.5) {
-            if (alive) setSuggestion({ kind: "place", id: nearPlace.p.id, name: nearPlace.p.name, km: nearPlace.km });
-            return;
-          }
-          const nearCity = ws.cities
-            .filter((c) => c.lat != null && c.lng != null && countries.some((x) => x.id === c.trip_country_id))
-            .map((c) => ({ c, km: haversineKm(here, { lat: c.lat!, lng: c.lng! }) }))
-            .sort((a, b) => a.km - b.km)[0];
-          if (nearCity && nearCity.km <= 50) {
-            if (alive) setSuggestion({ kind: "city", id: nearCity.c.id, name: nearCity.c.name, km: nearCity.km });
-            return;
-          }
-        } catch {
-          /* no EXIF */
-        }
-      }
-      if (alive) setSuggestion(null);
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-  }, [files, places, ws.cities, cityId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const set = (name: "trip_country_id" | "city_id" | "place_id" | "itinerary_day_id" | "date", value: string) => setValue(name, value, { shouldDirty: true });
-
-  const pickCountry = (id: string) => {
-    set("trip_country_id", id);
-    set("city_id", "");
-    set("place_id", "");
-    if (dayId && days.find((d) => d.id === dayId)?.trip_country_id !== id) set("itinerary_day_id", "");
-  };
-  const pickCity = (id: string) => {
+  const setCity = (id: string, opts: { keepDay?: boolean } = {}) => {
     set("city_id", id);
-    if (placeId && places.find((p) => p.id === placeId)?.city_id !== id) set("place_id", "");
     const c = ws.cities.find((x) => x.id === id);
-    if (c && c.trip_country_id !== countryId) {
-      set("trip_country_id", c.trip_country_id);
-      if (dayId && days.find((d) => d.id === dayId)?.trip_country_id !== c.trip_country_id) set("itinerary_day_id", "");
+    if (c) set("trip_country_id", c.trip_country_id);
+    if (!placeIn(placeId, id)) set("place_id", "");
+    if (!opts.keepDay && c && date) {
+      // On a travel day the other city's day may be the right one.
+      const match = days.find((d) => d.date === date && d.city_id === id);
+      if (match) set("itinerary_day_id", match.id);
     }
   };
-  const pickPlace = (id: string) => {
-    set("place_id", id);
-    const p = places.find((x) => x.id === id);
-    if (p && p.city_id !== cityId) pickCity(p.city_id);
-    if (p) set("place_id", id);
+  const pickCountry = (id: string) => {
+    set("trip_country_id", id);
+    if (cityId && ws.cities.find((c) => c.id === cityId)?.trip_country_id !== id) {
+      set("city_id", "");
+      set("place_id", "");
+    }
+    if (dayId && days.find((d) => d.id === dayId)?.trip_country_id !== id) set("itinerary_day_id", "");
   };
-  // A day brings its country, its city when none is set yet, and its date.
+  const pickPlace = (id: string) => {
+    if (id === OTHER) return setAllPlaces(true);
+    const p = places.find((x) => x.id === id);
+    if (p && p.city_id !== cityId) setCity(p.city_id);
+    set("place_id", id);
+  };
+  // Date → day → city → country: a date inside the trip brings the day and the city of that date.
+  const pickDate = (d: string) => {
+    set("date", d);
+    const where = placeOnDate(d, tripId, ws.countries, ws.cities);
+    if (!where.best) {
+      if (dayId && days.find((x) => x.id === dayId)?.date !== d) set("itinerary_day_id", "");
+      return;
+    }
+    const keep = where.options.find((o) => o.cityId && o.cityId === cityId);
+    const target = keep ?? where.best;
+    if (target.cityId) setCity(target.cityId, { keepDay: true });
+    else {
+      set("trip_country_id", target.countryId);
+      set("city_id", "");
+      set("place_id", "");
+    }
+    const day = days.find((x) => x.date === d && x.city_id === target.cityId) ?? days.find((x) => x.date === d);
+    set("itinerary_day_id", day?.id ?? "");
+  };
+  // A day sets its date and its city.
   const pickDay = (id: string) => {
     set("itinerary_day_id", id);
     const d = days.find((x) => x.id === id);
     if (!d) return;
-    if (d.trip_country_id !== countryId) {
-      set("trip_country_id", d.trip_country_id);
-      set("city_id", d.city_id ?? "");
-      set("place_id", "");
-    } else if (!cityId && d.city_id) set("city_id", d.city_id);
     if (d.date) set("date", d.date);
+    if (d.city_id) setCity(d.city_id, { keepDay: true });
+    else if (d.trip_country_id !== countryId) pickCountry(d.trip_country_id);
   };
 
-  const applySuggestion = () => {
-    if (!suggestion) return;
-    if (suggestion.kind === "place") pickPlace(suggestion.id);
-    else pickCity(suggestion.id);
-    setSuggestion(null);
+  const applyPatch = (patch: MemoryPatch | null) => {
+    if (!patch) {
+      set("itinerary_day_id", "");
+      setSectionOpen(true);
+      return;
+    }
+    if (patch.city_id !== undefined) setCity(patch.city_id ?? "", { keepDay: true });
+    if (patch.trip_country_id) set("trip_country_id", patch.trip_country_id);
+    if (patch.place_id !== undefined) set("place_id", patch.place_id ?? "");
+    if (patch.itinerary_day_id !== undefined) set("itinerary_day_id", patch.itinerary_day_id ?? "");
+    if (patch.date) set("date", patch.date);
   };
+
+  const conflicts = useMemo(
+    () => memoryConflicts({ id: memory?.id ?? "new", date, trip_country_id: countryId || null, city_id: cityId || null, place_id: placeId || null, itinerary_day_id: dayId || null }, { days, cities: tripCities, places }),
+    [memory?.id, date, countryId, cityId, placeId, dayId, days, tripCities, places],
+  );
+
+  // EXIF of the photos being added, read in the browser before upload.
+  useEffect(() => {
+    let alive = true;
+    for (const f of files) {
+      const k = fileKey(f.file);
+      if (exif[k]) continue;
+      void readPhotoExif(f.file).then((e) => alive && setExif((s) => ({ ...s, [k]: e })));
+    }
+    return () => {
+      alive = false;
+    };
+  }, [files]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A new memory with nothing chosen yet: suggest date, city and place from the photos.
+  const fresh = !memory && !formState.dirtyFields.date && !formState.dirtyFields.city_id && !formState.dirtyFields.place_id;
+  const autofill = useMemo(() => {
+    if (!fresh || autofillDismissed || !files.length) return null;
+    const metas = files.map((f) => exif[fileKey(f.file)]).filter((e): e is Exif => Boolean(e));
+    const a = autofillFromPhotos(metas, tripCities, places);
+    const useful = (a.date && a.date !== date) || (a.city && a.city.id !== cityId) || (a.place && a.place.id !== placeId);
+    return useful ? a : null;
+  }, [fresh, autofillDismissed, files, exif, tripCities, places, date, cityId, placeId]);
+  const applyAutofill = () => {
+    if (!autofill) return;
+    if (autofill.date) pickDate(autofill.date);
+    if (autofill.city) setCity(autofill.city.id);
+    if (autofill.place) set("place_id", autofill.place.id);
+    setAutofillDismissed(true);
+  };
+
+  const fileNotes = autofill
+    ? []
+    : files.flatMap((f) => {
+        const k = fileKey(f.file);
+        const e = exif[k];
+        if (!e || fileFlags[k]?.ignored) return [];
+        const s = photoSuggestion(e, { date }, city);
+        return s ? [{ f, k, s }] : [];
+      });
 
   const addTag = () => {
     const t = tagInput.trim().replace(/^#/, "").toLowerCase();
@@ -224,7 +294,9 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
     setFiles([]);
     setProgress({});
     setTagInput("");
-    setSuggestion(null);
+    setExif({});
+    setFileFlags({});
+    setAutofillDismissed(false);
     setPicked(null);
   };
 
@@ -237,17 +309,28 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
 
   const onSubmit = handleSubmit((values) =>
     start(async () => {
-      if (!values.title && !values.body && !files.length && !ownPhotos.length && !selected.length) return void toast.error("Write something or add a photo");
+      if (!values.title && !values.body && !files.length && !savedPhotos.length && !selected.length) return void toast.error("Write something or add a photo");
       const res = memory ? await updateMemory(memory.id, values) : await createMemory(values);
       if (!res.ok) return void toast.error(res.error);
-      const id = memory?.id ?? (res.data as { id: string }).id;
+      const id = res.data.id;
+      if (res.data.warning) toast.warning(res.data.warning);
       if (files.length) {
-        const metas = await uploadPhotos(ws.userId, "memory", id, files.map((f) => f.file), (i, p) => setProgress((s) => ({ ...s, [i]: p })));
-        if (metas.length) {
-          const saved = await savePhotos("memory", id, metas, { setCover: false });
+        const metas = await uploadPhotosIndexed(ws.userId, "memory", id, files.map((f) => f.file), (i, p) => setProgress((s) => ({ ...s, [i]: p })));
+        const done = metas.flatMap((m, i) => (m ? [{ m, k: fileKey(files[i]!.file) }] : []));
+        if (done.length) {
+          const saved = await savePhotos("memory", id, done.map((d) => d.m), { setCover: false });
           if (!saved.ok) toast.error(saved.error);
+          else {
+            // "Use date" / "Use place" chosen before the photo was saved.
+            await Promise.all(
+              saved.data.ids.flatMap((pid, i) => {
+                const f = fileFlags[done[i]!.k];
+                return f?.date || f?.place ? [setPhotoDisplay(pid, { use_own_date: f.date || undefined, use_own_place: f.place || undefined })] : [];
+              }),
+            );
+          }
         }
-        if (metas.length < files.length) toast.error(`${files.length - metas.length} photo(s) failed to upload`);
+        if (done.length < files.length) toast.error(`${files.length - done.length} photo(s) failed to upload`);
       }
       if (library.ready && selectionChanged) {
         const linked = await setMemoryPhotos(id, selected);
@@ -257,123 +340,187 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
       if (!memory) reset({ ...initial, trip_id: values.trip_id });
       setFiles([]);
       setProgress({});
+      setExif({});
+      setFileFlags({});
       setPicked(null);
       onDone?.();
     }),
   );
 
-  // Only title and text sit in the <form>: the photo grid has caption forms of its own, and forms can't nest.
-  // The other fields are bound through react-hook-form, so they don't need to be inside it.
+  // The folded section says what it holds, starting with the date.
+  const summary = [date ? fmtDate(date, "EEE, d MMM yyyy") : "No date", dayNote, places.find((p) => p.id === placeId)?.name ?? cityName(cityId), tags.length ? tags.map((t) => `#${t}`).join(" ") : null].filter(Boolean).join(" · ");
+  const placeChoices = places.filter((p) => (allPlaces || !cityId ? true : p.city_id === cityId));
+  const dayChoices = days.filter((d) => (countryId ? d.trip_country_id === countryId : true));
+  const travelOptions = onDate.options.length > 1 ? onDate.options.filter((o) => o.cityId) : [];
+
   return (
     <div className="flex flex-col gap-3">
       <form id={formId} onSubmit={onSubmit} className="contents">
         <Input placeholder="Title (optional)" aria-label="Title" autoFocus={autoFocus} {...register("title")} className="border-transparent bg-transparent px-0 font-display text-xl font-semibold shadow-none focus-visible:ring-0 max-md:text-xl" />
-        <Textarea placeholder="What happened today? Markdown works." aria-label="Text" rows={memory ? 6 : 3} {...register("body")} className="min-h-20 border-transparent bg-transparent px-0 shadow-none focus-visible:ring-0" />
+        <Textarea placeholder="What happened today? Markdown works." aria-label="Text" rows={memory || body ? 6 : 3} {...register("body")} className="min-h-20 border-transparent bg-transparent px-0 shadow-none focus-visible:ring-0" />
       </form>
-      {memory && ownPhotos.length > 0 && <PhotoGrid photos={ownPhotos} entityType="memory" entityId={memory.id} canUpload={false} columns="grid-cols-4 sm:grid-cols-5" />}
+      {savedPhotos.length > 0 && <MemoryPhotosEditor photos={savedPhotos} coverId={coverId} onCover={(id) => set("cover_photo_id", id)} date={date} city={city} disabled={pending} />}
       <PhotoDropzone files={files} onChange={setFiles} progress={progress} disabled={pending} compact />
+      {autofill && <AutofillNote autofill={autofill} onApply={applyAutofill} onIgnore={() => setAutofillDismissed(true)} />}
+      {fileNotes.map(({ f, k, s }) => (
+        <PhotoSuggestionNote
+          key={k}
+          suggestion={s}
+          thumb={f.preview}
+          usedDate={fileFlags[k]?.date}
+          usedPlace={fileFlags[k]?.place}
+          onUseDate={() => setFileFlags((x) => ({ ...x, [k]: { ...x[k], date: !x[k]?.date } }))}
+          onUsePlace={() => setFileFlags((x) => ({ ...x, [k]: { ...x[k], place: !x[k]?.place } }))}
+          onIgnore={() => setFileFlags((x) => ({ ...x, [k]: { ...x[k], ignored: true } }))}
+        />
+      ))}
       <TripPhotoPicker library={library} selected={selected} onChange={setPicked} disabled={pending} defaultOpen={Boolean(preset?.photoIds?.length) || attached.length > 0} />
-      {suggestion && (
-        <div className="flex items-center gap-2 rounded-xl bg-visited-soft px-3 py-2 text-sm">
-          <Sparkles className="size-4 shrink-0 text-visited" />
-          <span className="flex-1">
-            Photo taken near <b>{suggestion.name}</b> ({suggestion.km < 1 ? `${Math.round(suggestion.km * 1000)} m` : `${Math.round(suggestion.km)} km`}). Link it?
-          </span>
-          <Button size="sm" variant="secondary" onClick={applySuggestion}>
-            <MapPin /> Link
-          </Button>
-          <button type="button" aria-label="Dismiss" onClick={() => setSuggestion(null)} className="text-muted">
-            <X className="size-4" />
-          </button>
-        </div>
-      )}
       <Controller
         control={control}
         name="mood"
-        render={({ field }) => (
-          <div role="radiogroup" aria-label="Mood" className="flex flex-wrap gap-1">
-            {MOODS.map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="radio"
-                aria-checked={field.value === m}
-                aria-label={`Mood ${m}`}
-                onClick={() => field.onChange(field.value === m ? "" : m)}
-                className={`grid size-9 place-items-center rounded-full text-lg transition-transform hover:scale-110 ${field.value === m ? "bg-accent-soft ring-2 ring-accent" : ""}`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
-        )}
-      />
-      <FormSection title="Date, place and tags" summary={summary} icon={CalendarDays} forceOpen={Boolean(formState.errors.date)}>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Date" htmlFor="mem-date" error={formState.errors.date?.message}>
-            <Input id="mem-date" type="date" {...register("date")} />
-          </Field>
-          {ws.trips.length > 1 ? (
-            <Field label="Trip" htmlFor="mem-trip">
-              <NativeSelect
-                id="mem-trip"
-                {...register("trip_id")}
-                onChange={(e) => {
-                  setValue("trip_id", e.target.value, { shouldDirty: true });
-                  for (const k of ["trip_country_id", "city_id", "place_id", "itinerary_day_id"] as const) set(k, "");
-                }}
-              >
-                {ws.trips.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
+        render={({ field }) => {
+          const label = moodLabel(field.value);
+          return (
+            <div className="flex flex-col gap-1">
+              <div role="radiogroup" aria-label="Mood" className="flex flex-wrap gap-1">
+                {MOODS.map((m) => (
+                  <Tooltip key={m.emoji} content={m.label}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={field.value === m.emoji}
+                      aria-label={m.label}
+                      onClick={() => field.onChange(field.value === m.emoji ? "" : m.emoji)}
+                      className={cn("grid size-9 place-items-center rounded-full text-lg transition-transform hover:scale-110", field.value === m.emoji && "bg-accent-soft ring-2 ring-accent")}
+                    >
+                      {m.emoji}
+                    </button>
+                  </Tooltip>
                 ))}
-              </NativeSelect>
+              </div>
+              <p className="h-4 pl-1 text-xs text-muted" aria-live="polite">
+                {label ? `${label} · click again to clear` : field.value ? field.value : ""}
+              </p>
+            </div>
+          );
+        }}
+      />
+      {conflicts.length > 0 && (
+        <div className="flex flex-col gap-1.5" role="alert">
+          {conflicts.map((c) => (
+            <div key={c.kind} className="flex flex-wrap items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">
+              <AlertTriangle className="size-4 shrink-0 text-[#b57a14] dark:text-planned" />
+              <span className="min-w-0 flex-1">{c.message}</span>
+              {c.fixes.map((f) => (
+                <Button key={f.label} size="sm" variant="secondary" className="h-7 px-2.5" onClick={() => applyPatch("patch" in f ? f.patch : null)}>
+                  {f.label}
+                </Button>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      <FormSection title="Date, place and tags" summary={summary} icon={CalendarDays} forceOpen={Boolean(formState.errors.date) || sectionOpen}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {ws.trips.length > 1 && (
+            <Field label="Trip" htmlFor="mem-trip">
+              <Pick
+                id="mem-trip"
+                label="Trip"
+                allowNone={false}
+                value={tripId}
+                placeholder="Pick a trip"
+                options={ws.trips.map((t) => ({ value: t.id, label: t.title }))}
+                onChange={(v) => {
+                  setValue("trip_id", v, { shouldDirty: true });
+                  for (const k of ["trip_country_id", "city_id", "place_id", "itinerary_day_id"] as const) set(k, "");
+                  setAllPlaces(false);
+                }}
+              />
             </Field>
-          ) : (
-            <div />
           )}
-          <Field label="Country" htmlFor="mem-country">
-            <NativeSelect id="mem-country" value={countryId} onChange={(e) => pickCountry(e.target.value)}>
-              <option value="">—</option>
-              {countries.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.flag} {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label="City" htmlFor="mem-city">
-            <NativeSelect id="mem-city" value={cityId} onChange={(e) => pickCity(e.target.value)}>
-              <option value="">—</option>
-              {cities.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </NativeSelect>
-          </Field>
-          <Field label="Place (optional)" htmlFor="mem-place" hint={placeChoices.length ? undefined : "No saved places here yet."}>
-            <NativeSelect id="mem-place" value={placeId} onChange={(e) => pickPlace(e.target.value)} disabled={!placeChoices.length && !placeId}>
-              <option value="">—</option>
-              {placeChoices.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                  {cityId ? "" : ` · ${cityName(p.city_id) ?? ""}`}
-                </option>
-              ))}
-            </NativeSelect>
+          <Field label="Date" htmlFor="mem-date" error={formState.errors.date?.message}>
+            <DatePicker id="mem-date" value={date} onChange={pickDate} note={dayNote} aria-label="Date" />
           </Field>
           <Field label="Itinerary day (optional)" htmlFor="mem-day" hint={dayChoices.length ? undefined : "No itinerary days here yet."}>
-            <NativeSelect id="mem-day" value={dayId} onChange={(e) => pickDay(e.target.value)} disabled={!dayChoices.length && !dayId}>
-              <option value="">—</option>
-              {dayChoices.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {countryId ? "" : `${flagOf(d.trip_country_id)} `}
-                  {dayLabel(d, cityName(d.city_id))}
-                </option>
-              ))}
-            </NativeSelect>
+            <Pick
+              id="mem-day"
+              label="Itinerary day"
+              value={dayId}
+              onChange={pickDay}
+              placeholder="—"
+              disabled={!dayChoices.length && !dayId}
+              options={dayChoices.map((d) => ({ value: d.id, label: `${countryId ? "" : `${flagOf(d.trip_country_id)} `}${dayLabel(d, cityName(d.city_id))}` }))}
+            />
+          </Field>
+          <Field label="City" htmlFor="mem-city">
+            <Pick id="mem-city" label="City" value={cityId} onChange={(v) => (v ? setCity(v) : (set("city_id", ""), set("place_id", "")))} placeholder="—" options={cities.map((c) => ({ value: c.id, label: c.name, prefix: countryId ? undefined : flagOf(c.trip_country_id) }))} />
+            {travelOptions.length > 1 && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5" aria-label="Travel day">
+                <span className="text-xs text-muted">Travel day:</span>
+                {travelOptions.map((o) => (
+                  <button
+                    key={o.cityId}
+                    type="button"
+                    onClick={() => setCity(o.cityId!)}
+                    aria-pressed={cityId === o.cityId}
+                    className={cn("inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium", cityId === o.cityId ? "bg-ink text-bg" : "bg-surface-2 ring-1 ring-border")}
+                  >
+                    {cityName(o.cityId)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </Field>
+          <Field label="Country" htmlFor="mem-country">
+            <Pick id="mem-country" label="Country" value={countryId} onChange={pickCountry} placeholder="—" options={countries.map((c) => ({ value: c.id, label: c.name, prefix: c.flag }))} />
+          </Field>
+          <Field label="Place (optional)" htmlFor="mem-place" hint={placeChoices.length || allPlaces ? undefined : cityId ? "No saved places in this city." : "No saved places here yet."}>
+            <Pick
+              id="mem-place"
+              label="Place"
+              value={placeId}
+              onChange={pickPlace}
+              placeholder="—"
+              options={[
+                ...placeChoices.map((p) => ({ value: p.id, label: cityId && !allPlaces ? p.name : `${p.name} · ${cityName(p.city_id) ?? ""}` })),
+                ...(cityId && !allPlaces && places.length > placeChoices.length ? [{ value: OTHER, label: "Other place…" }] : []),
+              ]}
+            />
+          </Field>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Type">
+            <div role="radiogroup" aria-label="Memory type" className="inline-flex w-full rounded-[10px] border border-border bg-surface p-0.5">
+              {(["before", "during", "after"] as const).map((t) => {
+                const on = (memoryType || autoType) === t;
+                return (
+                  <Tooltip key={t} content={`${MEMORY_TYPE_HINT[t]}${!memoryType && t === autoType ? " (from the date)" : ""}`}>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setValue("memory_type", t === autoType ? "" : t, { shouldDirty: true })}
+                      className={cn("h-8 flex-1 rounded-[8px] text-[13px] font-medium text-muted transition-colors hover:text-ink max-md:h-10", on && "bg-ink text-bg hover:text-bg")}
+                    >
+                      {MEMORY_TYPE_LABEL[t]}
+                    </button>
+                  </Tooltip>
+                );
+              })}
+            </div>
+          </Field>
+          <Field label="Sharing">
+            <Controller
+              control={control}
+              name="is_private"
+              render={({ field }) => (
+                <label className="flex h-10 items-center gap-2.5 text-sm">
+                  <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label="Private" />
+                  <Lock className="size-3.5 text-muted" /> Private <span className="text-xs text-muted">· never in shared links</span>
+                </label>
+              )}
+            />
           </Field>
         </div>
         <Field label="Tags">
@@ -411,6 +558,25 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
           <PenLine /> {memory ? "Save changes" : "Save memory"}
         </SubmitButton>
       </div>
+    </div>
+  );
+}
+
+/** "From your photos: 28 Jul 2017 · Moscow · Red Square. [Apply] [Ignore]" */
+function AutofillNote({ autofill, onApply, onIgnore }: { autofill: NonNullable<ReturnType<typeof autofillFromPhotos>>; onApply: () => void; onIgnore: () => void }) {
+  const parts = [autofill.date ? fmtDate(autofill.date, "d MMM yyyy") : null, autofill.city?.name, autofill.place?.name].filter(Boolean).join(" · ");
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-xl bg-visited-soft px-3 py-2 text-sm" role="note">
+      <Sparkles className="size-4 shrink-0 text-visited" />
+      <span className="min-w-0 flex-1">
+        From your photos: <b>{parts}</b>
+      </span>
+      <Button size="sm" variant="secondary" className="h-7 px-2.5" onClick={onApply}>
+        Apply
+      </Button>
+      <Button size="sm" variant="ghost" className="h-7 px-2.5" onClick={onIgnore}>
+        Ignore
+      </Button>
     </div>
   );
 }

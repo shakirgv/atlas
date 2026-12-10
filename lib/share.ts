@@ -15,6 +15,10 @@ export const shareConfigSchema = z.object({
   excluded_photo_ids: z.array(z.string()).max(2000).default([]),
   /** The read-only plan of a trip at /share/[token], rather than a story at /s/[token]. */
   plan: z.boolean().optional(),
+  /** Tags are hidden unless this is ticked. */
+  include_tags: z.boolean().default(false),
+  /** For a "memories" link: exactly these memories. Empty means every memory of the trip it points at. */
+  memory_ids: z.array(z.uuid()).max(500).default([]),
 });
 export type ShareConfig = z.output<typeof shareConfigSchema>;
 
@@ -24,7 +28,7 @@ export const isPlanShare = (config: unknown) => typeof config === "object" && co
 /** Bad or missing stored config falls back to the most private settings, never the most open. */
 export function parseShareConfig(json: unknown): ShareConfig {
   const parsed = shareConfigSchema.safeParse(json);
-  return parsed.success ? parsed.data : { exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [] };
+  return parsed.success ? parsed.data : { exact_locations: false, show_dates: false, include_itinerary: false, preview_image: false, excluded_photo_ids: [], include_tags: false, memory_ids: [] };
 }
 
 export function isShareValid(share: { revoked_at: string | null; expires_at: string | null } | null | undefined, now = new Date()) {
@@ -58,7 +62,7 @@ export type PublicPhoto = { id: string; width: number | null; height: number | n
 export type PublicPoint = { lat: number; lng: number };
 export type PublicStop = { time: string | null; title: string };
 export type PublicDay = { title: string; date: string | null; stops: PublicStop[] };
-export type PublicItem = { title: string | null; date: string | null; place: string | null; body: string | null; photos: PublicPhoto[] };
+export type PublicItem = { title: string | null; date: string | null; place: string | null; body: string | null; photos: PublicPhoto[]; tags?: string[] };
 export type PublicSection = { heading: string; subheading: string | null; flag: string | null; items: PublicItem[]; days: PublicDay[] };
 
 /**
@@ -98,7 +102,10 @@ export function shareablePhotoIds(view: PublicView) {
 }
 
 type GeoRow = { lat: number | null; lng: number | null };
-type MemoryRow = { id: string; date: string; title: string | null; body: string | null; mood?: string | null };
+type MemoryRow = { id: string; date: string; title: string | null; body: string | null; mood?: string | null; tags?: string[] | null };
+
+/** Tags only when the link says so. */
+const tagsOf = (m: MemoryRow, config: ShareConfig) => (config.include_tags ? (m.tags ?? []) : []);
 type NamedGeo = GeoRow & { name: string };
 type CountryRow = { code: string; name: string };
 
@@ -121,7 +128,7 @@ export function buildMemoryView(row: { memory: MemoryRow; city: NamedGeo | null;
     countries: country ? [country.code] : [],
     points: gps.length ? gps : at ? [at] : [],
     stats: [],
-    sections: [{ heading: "", subheading: null, flag: null, days: [], items: [{ title: null, date: null, place: null, body: memory.body, photos: [] }] }],
+    sections: [{ heading: "", subheading: null, flag: null, days: [], items: [{ title: null, date: null, place: null, body: memory.body, photos: [], tags: tagsOf(memory, config) }] }],
     photos: photos.map(publicPhoto),
   };
 }
@@ -144,6 +151,7 @@ export function buildTripView(row: { trip: TripRow; countries: TripCountryRow[];
     place: cities.find((c) => c.id === m.city_id)?.name ?? null,
     body: m.body,
     photos: photos.filter((p) => p.entity_id === m.id).map(publicPhoto),
+    tags: tagsOf(m, config),
   });
   const known = new Set(countries.map((c) => c.id));
   const sections: PublicSection[] = countries.map((c) => ({

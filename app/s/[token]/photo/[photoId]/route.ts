@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import sharp from "sharp";
 import { z } from "zod";
 import { BUCKETS } from "@/lib/config";
 import { findShare, loadPublicView, shareablePhotoPath } from "@/lib/server/share-data";
@@ -22,5 +23,11 @@ export async function GET(req: Request, { params }: RouteContext<"/s/[token]/pho
   if (!path) return notFound();
   const { data, error } = await createAdminClient().storage.from(BUCKETS.photos).download(path);
   if (error || !data) return notFound();
-  return new NextResponse(data.stream(), { headers: { "Content-Type": data.type || "image/webp", "Cache-Control": "private, max-age=300" } });
+  // Re-encoded on the way out: whatever an older file still carries, no EXIF or GPS reaches a visitor.
+  try {
+    const clean = await sharp(Buffer.from(await data.arrayBuffer())).rotate().webp({ quality: 82 }).toBuffer();
+    return new NextResponse(new Uint8Array(clean), { headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=300" } });
+  } catch {
+    return notFound();
+  }
 }

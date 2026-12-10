@@ -2,6 +2,7 @@ import { countryTabHref } from "@/lib/country-tabs";
 import { stopLegPrices, tripLegCosts } from "@/lib/leg-costs";
 import { getScope, pickDefaultTrip } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
+import { loadPromptDays } from "@/lib/server/memory-prompt";
 import { loadMapData } from "@/lib/map-data";
 import { isDreamTrip } from "@/lib/map-status";
 import { visitCheck, type PlaceDayRef } from "@/lib/place-status";
@@ -39,7 +40,7 @@ import { loadPhotoStrip, loadStatRows } from "@/lib/server/dashboard-stats";
 export default async function DashboardPage() {
   const { supabase, scope } = await getScope();
   const todayDate = todayIso();
-  const [g, map, cash, onThisDay, recapYears, reviews, lang, statData] = await Promise.all([
+  const [g, map, cash, onThisDay, recapYears, reviews, lang, statData, promptDays] = await Promise.all([
     loadGraph(supabase, scope.trips, scope.tripIds, { days: true, places: true, expenses: true, memories: true, documents: true, bookings: true, entries: true, packing: true }),
     loadMapData(supabase, scope),
     loadCash(supabase, scope.baseCurrency),
@@ -49,6 +50,7 @@ export default async function DashboardPage() {
     // Language goals are optional: before 010_language.sql runs (or on any error) the card just stays hidden.
     loadLanguageData(supabase, { trips: scope.trips, tz: scope.settings?.home_timezone }).catch(() => null),
     loadStatRows(supabase, scope.trips),
+    loadPromptDays(supabase, scope.trips.filter((t) => scope.tripIds.includes(t.id))),
   ]);
   const today = todayDate;
   // No table means the SQL file hasn't been run yet, and asking would only end in an error.
@@ -277,6 +279,7 @@ export default async function DashboardPage() {
       memories={memories}
       strip={strip}
       onThisDay={onThisDay}
+      promptDays={promptDays}
       recap={recapEntry(today, recapYears)}
       setup={{ missingHome: !scope.settings?.home_city, missingPassport: !scope.settings?.passport_country }}
       closing={left ? { country: { id: left.id, name: left.name, flag: left.flag, arrive_date: left.arrive_date, depart_date: left.depart_date }, places: leftPlaces.map((p) => ({ name: p.name, status: p.status, city_name: p.city_name })), hotels: hotelNames(g.bookings.filter((b) => b.trip_country_id === left.id), leftPlaces) } : null}

@@ -1,51 +1,74 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { History, ImageIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, History, ImageIcon } from "lucide-react";
 import { yearsAgoLabel, type OnThisDayItem } from "@/lib/recap";
+import { todayIso } from "@/lib/dates";
 import type { PhotoView } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { PhotoLightbox } from "@/components/photos/photo-grid";
 
-/** Memories and photos from this date in past years. With nothing to show, it isn't there at all. */
+/** "1 year ago today", or "2 years ago" when it was the day before or after. */
+export function onThisDayLabel(i: Pick<OnThisDayItem, "yearsAgo" | "date">, today = todayIso()) {
+  return `${yearsAgoLabel(i.yearsAgo)}${i.date.slice(5, 10) === today.slice(5, 10) ? " today" : ""}`;
+}
+
+/**
+ * Memories and photos from this date in past years, one at a time with its cover photo. With several,
+ * arrows and dots step through them. With nothing to show, it isn't there at all.
+ */
 export function OnThisDay({ items }: { items: OnThisDayItem[] }) {
-  const [index, setIndex] = useState(-1);
+  const [index, setIndex] = useState(0);
+  const [viewer, setViewer] = useState(-1);
   const photos = items.flatMap((i) => (i.kind === "photo" ? [{ id: i.id, url: i.url, thumb_url: i.thumbUrl, caption: i.caption, taken_at: i.date } as PhotoView] : []));
   if (!items.length) return null;
+  const i = items[Math.min(index, items.length - 1)]!;
+  const step = (d: number) => setIndex((x) => (x + d + items.length) % items.length);
 
-  const row = (i: OnThisDayItem) => (
+  const body = (
     <>
-      <span className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-surface-2 ring-1 ring-border">
-        {i.thumbUrl ? <img src={i.thumbUrl} alt="" className="size-full object-cover" loading="lazy" /> : <ImageIcon className="size-5 text-muted" />}
+      <span className="relative block aspect-[16/10] overflow-hidden rounded-xl bg-surface-2">
+        {i.thumbUrl ? <img src={i.thumbUrl} alt="" className="size-full object-cover" loading="lazy" /> : <ImageIcon className="absolute left-1/2 top-1/2 size-6 -translate-x-1/2 -translate-y-1/2 text-muted" />}
       </span>
-      <span className="min-w-0">
-        <span className="block text-xs font-medium text-accent">{[yearsAgoLabel(i.yearsAgo), i.place].filter(Boolean).join(" · ")}</span>
-        <span className="block truncate text-sm font-medium">{i.title}</span>
-      </span>
+      <span className="mt-3 block text-xs font-medium text-accent">{[onThisDayLabel(i), i.place].filter(Boolean).join(" · ")}</span>
+      <span className="mt-0.5 block truncate text-[17px] font-semibold">{i.title}</span>
     </>
   );
-  const rowClass = "flex w-full items-center gap-3 rounded-xl p-1.5 text-left hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]";
 
   return (
-    <section className="card flex h-full flex-col p-5" aria-label="On this day">
+    <section className="card flex h-full flex-col p-5" aria-label="On this day" aria-roledescription={items.length > 1 ? "carousel" : undefined}>
       <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold">
         <History className="size-5 text-accent" /> On this day
+        {items.length > 1 && (
+          <span className="ml-auto flex gap-1">
+            <button type="button" onClick={() => step(-1)} aria-label="Previous" className="grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5">
+              <ChevronLeft className="size-4" />
+            </button>
+            <button type="button" onClick={() => step(1)} aria-label="Next" className="grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5">
+              <ChevronRight className="size-4" />
+            </button>
+          </span>
+        )}
       </h2>
-      <ul className="flex flex-col gap-1">
-        {items.map((i) => (
-          <li key={`${i.kind}-${i.id}`}>
-            {i.kind === "memory" ? (
-              <Link href={`/memories?focus=${i.id}`} className={rowClass}>
-                {row(i)}
-              </Link>
-            ) : (
-              <button type="button" onClick={() => setIndex(photos.findIndex((p) => p.id === i.id))} className={rowClass}>
-                {row(i)}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {photos.length > 0 && <PhotoLightbox photos={photos} index={index} onClose={() => setIndex(-1)} />}
+      <div aria-live="polite">
+        {i.kind === "memory" ? (
+          <Link href={`/memories?focus=${i.id}&trip=all`} className="block rounded-xl">
+            {body}
+          </Link>
+        ) : (
+          <button type="button" onClick={() => setViewer(photos.findIndex((p) => p.id === i.id))} className="block w-full text-left">
+            {body}
+          </button>
+        )}
+      </div>
+      {items.length > 1 && (
+        <div className="mt-3 flex justify-center gap-1.5">
+          {items.map((x, k) => (
+            <button key={`${x.kind}-${x.id}`} type="button" onClick={() => setIndex(k)} aria-label={`Show ${k + 1} of ${items.length}`} aria-current={k === index} className={cn("size-2 rounded-full", k === index ? "bg-accent" : "bg-ink/15")} />
+          ))}
+        </div>
+      )}
+      {photos.length > 0 && <PhotoLightbox photos={photos} index={viewer} onClose={() => setViewer(-1)} />}
     </section>
   );
 }

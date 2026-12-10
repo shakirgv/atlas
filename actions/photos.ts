@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { photoMetaSchema, type PhotoMeta } from "@/lib/validation";
 import { removeFiles, signPhotoPaths, unusedPhotoPaths } from "@/lib/storage";
-import { fail, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, must, ok, refreshAll } from "@/actions/_util";
 import { PHOTO_ENTITY_TYPES, type ActionResult, type PhotoEntityType } from "@/lib/types";
 
 const TABLE: Record<PhotoEntityType, "trips" | "trip_countries" | "cities" | "places" | null> = {
@@ -33,12 +33,19 @@ export async function savePhotos(
     }
     const existing = must(await supabase.from("photos").select("order_index").eq("entity_id", eid).order("order_index", { ascending: false }).limit(1));
     let next = (existing[0]?.order_index ?? -1) + 1;
-    const rows = must(
-      await supabase
+    if (list.some((p) => p.medium_path && !p.medium_path.startsWith(prefix))) throw new Error("Invalid upload path");
+    const insert = (withMedium: boolean) => {
+      let order = next;
+      return supabase
         .from("photos")
-        .insert(list.map((p) => ({ ...p, caption: p.caption ?? null, entity_type: type, entity_id: eid, source: "upload", order_index: next++ })))
-        .select("id"),
-    );
+        .insert(list.map(({ medium_path, ...p }) => ({ ...p, ...(withMedium && medium_path ? { medium_path } : {}), caption: p.caption ?? null, entity_type: type, entity_id: eid, source: "upload" as const, order_index: order++ })))
+        .select("id");
+    };
+    // Before migration 025 there is no medium_path column: the 1024 px copy is then simply not used.
+    let res = await insert(true);
+    if (res.error && isMissingSchema(res.error)) res = await insert(false);
+    const rows = must(res);
+    next += list.length;
     const table = TABLE[type];
     // Manual upload always overrides the cover.
     if (table && opts.setCover !== false) {
@@ -127,7 +134,7 @@ export async function deletePhoto(id: string): Promise<ActionResult> {
     const { supabase } = await requireUser();
     const photo = must(await supabase.from("photos").select("*").eq("id", z.uuid().parse(id)).single());
     must(await supabase.from("photos").delete().eq("id", photo.id));
-    const unused = await unusedPhotoPaths(supabase, [photo.path, photo.thumb_path]);
+    const unused = await unusedPhotoPaths(supabase, [photo.path, photo.thumb_path, photo.medium_path ?? null]);
     await removeFiles(supabase, "photos", unused);
     // Clear covers that pointed at this file. A copy of a trip may still be using the same file.
     const gone = unused.includes(photo.path);

@@ -99,7 +99,7 @@ describe("filterOptions", () => {
 
 describe("filters in the URL", () => {
   it("reads strings, uppercases the country and drops a bad year", () => {
-    expect(parseFilters({ q: " ramen ", country: "jp", year: "20x6", tag: ["a", "b"], city: "JP:kyoto" })).toEqual({ q: "ramen", country: "JP", city: "JP:kyoto", year: "", tag: "" });
+    expect(parseFilters({ q: " ramen ", country: "jp", year: "20x6", tag: ["a", "b"], city: "JP:kyoto" })).toEqual({ ...NO_FILTERS, q: "ramen", country: "JP", city: "JP:kyoto" });
   });
 
   it("picks a linked city's country", () => {

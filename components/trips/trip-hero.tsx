@@ -3,7 +3,8 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Crosshair, FileDown, Link2, MoreHorizontal, Pencil, Share2 } from "lucide-react";
+import { BookOpen, CalendarPlus, Crosshair, FileDown, Link2, MoreHorizontal, Pencil, Share2 } from "lucide-react";
+import Link from "next/link";
 import { setActiveTrip } from "@/actions/workspace";
 import { Cover } from "@/components/common/cover";
 import { HeroButton } from "@/components/common/hero";
@@ -75,6 +76,11 @@ export function TripHero({
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setDialog("export")}>
                   <FileDown /> Export PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/trips/${trip.id}/journal`}>
+                    <BookOpen /> Export journal
+                  </Link>
                 </DropdownMenuItem>
                 {/* A plain link: the answer is a file to download, not a page. */}
                 <DropdownMenuItem asChild>

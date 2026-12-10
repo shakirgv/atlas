@@ -107,8 +107,14 @@ export function ShareDialog({
   recapPhotos,
   onOpenChange,
   initial,
+  memoryIds,
+  header,
 }: {
   kind: ShareKind;
+  /** For a "memories" link to a chosen set: exactly these. */
+  memoryIds?: string[];
+  /** Shown above the options, such as the choice between these memories and the whole trip. */
+  header?: React.ReactNode;
   targetId?: string | null;
   year?: number | null;
   title: string;
@@ -126,6 +132,8 @@ export function ShareDialog({
   const [itinerary, setItinerary] = useState(false);
   const [preview, setPreview] = useState(true);
   const [excluded, setExcluded] = useState<string[]>([]);
+  const [tags, setTags] = useState(false);
+  const idsKey = (memoryIds ?? []).join(",");
   const [photos, setPhotos] = useState<SharePhotoOption[]>(initial?.photos ?? recapPhotos ?? []);
   const [rows, setRows] = useState<ShareRow[]>(initial?.rows ?? []);
   const [created, setCreated] = useState<string | null>(null);
@@ -141,12 +149,12 @@ export function ShareDialog({
   useEffect(() => {
     if (!enabled) return;
     refresh();
-    if (!initial && kind !== "recap" && targetId) {
-      void listSharePhotos(kind, targetId).then((res) => {
+    if (!initial && kind !== "recap" && (targetId || memoryIds?.length)) {
+      void listSharePhotos(kind, targetId, memoryIds).then((res) => {
         if (res.ok) setPhotos(res.data);
       });
     }
-  }, [enabled, refresh, initial, kind, targetId]);
+  }, [enabled, refresh, initial, kind, targetId, idsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const create = () =>
     start(async () => {
@@ -155,7 +163,7 @@ export function ShareDialog({
         target_id: targetId,
         year,
         expires_in_days: expiry === "never" ? null : (Number(expiry) as 7 | 30 | 90),
-        config: { exact_locations: exact, show_dates: dates, include_itinerary: itinerary, preview_image: preview, excluded_photo_ids: excluded },
+        config: { exact_locations: exact, show_dates: dates, include_itinerary: itinerary, preview_image: preview, excluded_photo_ids: excluded, include_tags: tags, memory_ids: kind === "memories" && !targetId ? (memoryIds ?? []) : [] },
       });
       if (!res.ok) return void toast.error(res.error);
       setCreated(res.data.token);
@@ -170,8 +178,9 @@ export function ShareDialog({
         {!enabled ? (
           <SharingOff />
         ) : (
-          <p className="text-xs text-muted">Anyone with the link can see this, without signing in. Budget, cash, documents, visa details, private notes and your home are never included.</p>
+          <p className="text-xs text-muted">Anyone with the link can see this, without signing in. Budget, cash, documents, visa details, private notes, private memories, photo GPS and your home are never included.</p>
         )}
+        {header}
         <Field label="Link expires after" htmlFor="share-expiry">
           <NativeSelect id="share-expiry" value={expiry} onChange={(e) => setExpiry(e.target.value)}>
             {SHARE_EXPIRY_OPTIONS.map((d) => (
@@ -185,6 +194,7 @@ export function ShareDialog({
         <div className="flex flex-col">
           <Option label="Show exact locations" hint="Off: the map shows the city only, with no coordinates or addresses." checked={exact} onChange={setExact} />
           <Option label="Show dates" checked={dates} onChange={setDates} />
+          {kind !== "recap" && <Option label="Include tags" checked={tags} onChange={setTags} />}
           {kind === "trip" && <Option label="Include itinerary" checked={itinerary} onChange={setItinerary} />}
           <Option label="Show preview image" hint="The picture messengers show next to the link." checked={preview} onChange={setPreview} />
         </div>

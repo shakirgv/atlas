@@ -15,6 +15,15 @@ function Item({ item, base }: { item: PublicItem; base: string }) {
         </header>
       )}
       {item.body && <Markdown>{item.body}</Markdown>}
+      {item.tags?.length ? (
+        <p className="flex flex-wrap gap-1.5">
+          {item.tags.map((t) => (
+            <span key={t} className="inline-flex h-6 items-center rounded-full bg-surface-2 px-2 text-xs text-muted ring-1 ring-border">
+              #{t}
+            </span>
+          ))}
+        </p>
+      ) : null}
       {item.photos.length > 0 && <ShareGallery photos={item.photos} base={base} />}
     </article>
   );

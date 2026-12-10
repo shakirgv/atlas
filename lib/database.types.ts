@@ -23,6 +23,7 @@ export type Database = {
           }
         },"public": {
           Tables: {
+"memory_prompt_skips": { Row: { "user_id": string, "trip_id": string, "date": string, "created_at": string }; ComputedFields: never; Insert: { "user_id"?: string, "trip_id": string, "date": string, "created_at"?: string }; Update: { "user_id"?: string, "trip_id"?: string, "date"?: string, "created_at"?: string }; Relationships: [] },
 "booking_documents": { Row: { "booking_id": string, "document_id": string, "user_id": string, "created_at": string }; ComputedFields: never; Insert: { "booking_id": string, "document_id": string, "user_id"?: string, "created_at"?: string }; Update: { "booking_id"?: string, "document_id"?: string, "user_id"?: string, "created_at"?: string }; Relationships: [] },
 "ai_settings": { Row: { "user_id": string, "updated_at": string, "monthly_limit_usd": number | null, "daily_limit_usd": number | null, "assistant_model": string | null, "extraction_model": string | null, "features": Json, "retention": string }; ComputedFields: never; Insert: { "user_id"?: string, "updated_at"?: string, "monthly_limit_usd"?: number | null, "daily_limit_usd"?: number | null, "assistant_model"?: string | null, "extraction_model"?: string | null, "features"?: Json, "retention"?: string }; Update: { "user_id"?: string, "updated_at"?: string, "monthly_limit_usd"?: number | null, "daily_limit_usd"?: number | null, "assistant_model"?: string | null, "extraction_model"?: string | null, "features"?: Json, "retention"?: string }; Relationships: [] },
 "ai_usage": { Row: { "id": string, "user_id": string, "created_at": string, "feature": string, "model": string, "input_tokens": number, "output_tokens": number, "cache_read_tokens": number, "cache_write_tokens": number, "web_searches": number, "cost_usd": number }; ComputedFields: never; Insert: { "id"?: string, "user_id"?: string, "created_at"?: string, "feature": string, "model": string, "input_tokens"?: number, "output_tokens"?: number, "cache_read_tokens"?: number, "cache_write_tokens"?: number, "web_searches"?: number, "cost_usd"?: number }; Update: { "id"?: string, "user_id"?: string, "created_at"?: string, "feature"?: string, "model"?: string, "input_tokens"?: number, "output_tokens"?: number, "cache_read_tokens"?: number, "cache_write_tokens"?: number, "web_searches"?: number, "cost_usd"?: number }; Relationships: [] },
@@ -336,14 +337,14 @@ isOneToOne: false
                   ]
                 },"memories": {
                   Row: {
-                    "body": string | null,"city_id": string | null,"created_at": string,"date": string,"id": string,"itinerary_day_id": string | null,"mood": string | null,"place_id": string | null,"tags": (string)[],"title": string | null,"trip_country_id": string | null,"trip_id": string,"user_id": string
+                    "body": string | null,"city_id": string | null,"created_at": string,"date": string,"id": string,"itinerary_day_id": string | null,"mood": string | null,"place_id": string | null,"tags": (string)[],"title": string | null,"trip_country_id": string | null,"trip_id": string,"user_id": string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id": string,"user_id"?: string
+                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id": string,"user_id"?: string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null
                   }
                   Update: {
-                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id"?: string,"user_id"?: string
+                    "body"?: string | null,"city_id"?: string | null,"created_at"?: string,"date"?: string,"id"?: string,"itinerary_day_id"?: string | null,"mood"?: string | null,"place_id"?: string | null,"tags"?: (string)[],"title"?: string | null,"trip_country_id"?: string | null,"trip_id"?: string,"user_id"?: string,"memory_type"?: string | null,"favorite"?: boolean,"is_private"?: boolean,"weather"?: Json | null,"cover_photo_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -448,14 +449,14 @@ isOneToOne: false
                   ]
                 },"photos": {
                   Row: {
-                    "memory_id": string | null,"attribution": string | null,"caption": string | null,"created_at": string,"entity_id": string,"entity_type": string,"height": number | null,"id": string,"lat": number | null,"lng": number | null,"order_index": number,"path": string,"source": string,"taken_at": string | null,"thumb_path": string | null,"user_id": string,"width": number | null
+                    "memory_id": string | null,"attribution": string | null,"caption": string | null,"created_at": string,"entity_id": string,"entity_type": string,"height": number | null,"id": string,"lat": number | null,"lng": number | null,"order_index": number,"path": string,"source": string,"taken_at": string | null,"thumb_path": string | null,"user_id": string,"width": number | null,"use_own_date"?: boolean,"use_own_place"?: boolean,"medium_path"?: string | null,"optimized_at"?: string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "memory_id"?: string | null,"attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path": string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null
+                    "memory_id"?: string | null,"attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id": string,"entity_type": string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path": string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null,"use_own_date"?: boolean,"use_own_place"?: boolean,"medium_path"?: string | null,"optimized_at"?: string | null
                   }
                   Update: {
-                    "memory_id"?: string | null,"attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path"?: string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null
+                    "memory_id"?: string | null,"attribution"?: string | null,"caption"?: string | null,"created_at"?: string,"entity_id"?: string,"entity_type"?: string,"height"?: number | null,"id"?: string,"lat"?: number | null,"lng"?: number | null,"order_index"?: number,"path"?: string,"source"?: string,"taken_at"?: string | null,"thumb_path"?: string | null,"user_id"?: string,"width"?: number | null,"use_own_date"?: boolean,"use_own_place"?: boolean,"medium_path"?: string | null,"optimized_at"?: string | null
                   }
                   Relationships: [
                     

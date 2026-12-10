@@ -126,7 +126,8 @@ export type EntryStatus = (typeof ENTRY_STATUSES)[number];
 export const VALIDITY_RULE_FROM = ["arrival", "departure"] as const;
 export type ValidityRuleFrom = (typeof VALIDITY_RULE_FROM)[number];
 
-export const SHARE_KINDS = ["memory", "trip", "recap"] as const;
+/** "memories": several memories, or all of one trip's (needs migration 025). Private memories are never in any. */
+export const SHARE_KINDS = ["memory", "trip", "recap", "memories"] as const;
 export type ShareKind = (typeof SHARE_KINDS)[number];
 
 export const RETURN_AGAIN = ["yes", "maybe", "no"] as const;
@@ -135,7 +136,7 @@ export type ReturnAgain = (typeof RETURN_AGAIN)[number];
 export type ActionResult<T = undefined> = { ok: true; data: T } | { ok: false; error: string };
 
 /** A photo with signed URLs attached (server → client). */
-export type PhotoView = Photo & { url: string | null; thumb_url: string | null };
+export type PhotoView = Photo & { url: string | null; thumb_url: string | null; /** The 1024 px copy, when it exists (migration 025). */ medium_url?: string | null };
 
 /** Lightweight trip-country summary used across the shell and forms. */
 export type CountryOption = {

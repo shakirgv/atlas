@@ -7,5 +7,5 @@ export const metadata: Metadata = { title: "Memories" };
 export default async function MemoriesPage({ searchParams }: PageProps<"/memories">) {
   const sp = await searchParams;
   const ctx = await getScope();
-  return <MemoriesSection {...ctx} tripIds={ctx.scope.tripIds} query={sp} tab={sp.tab} />;
+  return <MemoriesSection {...ctx} tripIds={ctx.scope.tripIds} query={sp} tab={sp.tab} allTrips />;
 }

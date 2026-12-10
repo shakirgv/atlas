@@ -1,7 +1,8 @@
 /** Image pipeline settings. Receipts keep more detail than photos so small print stays readable, and are never cropped. */
 export const IMAGE_PRESETS = {
-  photo: { side: 1920, quality: 0.82, maxMB: 0.45, thumbSide: 480, thumbQuality: 0.78, thumbMB: 0.08 },
-  receipt: { side: 2000, quality: 0.85, maxMB: 0.45, thumbSide: 400, thumbQuality: 0.78, thumbMB: 0.06 },
+  /** 2560 px WebP; a 400 px thumbnail and a 1024 px copy for grids and the gallery. */
+  photo: { side: 2560, quality: 0.82, maxMB: 1.5, thumbSide: 400, thumbQuality: 0.78, thumbMB: 0.06, mediumSide: 1024, mediumQuality: 0.8, mediumMB: 0.25 },
+  receipt: { side: 2000, quality: 0.85, maxMB: 0.45, thumbSide: 400, thumbQuality: 0.78, thumbMB: 0.06, mediumSide: 0, mediumQuality: 0, mediumMB: 0 },
 } as const;
 export type ImagePreset = keyof typeof IMAGE_PRESETS;
 

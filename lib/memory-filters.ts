@@ -1,15 +1,24 @@
 import { normalizeName } from "@/lib/normalize-name";
+import { MEMORY_TYPES, memoryTypeOf } from "@/lib/memory-checks";
 
-/** The filters shared by Timeline, Gallery and Map. An empty string means "all". */
-export type MemoryFilters = { q: string; country: string; city: string; year: string; tag: string };
-export const NO_FILTERS: MemoryFilters = { q: "", country: "", city: "", year: "", tag: "" };
-const KEYS = ["q", "country", "city", "year", "tag"] as const;
+/**
+ * The filters shared by Timeline, Gallery and Map. An empty string means "all". `mood` is a comma-separated
+ * list of emojis (any of them matches), `type` is before / during / after, `fav` is "1" for favourites only.
+ */
+export type MemoryFilters = { q: string; country: string; city: string; year: string; tag: string; trip: string; mood: string; type: string; fav: string };
+export const NO_FILTERS: MemoryFilters = { q: "", country: "", city: "", year: "", tag: "", trip: "", mood: "", type: "", fav: "" };
+const KEYS = ["q", "country", "city", "year", "tag", "mood", "type", "fav"] as const;
+/** In the URL, "All trips" when the sidebar has a trip picked. */
+export const ALL_TRIPS_PARAM = "all";
 
-type MemoryLike = { id: string; date: string; title: string | null; body: string | null; tags: string[]; trip_country_id: string | null; city_id: string | null; place_id: string | null };
+type MemoryLike = { id: string; date: string; title: string | null; body: string | null; tags: string[]; trip_country_id: string | null; city_id: string | null; place_id: string | null; trip_id?: string; mood?: string | null; memory_type?: string | null; favorite?: boolean | null };
 type CountryRef = { id: string; code: string; name: string; flag: string };
 type CityRef = { id: string; name: string; trip_country_id: string };
 type PlaceRef = { id: string; city_id: string };
-export type FacetContext = { countries: CountryRef[]; cities: CityRef[]; places?: PlaceRef[] };
+type TripRef = { id: string; start: string | null; end: string | null };
+export type FacetContext = { countries: CountryRef[]; cities: CityRef[]; places?: PlaceRef[]; trips?: TripRef[] };
+
+export const moodList = (mood: string) => mood.split(",").filter(Boolean);
 
 /**
  * The same country or city appears once per trip. Filters group them: a country by its code,
@@ -40,7 +49,15 @@ export function matchesQuery(m: Pick<MemoryLike, "title" | "body" | "tags">, q: 
 }
 
 export function filterMemories<T extends MemoryLike>(memories: T[], f: MemoryFilters, ctx: FacetContext): T[] {
+  const moods = moodList(f.mood);
   return memories.filter((m) => {
+    if (f.trip && m.trip_id !== f.trip) return false;
+    if (f.fav && !m.favorite) return false;
+    if (moods.length && !moods.includes(m.mood ?? "")) return false;
+    if (f.type) {
+      const trip = ctx.trips?.find((t) => t.id === m.trip_id);
+      if (memoryTypeOf(m, trip?.start, trip?.end) !== f.type) return false;
+    }
     if (f.tag && !m.tags.includes(f.tag)) return false;
     if (f.country || f.city || f.year) {
       const facets = memoryFacets(m, ctx);
@@ -52,7 +69,11 @@ export function filterMemories<T extends MemoryLike>(memories: T[], f: MemoryFil
   });
 }
 
-export const hasFilters = (f: MemoryFilters) => KEYS.some((k) => f[k] !== "");
+/** Any filter beyond the trip the page starts on. */
+export const hasFilters = (f: MemoryFilters, defaultTrip = "") => KEYS.some((k) => f[k] !== "") || f.trip !== defaultTrip;
+
+/** "Clear filters" keeps the trip the page started on. */
+export const clearFilters = (defaultTrip = ""): MemoryFilters => ({ ...NO_FILTERS, trip: defaultTrip });
 
 export type FilterOption = { value: string; label: string; count: number };
 
@@ -83,25 +104,34 @@ export function filterOptions(memories: MemoryLike[], ctx: FacetContext) {
   };
 }
 
-/** Filters from the page URL. Unknown or repeated values fall back to "all". */
-export function parseFilters(sp: Record<string, string | string[] | undefined>): MemoryFilters {
+/**
+ * Filters from the page URL. Unknown or repeated values fall back to "all". Without a `trip` in the URL
+ * the page starts on `defaultTrip` (the sidebar's trip); `trip=all` shows every trip.
+ */
+export function parseFilters(sp: Record<string, string | string[] | undefined>, defaultTrip = ""): MemoryFilters {
   const out = { ...NO_FILTERS };
   for (const k of KEYS) {
     const v = sp[k];
     if (typeof v === "string") out[k] = v.trim();
   }
+  const trip = sp.trip;
+  out.trip = typeof trip === "string" ? (trip === ALL_TRIPS_PARAM ? "" : /^[0-9a-f-]{36}$/i.test(trip) ? trip : defaultTrip) : defaultTrip;
   if (!/^\d{4}$/.test(out.year)) out.year = "";
+  if (!(MEMORY_TYPES as readonly string[]).includes(out.type)) out.type = "";
+  if (out.fav !== "1") out.fav = "";
   out.country = out.country.toUpperCase();
   // A link to one city (from its page) picks its country too.
   return out.city && !out.country ? withCity(out, out.city) : out;
 }
 
-/** Writes the filters into a URL, dropping the ones set to "all". */
-export function writeFilters(url: URL, f: MemoryFilters) {
+/** Writes the filters into a URL, dropping the ones set to "all" and a trip that is the page's default. */
+export function writeFilters(url: URL, f: MemoryFilters, defaultTrip = "") {
   for (const k of KEYS) {
     if (f[k]) url.searchParams.set(k, f[k]);
     else url.searchParams.delete(k);
   }
+  if (f.trip === defaultTrip) url.searchParams.delete("trip");
+  else url.searchParams.set("trip", f.trip || ALL_TRIPS_PARAM);
   return url;
 }
 

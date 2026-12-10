@@ -11,7 +11,7 @@ export type UploadProgress = { name: string; progress: number; status: "queued" 
 const isHeic = (f: File) => /image\/hei[cf]/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 
 /** Read date taken + GPS from EXIF (before compression strips it). */
-async function readExif(file: File) {
+export async function readPhotoExif(file: File) {
   try {
     const exifr = (await import("exifr")).default;
     const [meta, gps] = await Promise.all([
@@ -20,13 +20,45 @@ async function readExif(file: File) {
     ]);
     const taken = meta?.DateTimeOriginal ?? meta?.CreateDate;
     return {
-      taken_at: taken instanceof Date && !Number.isNaN(taken.getTime()) ? taken.toISOString() : null,
+      taken_at: taken instanceof Date && !Number.isNaN(taken.getTime()) ? wallTime(taken) : null,
       lat: typeof gps?.latitude === "number" && Number.isFinite(gps.latitude) ? gps.latitude : null,
       lng: typeof gps?.longitude === "number" && Number.isFinite(gps.longitude) ? gps.longitude : null,
     };
   } catch {
     return { taken_at: null, lat: null, lng: null };
   }
+}
+
+/** The camera's wall-clock time (exifr reads it in the browser's zone), written as if it were UTC so the date never shifts. */
+function wallTime(d: Date) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}Z`;
+}
+
+export const TOO_LARGE = (name: string) => `${name} is over 25 MB. Export a smaller copy (or a JPEG instead of RAW) and try again.`;
+
+/** Re-draws an image on a canvas: the output never carries EXIF or GPS, whatever the input had. */
+async function reencode(blob: Blob, side: number, quality: number): Promise<Blob> {
+  const bmp = await createImageBitmap(blob);
+  const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * scale));
+  const h = Math.max(1, Math.round(bmp.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
+  bmp.close();
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't process this image"))), "image/webp", quality));
+}
+
+/** Compression may hand back the input untouched (when it's already small): then it is re-encoded, so no metadata survives. */
+async function stripped(out: Blob, source: Blob, side: number, quality: number) {
+  if (out !== source && out.type === "image/webp") {
+    const exifr = (await import("exifr")).default;
+    const left = await exifr.parse(out, { tiff: true, gps: true, xmp: false, icc: false, iptc: false }).catch(() => undefined);
+    if (!left) return out;
+  }
+  return reencode(source, side, quality);
 }
 
 export async function toJpegIfHeic(file: File): Promise<File> {
@@ -50,9 +82,9 @@ async function dimensions(blob: Blob) {
 
 /** EXIF → HEIC convert → compress to WebP + thumbnail, sized by the preset. A receipt never keeps a location. */
 export async function processImage(file: File, preset: ImagePreset = "photo") {
-  if (file.size > MAX_UPLOAD_BYTES) throw new Error("File is larger than 25 MB");
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error(TOO_LARGE(file.name));
   const p = IMAGE_PRESETS[preset];
-  const read = await readExif(file);
+  const read = await readPhotoExif(file);
   const exif = preset === "receipt" ? { ...read, lat: null, lng: null } : read;
   const source = await toJpegIfHeic(file);
   const full = await imageCompression(source, {
@@ -69,8 +101,16 @@ export async function processImage(file: File, preset: ImagePreset = "photo") {
     maxSizeMB: p.thumbMB,
     useWebWorker: true,
   });
-  const dims = await dimensions(full);
-  return { full, thumb, exif, ...dims };
+  const medium = p.mediumSide
+    ? await imageCompression(source, { maxWidthOrHeight: p.mediumSide, fileType: "image/webp", initialQuality: p.mediumQuality, maxSizeMB: p.mediumMB, useWebWorker: true })
+    : null;
+  const [cleanFull, cleanThumb, cleanMedium] = await Promise.all([
+    stripped(full, source, p.side, p.quality),
+    stripped(thumb, source, p.thumbSide, p.thumbQuality),
+    medium ? stripped(medium, source, p.mediumSide, p.mediumQuality) : Promise.resolve(null),
+  ]);
+  const dims = await dimensions(cleanFull);
+  return { full: cleanFull, thumb: cleanThumb, medium: cleanMedium, exif, ...dims };
 }
 
 /**
@@ -84,6 +124,17 @@ export async function uploadPhotos(
   files: File[],
   onProgress?: (index: number, p: UploadProgress) => void,
 ): Promise<PhotoMeta[]> {
+  return (await uploadPhotosIndexed(userId, entityType, entityId, files, onProgress)).filter((r): r is PhotoMeta => Boolean(r));
+}
+
+/** Like uploadPhotos, keeping each file's place: null where that file failed. */
+export async function uploadPhotosIndexed(
+  userId: string,
+  entityType: PhotoEntityType,
+  entityId: string,
+  files: File[],
+  onProgress?: (index: number, p: UploadProgress) => void,
+): Promise<(PhotoMeta | null)[]> {
   const supabase = createClient();
   const results: (PhotoMeta | null)[] = new Array(files.length).fill(null);
   let cursor = 0;
@@ -106,7 +157,12 @@ export async function uploadPhotos(
         report({ status: "uploading", progress: 0.85 });
         const b = await bucket.upload(thumbPath, img.thumb, { contentType: "image/webp" });
         if (b.error) throw new Error(b.error.message);
-        results[i] = { path, thumb_path: thumbPath, width: img.width, height: img.height, ...img.exif };
+        let mediumPath: string | null = null;
+        if (img.medium) {
+          const c = await bucket.upload(`${base}_1024.webp`, img.medium, { contentType: "image/webp" });
+          if (!c.error) mediumPath = `${base}_1024.webp`;
+        }
+        results[i] = { path, thumb_path: thumbPath, medium_path: mediumPath, width: img.width, height: img.height, ...img.exif };
         report({ status: "done", progress: 1 });
       } catch (e) {
         report({ status: "error", progress: 1, error: e instanceof Error ? e.message : "Upload failed" });
@@ -114,7 +170,7 @@ export async function uploadPhotos(
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  return results.filter((r): r is PhotoMeta => Boolean(r));
+  return results;
 }
 
 /** Upload an original document file to the private documents bucket. */

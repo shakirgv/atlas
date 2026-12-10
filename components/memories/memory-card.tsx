@@ -1,30 +1,54 @@
 "use client";
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { CalendarDays, Images, MapPin, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
+import { AlertTriangle, CalendarDays, Heart, Images, Lock, MapPin, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { deleteMemory } from "@/actions/memories";
+import { deleteMemory, patchMemory, setMemoryFlags } from "@/actions/memories";
 import type { MemoryVM } from "@/lib/data";
 import { fmtDate } from "@/lib/dates";
 import { isLongText } from "@/lib/memory-filters";
+import { coverFirst, MEMORY_TYPE_HINT, MEMORY_TYPE_LABEL, moodLabel, type MemoryConflict, type MemoryType } from "@/lib/memory-checks";
 import { dayHref, dayLabel, placeHref, type LinkDay, type LinkPlace } from "@/lib/memory-links";
+import { photoFrame, weatherOf, weatherText } from "@/lib/memory-view";
+import { weatherFromCode } from "@/lib/climate";
 import { cn, pluralize } from "@/lib/utils";
 import { Markdown } from "@/components/common/markdown";
 import { PhotoGrid } from "@/components/photos/photo-grid";
 import { ShareDialog } from "@/components/share/share-dialog";
 import { useWorkspace } from "@/components/shell/workspace";
+import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip } from "@/components/ui/tooltip";
+import type { PhotoView } from "@/lib/types";
 
 type CountryRef = { id: string; name: string; flag: string };
 type CityRef = { id: string; name: string };
 
 const chip = "inline-flex h-7 max-w-full items-center gap-1 rounded-full px-2.5 text-xs font-medium";
 
-/** Keeps a landscape photo's shape, up to 16:9; a portrait is cropped square so it doesn't tower over the text. */
-function ratio(w: number | null, h: number | null) {
-  if (!w || !h) return "4 / 3";
-  return String(Math.min(16 / 9, Math.max(1, w / h)));
+/**
+ * The card's photo. An ordinary photo fills its frame (object-fit: cover), the frame's height following the
+ * photo's shape up to 420 px (280 px on a phone), so there is never an empty band. A panorama, a very tall
+ * photo or a screenshot is shown whole, on a blurred copy of itself.
+ */
+export function CardPhoto({ photo, alt, onClick, label, children }: { photo: PhotoView; alt: string; onClick: () => void; label: string; children?: React.ReactNode }) {
+  const frame = photoFrame(photo.width, photo.height);
+  const src = photo.medium_url ?? photo.url ?? photo.thumb_url ?? undefined;
+  return (
+    <button type="button" onClick={onClick} className="group relative block max-h-[280px] w-full overflow-hidden bg-surface-2 md:max-h-[420px]" style={{ aspectRatio: frame.ratio }} aria-label={label}>
+      {frame.contain ? (
+        <>
+          <img src={photo.thumb_url ?? src} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-70 blur-2xl" />
+          <img src={src} alt={alt} loading="lazy" className="absolute inset-0 size-full object-contain" />
+        </>
+      ) : (
+        <img src={src} alt={alt} loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />
+      )}
+      {children}
+    </button>
+  );
 }
 
 export function MemoryCard({
@@ -34,6 +58,8 @@ export function MemoryCard({
   place,
   day,
   dayCity,
+  type,
+  conflicts,
   highlighted,
   activeTag,
   onEdit,
@@ -46,6 +72,8 @@ export function MemoryCard({
   place?: LinkPlace;
   day?: LinkDay;
   dayCity?: string | null;
+  type: MemoryType;
+  conflicts: MemoryConflict[];
   highlighted: boolean;
   activeTag: string;
   onEdit: () => void;
@@ -55,61 +83,103 @@ export function MemoryCard({
   const ws = useWorkspace();
   const [sharing, setSharing] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [favorite, setFavorite] = useState<boolean | null>(null);
   const confirm = useConfirm();
   const [, start] = useTransition();
-  const main = m.photos[0];
+  const photos = coverFirst(m.photos, m.cover_photo_id);
+  const main = photos[0];
   const long = isLongText(m.body);
   const where = [city?.name, country ? `${country.flag} ${country.name}` : null].filter(Boolean).join(" · ");
+  const fav = favorite ?? m.favorite ?? false;
+  const weather = weatherOf(m.weather);
+  const WeatherIcon = weather ? weatherFromCode(weather.code).icon : null;
+  const mood = moodLabel(m.mood);
+
+  const toggleFavorite = () =>
+    start(async () => {
+      setFavorite(!fav);
+      const res = await setMemoryFlags(m.id, { favorite: !fav });
+      if (!res.ok) {
+        setFavorite(fav);
+        toast.error(res.error);
+      }
+    });
 
   return (
     <article id={`memory-${m.id}`} className={cn("card scroll-mt-28 overflow-hidden transition-shadow", highlighted && "ring-2 ring-accent")}>
       {main && (
-        <button type="button" onClick={onPhotos} className="group relative block w-full overflow-hidden bg-surface-2" style={{ aspectRatio: ratio(main.width, main.height) }} aria-label={m.photos.length > 1 ? `Open ${m.photos.length} photos` : "Open photo"}>
-          {main.thumb_url && <img src={main.url ?? main.thumb_url} alt={main.caption ?? m.title ?? ""} loading="lazy" className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]" />}
-          {m.photos.length > 1 && (
+        <CardPhoto photo={main} alt={main.caption ?? m.title ?? ""} onClick={onPhotos} label={photos.length > 1 ? `Open ${photos.length} photos` : "Open photo"}>
+          {photos.length > 1 && (
             <span className="absolute bottom-3 right-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur" data-testid="more-photos">
-              <Images className="size-3.5" /> +{pluralize(m.photos.length - 1, "photo")}
+              <Images className="size-3.5" /> +{pluralize(photos.length - 1, "photo")}
             </span>
           )}
-        </button>
+        </CardPhoto>
       )}
       <div className="flex flex-col gap-2 p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs text-muted">
-              {fmtDate(m.date, "EEEE, dd MMM yyyy")}
-              {m.mood ? <span className="ml-1.5 text-base">{m.mood}</span> : null}
+            <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
+              <span>{fmtDate(m.date, "EEEE, dd MMM yyyy")}</span>
+              {weather && WeatherIcon && (
+                <Tooltip content={`${weather.label} · ${weather.tmin}° to ${weather.tmax}°C`}>
+                  <span className="num inline-flex items-center gap-1" data-testid="memory-weather">
+                    · <WeatherIcon className="size-3.5" /> {weatherText(weather)}
+                  </span>
+                </Tooltip>
+              )}
+              {m.mood ? (
+                <Tooltip content={mood ?? m.mood}>
+                  <span className="text-base leading-none" role="img" aria-label={mood ?? "Mood"}>
+                    {m.mood}
+                  </span>
+                </Tooltip>
+              ) : null}
+              <Tooltip content={MEMORY_TYPE_HINT[type]}>
+                <span className={cn("inline-flex h-5 items-center rounded-full px-1.5 text-[11px] font-medium", type === "during" ? "bg-surface-2 ring-1 ring-border" : "bg-accent-soft text-ink")}>{MEMORY_TYPE_LABEL[type]}</span>
+              </Tooltip>
+              {m.is_private && (
+                <Tooltip content="Private: never in shared links">
+                  <Lock className="size-3.5" aria-label="Private" />
+                </Tooltip>
+              )}
+              {conflicts.length > 0 && <ConflictBadge memoryId={m.id} conflicts={conflicts} onEdit={onEdit} />}
             </p>
             {m.title && <h3 className="mt-0.5 text-[22px] font-semibold leading-tight">{m.title}</h3>}
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Memory actions">
-              <MoreHorizontal className="size-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuItem onSelect={onEdit}>
-                <Pencil /> Edit
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setSharing(true)}>
-                <Share2 /> Share
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                destructive
-                onSelect={async () => {
-                  const own = m.photos.filter((p) => p.entity_type === "memory").length;
-                  if (!(await confirm({ title: "Delete this memory?", description: own ? `Its ${pluralize(own, "photo")} will be deleted too.` : undefined, confirmLabel: "Delete memory" }))) return;
-                  start(async () => {
-                    const res = await deleteMemory(m.id);
-                    if (!res.ok) toast.error(res.error);
-                    else toast.success("Memory deleted");
-                  });
-                }}
-              >
-                <Trash2 /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex shrink-0 items-center">
+            <button type="button" onClick={toggleFavorite} aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5">
+              <Heart className={cn("size-4", fav && "fill-danger text-danger")} />
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Memory actions">
+                <MoreHorizontal className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onSelect={onEdit}>
+                  <Pencil /> Edit
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => (m.is_private ? toast.info("This memory is private. Turn Private off in Edit to share it.") : setSharing(true))}>
+                  <Share2 /> Share
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  destructive
+                  onSelect={async () => {
+                    const own = m.photos.filter((p) => p.entity_type === "memory").length;
+                    if (!(await confirm({ title: "Delete this memory?", description: own ? `Its ${pluralize(own, "photo")} will be deleted too.` : undefined, confirmLabel: "Delete memory" }))) return;
+                    start(async () => {
+                      const res = await deleteMemory(m.id);
+                      if (!res.ok) toast.error(res.error);
+                      else toast.success("Memory deleted");
+                    });
+                  }}
+                >
+                  <Trash2 /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
         {m.body && (
           <div>
@@ -161,5 +231,45 @@ export function MemoryCard({
       </div>
       {sharing && <ShareDialog kind="memory" targetId={m.id} title={m.title ?? "This memory"} enabled={ws.sharingEnabled} onOpenChange={setSharing} />}
     </article>
+  );
+}
+
+/** The small ⚠ beside the date: what disagrees, with a one-click fix. Nothing changes until I click one. */
+export function ConflictBadge({ memoryId, conflicts, onEdit }: { memoryId: string; conflicts: MemoryConflict[]; onEdit: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  const fix = (patch: Parameters<typeof patchMemory>[1]) =>
+    start(async () => {
+      const res = await patchMemory(memoryId, patch);
+      if (!res.ok) return void toast.error(res.error);
+      toast.success("Memory updated");
+      setOpen(false);
+    });
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={conflicts[0]!.message} data-testid="memory-conflict" className="inline-flex h-5 items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px] font-medium text-[#8a5a0c] dark:text-planned">
+          <AlertTriangle className="size-3" /> Check
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 p-3">
+        <ul className="flex flex-col gap-3">
+          {conflicts.map((c) => (
+            <li key={c.kind} className="flex flex-col gap-2 text-sm">
+              <p className="flex gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b57a14] dark:text-planned" /> {c.message}
+              </p>
+              <div className="flex flex-wrap gap-1.5 pl-6">
+                {c.fixes.map((f) => (
+                  <Button key={f.label} size="sm" variant="secondary" className="h-8" disabled={pending} onClick={() => ("patch" in f ? fix(f.patch) : (setOpen(false), onEdit()))}>
+                    {f.label}
+                  </Button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }
