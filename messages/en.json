@@ -2420,7 +2420,16 @@
       "missingOne": "“{title}” needs both a departure and an arrival time to be planned.",
       "missingMany": "{count, plural, one {# flight needs} other {# flights need}} both a departure and an arrival time to be planned.",
       "openBookings": "Open bookings",
-      "sameTime": "same time"
+      "sameTime": "same time",
+      "summary": "{before, plural, one {# day} other {# days}} before · {after} after",
+      "flightShort": "Flight",
+      "getDaylight": "Get daylight",
+      "coffeeUntil": "Coffee until {time}",
+      "bedAt": "Bed {time}",
+      "upAt": "Up {time}",
+      "otherZone": "({time} {city})",
+      "sleepOnBoard": "Sleep on board {times} {city} time",
+      "stayAwake": "Stay awake on board: it's daytime where you land"
     },
     "blocks": {
       "sleep": "Sleep",
@@ -2469,6 +2478,16 @@
       "afterTitle": "Jet lag plan · after the flight, day {number}",
       "flightBody": "Bed at {bed} local time where you land. Last coffee {coffee}.",
       "dayBody": "Up at {wake}, bed at {bed}. Last coffee {coffee}."
+    },
+    "tips": {
+      "before": "Before you fly",
+      "beforeEarlier": "Move bedtime and wake-up {minutes} min earlier each day.",
+      "beforeLater": "Move bedtime and wake-up {minutes} min later each day.",
+      "onBoard": "On board",
+      "onBoardText": "Sleep when it's night where you land; otherwise stay awake.",
+      "after": "After you land",
+      "afterText": "Live on local time. Avoid naps over 30 min.",
+      "bigEast": "First 2 days: no bright light for 3 h after waking, then daylight."
     }
   },
   "climate": {

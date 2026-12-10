@@ -1,12 +1,12 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
-import { CalendarPlus, Coffee, Loader2, MoonStar, Plane, Sun, SunDim } from "lucide-react";
+import { CalendarPlus, ChevronDown, Coffee, Loader2, MoonStar, Plane, Sun, SunDim } from "lucide-react";
 import { toast } from "sonner";
 import { addWellbeingStops } from "@/actions/itinerary";
 import { fmtDate } from "@/lib/dates";
 import { hhmm, PROPOSAL_TITLE, proposalNote, wellbeingProposals, type ProposalKind, type WellbeingProposal } from "@/lib/jetlag-legs";
 import { JETLAG_DISCLAIMER } from "@/lib/jetlag";
-import { localDate, plansFor, shiftBadge, type BlockKind, type FlightLeg, type JetLagPlan, type PlanDay, type PlanNote, type SleepProfile } from "@/lib/jetlag-plan";
+import { localDate, plansFor, shiftBadge, type FlightLeg, type JetLagPlan, type PlanDay, type SleepProfile } from "@/lib/jetlag-plan";
 import { wallTimeToUtc, zoneCity } from "@/lib/timezones";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -15,45 +15,32 @@ import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
 type Plan = Extract<JetLagPlan, { kind: "plan" }>;
 
-const BLOCK_STYLE: Record<BlockKind, { fill: string; label: string }> = {
-  sleep: { fill: "#5A6B8C", label: "Sleep" },
-  onboard_sleep: { fill: "#8E9BB8", label: "Sleep on board" },
-  light_seek: { fill: "#F2A93B", label: "Seek daylight" },
-  light_avoid: { fill: "var(--ink)", label: "Avoid bright light" },
-  flight: { fill: "#4B7BA8", label: "Flight" },
-};
 
-const PHASE_LABEL: Record<PlanDay["phase"], string> = { pre: "Before", flight: "Flight day", post: "After" };
-
-function noteText(n: PlanNote, plan: Plan): string {
-  switch (n.code) {
-    case "shift_earlier":
-      return `Go to bed and get up ${n.minutes} min earlier than usual.`;
-    case "shift_later":
-      return `Go to bed and get up ${n.minutes} min later than usual.`;
-    case "keep_routine":
-      return "Keep your usual routine.";
-    case "sleep_on_board":
-      return `Sleep on board from ${hhmm(n.start, plan.chain.toTz)} to ${hhmm(n.end, plan.chain.toTz)} ${zoneCity(plan.chain.toTz)} time.`;
-    case "stay_awake_on_board":
-      return "Stay awake on board: it's daytime where you land.";
-    case "local_schedule":
-      return "Eat, sleep and go out on local time.";
-    case "no_long_naps":
-      return "Avoid naps over 30 min.";
-    case "big_east_light":
-      return "A big jump east: keep out of bright light for 3 hours after waking, then get daylight.";
-  }
-}
+const DAY_MS = 86_400_000;
+const keyOf = (p: JetLagPlan) => p.chain.legs[0]!.id;
 
 /**
- * Trip page → Jet lag: one plan per journey (out, between countries, home). General sleep, light and caffeine
- * timing only, never medication. "Add to itinerary" saves the ticked steps as Wellbeing stops, only on apply.
+ * Trip page → Jet lag: one row per journey (out, between countries, home), each opening into its plan.
+ * The next journey that needs a plan starts open. General sleep, light and caffeine timing only, never
+ * medication. "Add to itinerary" saves the ticked steps as Wellbeing stops, only on apply.
  */
 export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tripId: string; legs: FlightLeg[]; missing?: string[]; sleep: SleepProfile; dayDates: string[] }) {
   const plans = useMemo(() => plansFor(legs, sleep), [legs, sleep]);
+  const [open, setOpen] = useState<Set<string>>(() => {
+    const real = plans.filter((p) => p.kind === "plan");
+    const now = Date.now();
+    const first = real.find((p) => p.chain.arrive.getTime() + 3 * DAY_MS >= now) ?? real[0];
+    return new Set(first ? [keyOf(first)] : []);
+  });
+  const toggle = (k: string) =>
+    setOpen((s) => {
+      const n = new Set(s);
+      if (n.has(k)) n.delete(k);
+      else n.add(k);
+      return n;
+    });
   return (
-    <section id="jetlag" className="card flex flex-col gap-4 p-4 sm:p-5" aria-labelledby="jetlag-title">
+    <section id="jetlag" className="card flex flex-col gap-3 p-4 sm:p-5" aria-labelledby="jetlag-title">
       <div className="flex items-center gap-2">
         <MoonStar className="size-5 text-accent" aria-hidden />
         <h2 id="jetlag-title" className="text-lg font-semibold">
@@ -71,33 +58,58 @@ export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tr
       {!plans.length ? (
         !missing.length && <p className="text-sm text-muted">Add flight bookings with departure and arrival times to see a jet lag plan.</p>
       ) : (
-        plans.map((p) => (p.kind === "none" ? <NoAdjustment key={p.chain.legs[0]!.id} plan={p} /> : <PlanView key={p.chain.legs[0]!.id} plan={p} tripId={tripId} dayDates={dayDates} />))
+        <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
+          {plans.map((p) => (
+            <li key={keyOf(p)}>{p.kind === "none" ? <JourneyHeader plan={p} /> : <Journey plan={p} open={open.has(keyOf(p))} onToggle={() => toggle(keyOf(p))} tripId={tripId} dayDates={dayDates} />}</li>
+          ))}
+        </ul>
       )}
       <p className="text-xs text-muted">{JETLAG_DISCLAIMER}</p>
     </section>
   );
 }
 
-function Route({ plan }: { plan: JetLagPlan }) {
-  const b = shiftBadge(plan.shift);
+const routeText = (plan: JetLagPlan) => `${plan.chain.fromLabel || zoneCity(plan.chain.fromTz)} → ${plan.chain.toLabel || zoneCity(plan.chain.toTz)}`;
+
+function ShiftChip({ shift }: { shift: number }) {
+  const b = shiftBadge(shift);
+  return <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-surface-2 px-2 text-xs font-medium tabular-nums">{b.direction === "none" ? "same time" : `${b.hours} ${b.direction}`}</span>;
+}
+
+/** A journey that needs no plan: one line. */
+function JourneyHeader({ plan }: { plan: JetLagPlan }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="font-medium">
-        {plan.chain.fromLabel || zoneCity(plan.chain.fromTz)} → {plan.chain.toLabel || zoneCity(plan.chain.toTz)}
-      </span>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 sm:px-4">
+      <span className="min-w-0 font-medium">{routeText(plan)}</span>
       <span className="text-sm text-muted">{fmtDate(localDate(plan.chain.depart, plan.chain.fromTz), "d MMM")}</span>
-      <span className="inline-flex h-6 items-center rounded-full bg-surface-2 px-2 text-xs font-medium tabular-nums">
-        {b.direction === "none" ? "same time" : `${b.hours} ${b.direction}`}
-      </span>
+      <ShiftChip shift={plan.shift} />
+      <span className="ml-auto inline-flex h-6 items-center rounded-full bg-visited-soft px-2 text-xs font-medium">No adjustment needed</span>
     </div>
   );
 }
 
-function NoAdjustment({ plan }: { plan: JetLagPlan }) {
+function Journey({ plan, open, onToggle, tripId, dayDates }: { plan: Plan; open: boolean; onToggle: () => void; tripId: string; dayDates: string[] }) {
+  const pre = plan.days.filter((d) => d.phase === "pre").length;
+  const post = plan.days.filter((d) => d.phase === "post").length;
+  const panel = `jetlag-${keyOf(plan)}`;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 first:border-t-0 first:pt-0">
-      <Route plan={plan} />
-      <span className="inline-flex h-6 items-center rounded-full bg-visited-soft px-2 text-xs font-medium">No adjustment needed</span>
+    <div>
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panel} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 text-left hover:bg-surface-2/60 sm:px-4">
+        <span className="min-w-0 font-medium">{routeText(plan)}</span>
+        <span className="text-sm text-muted">{fmtDate(localDate(plan.chain.depart, plan.chain.fromTz), "d MMM")}</span>
+        <ShiftChip shift={plan.shift} />
+        <span className="ml-auto flex items-center gap-2 text-xs text-muted">
+          <span className="max-sm:hidden">
+            {pre} {pre === 1 ? "day" : "days"} before · {post} after
+          </span>
+          <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
+        </span>
+      </button>
+      {open && (
+        <div id={panel} className="px-3 pb-4 sm:px-4">
+          <PlanView plan={plan} tripId={tripId} dayDates={dayDates} />
+        </div>
+      )}
     </div>
   );
 }
@@ -105,30 +117,24 @@ function NoAdjustment({ plan }: { plan: JetLagPlan }) {
 function PlanView({ plan, tripId, dayDates }: { plan: Plan; tripId: string; dayDates: string[] }) {
   const [axis, setAxis] = useState<"home" | "dest">("home");
   const [adding, setAdding] = useState(false);
-  const axisTz = axis === "home" ? plan.chain.fromTz : plan.chain.toTz;
-  const fromCity = zoneCity(plan.chain.fromTz);
-  const toCity = zoneCity(plan.chain.toTz);
+  const tz = axis === "home" ? plan.chain.fromTz : plan.chain.toTz;
+  const otherTz = axis === "home" ? plan.chain.toTz : plan.chain.fromTz;
   return (
-    <div className="flex flex-col gap-3 border-t border-border pt-3 first:border-t-0 first:pt-0">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Route plan={plan} />
+        <Legend />
         <Segmented
           size="sm"
           value={axis}
           onChange={setAxis}
           options={[
-            { value: "home", label: `${fromCity} time` },
-            { value: "dest", label: `${toCity} time` },
+            { value: "home", label: `${zoneCity(plan.chain.fromTz)} time` },
+            { value: "dest", label: `${zoneCity(plan.chain.toTz)} time` },
           ]}
         />
       </div>
-      <Timeline plan={plan} axisTz={axisTz} />
-      <Legend />
-      <ol className="flex flex-col divide-y divide-border">
-        {plan.days.map((d) => (
-          <DayRow key={`${d.phase}${d.index}`} day={d} plan={plan} />
-        ))}
-      </ol>
+      <Nights plan={plan} tz={tz} otherTz={otherTz} />
+      <Tips plan={plan} />
       <Button variant="secondary" size="sm" className="self-start" onClick={() => setAdding(true)}>
         <CalendarPlus /> Add to itinerary
       </Button>
@@ -137,131 +143,161 @@ function PlanView({ plan, tripId, dayDates }: { plan: Plan; tripId: string; dayD
   );
 }
 
-function both(d: Date, plan: Plan) {
-  const a = hhmm(d, plan.chain.fromTz);
-  const b = hhmm(d, plan.chain.toTz);
-  return `${a} ${zoneCity(plan.chain.fromTz)} · ${b} ${zoneCity(plan.chain.toTz)}`;
-}
+const PHASE_SHORT: Record<PlanDay["phase"], string> = { pre: "Before", flight: "Flight", post: "After" };
+const HOUR_MS = 3_600_000;
+/** The bars run noon to noon, so a night's sleep is one piece in the middle. */
+const AXIS = ["12:00", "18:00", "00:00", "06:00", "12:00"];
 
-function DayRow({ day, plan }: { day: PlanDay; plan: Plan }) {
-  const seek = day.blocks.filter((b) => b.kind === "light_seek");
-  const avoid = day.blocks.filter((b) => b.kind === "light_avoid");
+type Piece = { kind: "sleep" | "light_seek" | "light_avoid"; start: Date; end: Date };
+
+/**
+ * One row per plan day, from noon of that day to noon of the next in the chosen zone: the last coffee, light to
+ * avoid, sleep, waking and the morning's daylight read left to right. Every piece carries its own icon and times.
+ */
+function Nights({ plan, tz, otherTz }: { plan: Plan; tz: string; otherTz: string }) {
+  const all: Piece[] = plan.days.flatMap((d) => d.blocks.filter((b): b is Piece => b.kind === "sleep" || b.kind === "light_seek" || b.kind === "light_avoid"));
   return (
-    <li className="flex flex-col gap-1 py-2.5 text-sm">
-      <p className="font-medium">
-        {PHASE_LABEL[day.phase]}
-        {day.phase !== "flight" ? ` · day ${day.index}` : ""} <span className="font-normal text-muted">{fmtDate(day.date, "EEE d MMM")}</span>
-      </p>
-      {day.phase !== "flight" && (
-        <p className="tabular-nums">
-          <span className="text-muted">Wake</span> {both(day.wake, plan)} <span className="text-muted">· Bed</span> {both(day.bed, plan)}
-        </p>
-      )}
-      {seek.map((b) => (
-        <p key={`s${b.start.getTime()}`} className="flex items-center gap-1.5 tabular-nums">
-          <Sun className="size-3.5 text-[#F2A93B]" aria-hidden /> Seek daylight {hhmm(b.start, day.tz)}–{hhmm(b.end, day.tz)} {zoneCity(day.tz)}
-        </p>
-      ))}
-      {avoid.map((b) => (
-        <p key={`a${b.start.getTime()}`} className="flex items-center gap-1.5 tabular-nums">
-          <SunDim className="size-3.5 text-muted" aria-hidden /> Avoid bright light {hhmm(b.start, day.tz)}–{hhmm(b.end, day.tz)} {zoneCity(day.tz)}
-        </p>
-      ))}
-      <p className="flex items-center gap-1.5 tabular-nums">
-        <Coffee className="size-3.5 text-muted" aria-hidden /> Last coffee {both(day.caffeineCutoff, plan)}
-      </p>
-      {day.notes.map((n, i) => (
-        <p key={i} className="text-muted">
-          {noteText(n, plan)}
-        </p>
-      ))}
-    </li>
+    <div className="flex flex-col">
+      <div className="ml-[92px] flex justify-between pb-1 text-[10px] text-muted tabular-nums sm:ml-[112px]" aria-hidden>
+        {AXIS.map((h, i) => (
+          <span key={i}>{h}</span>
+        ))}
+      </div>
+      <ol className="flex flex-col divide-y divide-border border-y border-border">
+        {plan.days.map((d) => (
+          <li key={`${d.phase}${d.index}`} className={cn("flex items-start gap-3 py-2", d.phase === "flight" && "bg-[#4B7BA8]/[0.06]")}>
+            <span className="w-[80px] shrink-0 pt-0.5 sm:w-[100px]">
+              <span className="block text-sm font-medium">
+                {PHASE_SHORT[d.phase]}
+                {d.phase === "flight" ? "" : ` ${d.index}`}
+              </span>
+              <span className="block text-xs text-muted">{fmtDate(d.date, "EEE d MMM")}</span>
+            </span>
+            <div className="min-w-0 flex-1">{d.phase === "flight" ? <FlightLine plan={plan} day={d} tz={tz} /> : <NightBar day={d} pieces={all} tz={tz} otherTz={otherTz} />}</div>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
-const ROW_H = 22;
-const LABEL_W = 92;
-const CHART_W = 640;
-
-/** Days by 24 h in the chosen zone: sleep, light to seek and avoid, flights and the caffeine cutoff. */
-function Timeline({ plan, axisTz }: { plan: Plan; axisTz: string }) {
-  const rows = useMemo(() => {
-    const dates = new Set<string>();
-    for (const d of plan.days) {
-      dates.add(localDate(d.wake, axisTz));
-      dates.add(localDate(d.caffeineCutoff, axisTz));
-    }
-    return [...dates].sort();
-  }, [plan, axisTz]);
-  const blocks = plan.days.flatMap((d) => d.blocks);
-  const cutoffs = plan.days.map((d) => d.caffeineCutoff);
-  const hourW = (CHART_W - LABEL_W) / 24;
-  const height = rows.length * ROW_H + 18;
-  // Each row runs from midnight in the axis zone; a block is drawn in every row it touches.
-  const startOf = (date: string) => wallTimeToUtc(`${date}T00:00`, axisTz);
-  const x = (row: Date, t: Date) => LABEL_W + Math.min(24, Math.max(0, (t.getTime() - row.getTime()) / 3_600_000)) * hourW;
+function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[]; tz: string; otherTz: string }) {
+  // Noon before this day's bedtime, in the chosen zone.
+  const from = wallTimeToUtc(`${localDate(new Date(day.bed.getTime() - 12 * HOUR_MS), tz)}T12:00`, tz);
+  const to = new Date(from.getTime() + 24 * HOUR_MS);
+  const pct = (t: Date) => Math.min(100, Math.max(0, ((t.getTime() - from.getTime()) / (24 * HOUR_MS)) * 100));
+  const inside = pieces.filter((p) => p.end > from && p.start < to);
+  const coffee = day.caffeineCutoff >= from && day.caffeineCutoff < to ? pct(day.caffeineCutoff) : null;
+  const t = (d: Date) => hhmm(d, tz);
   return (
-    <figure className="overflow-x-auto">
-      <svg viewBox={`0 0 ${CHART_W} ${height}`} className="h-auto w-full min-w-[480px]" role="img" aria-label={`Jet lag plan by day, in ${zoneCity(axisTz)} time`}>
-        {[0, 6, 12, 18, 24].map((h) => (
-          <g key={h}>
-            <line x1={LABEL_W + h * hourW} x2={LABEL_W + h * hourW} y1={0} y2={rows.length * ROW_H} stroke="var(--border)" />
-            <text x={LABEL_W + h * hourW} y={rows.length * ROW_H + 13} textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"} className="fill-[var(--muted)] text-[10px]">
-              {String(h).padStart(2, "0")}:00
-            </text>
-          </g>
-        ))}
-        {rows.map((date, i) => {
-          const row = startOf(date);
-          const end = new Date(row.getTime() + 24 * 3_600_000);
-          const y = i * ROW_H;
+    <div className="flex flex-col gap-1">
+      <div className="relative h-7 rounded-md bg-surface-2">
+        {inside.map((p) => {
+          const left = pct(p.start);
+          const width = pct(p.end) - left;
+          const label = `${t(p.start)}–${t(p.end)}`;
+          const S = PIECE[p.kind];
           return (
-            <g key={date}>
-              <text x={0} y={y + ROW_H / 2 + 4} className="fill-[var(--muted)] text-[11px]">
-                {fmtDate(date, "EEE d MMM")}
-              </text>
-              <rect x={LABEL_W} y={y + 3} width={CHART_W - LABEL_W} height={ROW_H - 6} rx={3} fill="var(--surface-2)" />
-              {blocks
-                .filter((b) => b.end > row && b.start < end)
-                .map((b, j) => {
-                  const x1 = x(row, b.start);
-                  const x2 = x(row, b.end);
-                  const s = BLOCK_STYLE[b.kind];
-                  const thin = b.kind === "light_seek" || b.kind === "light_avoid";
-                  return <rect key={j} x={x1} y={thin ? y + ROW_H - 9 : y + 3} width={Math.max(1, x2 - x1)} height={thin ? 6 : ROW_H - 12} rx={2} fill={s.fill} opacity={b.kind === "light_avoid" ? 0.55 : 0.9} />;
-                })}
-              {cutoffs
-                .filter((c) => c >= row && c < end)
-                .map((c) => (
-                  <line key={c.getTime()} x1={x(row, c)} x2={x(row, c)} y1={y + 2} y2={y + ROW_H - 2} stroke="var(--danger)" strokeWidth={2} />
-                ))}
-            </g>
+            <span
+              key={`${p.kind}${p.start.getTime()}`}
+              title={`${S.label} ${label} · ${hhmm(p.start, otherTz)}–${hhmm(p.end, otherTz)} ${zoneCity(otherTz)}`}
+              className={cn("absolute top-0.5 bottom-0.5 flex items-center gap-1 overflow-hidden rounded px-1.5 text-[11px] font-medium whitespace-nowrap", S.className)}
+              style={{ left: `${left}%`, width: `${width}%` }}
+            >
+              <S.icon className="size-3 shrink-0" aria-hidden />
+              {width > 22 ? label : null}
+            </span>
           );
         })}
-      </svg>
-    </figure>
+        {coffee != null && (
+          <span className="absolute -top-1 -bottom-1 flex flex-col items-center" style={{ left: `${coffee}%` }} title={`Last coffee ${t(day.caffeineCutoff)}`}>
+            <span className="w-0.5 flex-1 bg-danger" />
+          </span>
+        )}
+      </div>
+      <p className="text-xs text-muted tabular-nums">
+        <Coffee className="mr-1 inline size-3 text-danger" aria-hidden />
+        Coffee until {t(day.caffeineCutoff)} · <MoonStar className="mx-1 inline size-3" aria-hidden />
+        Bed {t(day.bed)} <span className="opacity-70">({hhmm(day.bed, otherTz)} {zoneCity(otherTz)})</span> · <Sun className="mx-1 inline size-3 text-[#D9822B]" aria-hidden />
+        Up {t(day.wake)} <span className="opacity-70">({hhmm(day.wake, otherTz)} {zoneCity(otherTz)})</span>
+      </p>
+    </div>
+  );
+}
+
+function FlightLine({ plan, day, tz }: { plan: Plan; day: PlanDay; tz: string }) {
+  const toTz = plan.chain.toTz;
+  const board = day.notes.flatMap((n) => (n.code === "sleep_on_board" ? [`${hhmm(n.start, toTz)}–${hhmm(n.end, toTz)}`] : []));
+  const uniqueBoard = [...new Set(board)];
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {plan.chain.legs.map((l) => {
+        const dep = wallTimeToUtc(l.departLocal, l.fromTz);
+        const arr = wallTimeToUtc(l.arriveLocal, l.toTz);
+        const days = Math.round((Date.parse(`${localDate(arr, tz)}T00:00:00Z`) - Date.parse(`${localDate(dep, tz)}T00:00:00Z`)) / DAY_MS);
+        return (
+          <span key={l.id} className="flex flex-wrap items-center gap-x-1.5 tabular-nums">
+            <Plane className="size-3.5 text-[#4B7BA8]" aria-hidden />
+            <span className="font-medium">
+              {hhmm(dep, tz)} → {hhmm(arr, tz)}
+              {days > 0 ? <sup className="ml-0.5 text-[10px]">+{days}</sup> : null}
+            </span>
+            <span className="text-xs text-muted">
+              {l.fromLabel} → {l.toLabel}
+            </span>
+          </span>
+        );
+      })}
+      <span className="flex items-center gap-1.5 text-xs text-muted">
+        <MoonStar className="size-3.5" aria-hidden />
+        {uniqueBoard.length ? `Sleep on board ${uniqueBoard.join(", ")} ${zoneCity(toTz)} time` : "Stay awake on board: it's daytime where you land"}
+      </span>
+    </div>
+  );
+}
+
+const PIECE: Record<Piece["kind"], { label: string; icon: typeof Sun; className: string }> = {
+  sleep: { label: "Sleep", icon: MoonStar, className: "bg-[#5A6B8C] text-white" },
+  light_seek: { label: "Get daylight", icon: Sun, className: "bg-[#F2A93B]/85 text-[#3d2a05]" },
+  light_avoid: { label: "Avoid bright light", icon: SunDim, className: "bg-ink/15 text-ink" },
+};
+
+/** What to do, said once per phase instead of on every day. */
+function Tips({ plan }: { plan: Plan }) {
+  const bigEast = plan.days.some((d) => d.notes.some((n) => n.code === "big_east_light"));
+  const tips: { title: string; text: string }[] = [
+    { title: "Before you fly", text: `Move bedtime and wake-up ${plan.stepMinutes} min ${plan.direction === "east" ? "earlier" : "later"} each day.` },
+    { title: "On board", text: "Sleep when it's night where you land; otherwise stay awake." },
+    { title: "After you land", text: `Live on local time. Avoid naps over 30 min.${bigEast ? " First 2 days: no bright light for 3 h after waking, then daylight." : ""}` },
+  ];
+  return (
+    <dl className="grid gap-3 rounded-lg bg-surface-2/60 p-3 text-sm sm:grid-cols-3">
+      {tips.map((t) => (
+        <div key={t.title}>
+          <dt className="text-xs font-medium text-muted">{t.title}</dt>
+          <dd>{t.text}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
 function Legend() {
-  const items: { key: string; label: string; swatch: React.ReactNode }[] = [
-    ...(["sleep", "onboard_sleep", "flight", "light_seek", "light_avoid"] as BlockKind[]).map((k) => ({
-      key: k,
-      label: BLOCK_STYLE[k].label,
-      swatch: <span className="inline-block h-2.5 w-4 rounded-sm" style={{ background: BLOCK_STYLE[k].fill, opacity: k === "light_avoid" ? 0.55 : 0.9 }} />,
-    })),
-    { key: "caffeine", label: "Last coffee", swatch: <span className="inline-block h-3 w-0.5 bg-danger" /> },
-  ];
   return (
-    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
-      {items.map((i) => (
-        <li key={i.key} className="flex items-center gap-1.5">
-          {i.swatch}
-          {i.label}
-        </li>
-      ))}
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Legend">
+      {(Object.keys(PIECE) as Piece["kind"][]).map((k) => {
+        const S = PIECE[k];
+        return (
+          <li key={k} className="flex items-center gap-1.5">
+            <span className={cn("grid h-4 w-5 place-items-center rounded", S.className)}>
+              <S.icon className="size-2.5" aria-hidden />
+            </span>
+            {S.label}
+          </li>
+        );
+      })}
       <li className="flex items-center gap-1.5">
-        <Plane className="size-3" aria-hidden /> Times in the zone you are in that day
+        <span className="inline-block h-3.5 w-0.5 bg-danger" /> Last coffee
       </li>
     </ul>
   );
