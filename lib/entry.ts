@@ -183,6 +183,12 @@ export function isEntryReady(req: EntryFacts | null | undefined, warnings: Entry
 
 export type EntryRow = {
   tripCountryId: string;
+  /** Empty for rows built before trips were known (old callers and tests). */
+  tripId: string;
+  /** A country of a dream trip: hidden by default on Visas & entry and never on the Heads-up. */
+  dream: boolean;
+  /** Where the country sits in its trip's route, for sorting by dates in route order. */
+  order: number;
   code: string;
   name: string;
   flag: string;
@@ -191,20 +197,25 @@ export type EntryRow = {
   depart: string | null;
   type: RequirementType;
   status: EntryStatus;
+  allowedStay: number | null;
+  lastVerified: string | null;
   warnings: EntryWarning[];
   ready: boolean;
 };
 
-type CountryLite = { id: string; code: string; name: string; flag: string; trip_title: string; arrive_date: string | null; depart_date: string | null };
+type CountryLite = { id: string; trip_id?: string; order_index?: number | null; code: string; name: string; flag: string; trip_title: string; arrive_date: string | null; depart_date: string | null };
 type RowFacts = EntryFacts & { trip_country_id: string };
 
 /** One row per trip country, most urgent first, then by arrival date. */
-export function entryOverview(countries: CountryLite[], entries: RowFacts[], ctx: { today: string; passportExpiry: string | null; passportCountry?: string | null }): EntryRow[] {
-  const rows = countries.map((c) => {
+export function entryOverview(countries: CountryLite[], entries: RowFacts[], ctx: { today: string; passportExpiry: string | null; passportCountry?: string | null; dreamTripIds?: ReadonlySet<string> }): EntryRow[] {
+  const rows = countries.map((c): EntryRow => {
     const req = entries.find((e) => e.trip_country_id === c.id) ?? null;
     const warnings = entryWarnings(req, { arrive: c.arrive_date, depart: c.depart_date, ...ctx });
     return {
       tripCountryId: c.id,
+      tripId: c.trip_id ?? "",
+      dream: Boolean(c.trip_id && ctx.dreamTripIds?.has(c.trip_id)),
+      order: c.order_index ?? 0,
       code: c.code,
       name: c.name,
       flag: c.flag,
@@ -213,12 +224,37 @@ export function entryOverview(countries: CountryLite[], entries: RowFacts[], ctx
       depart: c.depart_date,
       type: requirementType(req?.requirement_type),
       status: entryStatus(req?.status),
+      allowedStay: req?.allowed_stay_days ?? null,
+      lastVerified: req?.last_verified_on ?? null,
       warnings,
       ready: isEntryReady(req, warnings),
     };
   });
   const urgency = (r: EntryRow) => (r.warnings[0] ? RANK[r.warnings[0].level] : r.ready ? 4 : 3);
   return rows.sort((a, b) => urgency(a) - urgency(b) || (a.arrive ?? "9999").localeCompare(b.arrive ?? "9999", "en"));
+}
+
+/** The warnings a row shows itself. The passport's problem is one banner above the table, not a chip on every row. */
+export const rowWarnings = (r: Pick<EntryRow, "warnings">) => r.warnings.filter((w) => w.id !== "passport");
+export const passportWarningOf = (r: Pick<EntryRow, "warnings">) => r.warnings.find((w) => w.id === "passport") ?? null;
+
+export type EntryDisplayStatus = "ready" | "to_apply" | "applied" | "approved" | "rejected" | "not_needed" | "attention" | "not_checked";
+
+/** One status per row, so "Not checked" is never said twice: the Requirement column then shows "—". */
+export function entryDisplayStatus(r: Pick<EntryRow, "status" | "warnings" | "ready">): EntryDisplayStatus {
+  if (r.status === "not_checked") return "not_checked";
+  if (rowWarnings(r).some((w) => w.level !== "info")) return "attention";
+  if (r.ready) return "ready";
+  return r.status;
+}
+
+export const needsAttention = (r: Pick<EntryRow, "status" | "warnings" | "ready">) => entryDisplayStatus(r) === "attention";
+
+/** "Visa free · 90 days", "e-Visa", or "—" when the rules aren't checked yet. */
+export function requirementText(r: Pick<EntryRow, "type" | "allowedStay">) {
+  if (r.type === "not_checked") return "—";
+  const label = REQUIREMENT_META[r.type].label;
+  return r.allowedStay ? `${label} · ${pluralize(r.allowedStay, "day")}` : label;
 }
 
 /**

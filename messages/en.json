@@ -637,11 +637,10 @@
       "passport": "Passport",
       "id": "ID card",
       "visa": "Visa",
-      "flight": "Flight",
       "accommodation": "Accommodation",
       "insurance": "Insurance",
       "vaccination": "Vaccination",
-      "ticket": "Ticket",
+      "ticket": "Ticket / boarding pass",
       "other": "Other"
     },
     "bookingType": {
@@ -3725,7 +3724,21 @@
       "sensitiveLabel": "Sensitive document",
       "issueDate": "Issue date",
       "reference": "Reference no.",
-      "notTripSpecific": "Not trip-specific"
+      "notTripSpecific": "Not trip-specific",
+      "pickType": "Pick a type",
+      "searchTypes": "Search types",
+      "noSuchType": "No such type",
+      "searchTrips": "Search trips",
+      "noSuchTrip": "No such trip",
+      "searchCountries": "Search countries",
+      "noSuchCountry": "No such country",
+      "trip": "Trip",
+      "country": "Country"
+    },
+    "warnings": {
+      "count": "{count, plural, one {# document warning} other {# document warnings}}",
+      "hide": "Hide warnings",
+      "dreamNotes": "{count, plural, one {Dream trips (# note)} other {Dream trips (# notes)}}"
     }
   },
   "entry": {
@@ -3822,7 +3835,19 @@
       "emptyTitle": "No countries yet",
       "emptyDescription": "Add countries to a trip to track what you need to enter each one.",
       "filter": "Filter countries",
-      "noMatch": "Nothing matches this filter."
+      "noMatch": "Nothing matches this filter.",
+      "includeDream": "Include dream trips",
+      "colCountry": "Country",
+      "colDates": "Dates",
+      "colRequirement": "Requirement",
+      "colStatus": "Status",
+      "colVerified": "Verified",
+      "verifiedNever": "never",
+      "requirementWithStay": "{requirement} · {days, plural, one {# day} other {# days}}",
+      "passportBeforeEnd": "{count, plural, one {Your passport expires before {trip} ends: affects # country} other {Your passport expires before {trip} ends: affects # countries}}",
+      "passportBeforeEndAll": "Your passport expires before {trip} ends: affects all {count} countries",
+      "passportRule": "{count, plural, one {Your passport falls short of a recorded validity rule on {trip}: affects # country} other {Your passport falls short of a recorded validity rule on {trip}: affects # countries}}",
+      "passportRuleAll": "Your passport falls short of a recorded validity rule on {trip}: affects all {count} countries"
     },
     "passportAutoLinked": "Linked automatically: your only valid passport.",
     "passportPreselected": "Preselected: the passport that expires last.",
@@ -5539,7 +5564,8 @@
     "clearNamed": "Clear {label} date",
     "pickEnd": "{start} – pick the end",
     "previousMonth": "Previous month",
-    "nextMonth": "Next month"
+    "nextMonth": "Next month",
+    "clear": "Clear"
   },
   "emoji": {
     "search": "Search emoji, or paste one",

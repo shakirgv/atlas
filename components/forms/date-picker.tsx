@@ -58,7 +58,7 @@ function Calendar({ range, onPick, months: count, min, max, start }: { range: Ra
  * The app's date picker: a button with the date that opens a calendar. `note` is shown beside the date,
  * such as "Day 3 · Moscow"; `marks` are dates worth a dot, such as the trip's days.
  */
-export function DatePicker({ id, value, onChange, min, max, note, className, "aria-label": ariaLabel }: { id?: string; value: string; onChange: (date: string) => void; min?: string; max?: string; note?: React.ReactNode; className?: string; "aria-label"?: string }) {
+export function DatePicker({ id, value, onChange, min, max, note, className, clearable, "aria-label": ariaLabel }: { id?: string; value: string; onChange: (date: string) => void; min?: string; max?: string; note?: React.ReactNode; className?: string; /** Offers "Clear" for a date that may be left empty. */ clearable?: boolean; "aria-label"?: string }) {
   const [open, setOpen] = useState(false);
   const start = value || isoDate(new Date());
   return (
@@ -83,7 +83,12 @@ export function DatePicker({ id, value, onChange, min, max, note, className, "ar
             setOpen(false);
           }}
         />
-        <div className="mt-2 flex justify-end">
+        <div className="mt-2 flex justify-end gap-1">
+          {clearable && value && (
+            <Button variant="ghost" size="sm" onClick={() => (onChange(""), setOpen(false))}>
+              Clear
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={() => (onChange(isoDate(new Date())), setOpen(false))}>
             Today
           </Button>

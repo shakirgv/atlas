@@ -294,7 +294,7 @@ export default async function DashboardPage() {
         trips: g.trips,
         countries: g.countries,
         expenses: g.expenses,
-        entries: entryOverview(g.countries, g.entries, { today, passportExpiry: latestPassportExpiry(g.documents), passportCountry: scope.settings?.passport_country }),
+        entries: entryOverview(g.countries, g.entries, { today, passportExpiry: latestPassportExpiry(g.documents), passportCountry: scope.settings?.passport_country, dreamTripIds: new Set(g.trips.filter(isDreamTrip).map((t) => t.id)) }),
         legs: route.legs,
         baseCurrency: scope.baseCurrency,
       })]}

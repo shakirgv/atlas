@@ -2,8 +2,9 @@ import { formatMoney } from "@/lib/money";
 import { scopeOf } from "@/lib/budget";
 import { countryTabHref } from "@/lib/country-tabs";
 import { pluralize } from "@/lib/plural";
-import { addMonths } from "date-fns";
-import { daysUntil, fmtDate, isoDate, todayIso, toDate } from "@/lib/dates";
+import { daysUntil, fmtDate, todayIso, toDate } from "@/lib/dates";
+import { documentWarnings } from "@/lib/document-warnings";
+import { isDreamTrip } from "@/lib/map-status";
 import type { EntryRow } from "@/lib/entry";
 import { JETLAG_STRONG_HOURS, jetLagLabel } from "@/lib/jetlag";
 import type { LegView } from "@/lib/server/route-data";
@@ -12,26 +13,14 @@ import type { DocumentRow, Expense, Trip } from "@/lib/types";
 
 export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" | "booking" | "packing" | "insurance" | "weather" | "places"; /** Label of the link, when the kind's usual one doesn't say enough. */ action?: string };
 
-/** Passport must be valid 6 months after a trip's end date. */
-export function passportWarnings(documents: DocumentRow[], trips: Trip[]): Alert[] {
-  const today = todayIso();
-  const out: Alert[] = [];
-  for (const p of documents.filter((d) => d.type === "passport" && d.expiry_date)) {
-    for (const t of trips.filter((t) => t.end_date && t.end_date >= today && t.status !== "completed")) {
-      const needed = isoDate(addMonths(toDate(t.end_date)!, 6));
-      if (p.expiry_date! < needed) {
-        out.push({
-          id: `passport-${p.id}-${t.id}`,
-          level: "danger",
-          kind: "passport",
-          title: `${p.title} expires too soon for ${t.title}`,
-          detail: `Expires ${fmtDate(p.expiry_date)} — many countries require 6 months after ${fmtDate(t.end_date)}.`,
-          href: `/documents?open=${p.id}`,
-        });
-      }
-    }
-  }
-  return out;
+/**
+ * Passport must be valid 6 months after a trip's end date. Built from the one deduplicated list
+ * (lib/document-warnings), and only for real trips: a dream trip's note never reaches the Heads-up.
+ */
+export function passportWarnings(documents: DocumentRow[], trips: Trip[], today = todayIso()): Alert[] {
+  return documentWarnings(documents, trips, today)
+    .filter((w) => !w.dream)
+    .map((w) => ({ id: `passport-${w.docId}-${w.tripId}`, level: w.level, kind: "passport" as const, title: w.title, detail: w.subtitle ? `${w.subtitle} · ${w.detail}` : w.detail, href: w.href }));
 }
 
 /**
@@ -40,6 +29,8 @@ export function passportWarnings(documents: DocumentRow[], trips: Trip[]): Alert
  */
 export function entryAlerts(rows: EntryRow[]): Alert[] {
   const out: Alert[] = [];
+  // Dream trips are notes, not alarms: the Heads-up leaves them out.
+  rows = rows.filter((r) => !r.dream);
   for (const r of rows) {
     for (const w of r.warnings) {
       if (w.id === "passport" || w.id === "recheck" || w.level === "info") continue;
@@ -73,6 +64,9 @@ export function jetLagAlerts(legs: LegView[], today = todayIso()): Alert[] {
 
 export function buildAlerts({ documents, trips, countries, expenses, entries = [], legs = [], baseCurrency = "USD" }: { documents: DocumentRow[]; trips: Trip[]; countries: CountryVM[]; expenses: Expense[]; entries?: EntryRow[]; legs?: LegView[]; baseCurrency?: string }): Alert[] {
   const alerts: Alert[] = [...passportWarnings(documents, trips), ...entryAlerts(entries), ...jetLagAlerts(legs)];
+  // A dream trip's countries raise nothing here: no dates and no visa yet is what a dream trip is.
+  const dreamTrips = new Set(trips.filter((t) => isDreamTrip(t)).map((t) => t.id));
+  countries = countries.filter((c) => !dreamTrips.has(c.trip_id));
   for (const d of documents) {
     const n = daysUntil(d.expiry_date);
     if (n === null || n >= 90) continue;

@@ -75,11 +75,10 @@ export const DOCUMENT_TYPE_META: Record<DocumentType, { label: string; icon: Luc
   passport: { label: "Passport", icon: BookUser },
   id: { label: "ID card", icon: IdCard },
   visa: { label: "Visa", icon: Stamp },
-  flight: { label: "Flight", icon: Plane },
+  ticket: { label: "Ticket / boarding pass", icon: Ticket },
   accommodation: { label: "Accommodation", icon: Hotel },
   insurance: { label: "Insurance", icon: ShieldCheck },
   vaccination: { label: "Vaccination", icon: Syringe },
-  ticket: { label: "Ticket", icon: Ticket },
   other: { label: "Other", icon: FileText },
 };
 

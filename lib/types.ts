@@ -78,14 +78,22 @@ export const DOCUMENT_TYPES = [
   "passport",
   "id",
   "visa",
-  "flight",
+  "ticket",
   "accommodation",
   "insurance",
   "vaccination",
-  "ticket",
   "other",
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
+
+/** Types that were merged into another. "flight" became "ticket" (Ticket / boarding pass) in migration 027. */
+const MERGED_DOCUMENT_TYPES: Record<string, DocumentType> = { flight: "ticket" };
+
+/** A stored type as the app knows it today, so a row saved before a merge still groups and filters right. */
+export function normalizeDocumentType(type: string | null | undefined): DocumentType {
+  const t = MERGED_DOCUMENT_TYPES[type ?? ""] ?? type;
+  return (DOCUMENT_TYPES as readonly string[]).includes(t ?? "") ? (t as DocumentType) : "other";
+}
 
 export const PHOTO_ENTITY_TYPES = ["trip", "country", "city", "place", "memory", "expense"] as const;
 export type PhotoEntityType = (typeof PHOTO_ENTITY_TYPES)[number];

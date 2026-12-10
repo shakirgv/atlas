@@ -5,6 +5,7 @@ import { autoGeoStatus, displayStatus } from "@/lib/status";
 import { signPhotoPaths, withPhotoUrls } from "@/lib/storage";
 import { getVaultState } from "@/lib/vault";
 import { maskDocument } from "@/lib/vault-mask";
+import { normalizeDocumentType } from "@/lib/types";
 import { byNumber, byText, selectInBatches } from "@/lib/in-batches";
 import type {
   Booking,
@@ -119,7 +120,7 @@ export async function loadGraph(supabase: ServerSupabase, allTrips: Trip[], trip
       ? safe(supabase.from("documents").select("*").order("expiry_date", { ascending: true, nullsFirst: false }), [] as DocumentRow[]).then(async (rows) => {
           if (!rows.length) return rows;
           const vault = await getVaultState();
-          return rows.map((d) => maskDocument(d, vault));
+          return rows.map((d) => maskDocument({ ...d, type: normalizeDocumentType(d.type) }, vault));
         })
       : Promise.resolve([] as DocumentRow[]),
     opts.bookings && !none ? safe(supabase.from("bookings").select("*").in("trip_id", tripIds).order("start_at"), [] as Booking[]) : Promise.resolve([] as Booking[]),

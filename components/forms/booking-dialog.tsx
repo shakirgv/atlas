@@ -131,7 +131,7 @@ function initial(src: BookingDraft | null, zones: Zones | null | undefined, fall
 }
 
 const at = (date: string, time: string) => (date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T${time || "00:00"}` : null);
-const DOC_TYPE: Record<string, DocumentType> = { flight: "flight", hotel: "accommodation", hostel: "accommodation", apartment: "accommodation", other: "other" };
+const DOC_TYPE: Record<string, DocumentType> = { flight: "ticket", hotel: "accommodation", hostel: "accommodation", apartment: "accommodation", other: "other" };
 
 /** Copy for each type: what the title, ends and times are called. */
 function copyFor(type: BookingType) {

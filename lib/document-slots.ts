@@ -5,7 +5,7 @@
 import { addMonths } from "date-fns";
 import { isoDate, toDate } from "@/lib/dates";
 import { parseChecklist } from "@/lib/entry";
-import type { DocumentType } from "@/lib/types";
+import { normalizeDocumentType, type DocumentType } from "@/lib/types";
 
 export type SlotDoc = { id: string; type: string; title: string; expiry_date: string | null; issue_date?: string | null; trip_id: string | null; trip_country_id: string | null };
 type SlotBooking = { id: string; type: string; title: string; document_id: string | null; trip_country_id: string | null };
@@ -67,7 +67,7 @@ export function documentSlots(input: {
     const booking = leg.bookingTitle ? input.bookings.find((b) => lower(b.title) === lower(leg.bookingTitle)) : undefined;
     const doc =
       (booking?.document_id && byId.get(booking.document_id)) ||
-      own.find((d) => !used.has(d.id) && (d.type === "flight" || d.type === "ticket") && (mentions(d.title, leg.toName) || mentions(d.title, leg.fromName) || (leg.bookingTitle && mentions(d.title, leg.bookingTitle))));
+      own.find((d) => !used.has(d.id) && normalizeDocumentType(d.type) === "ticket" && (mentions(d.title, leg.toName) || mentions(d.title, leg.fromName) || (leg.bookingTitle && mentions(d.title, leg.bookingTitle))));
     slots.push({ key: `leg:${leg.key}`, label: `Ticket: ${leg.label}`, type: "ticket", doc: take(doc), done: Boolean(doc), warning: null });
   }
 

@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AlertTriangle, Download, ExternalLink, FileText, Loader2, Lock, MoreHorizontal, Paperclip, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, ExternalLink, FileText, Loader2, Lock, MoreHorizontal, Paperclip, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteDocument, getDocumentUrl } from "@/actions/documents";
-import type { Alert } from "@/lib/alerts";
-import type { EntryRow } from "@/lib/entry";
+import type { DocWarning } from "@/lib/document-warnings";
+import { needsAttention, type EntryRow } from "@/lib/entry";
 import { isDocumentLocked, VAULT_LOCKED, type VaultState } from "@/lib/vault-mask";
 import { VaultGate } from "@/components/vault/pin-pad";
 import { DOCUMENT_TYPES, type DocumentRow, type DocumentType } from "@/lib/types";
@@ -26,6 +26,7 @@ import { FilterChip } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { useWorkspace } from "@/components/shell/workspace";
 import { ExpiryChip, expiryLevel } from "./expiry-chip";
+import { WarningBanners } from "./warning-banners";
 
 function fmtSize(n: number | null) {
   if (!n) return "";
@@ -137,8 +138,8 @@ export function DocumentsView({
 }: {
   documents: DocumentRow[];
   vault: VaultState;
-  warnings: Alert[];
-  trips: { id: string; title: string }[];
+  warnings: DocWarning[];
+  trips: { id: string; title: string; dream: boolean; start: string | null; end: string | null }[];
   countries: { id: string; name: string; flag: string }[];
   openId: string | null;
   initialTab: "documents" | "entry";
@@ -170,7 +171,8 @@ export function DocumentsView({
   const filtered = documents.filter((d) => type === "all" || d.type === type);
   const groups = DOCUMENT_TYPES.map((t) => ({ t, list: filtered.filter((d) => d.type === t) })).filter((g) => g.list.length);
   const expiring = documents.filter((d) => ["soon", "urgent"].includes(expiryLevel(d.expiry_date))).length;
-  const entryProblems = entryRows.filter((r) => r.warnings.some((w) => w.level !== "info")).length;
+  // Dream trips are hidden on the tab by default, so they don't count here either.
+  const entryProblems = entryRows.filter((r) => !r.dream && needsAttention(r)).length;
   const changeTab = (v: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set(tabParam, v);
@@ -189,18 +191,7 @@ export function DocumentsView({
           </Button>
         }
       />
-      {warnings.map((w) => (
-        <div key={w.id} role="alert" className="flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft p-4">
-          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-danger" />
-          <div className="flex-1">
-            <p className="font-medium">{w.title}</p>
-            <p className="text-sm text-muted">{w.detail}</p>
-          </div>
-          <Button size="sm" variant="secondary" onClick={() => router.push(w.href, { scroll: false })}>
-            Review
-          </Button>
-        </div>
-      ))}
+      <WarningBanners warnings={warnings} />
       <Tabs defaultValue={initialTab} onValueChange={changeTab}>
         <TabsList aria-label="Documents sections">
           <TabsTrigger value="documents">

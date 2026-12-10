@@ -14,12 +14,16 @@ import { SENSITIVE_TYPES } from "@/lib/vault-mask";
 import { Switch } from "@/components/ui/misc";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Field, Input, Textarea } from "@/components/ui/input";
+import { Combobox } from "@/components/ui/combobox";
+import { DatePicker } from "./date-picker";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { useWorkspace } from "@/components/shell/workspace";
-import { ChoiceChips, MoreDetails, SubmitButton } from "./form-bits";
+import { MoreDetails, SubmitButton } from "./form-bits";
 
 type In = z.input<typeof documentSchema>;
+/** The "none" choice of a Combobox: an empty value would be matched by its text instead. */
+const NONE = "__none";
 type Out = z.output<typeof documentSchema>;
 
 function fmtSize(n: number) {
@@ -150,17 +154,31 @@ export function DocumentDialog({ open, onOpenChange, document, preset }: { open:
         <Field label="Title" htmlFor="doc-title" error={formState.errors.title?.message}>
           <Input id="doc-title" placeholder="Passport" {...register("title")} />
         </Field>
-        <Field label="Type">
+        <Field label="Type" htmlFor="doc-type">
           <Controller
             control={control}
             name="type"
             render={({ field }) => (
-              <ChoiceChips name="Document type" value={field.value} onChange={(v) => { field.onChange(v); if (!document) setValue("sensitive", SENSITIVE_TYPES.includes(v)); }} options={DOCUMENT_TYPES.map((t) => ({ value: t, label: DOCUMENT_TYPE_META[t].label, icon: DOCUMENT_TYPE_META[t].icon }))} />
+              <Combobox
+                id="doc-type"
+                value={field.value}
+                onChange={(v) => {
+                  field.onChange(v);
+                  if (!document) setValue("sensitive", SENSITIVE_TYPES.includes(v));
+                }}
+                options={DOCUMENT_TYPES.map((t) => {
+                  const Icon = DOCUMENT_TYPE_META[t].icon;
+                  return { value: t, label: DOCUMENT_TYPE_META[t].label, prefix: <Icon className="size-4 text-accent" /> };
+                })}
+                placeholder="Pick a type"
+                searchPlaceholder="Search types"
+                emptyText="No such type"
+              />
             )}
           />
         </Field>
         <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message} hint="We'll warn you 90 and 30 days before.">
-          <Input id="doc-expiry" type="date" {...register("expiry_date")} />
+          <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
         </Field>
         <Controller
           control={control}
@@ -178,32 +196,48 @@ export function DocumentDialog({ open, onOpenChange, document, preset }: { open:
         <MoreDetails defaultOpen={Boolean(document?.reference_no || document?.trip_id)}>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Issue date" htmlFor="doc-issue">
-              <Input id="doc-issue" type="date" {...register("issue_date")} />
+              <Controller control={control} name="issue_date" render={({ field }) => <DatePicker id="doc-issue" clearable value={field.value ?? ""} onChange={field.onChange} />} />
             </Field>
             <Field label="Reference no." htmlFor="doc-ref">
               <Input id="doc-ref" {...register("reference_no")} />
             </Field>
             <Field label="Trip" htmlFor="doc-trip">
-              <NativeSelect id="doc-trip" {...register("trip_id")} onChange={(e) => { setValue("trip_id", e.target.value); setValue("trip_country_id", ""); }}>
-                <option value="">Not trip-specific</option>
-                {ws.trips.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </NativeSelect>
+              <Controller
+                control={control}
+                name="trip_id"
+                render={({ field }) => (
+                  <Combobox
+                    id="doc-trip"
+                    value={field.value || NONE}
+                    onChange={(v) => {
+                      field.onChange(v === NONE ? "" : v);
+                      setValue("trip_country_id", "");
+                    }}
+                    options={[{ value: NONE, label: "Not trip-specific" }, ...ws.trips.map((t) => ({ value: t.id, label: t.title }))]}
+                    placeholder="Not trip-specific"
+                    searchPlaceholder="Search trips"
+                    emptyText="No such trip"
+                  />
+                )}
+              />
             </Field>
             <Field label="Country" htmlFor="doc-country">
-              <NativeSelect id="doc-country" {...register("trip_country_id")} disabled={!tripId}>
-                <option value="">—</option>
-                {ws.countries
-                  .filter((c) => c.trip_id === tripId)
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.flag} {c.name}
-                    </option>
-                  ))}
-              </NativeSelect>
+              <Controller
+                control={control}
+                name="trip_country_id"
+                render={({ field }) => (
+                  <Combobox
+                    id="doc-country"
+                    value={field.value || NONE}
+                    onChange={(v) => field.onChange(v === NONE ? "" : v)}
+                    disabled={!tripId}
+                    options={[{ value: NONE, label: "—" }, ...ws.countries.filter((c) => c.trip_id === tripId).map((c) => ({ value: c.id, label: c.name, prefix: <span aria-hidden>{c.flag}</span> }))]}
+                    placeholder="—"
+                    searchPlaceholder="Search countries"
+                    emptyText="No such country"
+                  />
+                )}
+              />
             </Field>
           </div>
           <Field label="Notes" htmlFor="doc-notes">
