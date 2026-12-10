@@ -1,0 +1,357 @@
+"use client";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Archive, Download, FileJson, KeyRound, Loader2, Upload } from "lucide-react";
+import { toast } from "sonner";
+import { backupFiles, markBackupDone } from "@/actions/backup";
+import { savePrefs } from "@/actions/settings";
+import { decryptBackup, encryptBackup, isEncryptedBackup } from "@/lib/backup-crypto";
+import { fmtBytes, fmtDateTime } from "@/lib/format";
+import { readPrefs, type Prefs } from "@/lib/prefs";
+import type { ImportMode, ImportSummary } from "@/lib/import-match";
+import { APP_NAME } from "@/lib/config";
+import { Button } from "@/components/ui/button";
+import { Input, NativeSelect } from "@/components/ui/input";
+import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
+import { autosave, SELECT_W, SettingRow, SettingsSection, StatusChip } from "./ui";
+
+type Preview = { added: string; matched: string; summary: ImportSummary };
+const MODE_LABEL: Record<ImportMode, string> = { skip: "Skip existing", merge: "Merge", copy: "Add as copy" };
+const MODE_HINT: Record<ImportMode, string> = {
+  skip: "Trips you already have (same title and start date) are left out with everything in them.",
+  merge: "Trips, countries, cities, places, expenses, memories and bookings you already have are reused; only what's missing is added.",
+  copy: "Everything is added again. Trips you already have get “(copy)” after the title.",
+};
+
+function save(name: string, data: BlobPart, type: string) {
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Settings → Export & backup: JSON / CSV / full ZIP (optionally encrypted), import with duplicate handling, reminder. */
+export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBackupAt: string | null; prefs: unknown; now: number }) {
+  const router = useRouter();
+  const [reminder, setReminder] = useState<Prefs["backupReminder"]>(readPrefs(prefs).backupReminder);
+  const [last, setLastAt] = useState(lastBackupAt);
+  const [now, setNow] = useState(serverNow);
+  const setLast = (iso: string) => {
+    setLastAt(iso);
+    setNow(Date.parse(iso));
+  };
+  const days = last ? Math.max(0, Math.floor((now - Date.parse(last)) / 86_400_000)) : null;
+
+  // ZIP
+  const [zipOpen, setZipOpen] = useState(false);
+  const [zipPass, setZipPass] = useState("");
+  const [zipProgress, setZipProgress] = useState<string | null>(null);
+  // Import
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [importText, setImportText] = useState<string | null>(null);
+  const [mode, setMode] = useState<ImportMode>("skip");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [importing, setImporting] = useState(false);
+  // Open an encrypted backup
+  const encRef = useRef<HTMLInputElement>(null);
+  const [encFile, setEncFile] = useState<File | null>(null);
+  const [encPass, setEncPass] = useState("");
+
+  const stamp = () => new Date().toISOString().slice(0, 10);
+
+  const buildZip = async () => {
+    if (zipPass && zipPass.length < 8) return void toast.error("Use at least 8 characters, or leave it empty for no encryption.");
+    setZipProgress("Collecting your data…");
+    try {
+      const { default: JSZip } = await import("jszip");
+      const zip = new JSZip();
+      const json = await fetch("/api/export?format=json&part=zip");
+      if (!json.ok) throw new Error("The data export failed.");
+      zip.file("atlas-data.json", await json.text());
+      const csv = await fetch("/api/export?format=csv&part=zip");
+      if (csv.ok) zip.file("expenses.csv", await csv.text());
+      const res = await backupFiles();
+      if (!res.ok) throw new Error(res.error);
+      const { files, lockedSkipped } = res.data;
+      const total = files.reduce((n, f) => n + f.bytes, 0);
+      let done = 0;
+      let failed = 0;
+      for (const [i, f] of files.entries()) {
+        setZipProgress(`Adding files: ${i + 1} of ${files.length} (${fmtBytes(done)} of ${fmtBytes(total)})`);
+        try {
+          const r = await fetch(f.url);
+          if (!r.ok) throw new Error();
+          zip.file(f.zipPath, await r.arrayBuffer());
+          done += f.bytes;
+        } catch {
+          failed++;
+        }
+      }
+      if (lockedSkipped) zip.file("README.txt", `${lockedSkipped} PIN-protected document file(s) were left out because the PIN was locked. Unlock with your PIN and export again to include them.\n`);
+      setZipProgress("Compressing…");
+      let bytes = (await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } })) as Uint8Array<ArrayBuffer>;
+      const encrypted = Boolean(zipPass);
+      if (encrypted) {
+        setZipProgress("Encrypting…");
+        bytes = await encryptBackup(bytes, zipPass);
+      }
+      const base = `${APP_NAME.toLowerCase()}-backup-${stamp()}`;
+      save(encrypted ? `${base}.atlasbackup` : `${base}.zip`, bytes, encrypted ? "application/octet-stream" : "application/zip");
+      await markBackupDone({ files: files.length - failed, encrypted });
+      setLast(new Date().toISOString());
+      setZipOpen(false);
+      setZipPass("");
+      toast.success(`Backup saved: ${files.length - failed} files${encrypted ? ", encrypted" : ""}`, failed ? { description: `${failed} files couldn't be downloaded and are missing.` } : undefined);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "The backup failed.");
+    } finally {
+      setZipProgress(null);
+    }
+  };
+
+  const runPreview = async (text: string, m: ImportMode) => {
+    setPreview(null);
+    const res = await fetch(`/api/import?mode=${m}&dry=1`, { method: "POST", body: text, headers: { "Content-Type": "application/json" } });
+    const json = (await res.json()) as { ok?: boolean; error?: string; summary?: ImportSummary; text?: { added: string; matched: string } };
+    if (!res.ok || !json.ok) {
+      setImportText(null);
+      return void toast.error(json.error ?? "That file can't be imported.");
+    }
+    setPreview({ added: json.text?.added ?? "", matched: json.text?.matched ?? "", summary: json.summary! });
+  };
+
+  const pick = async (file: File) => {
+    const text = await file.text();
+    setImportText(text);
+    await runPreview(text, mode);
+  };
+
+  const doImport = async () => {
+    if (!importText) return;
+    setImporting(true);
+    try {
+      const res = await fetch(`/api/import?mode=${mode}`, { method: "POST", body: importText, headers: { "Content-Type": "application/json" } });
+      const json = (await res.json()) as { ok?: boolean; error?: string; text?: { added: string } };
+      if (!res.ok || !json.ok) throw new Error(json.error ?? "Import failed");
+      toast.success("Import complete", { description: `Added ${json.text?.added || "nothing new"}. It's listed under Activity.` });
+      setImportText(null);
+      setPreview(null);
+      router.refresh();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Import failed");
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const openEncrypted = async () => {
+    if (!encFile) return;
+    try {
+      const data = new Uint8Array(await encFile.arrayBuffer());
+      if (!isEncryptedBackup(data)) throw new Error("This isn't an encrypted Atlas backup.");
+      save(encFile.name.replace(/\.atlasbackup$/, "") + ".zip", await decryptBackup(data, encPass), "application/zip");
+      setEncFile(null);
+      setEncPass("");
+      toast.success("Backup decrypted and saved as a ZIP");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't open the backup.");
+    }
+  };
+
+  const overdue = reminder !== "off" && (days === null || days >= (reminder === "weekly" ? 7 : 30));
+  return (
+    <SettingsSection
+      id="backup"
+      icon={Archive}
+      title="Export & backup"
+      description="Your data, portable. The full backup is built in this browser; nothing is stored anywhere else."
+      status={last ? <StatusChip tone={overdue ? "warn" : "ok"}>{days === 0 ? "Backed up today" : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`}</StatusChip> : <StatusChip tone="warn">No backup yet</StatusChip>}
+    >
+      <SettingRow label="Full backup (ZIP)" hint="All data as JSON, plus photos, receipts and document files. PIN-protected files are included only while the PIN is unlocked.">
+        <Button size="sm" onClick={() => setZipOpen(true)}>
+          <Archive /> Create backup
+        </Button>
+      </SettingRow>
+      <SettingRow label="Data only" hint={last ? `Last backup ${fmtDateTime(last)}.` : "JSON has everything except files. CSV has your expenses."}>
+        <Button size="sm" variant="secondary" asChild>
+          <a href="/api/export?format=json" onClick={() => setTimeout(() => setLast(new Date().toISOString()), 1500)}>
+            <FileJson /> JSON
+          </a>
+        </Button>
+        <Button size="sm" variant="secondary" asChild>
+          <a href="/api/export?format=csv">
+            <Download /> Expenses CSV
+          </a>
+        </Button>
+      </SettingRow>
+      <SettingRow id="s-backup-reminder" label="Backup reminder" htmlFor="s-backup-reminder-select" hint="Adds “Last backup N days ago” to Heads-up when one is due.">
+        <NativeSelect
+          id="s-backup-reminder-select"
+          className={SELECT_W}
+          value={reminder}
+          onChange={(e) => {
+            const before = reminder;
+            const v = e.target.value as Prefs["backupReminder"];
+            setReminder(v);
+            void autosave(
+              () => savePrefs({ backupReminder: v }),
+              async () => {
+                setReminder(before);
+                await savePrefs({ backupReminder: before });
+              },
+            );
+          }}
+        >
+          <option value="off">Off</option>
+          <option value="weekly">Every week</option>
+          <option value="monthly">Every month</option>
+        </NativeSelect>
+      </SettingRow>
+      <SettingRow label="Import" hint="A JSON export from Atlas. You see what would change before anything is added.">
+        <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
+          <Upload /> Choose file
+        </Button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) void pick(f);
+            e.target.value = "";
+          }}
+        />
+      </SettingRow>
+      <SettingRow label="Open an encrypted backup" hint="Turns an .atlasbackup file back into a ZIP, here in the browser.">
+        <Button size="sm" variant="secondary" onClick={() => encRef.current?.click()}>
+          <KeyRound /> Choose file
+        </Button>
+        <input
+          ref={encRef}
+          type="file"
+          accept=".atlasbackup,application/octet-stream"
+          hidden
+          onChange={(e) => {
+            setEncFile(e.target.files?.[0] ?? null);
+            e.target.value = "";
+          }}
+        />
+      </SettingRow>
+
+      {zipOpen ? (
+        <ResponsiveDialog
+          open
+          onOpenChange={(o) => !o && !zipProgress && setZipOpen(false)}
+          title="Create a full backup"
+          description="Data, photos, receipts and document files in one ZIP, saved to this device."
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setZipOpen(false)} disabled={Boolean(zipProgress)}>
+                Cancel
+              </Button>
+              <Button onClick={() => void buildZip()} disabled={Boolean(zipProgress)}>
+                {zipProgress ? <Loader2 className="animate-spin" /> : null} {zipPass ? "Create encrypted backup" : "Create backup"}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-2 pb-2">
+            <label htmlFor="zip-pass" className="text-sm font-medium">
+              Passphrase (optional)
+            </label>
+            <Input id="zip-pass" type="password" autoComplete="new-password" value={zipPass} onChange={(e) => setZipPass(e.target.value)} placeholder="Leave empty for a plain ZIP" />
+            <p className="text-xs text-muted">With a passphrase the file is encrypted (AES-256). Without the passphrase nobody can open it, Atlas included.</p>
+            {zipProgress ? (
+              <p role="status" className="text-sm text-muted">
+                {zipProgress}
+              </p>
+            ) : null}
+          </div>
+        </ResponsiveDialog>
+      ) : null}
+
+      {importText ? (
+        <ResponsiveDialog
+          open
+          onOpenChange={(o) => !o && !importing && (setImportText(null), setPreview(null))}
+          title="Import a backup"
+          description="Nothing is overwritten. Choose what happens to things you already have."
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => (setImportText(null), setPreview(null))} disabled={importing}>
+                Cancel
+              </Button>
+              <Button onClick={() => void doImport()} disabled={importing || !preview}>
+                {importing ? <Loader2 className="animate-spin" /> : null} Import
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3 pb-2" role="radiogroup" aria-label="If something already exists">
+            {(["skip", "merge", "copy"] as const).map((m) => (
+              <label key={m} className="flex cursor-pointer gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="import-mode"
+                  checked={mode === m}
+                  onChange={() => {
+                    setMode(m);
+                    void runPreview(importText, m);
+                  }}
+                />
+                <span>
+                  <span className="font-medium">{MODE_LABEL[m]}</span>
+                  <span className="block text-xs text-muted">{MODE_HINT[m]}</span>
+                </span>
+              </label>
+            ))}
+            <div className="rounded-lg border border-border p-3 text-sm" aria-live="polite">
+              {!preview ? (
+                <Loader2 className="size-4 animate-spin text-muted" />
+              ) : (
+                <>
+                  <p>
+                    <span className="font-medium">Will add:</span> {preview.added || "nothing new"}
+                  </p>
+                  {preview.matched ? (
+                    <p className="text-muted">
+                      Already here: {preview.matched}
+                      {preview.summary.matchedTrips.length ? ` (${preview.summary.matchedTrips.slice(0, 3).join(", ")}${preview.summary.matchedTrips.length > 3 ? "…" : ""})` : ""}
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </div>
+        </ResponsiveDialog>
+      ) : null}
+
+      {encFile ? (
+        <ResponsiveDialog
+          open
+          onOpenChange={(o) => !o && setEncFile(null)}
+          title="Open an encrypted backup"
+          description={encFile.name}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setEncFile(null)}>
+                Cancel
+              </Button>
+              <Button onClick={() => void openEncrypted()} disabled={!encPass}>
+                Decrypt
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-2 pb-2">
+            <label htmlFor="enc-pass" className="text-sm font-medium">
+              Passphrase
+            </label>
+            <Input id="enc-pass" type="password" value={encPass} onChange={(e) => setEncPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void openEncrypted()} />
+          </div>
+        </ResponsiveDialog>
+      ) : null}
+    </SettingsSection>
+  );
+}

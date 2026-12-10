@@ -14,6 +14,8 @@ export type TripListItem = {
   end_date: string | null;
   created_at: string;
   archived: boolean;
+  /** Loaded from Settings → Data → Sample data. */
+  sample?: boolean;
   coverUrl: string | null;
   countries: { name: string; flag: string }[];
   cityCount: number;
@@ -57,6 +59,7 @@ export function listItems(graph: Graph, today: string, home: LegHome) {
       end_date: trip.end_date,
       created_at: trip.created_at,
       archived: Boolean(trip.archived_at),
+      sample: Boolean((trip as { is_sample?: boolean }).is_sample),
       coverUrl: null,
       countries: route.countries.map((c) => ({ name: c.name, flag: c.flag })),
       cityCount: rows.cities.length,

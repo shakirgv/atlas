@@ -562,7 +562,7 @@ export async function setLanguageAi(on: boolean): Promise<ActionResult> {
     if (row.error || !row.data) throw new Error("Set up AI first in Settings → AI (a monthly limit turns it on).");
     const features = { ...((row.data.features as Record<string, boolean>) ?? {}), language: z.boolean().parse(on) };
     check(await supabase.from("ai_settings").update({ features: features as Json, updated_at: new Date().toISOString() }).not("user_id", "is", null));
-    revalidatePath("/settings");
+    revalidatePath("/settings", "layout");
     refresh();
     return ok();
   } catch (e) {

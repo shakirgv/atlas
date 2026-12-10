@@ -16,7 +16,9 @@ export default async function RecapPage({ params }: PageProps<"/recap/[year]">) 
   const period: RecapPeriod = year === "all" ? "all" : Number(year);
   const { supabase, scope } = await getScope();
   // A recap covers every trip, whichever one is active.
-  const g = await loadGraph(supabase, scope.trips, scope.trips.map((t) => t.id), { places: true, expenses: true, memories: true });
+  // Sample trips are a demo: never part of your story.
+  const real = scope.trips.filter((t) => !t.is_sample);
+  const g = await loadGraph(supabase, real, real.map((t) => t.id), { places: true, expenses: true, memories: true });
   const input = await loadRecapInput(supabase, scope.settings, g, todayIso());
   const stats = computeRecap(input, period);
   return <RecapView stats={stats} slides={recapSlides(stats)} currency={scope.baseCurrency} years={recapYears(input)} share={<RecapShareButton stats={stats} />} />;

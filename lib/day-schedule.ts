@@ -5,6 +5,7 @@
 import { bookingDate, isStayBooking } from "@/lib/timeline";
 import { fromMinutes, toMinutes, type LatLng, type PlanBooking, type PlanEntry } from "@/lib/day-plan";
 import { haversineKm } from "@/lib/utils";
+import { fmtDistance } from "@/lib/format";
 
 /* ------------------------------------------------------------------ */
 /* The way between stops                                               */
@@ -125,7 +126,7 @@ export function connectorFor(leg: Leg, routes: Map<string, RouteResult | null>, 
 
 /** "650 m", "4.2 km". */
 export function distanceLabel(meters: number): string {
-  return meters < 1000 ? `${Math.round(meters / 10) * 10} m` : `${(meters / 1000).toFixed(1)} km`;
+  return fmtDistance(meters < 1000 ? (Math.round(meters / 10) * 10) / 1000 : meters / 1000, { digits: 1 });
 }
 
 /* ------------------------------------------------------------------ */

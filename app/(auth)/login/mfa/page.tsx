@@ -7,6 +7,7 @@ import { APP_NAME, isSupabaseConfigured } from "@/lib/config";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/utils";
 import { MfaForm } from "./mfa-form";
+import { RecoveryForm } from "./recovery-form";
 
 export const metadata: Metadata = { title: "Two-factor code" };
 
@@ -32,6 +33,7 @@ export default async function MfaPage({ searchParams }: PageProps<"/login/mfa">)
         <h1 className="text-[32px] font-semibold">Enter your code</h1>
         <p className="mt-1.5 text-muted">Open your authenticator app and type the 6-digit code.</p>
         <MfaForm next={next} />
+        <RecoveryForm next={next} />
         <form action={signOut} className="mt-6 text-center">
           <button type="submit" className="min-h-11 text-sm font-medium text-muted hover:text-ink">
             Sign out

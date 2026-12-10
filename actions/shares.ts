@@ -2,6 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { logActivity } from "@/lib/server/activity";
 import { isPlanShare, shareConfigSchema, SHARE_EXPIRY_OPTIONS } from "@/lib/share";
 import { isPackingShare, packingShareConfigSchema } from "@/lib/packing-share";
 import { signPhotoPaths } from "@/lib/storage";
@@ -30,7 +31,10 @@ export async function createShare(input: CreateShareInput): Promise<ActionResult
       if (m.is_private) throw new Error("This memory is private. Turn Private off to share it.");
       if (m.is_draft) throw new Error("This memory is a draft. Publish it to share it.");
     }
-    if (d.kind === "trip" || (d.kind === "memories" && d.target_id)) must(await supabase.from("trips").select("id").eq("id", d.target_id ?? "").single());
+    if (d.kind === "trip" || (d.kind === "memories" && d.target_id)) {
+      const t = must(await supabase.from("trips").select("id, is_sample").eq("id", d.target_id ?? "").single());
+      if (t.is_sample) throw new Error("Sample trips can't be shared. They're only there to explore Atlas.");
+    }
     if (d.kind === "memories" && !d.target_id) {
       const ids = d.config.memory_ids;
       if (!ids.length) throw new Error("Nothing to share.");
@@ -51,6 +55,7 @@ export async function createShare(input: CreateShareInput): Promise<ActionResult
     // Before migration 025 the database refuses the new "memories" kind.
     if (inserted.error && d.kind === "memories") throw new Error(MIGRATION_025);
     must(inserted);
+    await logActivity(supabase, user.id, { category: "share", action: "Created a share link", detail: d.kind === "recap" ? `Recap ${d.year ?? ""}`.trim() : d.kind });
     refreshAll();
     return ok({ token });
   } catch (e) {
@@ -138,10 +143,11 @@ export async function setPlanLink(tripId: string, mode: "on" | "off" | "new"): P
       return ok({ token: null });
     }
     if (!isSharingEnabled()) throw new Error("Sharing needs a server key. See the README.");
-    // Proves the trip is mine before a link to it exists.
-    must(await supabase.from("trips").select("id").eq("id", id).single());
+    // Proves the trip is mine before a link to it exists. Sample trips are never shared.
+    if (must(await supabase.from("trips").select("id, is_sample").eq("id", id).single()).is_sample) throw new Error("Sample trips can't be shared. They're only there to explore Atlas.");
     const token = randomBytes(32).toString("base64url");
     must(await supabase.from("shares").insert({ user_id: user.id, kind: "trip", target_id: id, year: null, token, expires_at: null, config: { ...shareConfigSchema.parse({ preview_image: false }), plan: true } }));
+    await logActivity(supabase, user.id, { category: "share", action: want === "new" ? "Made a new trip plan link" : "Turned on a trip plan link", detail: null });
     refreshAll();
     return ok({ token });
   } catch (e) {

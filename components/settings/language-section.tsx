@@ -1,54 +1,63 @@
 "use client";
-import { useEffect, useState, useTransition } from "react";
-import { BellRing, Loader2, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { Languages, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { languageSettingsState, saveLanguageSettings, setLanguageAi, updateLanguage, type LanguageSettingsState } from "@/actions/language";
-import { CARD_DIRECTIONS, DIRECTION_LABEL } from "@/lib/language/catalog";
+import { languageSettingsState, saveLanguageSettings, updateLanguage, type LanguageSettingsState } from "@/actions/language";
+import { CARD_DIRECTIONS, DIRECTION_LABEL, LANGUAGE_CATALOG, languageName } from "@/lib/language/catalog";
 import type { LanguageSettings } from "@/lib/language/types";
-import { RATE_KEY, VOICE_KEY, useSpeech } from "@/lib/language/speech";
+import { isWindows, pickVoice, RATE_KEY, useVoices, VOICE_KEY, voicesFor } from "@/lib/language/speech";
 import { countRecordings, deleteAllRecordings } from "@/lib/language/recordings";
 import { setStoredValue, useStoredValue } from "@/lib/language/use-device";
 import { Button } from "@/components/ui/button";
-import { Field, Input, NativeSelect } from "@/components/ui/input";
-import { Switch } from "@/components/ui/misc";
+import { NativeSelect } from "@/components/ui/input";
+import { Checkbox, Switch } from "@/components/ui/misc";
 import { useConfirm } from "@/components/ui/confirm";
+import { autosave, BlurField, Collapsible, DangerRow, EmptyState, SettingRow, SettingsSection, SettingsSubheading, StatusChip } from "./ui";
 
-function VoiceRow({ code, name, voiceUri }: { code: string; name: string; voiceUri: string | null }) {
+function VoiceRow({ code, saved, voiceUri, voices }: { code: string; saved: boolean; voiceUri: string | null; voices: SpeechSynthesisVoice[] }) {
   const uri = useStoredValue(VOICE_KEY(code)) ?? voiceUri;
-  const s = useSpeech(code, { voiceUri: uri });
+  const list = voicesFor(voices, code);
+  const voice = pickVoice(voices, code, uri);
+  const name = languageName(code);
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <span className="w-28 shrink-0">{name}</span>
-      {s.available === false ? (
-        <span className="text-xs text-muted">{s.hint}</span>
-      ) : (
+    <li className="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
+      <span>{name}</span>
+      {list.length ? (
         <NativeSelect
-          value={s.voice?.voiceURI ?? ""}
+          value={voice?.voiceURI ?? ""}
           onChange={(e) => {
             setStoredValue(VOICE_KEY(code), e.target.value);
-            void updateLanguage(code, { voice_uri: e.target.value });
+            // Languages added on the Language page keep their voice on every device.
+            if (saved) void autosave(() => updateLanguage(code, { voice_uri: e.target.value }));
+            else toast.success("Saved ✓", { duration: 1800 });
           }}
-          className="h-8 w-auto max-w-[280px] text-sm"
+          className="w-full max-w-[280px]"
           aria-label={`${name} voice`}
         >
-          {s.voices.map((v) => (
+          {list.map((v) => (
             <option key={v.voiceURI} value={v.voiceURI}>
               {v.name}
             </option>
           ))}
         </NativeSelect>
+      ) : (
+        <span className="text-xs text-muted">No voice on this device</span>
       )}
-    </div>
+    </li>
   );
 }
 
-export function LanguageSection() {
+/** Settings → Language. Every control saves on change; the practice reminder lives in Notifications. */
+export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) {
   const confirm = useConfirm();
+  const voices = useVoices();
   const [state, setState] = useState<LanguageSettingsState | null>(null);
   const [form, setForm] = useState<LanguageSettings | null>(null);
   const [recordings, setRecordings] = useState<number | null>(null);
-  const [pending, start] = useTransition();
-  const [askedPerm, setAskedPerm] = useState<NotificationPermission | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [help, setHelp] = useState(false);
+  const rateTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     languageSettingsState().then((r) => {
@@ -60,91 +69,152 @@ export function LanguageSection() {
     countRecordings().then(setRecordings, () => setRecordings(null));
   }, []);
 
-  if (!state || !form) return <Loader2 className="size-5 animate-spin text-muted" aria-label="Loading" />;
-  // Rendered only after the async load above, so server and client markup agree.
-  const notifyPerm = askedPerm ?? (typeof Notification === "undefined" ? "unsupported" : Notification.permission);
-  if (state.migrationNeeded) return <p className="text-sm text-muted">Run supabase/migrations/010_language.sql in the Supabase SQL editor to turn on the Language section.</p>;
+  const added = useMemo(() => new Set((state?.languages ?? []).map((l) => l.code)), [state]);
+  const mine = useMemo(() => [...new Set([...(state?.languages ?? []).map((l) => l.code), ...tripLanguages])].filter((c) => c !== "en"), [state, tripLanguages]);
+  const others = useMemo(() => LANGUAGE_CATALOG.map((l) => l.code).filter((c) => !mine.includes(c) && c !== "en"), [mine]);
 
-  const set = <K extends keyof LanguageSettings>(k: K, v: LanguageSettings[K]) => setForm({ ...form, [k]: v });
-  const save = () =>
-    start(async () => {
-      setStoredValue(RATE_KEY, String(form.tts_rate));
-      if (form.reminder_on && typeof Notification !== "undefined" && Notification.permission === "default") setAskedPerm(await Notification.requestPermission());
-      const r = await saveLanguageSettings(form);
-      if (r.ok) toast.success("Language settings saved");
-      else toast.error(r.error);
+  if (!state || !form) return <Loader2 className="size-5 animate-spin text-muted" aria-label="Loading" />;
+  if (state.migrationNeeded)
+    return (
+      <SettingsSection id="language" icon={Languages} title="Language" description="Flashcards, daily goal, speech voices, and your recordings (kept on this device only).">
+        <EmptyState>Run supabase/migrations/010_language.sql in the Supabase SQL editor to turn on the Language section.</EmptyState>
+      </SettingsSection>
+    );
+
+  /** Saves the whole row with one field changed; Undo puts the old value back. */
+  const set = <K extends keyof LanguageSettings>(k: K, v: LanguageSettings[K]) => {
+    const before = form;
+    const next = { ...form, [k]: v };
+    setForm(next);
+    return autosave(
+      () => saveLanguageSettings(next),
+      async () => {
+        setForm(before);
+        await saveLanguageSettings(before);
+      },
+    ).then((ok) => {
+      if (!ok) setForm(before);
+      return { ok };
     });
+  };
+  const missing = voices ? mine.filter((c) => !voicesFor(voices, c).length) : [];
+  const aiStatus = state.languageAi === null ? "Set up AI first" : state.languageAi ? "On" : "Off";
 
   return (
-    <div className="flex flex-col gap-5">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Default card directions</legend>
-        <div className="flex flex-wrap gap-4 text-sm">
+    <SettingsSection id="language" icon={Languages} title="Language" description="Flashcards, daily goal, speech voices, and your recordings (kept on this device only).">
+      <SettingsSubheading first>Flashcards</SettingsSubheading>
+      <SettingRow id="s-card-directions" label="Default card directions" hint="New cards are made in these directions.">
+        <div className="flex flex-wrap gap-3 text-sm">
           {CARD_DIRECTIONS.map((d) => (
             <label key={d} className="flex items-center gap-2">
-              <input type="checkbox" className="accent-[var(--accent)]" checked={form.directions.includes(d)} onChange={(e) => set("directions", e.target.checked ? [...form.directions, d] : form.directions.filter((x) => x !== d))} />
+              <Checkbox
+                checked={form.directions.includes(d)}
+                onCheckedChange={(on) => {
+                  const next = on ? [...form.directions, d] : form.directions.filter((x) => x !== d);
+                  if (!next.length) return void toast.error("Keep at least one direction");
+                  void set("directions", next);
+                }}
+              />
               {DIRECTION_LABEL[d]}
             </label>
           ))}
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          <Switch checked={form.typing} onCheckedChange={(v) => set("typing", v)} aria-label="Typing mode by default" /> Typing mode by default
-        </label>
-      </fieldset>
+      </SettingRow>
+      <SettingRow label="Typing mode by default" hint="Type the answer instead of flipping the card.">
+        <Switch checked={form.typing} onCheckedChange={(v) => void set("typing", v)} aria-label="Typing mode by default" />
+      </SettingRow>
+      <SettingRow id="s-daily-goal" label="New cards per day" htmlFor="s-new-cards">
+        <BlurField id="s-new-cards" inputMode="numeric" value={String(form.new_per_day)} className="w-[88px]" validate={(v) => (/^\d+$/.test(v) && Number(v) <= 200 ? null : "0–200")} onCommit={(v) => set("new_per_day", Number(v))} />
+      </SettingRow>
+      <SettingRow label="Daily goal (minutes)" htmlFor="s-goal">
+        <BlurField id="s-goal" inputMode="numeric" value={String(form.goal_minutes)} className="w-[88px]" validate={(v) => (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 240 ? null : "1–240")} onCommit={(v) => set("goal_minutes", Number(v))} />
+      </SettingRow>
+      <SettingRow label="Practice reminder" hint="Moved to Notifications, with the other reminders.">
+        <Link href="/settings/travel#s-notify-types" className="text-sm font-medium text-accent">
+          Open Notifications
+        </Link>
+      </SettingRow>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="New cards per day">
-          <Input type="number" min={0} max={200} value={form.new_per_day} onChange={(e) => set("new_per_day", Math.max(0, Math.min(200, Number(e.target.value) || 0)))} />
-        </Field>
-        <Field label="Daily goal (minutes)">
-          <Input type="number" min={1} max={240} value={form.goal_minutes} onChange={(e) => set("goal_minutes", Math.max(1, Math.min(240, Number(e.target.value) || 1)))} />
-        </Field>
-      </div>
+      <SettingsSubheading>Speech</SettingsSubheading>
+      <SettingRow id="s-speech" label="Speed" hint="How fast phrases are read aloud, on this device.">
+        <span className="flex items-center gap-3">
+          <input
+            type="range"
+            min={0.6}
+            max={1.2}
+            step={0.05}
+            value={form.tts_rate}
+            aria-label="Speech speed"
+            className="accent-[var(--accent)]"
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setForm({ ...form, tts_rate: v });
+              setStoredValue(RATE_KEY, String(v));
+              // A slider fires on every step: save once it rests.
+              if (rateTimer.current) clearTimeout(rateTimer.current);
+              rateTimer.current = setTimeout(() => void set("tts_rate", v), 600);
+            }}
+          />
+          <span className="w-12 text-sm tabular-nums">{form.tts_rate.toFixed(2)}×</span>
+        </span>
+      </SettingRow>
+      <SettingRow label="Show transliteration by default">
+        <Switch checked={form.show_translit} onCheckedChange={(v) => void set("show_translit", v)} aria-label="Show transliteration by default" />
+      </SettingRow>
+      <SettingRow full label="Voices" hint="Your languages: the ones on your trips and the ones you added on the Language page.">
+        <Collapsible id="language-voices" title="Voices on this device" summary={voices ? `${mine.length} ${mine.length === 1 ? "language" : "languages"}${missing.length ? ` · ${missing.length} without a voice` : ""}` : undefined}>
+          {voices === null ? (
+            <Loader2 className="size-4 animate-spin text-muted" />
+          ) : (
+            <>
+              {missing.length ? (
+                <p className="mb-2 text-xs text-muted">
+                  {missing.length} {missing.length === 1 ? "language has" : "languages have"} no voice on this device ·{" "}
+                  <button type="button" className="font-medium text-accent" onClick={() => setHelp((h) => !h)} aria-expanded={help}>
+                    How to add voices
+                  </button>
+                </p>
+              ) : null}
+              {help ? <p className="mb-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">{isWindows() ? "Windows: Settings → Time & language → Speech → Add voices, pick the language, then reload Atlas." : "Add a text-to-speech voice for the language in your system's language or accessibility settings, then reload Atlas."}</p> : null}
+              {mine.length ? (
+                <ul className="divide-y divide-border">
+                  {mine.map((c) => (
+                    <VoiceRow key={c} code={c} saved={added.has(c)} voiceUri={state.languages.find((l) => l.code === c)?.voice_uri ?? null} voices={voices} />
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState>No languages yet. Add one on the Language page, or add a trip.</EmptyState>
+              )}
+              <Button variant="link" size="sm" className="mt-1 px-0" onClick={() => setShowAll((s) => !s)} aria-expanded={showAll}>
+                {showAll ? "Hide other languages" : `Show all languages (${others.length})`}
+              </Button>
+              {showAll ? (
+                <ul className="divide-y divide-border">
+                  {others.map((c) => (
+                    <VoiceRow key={c} code={c} saved={false} voiceUri={null} voices={voices} />
+                  ))}
+                </ul>
+              ) : null}
+            </>
+          )}
+        </Collapsible>
+      </SettingRow>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 flex items-center gap-2 text-sm font-medium">
-          <BellRing className="size-4" /> Practice reminder
-        </legend>
-        <label className="flex items-center gap-2 text-sm">
-          <Switch checked={form.reminder_on} onCheckedChange={(v) => set("reminder_on", v)} aria-label="Daily practice reminder" /> Remind me daily, only when cards are due
-        </label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Time">
-            <Input type="time" value={form.reminder_time} onChange={(e) => set("reminder_time", e.target.value || "20:00")} />
-          </Field>
-          <Field label="Quiet hours from">
-            <Input type="time" value={form.quiet_start ?? ""} onChange={(e) => set("quiet_start", e.target.value || null)} />
-          </Field>
-          <Field label="Quiet hours until">
-            <Input type="time" value={form.quiet_end ?? ""} onChange={(e) => set("quiet_end", e.target.value || null)} />
-          </Field>
-        </div>
-        <p className="text-xs text-muted">
-          Shown by this device while Atlas is open or installed and running in the background{notifyPerm === "denied" ? ". Notifications are blocked for Atlas in this browser; allow them in the site settings." : notifyPerm === "unsupported" ? ". This browser doesn't support notifications." : "."}
-        </p>
-      </fieldset>
+      <SettingsSubheading>AI</SettingsSubheading>
+      <SettingRow label="Language AI" hint="Translate & add, starter packs and conversation practice. Turned on and off in AI → Features.">
+        <span className="flex items-center gap-3">
+          <StatusChip tone={state.languageAi ? "ok" : "muted"}>{aiStatus}</StatusChip>
+          <Link href="/settings/services#s-ai-features" className="text-sm font-medium text-accent">
+            Change
+          </Link>
+        </span>
+      </SettingRow>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-1 text-sm font-medium">Speech</legend>
-        <label className="flex items-center gap-3 text-sm">
-          Speed
-          <input type="range" min={0.6} max={1.2} step={0.05} value={form.tts_rate} onChange={(e) => set("tts_rate", Number(e.target.value))} className="accent-[var(--accent)]" aria-label="Speech speed" />
-          <span className="tabular-nums">{form.tts_rate.toFixed(2)}×</span>
-        </label>
-        {state.languages.map((l) => (
-          <VoiceRow key={l.code} code={l.code} name={l.name} voiceUri={l.voice_uri} />
-        ))}
-        <label className="flex items-center gap-2 text-sm">
-          <Switch checked={form.show_translit} onCheckedChange={(v) => set("show_translit", v)} aria-label="Show transliteration by default" /> Show transliteration by default
-        </label>
-      </fieldset>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={save} disabled={pending}>
-          {pending && <Loader2 className="animate-spin" />} Save
-        </Button>
+      <DangerRow id="s-recordings" label={recordings ? `Delete my recordings (${recordings})` : "Delete my recordings"} hint="Recordings of your voice, kept on this device only. They were never uploaded.">
         <Button
-          variant="secondary"
+          variant="ghost"
+          size="sm"
+          className="text-danger hover:bg-danger-soft"
           disabled={!recordings}
           onClick={async () => {
             if (!(await confirm({ title: "Delete my recordings?", description: "Removes every recording of your voice from this device. They were never uploaded.", confirmLabel: "Delete", destructive: true }))) return;
@@ -153,26 +223,9 @@ export function LanguageSection() {
             toast.success("Recordings deleted from this device");
           }}
         >
-          <Trash2 /> Delete my recordings{recordings ? ` (${recordings})` : ""}
+          <Trash2 /> Delete
         </Button>
-      </div>
-
-      <label className="flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
-        <span>
-          <span className="block">Language AI</span>
-          <span className="block text-xs text-muted">{state.languageAi === null ? "Set up AI in the AI section first." : "Translate & add, starter packs and conversation practice. Same switch as in the AI section."}</span>
-        </span>
-        <Switch
-          checked={state.languageAi ?? false}
-          disabled={state.languageAi === null}
-          aria-label="Language AI"
-          onCheckedChange={async (v) => {
-            const r = await setLanguageAi(v);
-            if (!r.ok) return void toast.error(r.error);
-            setState({ ...state, languageAi: v });
-          }}
-        />
-      </label>
-    </div>
+      </DangerRow>
+    </SettingsSection>
   );
 }

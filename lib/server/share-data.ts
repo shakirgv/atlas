@@ -73,7 +73,8 @@ async function loadTrip(admin: Admin, share: Share, config: ReturnType<typeof pa
 
 async function loadRecap(admin: Admin, share: Share, config: ReturnType<typeof parseShareConfig>): Promise<PublicView | null> {
   const { data: trips } = await admin.from("trips").select("*").eq("user_id", share.user_id);
-  const list = trips ?? [];
+  // A shared recap never shows the sample trip.
+  const list = (trips ?? []).filter((t) => !t.is_sample);
   const client = admin as unknown as ServerSupabase;
   const g = await loadGraph(client, list, list.map((t) => t.id), { places: true, expenses: true, memories: true });
   const stats = computeRecap(await loadRecapInput(client, null, g, todayIso()), share.year ?? "all");

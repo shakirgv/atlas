@@ -12,7 +12,7 @@ import { useWorkspace } from "@/components/shell/workspace";
  * trip day that has no memory yet. Write opens the composer filled in; nothing is saved until I click Save.
  * For testing, `?now=2027-01-20T19:30` fixes the time.
  */
-export function DailyPrompt({ days, className }: { days: PromptDay[]; className?: string }) {
+export function DailyPrompt({ days, className, at = "19:00" }: { days: PromptDay[]; className?: string; /** Settings → Planning defaults; null turns the prompt off. */ at?: string | null }) {
   const ws = useWorkspace();
   const [day, setDay] = useState<PromptDay | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -20,11 +20,11 @@ export function DailyPrompt({ days, className }: { days: PromptDay[]; className?
 
   // Decided in the browser, after mount, so the hour is the real local one (and the server HTML matches).
   useEffect(() => {
-    const pick = () => setDay(pickPromptDay(days.filter((d) => !skipped.includes(`${d.tripId}:${d.date}`)), new Date(), promptOverride()));
+    const pick = () => setDay(at === null ? null : pickPromptDay(days.filter((d) => !skipped.includes(`${d.tripId}:${d.date}`)), new Date(), promptOverride(), Number(at.slice(0, 2))));
     pick();
     const t = window.setInterval(pick, 5 * 60_000);
     return () => window.clearInterval(t);
-  }, [days, skipped]);
+  }, [days, skipped, at]);
 
   if (!day) return null;
   const write = () =>

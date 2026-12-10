@@ -13,6 +13,8 @@ import { QuickAddDialogs } from "./quick-add-dialogs";
 import { AiPanelProvider } from "@/components/ai/ai-panel";
 import { useKeepScrollOnSave } from "@/hooks/use-keep-scroll-on-save";
 import { WorkspaceProvider, type QuickAddKind, type QuickAddRequest, type Workspace } from "./workspace";
+import { setPlanningPrefs, setUnitPrefs } from "@/lib/format";
+import { readPrefs } from "@/lib/prefs";
 
 export function AppShell({ workspace, sidebarCollapsed, children }: { workspace: Workspace; sidebarCollapsed: boolean; children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(sidebarCollapsed);
@@ -20,6 +22,11 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
   const [paletteOpen, setPaletteOpen] = useState(false);
   const { setTheme } = useTheme();
   useKeepScrollOnSave();
+  // Before anything below renders: dates, times and units follow Settings → Units & formats, as on the server.
+  const prefsRaw = (workspace.settings as { prefs?: unknown } | null)?.prefs;
+  const prefs = useMemo(() => readPrefs(prefsRaw), [prefsRaw]);
+  setUnitPrefs(prefs.units);
+  setPlanningPrefs(prefs.planning);
 
   // First load on a new device: adopt the theme saved in Settings.
   useEffect(() => {

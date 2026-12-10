@@ -40,11 +40,11 @@ export function localClock(now: Date, tz: string | null | undefined): { date: st
 }
 
 /** The day to ask about now, or null: a trip day whose local date is today, past 19:00, with no memory and not skipped. */
-export function pickPromptDay(days: PromptDay[], now: Date, override?: { date: string; hour: number } | null): PromptDay | null {
+export function pickPromptDay(days: PromptDay[], now: Date, override?: { date: string; hour: number } | null, hour: number = PROMPT_HOUR): PromptDay | null {
   for (const d of days) {
     if (d.hasMemory || d.skipped) continue;
     const local = override ?? localClock(now, d.tz);
-    if (local.date === d.date && local.hour >= PROMPT_HOUR) return d;
+    if (local.date === d.date && local.hour >= hour) return d;
   }
   return null;
 }

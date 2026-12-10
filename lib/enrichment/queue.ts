@@ -16,21 +16,29 @@ export function isDue(t: Tracked, now: number) {
 /** Gave up: listed in Settings for a manual fix. */
 export const isFailed = (t: Tracked) => t.status === "not_found" || (t.status === "error" && t.attempts >= MAX_ATTEMPTS);
 
+/** Set by "Ignore" in Settings: never tried again and never listed. */
+export const IGNORED = "ignored";
+
 /** Next status after an attempt. An error that has used up its attempts stays "error" but is no longer due. */
 export function nextTracking(prevAttempts: number, outcome: "found" | "not_found" | "error", reason: string | null, now: number) {
   return { status: outcome, attempts: prevAttempts + 1, error: outcome === "found" ? null : reason?.slice(0, 500) ?? null, at: new Date(now).toISOString() };
 }
 
 export type RouteRow = { id: string; trip_id: string; order_index: number };
-export type TripRow = { id: string; start_date: string | null; created_at: string };
+export type TripRow = { id: string; start_date: string | null; end_date?: string | null; created_at: string };
 
 /**
- * Route rank of each trip_country: trips by start date (undated last, then oldest first), countries by
- * order_index within the trip. Lower comes first.
+ * Route rank of each trip_country. Trips whose start is nearest come first: ongoing and upcoming trips by
+ * start date, then past trips (most recent first), then undated ones (oldest first). Countries follow
+ * their order_index within the trip. Lower comes first.
  */
-export function countryRanks(trips: TripRow[], countries: RouteRow[]) {
+export function countryRanks(trips: TripRow[], countries: RouteRow[], today: string = new Date().toISOString().slice(0, 10)) {
+  const live = (t: TripRow) => Boolean(t.start_date && (t.start_date >= today || (t.end_date && t.end_date >= today)));
   const tripOrder = [...trips].sort((a, b) => {
-    if (a.start_date && b.start_date) return a.start_date.localeCompare(b.start_date);
+    const la = live(a);
+    const lb = live(b);
+    if (la !== lb) return la ? -1 : 1;
+    if (a.start_date && b.start_date) return la ? a.start_date.localeCompare(b.start_date) : b.start_date.localeCompare(a.start_date);
     if (a.start_date) return -1;
     if (b.start_date) return 1;
     return a.created_at.localeCompare(b.created_at);

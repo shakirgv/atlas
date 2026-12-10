@@ -1,5 +1,6 @@
 "use server";
 import { randomBytes } from "node:crypto";
+import { logActivity } from "@/lib/server/activity";
 import { cookies } from "next/headers";
 import sharp from "sharp";
 import { requireUser } from "@/lib/auth";
@@ -424,6 +425,7 @@ export async function loadSampleData(): Promise<ActionResult<{ tripId: string }>
 
     (await cookies()).set(ACTIVE_TRIP_COOKIE, trip.id, { path: "/", maxAge: 31536000, sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production" });
     refreshAll();
+    await logActivity(supabase, user.id, { category: "sample", action: "Loaded sample data", detail: null });
     return ok({ tripId: trip.id });
   } catch (e) {
     return fail(e);
@@ -432,7 +434,7 @@ export async function loadSampleData(): Promise<ActionResult<{ tripId: string }>
 
 export async function deleteSampleData(): Promise<ActionResult> {
   try {
-    const { supabase } = await requireUser();
+    const { supabase, user } = await requireUser();
     const trips = must(await supabase.from("trips").select("id").eq("is_sample", true));
     const ids = trips.map((t) => t.id);
     if (ids.length) {
@@ -449,6 +451,7 @@ export async function deleteSampleData(): Promise<ActionResult> {
     }
     const store = await cookies();
     if (ids.includes(store.get(ACTIVE_TRIP_COOKIE)?.value ?? "")) store.delete(ACTIVE_TRIP_COOKIE);
+    await logActivity(supabase, user.id, { category: "sample", action: "Deleted sample data", detail: `${ids.length} sample ${ids.length === 1 ? "trip" : "trips"}` });
     refreshAll();
     return ok();
   } catch (e) {

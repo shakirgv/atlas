@@ -1,14 +1,16 @@
 /** How long a visit takes, and the places close enough to walk to. Pure, so the defaults and the maths are tested. */
 import { haversineKm } from "@/lib/utils";
 import type { PlaceCategory } from "@/lib/types";
+import { planningPrefs } from "@/lib/format";
 
 /** Presets in minutes: 30m, 1h, 2h, 3h, half a day. */
 export const DURATION_PRESETS = [30, 60, 120, 180, 240] as const;
 
-/** What a visit usually takes, by category. */
-export const DEFAULT_VISIT_MINUTES: Partial<Record<PlaceCategory, number>> = { museum: 120, sight: 60, food: 60, cafe: 45, nature: 120, shopping: 60, nightlife: 120 };
+import { DEFAULT_VISIT_MINUTES } from "@/lib/visit-defaults";
+export { DEFAULT_VISIT_MINUTES };
 
-export const defaultVisitMinutes = (category: string): number | null => DEFAULT_VISIT_MINUTES[category as PlaceCategory] ?? null;
+/** Settings → Planning defaults first, then the built-in default for the category. */
+export const defaultVisitMinutes = (category: string): number | null => planningPrefs().visitMinutes[category] ?? DEFAULT_VISIT_MINUTES[category as PlaceCategory] ?? null;
 
 /** "30 min", "1 h", "1 h 30 min", "Half day". */
 export function formatDuration(minutes: number): string {

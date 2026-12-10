@@ -5,6 +5,7 @@
 import { daylight } from "@/lib/daylight";
 import { costCurrency, toBase } from "@/lib/place-money";
 import type { FxRates } from "@/lib/money";
+import { fmtDistance } from "@/lib/format";
 
 /** "HH:MM" in a time zone (the device's own when none is known). */
 export function clockIn(d: Date, tz: string | null | undefined): string {
@@ -70,5 +71,5 @@ export function dayCost(places: CostPlace[], food: number | null, baseCurrency: 
 
 /** "3.2 km" or "850 m". */
 export function walkLabel(meters: number): string {
-  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters / 10) * 10} m`;
+  return fmtDistance(meters >= 1000 ? meters / 1000 : (Math.round(meters / 10) * 10) / 1000, { digits: 1 });
 }

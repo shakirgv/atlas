@@ -12,6 +12,7 @@ import { CategoryDonut } from "@/components/charts/charts";
 import { Progress, Segmented } from "@/components/ui/misc";
 import { StaticMap } from "@/components/map/static-map";
 import { UN_COUNTRIES_BY_CONTINENT } from "@/lib/continents";
+import { fmtDistance } from "@/lib/format";
 
 const nf = (n: number, digits = 0) => n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });
 
@@ -129,7 +130,7 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
   const d = distance.completed;
   const p = distance.planned;
   const rows: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; planned: string | null }[] = [
-    { icon: Route, label: "Total distance", value: `${nf(d.km)} km`, planned: p.km ? `+${nf(p.km)} km` : null },
+    { icon: Route, label: "Total distance", value: fmtDistance(d.km, { digits: 0 }), planned: p.km ? `+${fmtDistance(p.km, { digits: 0 })}` : null },
     { icon: Globe2, label: "Around the Earth", value: `${nf(d.earthLaps, 2)}×`, planned: p.km ? `+${nf(p.earthLaps, 2)}×` : null },
     { icon: Plane, label: "Flights", value: nf(d.flights), planned: p.flights ? `+${p.flights}` : null },
     { icon: Clock, label: "Hours in the air", value: `${nf(d.airHours, 1)} h`, planned: p.flights ? `+${nf(p.airHours, 1)} h` : null },

@@ -89,6 +89,34 @@ export async function unlockOffline(passphrase: string): Promise<CryptoKey> {
   return key;
 }
 
+/**
+ * A new offline passphrase. With copies saved, each is opened with the current passphrase and sealed
+ * again under the new one, so nothing has to be downloaded again. Throws on a wrong current passphrase.
+ */
+export async function changeOfflinePassphrase(current: string | null, next: string) {
+  if (next.length < OFFLINE_MIN_PASSPHRASE) throw new Error(`Use at least ${OFFLINE_MIN_PASSPHRASE} characters.`);
+  const existing = await run<Verifier | undefined>(META, "readonly", (s) => s.get("verifier"));
+  if (!existing) return void (await unlockOffline(next));
+  if (!current) throw new Error("Enter the current passphrase.");
+  const oldKey = await unlockOffline(current);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const newKey = await deriveKey(next, salt, OFFLINE_ITERATIONS);
+  const docs = await run<DocRecord[]>(DOCS, "readonly", (s) => s.getAll());
+  const resealed: DocRecord[] = [];
+  for (const d of docs) resealed.push({ id: d.id, type: d.type, savedAt: d.savedAt, ...(await seal(newKey, await unseal(oldKey, d))) });
+  for (const r of resealed) await run(DOCS, "readwrite", (s) => s.put(r));
+  const verifier: Verifier = { key: "verifier", salt, iterations: OFFLINE_ITERATIONS, ...(await seal(newKey, new TextEncoder().encode(CHECK))) };
+  await run(META, "readwrite", (s) => s.put(verifier));
+}
+
+/** Rough strength of a passphrase, 0–4, for the meter: length first, then variety. Pure. */
+export function passphraseStrength(p: string): 0 | 1 | 2 | 3 | 4 {
+  if (p.length < OFFLINE_MIN_PASSPHRASE) return 0;
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(p)).length;
+  const score = (p.length >= 12 ? 2 : 1) + (p.length >= 16 ? 1 : 0) + (kinds >= 3 ? 1 : 0);
+  return Math.min(4, score) as 1 | 2 | 3 | 4;
+}
+
 export async function saveOfflineCopy(key: CryptoKey, doc: { id: string; type: string; title: string; name: string | null; mime: string | null; bytes: ArrayBuffer }) {
   const details = new TextEncoder().encode(JSON.stringify({ title: doc.title, name: doc.name, mime: doc.mime }));
   // Details length (4 bytes), details, then the file: one sealed blob.

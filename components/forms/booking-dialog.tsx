@@ -26,6 +26,7 @@ import { DatePartsField } from "@/components/forms/date-parts-field";
 import { DateRangePicker } from "@/components/forms/date-range-picker";
 import { AddressField, AirportField, AttachmentsField, AutoMark, DateTimeField, MAX_ATTACHMENT_BYTES, StationField, type PendingFile } from "@/components/bookings/booking-form-fields";
 import { ChoiceChips, MoreDetails, SubmitButton } from "./form-bits";
+import { planningPrefs } from "@/lib/format";
 
 /** Prefill for a new booking (an AI draft, a gap, a duplicate). Never saved until the form is submitted. */
 export type BookingDraft = { [K in keyof Booking]?: Booking[K] | string | number | null };
@@ -99,9 +100,9 @@ function initial(src: BookingDraft | null, zones: Zones | null | undefined, fall
     toLabel: str(b.to_label),
     to: withTz(d.to, x.endTz ?? zones?.end),
     startDate: datePart(b.start_at),
-    startTime: timePart(b.start_at) || (stay && !src?.id && b.start_at ? "14:00" : ""),
+    startTime: timePart(b.start_at) || (stay && !src?.id && b.start_at ? planningPrefs().checkIn : ""),
     endDate: datePart(b.end_at),
-    endTime: timePart(b.end_at) || (stay && !src?.id && b.end_at ? "12:00" : ""),
+    endTime: timePart(b.end_at) || (stay && !src?.id && b.end_at ? planningPrefs().checkOut : ""),
     terminal_from: str(d.terminal_from),
     terminal_to: str(d.terminal_to),
     seat: str(d.seat),
@@ -236,9 +237,9 @@ export function BookingDialog({
       const inAt = p.check_in ?? p.depart;
       const outAt = p.check_out ?? p.arrive;
       put("startDate", inAt?.slice(0, 10));
-      put("startTime", inAt && inAt.length >= 16 ? inAt.slice(11, 16) : inAt ? "14:00" : null);
+      put("startTime", inAt && inAt.length >= 16 ? inAt.slice(11, 16) : inAt ? planningPrefs().checkIn : null);
       put("endDate", outAt?.slice(0, 10));
-      put("endTime", outAt && outAt.length >= 16 ? outAt.slice(11, 16) : outAt ? "12:00" : null);
+      put("endTime", outAt && outAt.length >= 16 ? outAt.slice(11, 16) : outAt ? planningPrefs().checkOut : null);
       put("room_type", p.room_type);
       if (p.guests != null) put("guests", String(p.guests));
     } else {
@@ -502,8 +503,8 @@ export function BookingDialog({
                   onChange={(r) => {
                     set("startDate", r.start);
                     set("endDate", r.end);
-                    if (r.start && !s.startTime) set("startTime", "14:00");
-                    if (r.end && !s.endTime) set("endTime", "12:00");
+                    if (r.start && !s.startTime) set("startTime", planningPrefs().checkIn);
+                    if (r.end && !s.endTime) set("endTime", planningPrefs().checkOut);
                   }}
                 />
               </Field>

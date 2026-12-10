@@ -1,4 +1,5 @@
 import type { ExpenseCategory } from "@/lib/types";
+import { moneyLocale } from "@/lib/format";
 
 /** Currencies offered in pickers (ISO 4217). AZN included on purpose. */
 export const CURRENCIES = [
@@ -13,11 +14,12 @@ const formatters = new Map<string, Intl.NumberFormat>();
 export function formatMoney(amount: number | null | undefined, currency = "USD", opts: { compact?: boolean; decimals?: number } = {}) {
   const value = Number(amount ?? 0);
   const digits = opts.decimals ?? (opts.compact ? 1 : Math.abs(value) >= 1000 ? 0 : 2);
-  const key = `${currency}-${opts.compact ? "c" : "f"}-${digits}`;
+  const locale = moneyLocale();
+  const key = `${locale}-${currency}-${opts.compact ? "c" : "f"}-${digits}`;
   let f = formatters.get(key);
   if (!f) {
     try {
-      f = new Intl.NumberFormat("en-US", {
+      f = new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         notation: opts.compact ? "compact" : "standard",
@@ -25,11 +27,11 @@ export function formatMoney(amount: number | null | undefined, currency = "USD",
         minimumFractionDigits: 0,
       });
     } catch {
-      f = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+      f = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
     }
     formatters.set(key, f);
   }
-  return f.format(value);
+  return f.format(value).replace(/ /g, " ");
 }
 
 export function currencySymbol(currency: string) {

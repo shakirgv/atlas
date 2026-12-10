@@ -37,6 +37,11 @@ import type { Stats } from "@/lib/dashboard-stats";
 import { LanguageGoalCards, type DashboardLanguage } from "./language-card";
 import type { OnThisDayItem } from "@/lib/recap";
 import { useWorkspace } from "@/components/shell/workspace";
+import { useQuietHours } from "@/components/common/use-quiet-hours";
+import type { Prefs } from "@/lib/prefs";
+
+/** Stable empty list, so a muted notifier doesn't re-run its effect. */
+const NONE: never[] = [];
 
 
 function greeting() {
@@ -75,7 +80,10 @@ export function Dashboard({
   checkIns = [],
   packingReminders = [],
   expiries = [],
+  notify,
 }: {
+  /** Settings → Notifications and the daily prompt time: which browser notifications may go out, and when. */
+  notify?: { notify: Prefs["notify"]; quiet: Prefs["quiet"]; zone: string | null; memoryPromptTime: string | null };
   /** Flights whose online check-in opens soon, for the opt-in browser notification. */
   checkIns?: CheckInWatch[];
   /** Documents within 90 days of expiry, for the 90/30/7-day browser notifications. */
@@ -114,6 +122,7 @@ export function Dashboard({
   today: string;
 }) {
   const ws = useWorkspace();
+  const quiet = useQuietHours(notify?.quiet, notify?.zone ?? null);
   const first = displayName.split(" ")[0];
   // The trip's stops and cities, plus home.
   const mapFocus = useMemo(() => [...map.routes.flat().filter((p) => !p.home), ...map.cities, HOME_CITY], [map.routes, map.cities]);
@@ -138,7 +147,7 @@ export function Dashboard({
                 <Plus /> Create a trip
               </Button>
               <Button variant="secondary" asChild>
-                <Link href="/settings#sample">Load sample data</Link>
+                <Link href="/settings/data#sample">Load sample data</Link>
               </Button>
             </div>
           }
@@ -149,9 +158,9 @@ export function Dashboard({
 
   return (
     <PageTransition className="flex flex-col gap-5">
-      <CheckInNotifier flights={checkIns} />
-      <ExpiryNotifier documents={expiries} today={today} />
-      <PackingReminderNotifier reminders={packingReminders} />
+      <CheckInNotifier flights={quiet || notify?.notify.checkin.on === false ? NONE : checkIns} />
+      <ExpiryNotifier documents={quiet || notify?.notify.document_expiry.on === false ? NONE : expiries} today={today} steps={notify?.notify.document_expiry.leads} />
+      <PackingReminderNotifier reminders={quiet || notify?.notify.packing.on === false ? NONE : packingReminders} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="eyebrow">{fmtDate(new Date(), "EEEE, dd MMMM")}{activeTrip ? ` · ${activeTrip.title}` : " · All trips"}</p>
@@ -202,7 +211,7 @@ export function Dashboard({
         </Link>
       )}
 
-      <DailyPrompt days={promptDays ?? []} />
+      <DailyPrompt days={promptDays ?? []} at={notify ? notify.memoryPromptTime : undefined} />
 
       <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
         <StaggerItem className="md:col-span-2 lg:col-span-7">

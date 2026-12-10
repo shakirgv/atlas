@@ -6,6 +6,8 @@ import { requirePageUser } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
 import { withEffectiveStatus } from "@/lib/trip-status";
 import type { Settings, Trip } from "@/lib/types";
+import { setPlanningPrefs, setUnitPrefs } from "@/lib/format";
+import { readPrefs } from "@/lib/prefs";
 
 /** Default trip: ongoing → next upcoming → newest. */
 export function pickDefaultTrip(all: Trip[]): Trip | null {
@@ -46,6 +48,10 @@ export const getScope = cache(async () => {
     supabase.from("settings").select("*").maybeSingle(),
     supabase.from("trips").select("*").order("start_date", { ascending: true, nullsFirst: false }),
   ]);
+  // Dates, times and units on every server-rendered page follow Settings → Units & formats.
+  const prefs = readPrefs((settings as { prefs?: unknown } | null)?.prefs);
+  setUnitPrefs(prefs.units);
+  setPlanningPrefs(prefs.planning);
   // The status every page shows follows the dates; only Planning or Dreaming is chosen by hand.
   const allTrips = withEffectiveStatus(trips ?? [], todayIso());
   const raw = cookieStore.get(ACTIVE_TRIP_COOKIE)?.value;

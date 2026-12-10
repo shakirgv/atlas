@@ -207,7 +207,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-3">
             <Label htmlFor="trip-budget">Total budget ({ws.baseCurrency})</Label>
-            <Link href="/settings" onClick={() => onOpenChange(false)} className="text-xs font-medium text-accent">
+            <Link href="/settings/account#profile" onClick={() => onOpenChange(false)} className="text-xs font-medium text-accent">
               Change in Settings
             </Link>
           </div>

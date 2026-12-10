@@ -351,7 +351,7 @@ function CashPlanCard({ expenses, cash, currencies, rates, baseCurrency, margin 
           <span className="text-muted">
             {" "}
             (rates with a {margin}% exchange margin,{" "}
-            <Link href="/settings" className="underline underline-offset-2">
+            <Link href="/settings/travel#planning" className="underline underline-offset-2">
               change it in Settings
             </Link>
             ).

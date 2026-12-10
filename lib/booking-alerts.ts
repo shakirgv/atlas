@@ -35,7 +35,10 @@ export function checkInWindow(b: Booking, zones: Zones): { opens: Date; departs:
   return { opens: new Date(departs.getTime() - link.hours * 3_600_000), departs, url: link.url, known: link.known };
 }
 
-export function bookingAlerts(list: AlertBooking[], now: Date, today: string): Alert[] {
+/** Leads in days: how early a payment due date and the end of free cancellation show up. */
+export function bookingAlerts(list: AlertBooking[], now: Date, today: string, leads: { payment?: number; cancel?: number } = {}): Alert[] {
+  const payLead = leads.payment ?? PAYMENT_DUE_DAYS;
+  const cancelLead = leads.cancel ?? 3;
   const out: Alert[] = [];
   for (const item of list) {
     const b = item.booking;
@@ -45,7 +48,7 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string): A
     const due = paymentDue(b);
     if (due?.due) {
       const n = daysTo(due.due, today);
-      if (n <= PAYMENT_DUE_DAYS && n >= -1) {
+      if (n <= payLead && n >= -1) {
         const amount = due.amount != null && due.amount > 0 ? formatMoney(due.amount, due.currency ?? "USD") : null;
         out.push({
           id: `pay-${b.id}`,
@@ -60,7 +63,7 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string): A
     }
 
     const cancel = cancelState(b, item.zones, now);
-    if (cancel?.tone === "soon") {
+    if (cancel && cancel.tone !== "expired" && cancel.daysLeft <= cancelLead) {
       out.push({
         id: `cancel-${b.id}`,
         level: "warning",

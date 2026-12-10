@@ -12,9 +12,10 @@ import { cn, pluralize } from "@/lib/utils";
 import { GeoStatusChip } from "@/components/common/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { fmtDistance } from "@/lib/format";
 
 const nf = new Intl.NumberFormat("en-GB");
-const fmtKm = (km: number) => `${nf.format(Math.round(km))} km`;
+const fmtKm = (km: number) => fmtDistance(km, { digits: 0 });
 function fmtHours(h: number) {
   const total = Math.round(h * 60);
   const hh = Math.floor(total / 60);

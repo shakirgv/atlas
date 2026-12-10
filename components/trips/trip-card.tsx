@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { MoreHorizontal, Plane } from "lucide-react";
 import { Cover } from "@/components/common/cover";
-import { TripStatusChip } from "@/components/common/status-chip";
+import { SampleChip, TripStatusChip } from "@/components/common/status-chip";
 import { Hint } from "@/components/ui/hint";
 import { fmtRange } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -74,6 +74,7 @@ export function TripCard({ trip, baseCurrency }: { trip: TripListItem; baseCurre
         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
           <Flags countries={trip.countries} onPhoto />
           <span className="flex items-center gap-1.5">
+            {trip.sample ? <SampleChip onPhoto /> : null}
             <TripStatusChip status={trip.status} onPhoto />
             <MenuButton trip={trip} onPhoto />
           </span>

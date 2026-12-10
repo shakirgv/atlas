@@ -6,6 +6,7 @@ import { formatLocalTime } from "@/lib/timezones";
 import { useClimate } from "@/hooks/use-climate";
 import { Skeleton } from "@/components/ui/misc";
 import { VerdictChip } from "./verdict-chip";
+import { fmtTemp } from "@/lib/format";
 
 /** Sunrise to sunset on the middle day of the stay, in the city's own time when its zone is known. */
 function DaylightLine({ stop }: { stop: ClimateStop }) {
@@ -57,7 +58,7 @@ export function CityVerdicts({ stops }: { stops: ClimateStop[] }) {
                     {n && (
                       <>
                         <span className="inline-flex items-center gap-1">
-                          <Thermometer className="size-3.5 text-muted" /> {n.tmin} to {n.tmax} °C
+                          <Thermometer className="size-3.5 text-muted" /> {fmtTemp(n.tmin, { unit: false })} to {fmtTemp(n.tmax)}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <CloudRain className="size-3.5 text-muted" /> {n.wetDays === 1 ? "≈1 rain or snow day" : `≈${n.wetDays} rain or snow days`}

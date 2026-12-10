@@ -5,6 +5,9 @@ import { TripsView } from "@/components/trips/trips-view";
 
 export const metadata: Metadata = { title: "Trips" };
 
+/** "Enrich this trip" in the trip menu runs one enrichment batch (up to ~2 minutes). */
+export const maxDuration = 120;
+
 export default async function TripsPage() {
   const { supabase, scope } = await getScope();
   const trips = await loadTripList(supabase, scope.trips, scope.settings);

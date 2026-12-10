@@ -8,7 +8,7 @@ import Link from "next/link";
 import { setActiveTrip } from "@/actions/workspace";
 import { Cover } from "@/components/common/cover";
 import { HeroButton } from "@/components/common/hero";
-import { TripStatusChip } from "@/components/common/status-chip";
+import { SampleChip, TripStatusChip } from "@/components/common/status-chip";
 import { CoverActions } from "@/components/cover/cover-actions";
 import { TripDialog } from "@/components/forms/trip-dialog";
 import { useWorkspace } from "@/components/shell/workspace";
@@ -56,7 +56,10 @@ export function TripHero({
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(0_0_0/0.3)_0%,rgb(0_0_0/0.05)_30%,rgb(0_0_0/0.35)_60%,rgb(0_0_0/0.8)_100%)]" />
         <div className="relative flex min-h-[300px] flex-col justify-between gap-6 p-4 sm:min-h-[340px] sm:p-6 md:min-h-[380px]">
           <div className="flex items-start justify-between gap-2">
-            <TripStatusChip status={trip.status as TripStatus} onPhoto />
+            <span className="flex items-center gap-1.5">
+              <TripStatusChip status={trip.status as TripStatus} onPhoto />
+              {trip.is_sample ? <SampleChip onPhoto /> : null}
+            </span>
             <div className="flex items-center gap-1.5">
               <CoverActions kind="trip" id={trip.id} attribution={attribution} />
               <TripMenu

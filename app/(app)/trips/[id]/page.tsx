@@ -38,6 +38,9 @@ function Section({ tab, ctx, tripId, query }: { tab: Exclude<TripTab, "overview"
   }
 }
 
+/** "Enrich this trip" in the trip menu runs one enrichment batch (up to ~2 minutes). */
+export const maxDuration = 120;
+
 export default async function TripPage({ params, searchParams }: PageProps<"/trips/[id]">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const ctx = await getScope();

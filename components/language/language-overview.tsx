@@ -135,7 +135,7 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
           <Plus /> Add
         </Button>
         <Button variant="ghost" asChild className="ml-auto">
-          <Link href="/settings#language">
+          <Link href="/settings/travel#language">
             <Settings2 /> Language settings
           </Link>
         </Button>

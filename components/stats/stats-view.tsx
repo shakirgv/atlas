@@ -19,12 +19,13 @@ import { CalendarHeatmap, TripsTimeline } from "./stats-charts";
 import { AchievementsCard, FlagCollection } from "./stats-collection";
 import { ShareStatsDialog } from "./share-stats-dialog";
 import { useYearParam, YearFilterControl } from "./year-filter";
+import { planningPrefs } from "@/lib/format";
 
 export function StatsView({ input, initialYear, hasTrips }: { input: StatsInput; initialYear: YearFilter; hasTrips: boolean }) {
   const model = useMemo(() => buildModel(input), [input]);
   const years = useMemo(() => statsYears(model), [model]);
   const [year, setYear] = useYearParam(initialYear);
-  const [showDream, setShowDream] = useState(false);
+  const [showDream, setShowDream] = useState(() => planningPrefs().showDreamTrips);
   const [sharing, setSharing] = useState(false);
   const v = useMemo(() => computeStats(model, year), [model, year]);
   const tl = useMemo(() => timeline(model), [model]);

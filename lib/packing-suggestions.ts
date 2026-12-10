@@ -4,6 +4,7 @@
  * Pure: server, browser and tests.
  */
 import { findSame } from "@/lib/packing";
+import { fmtTemp } from "@/lib/format";
 
 export type SuggestionGroup = "climate" | "length" | "documents" | "bookings" | "power" | "money";
 export const SUGGESTION_GROUPS: readonly SuggestionGroup[] = ["climate", "length", "documents", "bookings", "power", "money"];
@@ -62,7 +63,7 @@ export type Suggestion = {
   bookingId: string | null;
 };
 
-const deg = (t: number) => `${Math.round(t) < 0 ? "−" : ""}${Math.abs(Math.round(t))}°C`;
+const deg = (t: number) => fmtTemp(t).replace(/^-/, "−");
 const transport = new Set(["flight", "train", "bus", "ferry"]);
 const stays = new Set(["hotel", "hostel", "apartment"]);
 /** Labels for entry checklist starters, as things to carry. A custom checklist item keeps its own words. */

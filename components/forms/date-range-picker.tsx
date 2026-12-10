@@ -5,7 +5,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { fmtRange, isoDate, MONTH_NAMES, toDate, WEEK_STARTS_ON } from "@/lib/dates";
+import { fmtRange, isoDate, MONTH_NAMES, toDate, weekStartsOn } from "@/lib/dates";
 import { lengthText } from "@/lib/trip-status";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ export type Range = { start: string; end: string };
 /** The day a calendar key moves to: arrows a day or a week, Home and End the week, Page Up and Down a month (Shift: a year). */
 export function dayForKey(e: Pick<React.KeyboardEvent, "key" | "shiftKey">, day: string): Date | null {
   const d = toDate(day)!;
-  const weekday = (getDay(d) - WEEK_STARTS_ON + 7) % 7;
+  const weekday = (getDay(d) - weekStartsOn() + 7) % 7;
   switch (e.key) {
     case "ArrowLeft": return addDays(d, -1);
     case "ArrowRight": return addDays(d, 1);
@@ -58,7 +58,7 @@ export function Month({
   onHover: (day: string) => void;
   onKey: (e: React.KeyboardEvent, day: string) => void;
 }) {
-  const lead = (getDay(month) - WEEK_STARTS_ON + 7) % 7;
+  const lead = (getDay(month) - weekStartsOn() + 7) % 7;
   const days = endOfMonth(month).getDate();
   // While the end is still open, the days under the pointer show what would be picked.
   const end = range.end || (range.start && hover > range.start ? hover : "");
@@ -68,7 +68,7 @@ export function Month({
         {format(month, "MMMM yyyy")}
       </p>
       <div className="grid grid-cols-7 text-center text-[11px] text-muted" aria-hidden>
-        {WEEKDAYS.map((d) => (
+        {(weekStartsOn() === 0 ? [WEEKDAYS[6]!, ...WEEKDAYS.slice(0, 6)] : WEEKDAYS).map((d) => (
           <span key={d} className="py-1">
             {d}
           </span>
@@ -148,7 +148,7 @@ export function DateRangePicker({ id, value, onChange, defaultOpen = false, min,
   };
   const onKey = (e: React.KeyboardEvent, day: string) => {
     const d = toDate(day)!;
-    const weekday = (getDay(d) - WEEK_STARTS_ON + 7) % 7;
+    const weekday = (getDay(d) - weekStartsOn() + 7) % 7;
     const next =
       e.key === "ArrowLeft"
         ? addDays(d, -1)

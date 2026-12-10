@@ -1,6 +1,6 @@
 /** Tick marks for the route timeline. How fine they are follows how many days are in view. Pure. */
 import { addDays, addMonths, addYears, differenceInCalendarDays, format, startOfMonth, startOfWeek, startOfYear } from "date-fns";
-import { toDate, WEEK_STARTS_ON } from "@/lib/dates";
+import { toDate, weekStartsOn } from "@/lib/dates";
 
 export type TickUnit = "day" | "week" | "month" | "year";
 
@@ -17,7 +17,7 @@ export function timelineTicks({ start, total, width, zoom, gap = 44 }: { start: 
   if (!first || total < 1) return [];
   const unit = tickUnit(Math.ceil(total / zoom));
   let date =
-    unit === "day" ? first : unit === "week" ? startOfWeek(first, { weekStartsOn: WEEK_STARTS_ON }) : unit === "month" ? startOfMonth(first) : startOfYear(first);
+    unit === "day" ? first : unit === "week" ? startOfWeek(first, { weekStartsOn: weekStartsOn() }) : unit === "month" ? startOfMonth(first) : startOfYear(first);
   const step = (d: Date) => (unit === "day" ? addDays(d, 1) : unit === "week" ? addDays(d, 7) : unit === "month" ? addMonths(d, 1) : addYears(d, 1));
   if (date < first) date = step(date);
   const ticks: Tick[] = [];

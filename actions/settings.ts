@@ -3,7 +3,10 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { homeSchema, settingsSchema, type HomeInput } from "@/lib/validation";
 import { tzForCoords } from "@/lib/server/tz-lookup";
-import { fail, isMissingSchema, MIGRATION_014, MIGRATION_024, must, ok, refreshAll } from "@/actions/_util";
+import { fail, isMissingSchema, MIGRATION_014, MIGRATION_024, MIGRATION_028, must, ok, refreshAll } from "@/actions/_util";
+import { historicalRates } from "@/lib/server/fx-history";
+import { mergePrefs, readPrefs, type Prefs, type PrefsPatch } from "@/lib/prefs";
+import type { Json } from "@/lib/database.types";
 import { getRates } from "@/lib/fx";
 import { rateToBase, round2 } from "@/lib/money";
 import type { ActionResult } from "@/lib/types";
@@ -123,6 +126,117 @@ export async function setPassportCountry(code: string): Promise<ActionResult> {
     must(await supabase.from("settings").upsert({ user_id: user.id, passport_country: value }, { onConflict: "user_id" }));
     refreshAll();
     return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Settings → one preference (units, planning defaults, notifications…). Merged into settings.prefs. */
+export async function savePrefs(patch: PrefsPatch): Promise<ActionResult<Prefs>> {
+  try {
+    const { supabase, user } = await requireUser();
+    const { data: row, error } = await supabase.from("settings").select("*").maybeSingle();
+    if (error) throw new Error(error.message);
+    if (row && !("prefs" in row)) throw new Error(MIGRATION_028);
+    const next = mergePrefs(readPrefs((row as { prefs?: unknown } | null)?.prefs), patch);
+    const res = await supabase.from("settings").upsert({ user_id: user.id, prefs: next as unknown as Json } as never, { onConflict: "user_id" });
+    if (isMissingSchema(res.error)) throw new Error(MIGRATION_028);
+    must(res);
+    refreshAll();
+    return ok(next);
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Passport country or birth date, each saved on its own (no Save button). */
+export async function saveIdentityField(input: { passport_country?: string | null; birth_date?: string | null }): Promise<ActionResult> {
+  try {
+    const { supabase, user } = await requireUser();
+    const d = z
+      .object({
+        passport_country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Pick a country").nullable().optional(),
+        birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a full date").nullable().optional(),
+      })
+      .parse(input);
+    if (d.birth_date && d.birth_date > new Date().toISOString().slice(0, 10)) throw new Error("The birth date can't be in the future");
+    const res = await supabase.from("settings").upsert({ user_id: user.id, ...d } as never, { onConflict: "user_id" });
+    if (d.birth_date !== undefined && isMissingSchema(res.error)) throw new Error(MIGRATION_014.replace("Home and passport are saved. ", ""));
+    must(res);
+    refreshAll();
+    return ok();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/**
+ * Step 1 of a base currency change: switch the currency and convert budgets and caps at today's rate.
+ * The expenses are recalculated afterwards in batches (recalcBaseAmounts), with progress in the page.
+ */
+export async function changeBaseCurrency(code: string): Promise<ActionResult<{ total: number; capsConverted: boolean }>> {
+  try {
+    const { supabase, user } = await requireUser();
+    const next = z.string().regex(/^[A-Z]{3}$/, "Pick a currency").parse(code);
+    const existing = must(await supabase.from("settings").select("base_currency").maybeSingle());
+    const prev = existing?.base_currency ?? "USD";
+    must(await supabase.from("settings").upsert({ user_id: user.id, base_currency: next }, { onConflict: "user_id" }));
+    let capsConverted = false;
+    if (prev !== next) {
+      const rates = await getRates(next);
+      const factor = rateToBase(rates, prev);
+      if (factor) {
+        capsConverted = true;
+        const conv = (v: number | null | undefined) => (v === null || v === undefined ? v : round2(Number(v) * factor));
+        const trips = must(await supabase.from("trips").select("*"));
+        for (const t of trips) {
+          const row = t as typeof t & { transit_cap?: number | null; category_limits?: Record<string, number> };
+          const limits = row.category_limits && typeof row.category_limits === "object" ? Object.fromEntries(Object.entries(row.category_limits).map(([k, v]) => [k, round2(Number(v) * factor)])) : undefined;
+          const patch: Record<string, unknown> = { total_budget: conv(row.total_budget) };
+          if ("transit_cap" in row) patch.transit_cap = conv(row.transit_cap);
+          if (limits) patch.category_limits = limits;
+          must(await supabase.from("trips").update(patch as never).eq("id", t.id));
+        }
+        const stops = must(await supabase.from("trip_countries").select("id, budget").not("budget", "is", null));
+        for (const s of stops) must(await supabase.from("trip_countries").update({ budget: conv(s.budget) }).eq("id", s.id));
+      }
+    }
+    const { count } = await supabase.from("expenses").select("id", { count: "exact", head: true });
+    refreshAll();
+    return ok({ total: count ?? 0, capsConverted });
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+const RECALC_BATCH = 100;
+
+/**
+ * Step 2: one batch of expenses re-expressed in the base currency at the rate of their own date, or
+ * today's rate when the date's rate isn't known. Call with the returned offset until done.
+ */
+export async function recalcBaseAmounts(offset: number): Promise<ActionResult<{ done: number; total: number; finished: boolean }>> {
+  try {
+    const { supabase } = await requireUser();
+    const from = z.number().int().min(0).parse(offset);
+    const settings = must(await supabase.from("settings").select("base_currency").maybeSingle());
+    const base = settings?.base_currency ?? "USD";
+    const { count } = await supabase.from("expenses").select("id", { count: "exact", head: true });
+    const rows = must(await supabase.from("expenses").select("id, amount, currency, date").order("id").range(from, from + RECALC_BATCH - 1));
+    const today = await getRates(base);
+    const byCurrency = new Map<string, string[]>();
+    for (const r of rows) if (r.currency !== base) byCurrency.set(r.currency, [...(byCurrency.get(r.currency) ?? []), r.date]);
+    const history = new Map<string, Map<string, number>>();
+    await Promise.all([...byCurrency].map(async ([cur, dates]) => history.set(cur, await historicalRates(cur, base, dates))));
+    for (const r of rows) {
+      const fx = r.currency === base ? 1 : (history.get(r.currency)?.get(r.date) ?? rateToBase(today, r.currency));
+      if (!fx) continue;
+      await supabase.from("expenses").update({ fx_rate: fx, amount_base: round2(Number(r.amount) * fx) }).eq("id", r.id);
+    }
+    const done = Math.min(from + rows.length, count ?? from + rows.length);
+    const finished = rows.length < RECALC_BATCH;
+    if (finished) refreshAll();
+    return ok({ done, total: count ?? done, finished });
   } catch (e) {
     return fail(e);
   }

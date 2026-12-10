@@ -23,6 +23,11 @@ export type Database = {
           }
         },"public": {
           Tables: {
+"mfa_recovery_codes": { Row: { "id": string, "user_id": string, "code_hash": string, "used_at": string | null, "created_at": string }; ComputedFields: never; Insert: { "id"?: string, "user_id": string, "code_hash": string, "used_at"?: string | null, "created_at"?: string }; Update: { "id"?: string, "user_id"?: string, "code_hash"?: string, "used_at"?: string | null, "created_at"?: string }; Relationships: [] },
+"mfa_recovery_secrets": { Row: { "user_id": string, "factor_id": string, "secret_enc": string, "created_at": string }; ComputedFields: never; Insert: { "user_id": string, "factor_id": string, "secret_enc": string, "created_at"?: string }; Update: { "user_id"?: string, "factor_id"?: string, "secret_enc"?: string, "created_at"?: string }; Relationships: [] },
+"session_meta": { Row: { "session_id": string, "user_id": string, "country": string | null, "new_device": boolean, "created_at": string }; ComputedFields: never; Insert: { "session_id": string, "user_id"?: string, "country"?: string | null, "new_device"?: boolean, "created_at"?: string }; Update: { "session_id"?: string, "user_id"?: string, "country"?: string | null, "new_device"?: boolean, "created_at"?: string }; Relationships: [] },
+"activity_events": { Row: { "id": string, "user_id": string, "category": string, "action": string, "detail": string | null, "new_device": boolean, "created_at": string }; ComputedFields: never; Insert: { "id"?: string, "user_id"?: string, "category": string, "action": string, "detail"?: string | null, "new_device"?: boolean, "created_at"?: string }; Update: { "id"?: string, "user_id"?: string, "category"?: string, "action"?: string, "detail"?: string | null, "new_device"?: boolean, "created_at"?: string }; Relationships: [] },
+"duplicate_dismissals": { Row: { "id": string, "user_id": string, "kind": string, "pair_key": string, "created_at": string }; ComputedFields: never; Insert: { "id"?: string, "user_id"?: string, "kind": string, "pair_key": string, "created_at"?: string }; Update: { "id"?: string, "user_id"?: string, "kind"?: string, "pair_key"?: string, "created_at"?: string }; Relationships: [] },
 "document_events": { Row: { "id": string, "user_id": string, "document_id": string | null, "document_title": string | null, "action": string, "detail": string | null, "created_at": string }; ComputedFields: never; Insert: { "id"?: string, "user_id"?: string, "document_id"?: string | null, "document_title"?: string | null, "action": string, "detail"?: string | null, "created_at"?: string }; Update: { "id"?: string, "user_id"?: string, "document_id"?: string | null, "document_title"?: string | null, "action"?: string, "detail"?: string | null, "created_at"?: string }; Relationships: [] },
 "emergency_links": { Row: { "id": string, "user_id": string, "token_hash": string, "code_hash": string, "code_salt": string, "document_ids": string[], "label": string | null, "expires_at": string, "revoked_at": string | null, "access_count": number, "failed_attempts": number, "locked_until": string | null, "session_hash": string | null, "session_until": string | null, "last_access_at": string | null, "created_at": string }; ComputedFields: never; Insert: { "id"?: string, "user_id"?: string, "token_hash": string, "code_hash": string, "code_salt": string, "document_ids": string[], "label"?: string | null, "expires_at": string, "revoked_at"?: string | null, "access_count"?: number, "failed_attempts"?: number, "locked_until"?: string | null, "session_hash"?: string | null, "session_until"?: string | null, "last_access_at"?: string | null, "created_at"?: string }; Update: { "id"?: string, "user_id"?: string, "token_hash"?: string, "code_hash"?: string, "code_salt"?: string, "document_ids"?: string[], "label"?: string | null, "expires_at"?: string, "revoked_at"?: string | null, "access_count"?: number, "failed_attempts"?: number, "locked_until"?: string | null, "session_hash"?: string | null, "session_until"?: string | null, "last_access_at"?: string | null, "created_at"?: string }; Relationships: [] },
 "memory_prompt_skips": { Row: { "user_id": string, "trip_id": string, "date": string, "created_at": string }; ComputedFields: never; Insert: { "user_id"?: string, "trip_id": string, "date": string, "created_at"?: string }; Update: { "user_id"?: string, "trip_id"?: string, "date"?: string, "created_at"?: string }; Relationships: [] },
@@ -484,14 +489,14 @@ isOneToOne: false
     }
                   ]
                 },"settings": {
-                  Row: {"exchange_margin"?: number,
+                  Row: {"exchange_margin"?: number,"prefs"?: Json,"last_backup_at"?: string | null,
                     "base_currency": string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at": string,"display_name": string | null,"home_city": string | null,"home_lat": number | null,"home_lng": number | null,"home_timezone": string | null,"lock_timeout_minutes": number,"passport_country": string | null,"theme": string,"user_id": string
                   }
                   ComputedFields: never
-                  Insert: {"exchange_margin"?: number,
+                  Insert: {"exchange_margin"?: number,"prefs"?: Json,"last_backup_at"?: string | null,
                     "base_currency"?: string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
                   }
-                  Update: {"exchange_margin"?: number,
+                  Update: {"exchange_margin"?: number,"prefs"?: Json,"last_backup_at"?: string | null,
                     "base_currency"?: string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
                   }
                   Relationships: [
@@ -565,7 +570,16 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "atlas_emergency_claim":
+            "atlas_sessions":
+{ Args: Record<PropertyKey, never>; Returns: { id: string; created_at: string; last_active_at: string; user_agent: string | null; current: boolean }[]
+                           },
+"atlas_session_end":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"atlas_storage_files":
+{ Args: Record<PropertyKey, never>; Returns: { bucket: string; name: string; size: number; created_at: string }[]
+                           },
+"atlas_emergency_claim":
 { Args: { "p_id": string }; Returns: boolean
                            },
 "atlas_emergency_success":

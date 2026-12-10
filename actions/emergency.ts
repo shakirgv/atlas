@@ -1,6 +1,7 @@
 "use server";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
+import { logActivity } from "@/lib/server/activity";
 import { assertDocumentOpen } from "@/lib/vault";
 import { isSharingEnabled } from "@/lib/supabase/admin";
 import { logDocumentEvent } from "@/lib/server/document-events";
@@ -32,7 +33,7 @@ const createSchema = z.object({
  */
 export async function createEmergencyLink(input: z.input<typeof createSchema>): Promise<ActionResult<{ token: string; code: string; expiresAt: string }>> {
   try {
-    const { supabase } = await requireUser();
+    const { supabase, user } = await requireUser();
     if (!isSharingEnabled()) throw new Error("Emergency links need sharing to be set up on the server (SUPABASE_SERVICE_ROLE_KEY).");
     const d = createSchema.parse(input);
     const ids = [...new Set(d.documentIds)];
@@ -56,6 +57,7 @@ export async function createEmergencyLink(input: z.input<typeof createSchema>): 
     if (isMissingSchema(res.error)) throw new Error(MIGRATION_027);
     must(res);
     for (const doc of docs) await logDocumentEvent(supabase, { documentId: doc.id, title: doc.title, action: "emergency_created", detail: d.label ? `${d.label}, ${d.hours} h` : `${d.hours} h` });
+    await logActivity(supabase, user.id, { category: "share", action: "Created an emergency link", detail: `${docs.length} ${docs.length === 1 ? "document" : "documents"}, ${d.hours} h` });
     refreshAll();
     return ok({ token: s.token, code: s.code, expiresAt });
   } catch (e) {

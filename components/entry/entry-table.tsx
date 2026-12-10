@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { EntryDisplayChip } from "./entry-chips";
 import { EntryBulkBar } from "./entry-bulk-bar";
 import { passportBanners, sortEntryRows, type EntrySort, type EntryTrip } from "@/lib/entry-table";
+import { planningPrefs } from "@/lib/format";
 
 type Filter = "all" | "attention" | "ready" | "to_apply" | "applied";
 type Sort = EntrySort;
@@ -68,7 +69,7 @@ export function EntryTable({
   const desktop = useMediaQuery("(min-width: 768px)", true);
   const [filter, setFilter] = useState<Filter>("all");
   const [trip, setTrip] = useState<string>(defaultTrip ?? ALL_TRIPS);
-  const [withDream, setWithDream] = useState(false);
+  const [withDream, setWithDream] = useState(() => planningPrefs().showDreamTrips);
   const [query, setQuery] = useState("");
   const [continent, setContinent] = useState<string>(ALL_CONTINENTS);
   const [grouped, setGrouped] = useState(false);

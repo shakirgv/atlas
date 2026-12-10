@@ -38,7 +38,9 @@ async function loadMemoryCounts(supabase: Supa, tripIds: string[]): Promise<Stat
 
 /** Everything the Travel Stats and Achievements pages compute from, ready to send to the browser. */
 export async function loadStatsInput(rawYear: string | string[] | undefined): Promise<{ input: StatsInput; year: YearFilter; hasTrips: boolean }> {
-  const { supabase, scope } = await getScope();
+  const { supabase, scope: full } = await getScope();
+  // Sample trips are a demo: they stay out of every count.
+  const scope = { ...full, trips: full.trips.filter((t) => !t.is_sample) };
   const allIds = scope.trips.map((t) => t.id);
   const [g, map, memories] = await Promise.all([
     loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true, days: true }),

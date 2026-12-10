@@ -3,6 +3,7 @@ import { pluralize } from "@/lib/plural";
 import { Ban, CircleCheck, CircleHelp, FileWarning, type LucideIcon, Send } from "lucide-react";
 import { daysBetween, fmtDate, isoDate, shiftIso, toDate } from "@/lib/dates";
 import { ENTRY_STATUSES, REQUIREMENT_TYPES, type EntryRequirement, type EntryStatus, type RequirementType } from "@/lib/types";
+import { planningPrefs } from "@/lib/format";
 
 /** Opened by "Check official sources" when I have not saved a link for the country yet. */
 export const IATA_TRAVEL_CENTRE = "https://www.iatatravelcentre.com/";
@@ -81,7 +82,7 @@ export const APPLY_REMIND_DAYS = 30;
 
 /** "Apply by" worked out from the processing time: arrival − processing days − 14 days. */
 export function applyByFromProcessing(type: RequirementType | string | null | undefined, arrive: string | null | undefined, processingDays: number | null | undefined) {
-  return arrive && processingDays && needsApplication(type) ? shiftIso(arrive, -(processingDays + APPLY_BUFFER_DAYS)) : null;
+  return arrive && processingDays && needsApplication(type) ? shiftIso(arrive, -(processingDays + planningPrefs().visaBufferDays)) : null;
 }
 
 /** The apply-by date that counts: the one I typed, else the one from the processing time. */

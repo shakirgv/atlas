@@ -9,6 +9,7 @@ import { fmtNumber, posterProjection, textSizes, type Framing, type PosterData, 
 import { transportMeta, TRANSPORT_META } from "@/lib/transport";
 import { TRANSPORT_MODES } from "@/lib/types";
 import { buildRouteLegs, GHOST_DASH, modesInUse } from "./world-map";
+import { fmtDistance } from "@/lib/format";
 
 export type PosterFonts = { display: string; body: string; hand: string; mono: string };
 
@@ -416,7 +417,7 @@ function Postcard({ plan, data, palette: p, fonts, show, attribution, watermark,
       )}
       {has.tripStats && stats && boxes.tripStats && (
         <text x={boxes.tripStats.x} y={boxes.tripStats.y + t.list * 1.15} fontFamily={fonts.hand} fontSize={t.list * 1.25} fill={p.ink}>
-          {[`${fmtNumber(stats.km)} km`, `${stats.cities} ${stats.cities === 1 ? "city" : "cities"}`, stats.days ? `${stats.days} ${stats.days === 1 ? "day" : "days"}` : null].filter(Boolean).join("  ·  ")}
+          {[fmtDistance(stats.km, { digits: 0 }), `${stats.cities} ${stats.cities === 1 ? "city" : "cities"}`, stats.days ? `${stats.days} ${stats.days === 1 ? "day" : "days"}` : null].filter(Boolean).join("  ·  ")}
         </text>
       )}
       {has.cityList && listBox && (

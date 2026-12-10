@@ -66,12 +66,18 @@ const coverTracked = (r: { cover_status: string | null; cover_attempts: number; 
   checkedAt: r.cover_checked_at,
 });
 
-const COVER_COLS = "cover_path, cover_status, cover_attempts, cover_checked_at, user_id";
+const COVER_COLS = "cover_path, cover_status, cover_attempts, cover_checked_at, cover_error, user_id";
 
-async function loadRoute(db: Db, userId?: string) {
+/**
+ * The route to work on. With `tripIds`, only those trips (a sample trip too, when asked for by name);
+ * otherwise every trip except sample trips, which are left alone unless chosen.
+ */
+async function loadRoute(db: Db, userId?: string, tripIds?: string[]) {
   const mine = <Q extends { eq: (c: "user_id", v: string) => Q }>(q: Q) => (userId ? q.eq("user_id", userId) : q);
-  const trips = await pageAll((a, b) => mine(db.from("trips").select("id, start_date, created_at")).range(a, b));
-  const countries = await pageAll((a, b) => mine(db.from("trip_countries").select(`id, trip_id, country_code, order_index, ${COVER_COLS}`)).range(a, b));
+  const allTrips = await pageAll((a, b) => mine(db.from("trips").select("id, start_date, end_date, created_at, is_sample")).range(a, b));
+  const trips = tripIds ? allTrips.filter((t) => tripIds.includes(t.id)) : allTrips.filter((t) => !t.is_sample);
+  const keep = new Set(trips.map((t) => t.id));
+  const countries = (await pageAll((a, b) => mine(db.from("trip_countries").select(`id, trip_id, country_code, order_index, ${COVER_COLS}`)).range(a, b))).filter((c) => keep.has(c.trip_id));
   const cities = must(
     await selectInBatches(
       countries.map((c) => c.id),
@@ -102,11 +108,11 @@ const GEO: Provider[] = ["tomtom", "photon", "nominatim"];
 export async function runBatch(
   db: Db,
   meter: Meter,
-  opts: { userId?: string; geocodeSize?: number; coverSize?: number; deadline: number },
+  opts: { userId?: string; tripIds?: string[]; geocodeSize?: number; coverSize?: number; deadline: number },
 ): Promise<BatchResult> {
   const out = emptyResult();
   const now = Date.now();
-  const route = await loadRoute(db, opts.userId);
+  const route = await loadRoute(db, opts.userId, opts.tripIds);
   const s = searches();
   const geoAvailable = () => GEO.some((p) => (p !== "tomtom" || s.tomtom) && meter.canUse(p));
 
@@ -231,7 +237,7 @@ export async function runBatch(
 const did = (r: BatchResult) => r.geocoded + r.geocodeNotFound + r.geocodeErrors + r.covers + r.coverNotFound + r.coverErrors;
 
 /** Batches until the time budget is spent, nothing is left, or the caps stop progress. */
-export async function runEnrichment(db: Db, opts: { userId?: string; budgetMs: number; maxRounds?: number }) {
+export async function runEnrichment(db: Db, opts: { userId?: string; tripIds?: string[]; budgetMs: number; maxRounds?: number }) {
   const started = Date.now();
   const deadline = started + opts.budgetMs;
   const meter = await new Meter(usageStore(db)).init();
@@ -239,7 +245,7 @@ export async function runEnrichment(db: Db, opts: { userId?: string; budgetMs: n
   let rounds = 0;
   // A round takes up to ~60 s (25 places at Photon's 1 per second, plus covers); don't start one without room.
   while (rounds < (opts.maxRounds ?? 20) && deadline - Date.now() > 45_000) {
-    const r = await runBatch(db, meter, { userId: opts.userId, deadline });
+    const r = await runBatch(db, meter, { userId: opts.userId, tripIds: opts.tripIds, deadline });
     rounds++;
     for (const k of Object.keys(total) as (keyof BatchResult)[]) if (k !== "capped") total[k] += r[k];
     total.capped = [...new Set([...total.capped, ...r.capped])];
@@ -258,37 +264,56 @@ export type EnrichmentStatus = {
   failed: FailedItem[];
 };
 
-export async function enrichmentStatus(db: Db, userId: string): Promise<EnrichmentStatus> {
-  const count = async (q: PromiseLike<{ count: number | null; error: { message: string; code?: string } | null }>) => {
-    const { count: n, error } = await q;
-    if (error) throw Object.assign(new Error(error.message), { code: error.code });
-    return n ?? 0;
+const gaveUp = (status: string | null, attempts: number) => isFailed({ status, attempts, checkedAt: null });
+const norm = (s: string) => s.trim().toLowerCase();
+
+/**
+ * What is still missing within a scope (one trip, or all trips), counted once per real thing: a country
+ * in three trips is one country, a city is its name in its country, a place its name in its city. A thing
+ * counts as missing when any of its rows still lacks the value.
+ */
+export async function enrichmentStatus(db: Db, userId: string, tripId: string | null = null): Promise<EnrichmentStatus> {
+  const route = await loadRoute(db, userId, tripId ? [tripId] : undefined);
+  const places = must(
+    await selectInBatches(
+      route.cities.map((c) => c.id),
+      (chunk) => db.from("places").select("id, name, city_id, lat, lng, cover_path, geocode_status, geocode_attempts, geocode_error, cover_status, cover_attempts, cover_error").in("city_id", chunk),
+    ),
+  );
+  const code = (tcId: string) => route.countryById.get(tcId)?.country_code.trim() ?? "";
+  const cityKey = (cityId: string) => {
+    const c = route.cityById.get(cityId);
+    return c ? `${code(c.trip_country_id)}|${norm(c.name)}` : cityId;
   };
-  const head = { count: "exact" as const, head: true };
-  const [placesMissingCoords, countries, cities, places] = await Promise.all([
-    count(db.from("places").select("id", head).eq("user_id", userId).or("lat.is.null,lng.is.null")),
-    count(db.from("trip_countries").select("id", head).eq("user_id", userId).is("cover_path", null)),
-    count(db.from("cities").select("id", head).eq("user_id", userId).is("cover_path", null)),
-    count(db.from("places").select("id", head).eq("user_id", userId).is("cover_path", null)),
-  ]);
+  const unique = <T,>(rows: T[], key: (r: T) => string) => new Set(rows.map(key)).size;
+
+  const placesNoCoords = places.filter((p) => p.lat === null || p.lng === null);
   const meter = await new Meter(usageStore(db)).init();
   const usage = PROVIDERS.map((p) => ({ provider: p, ...meter.used(p), daily: LIMITS[p].daily, hourly: LIMITS[p].hourly ?? null }));
 
-  const gaveUp = "status.eq.not_found,and(status.eq.error,attempts.gte.5)";
-  const geoGaveUp = gaveUp.replace(/status/g, "geocode_status").replace(/attempts/g, "geocode_attempts");
-  const coverGaveUp = gaveUp.replace(/status/g, "cover_status").replace(/attempts/g, "cover_attempts");
-  const [geoFailed, countryFailed, cityFailed, placeCoverFailed] = await Promise.all([
-    db.from("places").select("id, name, geocode_error").eq("user_id", userId).or(`and(or(lat.is.null,lng.is.null),or(${geoGaveUp}))`).order("name").limit(100),
-    db.from("trip_countries").select("id, country_code, cover_error").eq("user_id", userId).is("cover_path", null).or(coverGaveUp).limit(100),
-    db.from("cities").select("id, name, cover_error").eq("user_id", userId).is("cover_path", null).or(coverGaveUp).order("name").limit(100),
-    db.from("places").select("id, name, cover_error").eq("user_id", userId).is("cover_path", null).or(coverGaveUp).order("name").limit(100),
-  ]);
-  for (const r of [geoFailed, countryFailed, cityFailed, placeCoverFailed]) if (r.error) throw Object.assign(new Error(r.error.message), { code: r.error.code });
-  const failed: FailedItem[] = [
-    ...(geoFailed.data ?? []).map((p) => ({ kind: "place-coords" as const, id: p.id, name: p.name, reason: p.geocode_error, href: `/places?open=${p.id}` })),
-    ...(countryFailed.data ?? []).map((c) => ({ kind: "country" as const, id: c.id, name: getCountry(c.country_code.trim())?.name ?? c.country_code, reason: c.cover_error, href: `/countries/${c.id}` })),
-    ...(cityFailed.data ?? []).map((c) => ({ kind: "city" as const, id: c.id, name: c.name, reason: c.cover_error, href: `/cities/${c.id}` })),
-    ...(placeCoverFailed.data ?? []).map((p) => ({ kind: "place" as const, id: p.id, name: p.name, reason: p.cover_error, href: `/places?open=${p.id}` })),
-  ];
-  return { placesMissingCoords, coversMissing: { countries, cities, places }, usage, failed };
+  const failed: FailedItem[] = [];
+  const seen = new Set<string>();
+  const add = (key: string, item: FailedItem) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    failed.push(item);
+  };
+  for (const c of route.countries) if (!c.cover_path && gaveUp(c.cover_status, c.cover_attempts)) add(`country|${code(c.id)}`, { kind: "country", id: c.id, name: getCountry(code(c.id))?.name ?? code(c.id), reason: (c as { cover_error?: string | null }).cover_error ?? null, href: `/countries/${c.id}` });
+  for (const c of route.cities) if (!c.cover_path && gaveUp(c.cover_status, c.cover_attempts)) add(`city|${cityKey(c.id)}`, { kind: "city", id: c.id, name: c.name, reason: (c as { cover_error?: string | null }).cover_error ?? null, href: `/cities/${c.id}` });
+  for (const p of places) {
+    if ((p.lat === null || p.lng === null) && gaveUp(p.geocode_status, p.geocode_attempts)) add(`coords|${cityKey(p.city_id)}|${norm(p.name)}`, { kind: "place-coords", id: p.id, name: p.name, reason: p.geocode_error, href: `/places?open=${p.id}` });
+    if (!p.cover_path && gaveUp(p.cover_status, p.cover_attempts)) add(`place|${cityKey(p.city_id)}|${norm(p.name)}`, { kind: "place", id: p.id, name: p.name, reason: p.cover_error, href: `/places?open=${p.id}` });
+  }
+  failed.sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+
+  return {
+    placesMissingCoords: unique(placesNoCoords, (p) => `${cityKey(p.city_id)}|${norm(p.name)}`),
+    coversMissing: {
+      countries: unique(route.countries.filter((c) => !c.cover_path), (c) => code(c.id)),
+      cities: unique(route.cities.filter((c) => !c.cover_path), (c) => cityKey(c.id)),
+      places: unique(places.filter((p) => !p.cover_path), (p) => `${cityKey(p.city_id)}|${norm(p.name)}`),
+    },
+    usage,
+    failed,
+  };
 }

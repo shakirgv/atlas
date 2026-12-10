@@ -197,6 +197,12 @@
 }
 
 @layer components {
+  /* Settings: the row a search or link jumped to. */
+  .settings-flash {
+    border-radius: 12px;
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 45%, transparent);
+    transition: box-shadow 0.3s ease;
+  }
   .card {
     background: var(--surface);
     border: 1px solid var(--border);

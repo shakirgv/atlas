@@ -3,6 +3,7 @@ import { apiUser } from "@/lib/server/api";
 import { APP_NAME } from "@/lib/config";
 import { getVaultState } from "@/lib/vault";
 import { maskDocument } from "@/lib/vault-mask";
+import { logActivity } from "@/lib/server/activity";
 import type { DocumentRow } from "@/lib/types";
 
 const TABLES = ["settings", "trips", "trip_countries", "cities", "places", "itinerary_days", "itinerary_items", "expenses", "memories", "documents", "photos", "bookings", "packing_items", "packing_templates", "country_info_overrides", "entry_requirements", "cash_wallets", "cash_transactions", "country_reviews"] as const;
@@ -17,7 +18,7 @@ function csvCell(v: unknown) {
 export async function GET(req: Request) {
   const auth = await apiUser();
   if ("error" in auth) return auth.error;
-  const { supabase } = auth;
+  const { supabase, user } = auth;
   const format = new URL(req.url).searchParams.get("format") === "csv" ? "csv" : "json";
   const stamp = new Date().toISOString().slice(0, 10);
 
@@ -37,6 +38,7 @@ export async function GET(req: Request) {
         [r.date, r.title, r.category, r.kind, r.amount, r.currency, r.fx_rate, r.amount_base, t.get(r.trip_id), r.trip_country_id ? c.get(r.trip_country_id) : "", r.city_id ? ci.get(r.city_id) : "", r.notes].map(csvCell).join(","),
       ),
     );
+    if (new URL(req.url).searchParams.get("part") !== "zip") await logActivity(supabase, user.id, { category: "data", action: "Exported expenses (CSV)", detail: `${rows?.length ?? 0} expenses` });
     return new NextResponse(lines.join("\n"), {
       headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${APP_NAME.toLowerCase()}-expenses-${stamp}.csv"` },
     });
@@ -50,6 +52,11 @@ export async function GET(req: Request) {
   // A locked vault stays locked in the export: unlock first to include those details.
   const vault = await getVaultState();
   out.documents = (out.documents as DocumentRow[]).map((d) => maskDocument(d, vault));
+  // Counts as a backup for the reminder, unless the ZIP export fetches it (it marks the backup itself).
+  if (new URL(req.url).searchParams.get("part") !== "zip") {
+    await supabase.from("settings").update({ last_backup_at: new Date().toISOString() }).eq("user_id", user.id);
+    await logActivity(supabase, user.id, { category: "data", action: "Exported all data (JSON)", detail: null });
+  }
   return new NextResponse(JSON.stringify(out, null, 2), {
     headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="${APP_NAME.toLowerCase()}-export-${stamp}.json"` },
   });

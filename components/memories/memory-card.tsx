@@ -23,6 +23,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip } from "@/components/ui/tooltip";
 import type { PhotoView } from "@/lib/types";
 import { Emoji, useEmojiName } from "@/components/common/emoji";
+import { fmtTemp } from "@/lib/format";
 
 type CountryRef = { id: string; name: string; flag: string };
 type CityRef = { id: string; name: string };
@@ -125,7 +126,7 @@ export function MemoryCard({
             <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
               <span>{fmtDate(m.date, "EEEE, dd MMM yyyy")}</span>
               {weather && WeatherIcon && (
-                <Tooltip content={`${weather.label} · ${weather.tmin}° to ${weather.tmax}°C`}>
+                <Tooltip content={`${weather.label} · ${fmtTemp(weather.tmin, { unit: false })} to ${fmtTemp(weather.tmax)}`}>
                   <span className="num inline-flex items-center gap-1" data-testid="memory-weather">
                     · <WeatherIcon className="size-3.5" /> {weatherText(weather)}
                   </span>

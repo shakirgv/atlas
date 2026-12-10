@@ -25,7 +25,7 @@ export function SetupBanner({ missingHome, missingPassport }: { missingHome: boo
       </span>
       <p className="min-w-0 flex-1">
         Set your {what} to unlock jet lag and visa checks.{" "}
-        <Link href="/settings#home" className="font-medium text-accent">
+        <Link href="/settings/account#home" className="font-medium text-accent">
           Open settings
         </Link>
       </p>

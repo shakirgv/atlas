@@ -1,3 +1,4 @@
+import { hour12 } from "@/lib/format";
 import { TZDate, tzOffset } from "@date-fns/tz";
 
 /**
@@ -36,7 +37,7 @@ export function formatLocalTime(tz: string | null | undefined, date: Date = new 
       hour: "2-digit",
       minute: "2-digit",
       second: opts.seconds ? "2-digit" : undefined,
-      hour12: false,
+      hour12: hour12(),
     }).format(date);
   } catch {
     return "--:--";

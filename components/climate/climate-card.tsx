@@ -8,6 +8,7 @@ import { fmtDate, todayIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Segmented, Skeleton } from "@/components/ui/misc";
 import { VerdictChip } from "./verdict-chip";
+import { fmtTemp } from "@/lib/format";
 
 const pct = (v: number, lo: number, hi: number) => ((v - lo) / (hi - lo)) * 100;
 /** Height of the temperature plot in px (the `h-36` below). The label layout works in pixels. */
@@ -144,7 +145,7 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
         >
           <p className="font-semibold">{MONTH_NAMES[on.month - 1]}</p>
           <p className="num">
-            {on.tmin} to {on.tmax} °C
+            {fmtTemp(on.tmin, { unit: false })} to {fmtTemp(on.tmax)}
           </p>
           <p className="num">
             {Math.round(on.precip)} mm · {Math.round(on.wetDays)} wet days

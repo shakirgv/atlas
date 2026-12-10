@@ -14,6 +14,7 @@
 import { isDreamTrip } from "@/lib/map-status";
 import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONTINENT, UN_COUNTRY_CODES, type Continent } from "@/lib/continents";
 import { haversineKm } from "@/lib/utils";
+import { fmtDistance } from "@/lib/format";
 
 export const WORLD_COUNTRIES = 195;
 export const EARTH_CIRCUMFERENCE_KM = 40_075;
@@ -332,7 +333,7 @@ export function extremePoints(cities: { name: string; code: string; lat: number 
   const out: ExtremePoint[] = [
     { kind: "north", label: "Northernmost", city: north.name, code: north.code, lat: north.lat, lng: north.lng, value: fmtLat(north.lat) },
     { kind: "south", label: "Southernmost", city: south.name, code: south.code, lat: south.lat, lng: south.lng, value: fmtLat(south.lat) },
-    { kind: "farthest", label: `Farthest from ${home.name}`, city: far.name, code: far.code, lat: far.lat, lng: far.lng, value: `${Math.round(dist(far)).toLocaleString("en-US")} km` },
+    { kind: "farthest", label: `Farthest from ${home.name}`, city: far.name, code: far.code, lat: far.lat, lng: far.lng, value: fmtDistance(dist(far), { digits: 0 }) },
   ];
   const high = pts.filter((c) => c.elevation != null).sort((a, b) => b.elevation! - a.elevation!)[0];
   if (high) out.push({ kind: "highest", label: "Highest", city: high.name, code: high.code, lat: high.lat, lng: high.lng, value: `${Math.round(high.elevation!).toLocaleString("en-US")} m` });

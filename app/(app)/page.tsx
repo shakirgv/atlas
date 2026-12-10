@@ -30,6 +30,8 @@ import { getLiveRates, getRates } from "@/lib/fx";
 import { destinationCurrency, goodToKnow } from "@/lib/good-to-know";
 import { tripChecks, tripDates } from "@/lib/trip-checks";
 import { bookingAlerts, upcomingCheckIns, type AlertBooking } from "@/lib/booking-alerts";
+import { applyHeadsUpPrefs } from "@/lib/heads-up-prefs";
+import { readPrefs } from "@/lib/prefs";
 import { zonesOf } from "@/lib/booking-place";
 import { placeContext } from "@/lib/server/booking-context";
 import { tripProgress } from "@/lib/trip-progress";
@@ -226,7 +228,8 @@ export default async function DashboardPage() {
     .filter((b) => liveTripIds.has(b.trip_id))
     .map((b) => ({ booking: b, zones: zonesOf(b, bookingCtx), city: b.city_id ? (cityNameOf.get(b.city_id) ?? null) : null }));
   const now = new Date();
-  checks.push(...bookingAlerts(alertBookings, now, today));
+  const prefs = readPrefs((scope.settings as { prefs?: unknown } | null)?.prefs);
+  checks.push(...bookingAlerts(alertBookings, now, today, { payment: prefs.notify.payment_due.lead, cancel: prefs.notify.free_cancel.lead }));
   const checkIns = upcomingCheckIns(alertBookings, now);
   // Browser notifications for packing (same opt-in as check-in): the same reminders Heads-up shows.
   const packingNotes =
@@ -272,7 +275,7 @@ export default async function DashboardPage() {
       stats={{
         trip: scope.activeTrip ? computeStats(statData.rows, [scope.activeTrip.id]) : null,
         // Dream trips (someday, not planned) stay out of the totals, as on the map.
-        all: computeStats(statData.rows, scope.trips.filter((t) => !isDreamTrip(t)).map((t) => t.id)),
+        all: computeStats(statData.rows, scope.trips.filter((t) => !isDreamTrip(t) && !t.is_sample).map((t) => t.id)),
       }}
       budget={summarizeBudget(g.expenses, g.trips, g.countries)}
       cash={cash.wallets.length ? { onHand: cash.cashOnHand, fees: cash.feesPaid } : null}
@@ -280,7 +283,7 @@ export default async function DashboardPage() {
       upcomingDays={upcomingDays}
       memories={memories}
       strip={strip}
-      onThisDay={onThisDay}
+      onThisDay={prefs.notify.on_this_day.headsUp ? onThisDay : []}
       promptDays={promptDays}
       recap={recapEntry(today, recapYears)}
       setup={{ missingHome: !scope.settings?.home_city, missingPassport: !scope.settings?.passport_country }}
@@ -294,7 +297,8 @@ export default async function DashboardPage() {
       expiries={expiringDocuments(g.documents, today)
         .filter((d) => d.daysLeft >= 0)
         .map((d) => ({ id: d.id, name: d.sensitive ? DOCUMENT_TYPE_META[normalizeDocumentType(d.type)].label : d.title, expiry: d.expiry_date! }))}
-      alerts={[...checks, ...placeAlerts, ...buildAlerts({
+      notify={{ notify: prefs.notify, quiet: prefs.quiet, zone: destination && !destination.isHome && destination.tz ? destination.tz : (scope.settings?.home_timezone ?? null), memoryPromptTime: prefs.notify.memory_prompt.on ? prefs.planning.memoryPromptTime : null }}
+      alerts={applyHeadsUpPrefs([...checks, ...placeAlerts, ...buildAlerts({
         documents: g.documents,
         trips: g.trips,
         countries: g.countries,
@@ -302,7 +306,7 @@ export default async function DashboardPage() {
         entries: entryOverview(g.countries, g.entries, { today, passportExpiry: latestPassportExpiry(g.documents), passportCountry: scope.settings?.passport_country, dreamTripIds: new Set(g.trips.filter(isDreamTrip).map((t) => t.id)) }),
         legs: route.legs,
         baseCurrency: scope.baseCurrency,
-      })]}
+      })], prefs, { lastBackupAt: (scope.settings as { last_backup_at?: string | null } | null)?.last_backup_at, today })}
     />
   );
 }

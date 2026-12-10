@@ -11,10 +11,10 @@ export type ExpiryWatch = { id: string; name: string; expiry: string };
  * The notice due today, if any: the nearest step reached (7, else 30, else 90). Its key includes the
  * expiry date, so a renewed document with a new date is announced again. Nothing once expired.
  */
-export function expiryNotice(d: ExpiryWatch, today: string): { key: string; title: string; body: string } | null {
+export function expiryNotice(d: ExpiryWatch, today: string, steps: readonly number[] = EXPIRY_NOTICE_DAYS): { key: string; title: string; body: string } | null {
   const left = daysUntil(d.expiry, toDate(today)!);
   if (left === null || left < 0) return null;
-  const step = [...EXPIRY_NOTICE_DAYS].reverse().find((s) => left <= s);
+  const step = [...steps].sort((a, b) => a - b).find((s) => left <= s);
   if (step === undefined) return null;
   return {
     key: `${d.id}:${d.expiry}:${step}`,

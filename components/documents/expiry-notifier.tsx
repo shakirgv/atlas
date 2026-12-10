@@ -19,7 +19,7 @@ const sent = (): string[] => {
  * while Atlas is open. Uses the notifications opt-in from Settings and the browser's permission.
  * Sensitive documents are named by their kind only (such as "Passport"), as notifications can show on a locked screen.
  */
-export function ExpiryNotifier({ documents, today }: { documents: ExpiryWatch[]; today: string }) {
+export function ExpiryNotifier({ documents, today, steps }: { documents: ExpiryWatch[]; today: string; steps?: readonly number[] }) {
   const [on] = useCheckInNotifications();
   const router = useRouter();
   useEffect(() => {
@@ -27,7 +27,7 @@ export function ExpiryNotifier({ documents, today }: { documents: ExpiryWatch[];
     const done = sent();
     const fresh: string[] = [];
     for (const d of documents) {
-      const notice = expiryNotice(d, today);
+      const notice = expiryNotice(d, today, steps);
       if (!notice || done.includes(notice.key)) continue;
       fresh.push(notice.key);
       const n = new Notification(notice.title, { body: notice.body, tag: notice.key });
@@ -38,6 +38,6 @@ export function ExpiryNotifier({ documents, today }: { documents: ExpiryWatch[];
       };
     }
     if (fresh.length) localStorage.setItem(SENT, JSON.stringify([...done, ...fresh].slice(-200)));
-  }, [on, documents, today, router]);
+  }, [on, documents, today, router, steps]);
   return null;
 }

@@ -12,6 +12,7 @@ import { cn, pluralize } from "@/lib/utils";
 import { useClimate, useForecast } from "@/hooks/use-climate";
 import { Panel } from "./panel";
 import type { WeatherStop } from "./weather-tile";
+import { fmtTemp } from "@/lib/format";
 
 export type Countdown = { tripId: string; departure: string; today: string; done: string[] };
 
@@ -41,7 +42,7 @@ function useColdAlert(stop: WeatherStop | null): { alert: Alert | null; loading:
   const low = day?.tmin ?? month?.tmin;
   const alert: Alert | null =
     low !== undefined && low < 0
-      ? { id: "cold", level: "info", kind: "weather", title: `Freezing in ${stop.name}: ${Math.round(low)}°C`, detail: day ? "Forecast low on the day you arrive. Pack warm layers." : "Typical low for the month you arrive. Pack warm layers.", href: "/packing" }
+      ? { id: "cold", level: "info", kind: "weather", title: `Freezing in ${stop.name}: ${fmtTemp(low)}`, detail: day ? "Forecast low on the day you arrive. Pack warm layers." : "Typical low for the month you arrive. Pack warm layers.", href: "/packing" }
       : null;
   return { alert, loading: climate.loading || forecast.loading };
 }

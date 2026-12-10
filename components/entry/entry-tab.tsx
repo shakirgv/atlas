@@ -8,8 +8,9 @@ import { suggestionSourceText, suggestionText, visaSuggestion } from "@/lib/visa
 import { DocumentDialog } from "@/components/forms/document-dialog";
 import { countryFlag, countryName } from "@/lib/countries";
 import { safeUrl } from "@/lib/country-info";
+import { planningPrefs } from "@/lib/format";
 import { fmtDate, todayIso } from "@/lib/dates";
-import { APPLY_BUFFER_DAYS, applyByFromProcessing, ENTRY_STATUS_META, entryStatus, needsApplication, passportToLink, entryWarnings, IATA_TRAVEL_CENTRE, isEntryReady, parseChecklist, REQUIREMENT_META, requirementType, starterChecklist, suggestedApplyBy, validityRuleApplies, type ChecklistItem } from "@/lib/entry";
+import { applyByFromProcessing, ENTRY_STATUS_META, entryStatus, needsApplication, passportToLink, entryWarnings, IATA_TRAVEL_CENTRE, isEntryReady, parseChecklist, REQUIREMENT_META, requirementType, starterChecklist, suggestedApplyBy, validityRuleApplies, type ChecklistItem } from "@/lib/entry";
 import { ENTRY_STATUSES, REQUIREMENT_TYPES, type EntryRequirement, type EntryStatus, type RequirementType, type ValidityRuleFrom } from "@/lib/types";
 import type { EntryPatch } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
@@ -199,7 +200,7 @@ export function EntryTab({
 
   const applicationFields = (
     <>
-          <Field label="Apply by" htmlFor="entry-apply-by" hint={!req.apply_by && fromProcessing ? `From the processing time: ${fmtDate(fromProcessing)} (arrival − ${req.processing_days} days − ${APPLY_BUFFER_DAYS} days spare).` : !req.apply_by && applyHint ? `A month before arrival would be ${fmtDate(applyHint)}.` : undefined}>
+          <Field label="Apply by" htmlFor="entry-apply-by" hint={!req.apply_by && fromProcessing ? `From the processing time: ${fmtDate(fromProcessing)} (arrival − ${req.processing_days} days − ${planningPrefs().visaBufferDays} days spare).` : !req.apply_by && applyHint ? `A month before arrival would be ${fmtDate(applyHint)}.` : undefined}>
             {committed("apply_by", "date", { id: "entry-apply-by" })}
             {!req.apply_by && !fromProcessing && applyHint && (
               <button type="button" onClick={() => save({ apply_by: applyHint })} className="min-h-9 self-start text-xs font-medium text-accent">
@@ -283,7 +284,7 @@ export function EntryTab({
             ) : (
               <p className="text-sm">
                 <span className="font-medium">Which passport are you travelling on?</span>{" "}
-                <Link href="/settings#home" className="font-medium text-accent">
+                <Link href="/settings/account#home" className="font-medium text-accent">
                   Set your passport country
                 </Link>
               </p>

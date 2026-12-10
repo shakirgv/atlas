@@ -5,6 +5,7 @@
  */
 import { packingStats } from "@/lib/packing";
 import { pluralize } from "@/lib/plural";
+import { planningPrefs } from "@/lib/format";
 
 export type PackingReminder = {
   /** Stable per trip and day, so a notification goes out once. */
@@ -20,7 +21,8 @@ type Item = { packed: boolean; category?: string | null; to_buy?: boolean | null
 
 /** `left`: whole days from today to departure (0 = today). Nothing before 7 days out or after leaving. */
 export function packingReminders({ tripId, left, items }: { tripId: string; left: number | null; items: Item[] }): PackingReminder[] {
-  if (left === null || left < 0 || left > 7 || !items.length) return [];
+  const startDays = planningPrefs().packingDays;
+  if (left === null || left < 0 || left > Math.max(7, startDays) || !items.length) return [];
   const s = packingStats(items);
   const notPacked = s.total - s.packed;
   const href = `/packing?trip=${tripId}`;
@@ -28,7 +30,7 @@ export function packingReminders({ tripId, left, items }: { tripId: string; left
   const out: PackingReminder[] = [];
   if (notPacked > 0 && left <= 1) {
     out.push({ id: `${tripId}:day-before:${left}`, kind: "day_before", level: "warning", title: `${pluralize(notPacked, "item")} not packed`, detail: when, href });
-  } else if (notPacked > 0 && left <= 3) {
+  } else if (notPacked > 0 && left <= startDays) {
     out.push({ id: `${tripId}:start:${left}`, kind: "start", level: "warning", title: `Start packing: ${pluralize(notPacked, "item")} left`, detail: when, href });
   }
   if (s.toBuy > 0) {

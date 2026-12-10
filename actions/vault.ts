@@ -10,6 +10,7 @@ import { hashPin, newSalt, newUnlockToken } from "@/lib/vault-crypto";
 import { LOCK_TIMEOUTS, PIN_PATTERN } from "@/lib/vault-mask";
 import { fail, MIGRATION_027, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
+import { logActivity } from "@/lib/server/activity";
 
 const pinSchema = z.string().regex(PIN_PATTERN, "A PIN is 4 to 8 digits");
 
@@ -22,7 +23,7 @@ export type UnlockResult = { unlocked: boolean; lockedUntil: string | null; atte
 
 export async function unlockVault(pin: string): Promise<ActionResult<UnlockResult>> {
   try {
-    const { supabase } = await requireUser();
+    const { supabase, user } = await requireUser();
     const value = pinSchema.parse(pin);
     const status = must(await supabase.rpc("atlas_vault_status").single());
     if (!status.has_pin || !status.pin_salt) throw new Error("No PIN is set.");
@@ -31,7 +32,8 @@ export async function unlockVault(pin: string): Promise<ActionResult<UnlockResul
     if (res.ok) {
       await setCookie(token);
       refreshAll();
-    }
+    } else if (res.locked_until) await logActivity(supabase, user.id, { category: "security", action: "PIN locked after wrong attempts", detail: `Locked until ${res.locked_until.slice(11, 16)} UTC` });
+    else await logActivity(supabase, user.id, { category: "security", action: "Wrong PIN", detail: `${res.attempts_left} tries left` });
     return ok({ unlocked: res.ok, lockedUntil: res.locked_until, attemptsLeft: res.attempts_left });
   } catch (e) {
     return fail(e);
