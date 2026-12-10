@@ -3192,7 +3192,10 @@
       "noMatch": "No expenses match these filters.",
       "downloadFailed": "Could not download the receipts.",
       "savedReceipts": "{count, plural, one {Saved # receipt} other {Saved # receipts}}",
-      "zipFailed": "Could not build the ZIP"
+      "zipFailed": "Could not build the ZIP",
+      "showing": "Showing {shown} of {total}",
+      "showMore": "Show {count} more",
+      "showAll": "Show all"
     },
     "receipts": {
       "uploadFailed": "{count, plural, one {# receipt could not be uploaded} other {# receipts could not be uploaded}}",

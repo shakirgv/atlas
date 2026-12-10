@@ -81,6 +81,8 @@ export function VarianceChip({ value, currency }: { value: number | null; curren
   );
 }
 
+const PAGE = 50;
+
 export function ExpenseTable({
   expenses,
   countries,
@@ -121,6 +123,8 @@ export function ExpenseTable({
   const [zipping, setZipping] = useState<{ done: number; total: number } | null>(null);
   const [editing, setEditing] = useState<{ id: string; field: "title" | "amount" | "date" } | null>(null);
   const [draft, setDraft] = useState("");
+  // Long lists show a page at a time: the page itself scrolls, no box inside it does.
+  const [limit, setLimit] = useState(PAGE);
 
   const scopeKey = useMemo(() => new Map(expenses.map((e) => [e.id, scopeOf(e, scopeCtx)])), [expenses, scopeCtx]);
   const scopeOptions: ScopeOption[] = useMemo(() => [{ key: TRANSIT, name: SCOPE_NAMES.transit, flag: "" }, { key: TRIP_WIDE, name: SCOPE_NAMES.trip, flag: "" }, ...countries.map((c) => ({ key: c.id, name: c.name, flag: c.flag ?? "", countryCode: c.country_code }))], [countries]);
@@ -354,7 +358,7 @@ export function ExpenseTable({
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map((e) => {
+              {rows.slice(0, limit).map((e) => {
                 const cat = e.category as ExpenseCategory;
                 const Icon = EXPENSE_CATEGORY_ICON[cat] ?? EXPENSE_CATEGORY_ICON.other;
                 const where = [scopeName(e), cities.find((c) => c.id === e.city_id)?.name].filter(Boolean).join(" · ");
@@ -528,6 +532,19 @@ export function ExpenseTable({
               </tr>
             </tfoot>
           </table>
+          {rows.length > limit && (
+            <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border px-3 py-3 text-sm">
+              <span className="text-muted">
+                Showing {limit} of {rows.length}
+              </span>
+              <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + PAGE)}>
+                Show {Math.min(PAGE, rows.length - limit)} more
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setLimit(rows.length)}>
+                Show all
+              </Button>
+            </div>
+          )}
         </div>
       ) : (
         <p className="px-4 py-12 text-center text-sm text-muted">No expenses match these filters.</p>

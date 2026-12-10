@@ -63,7 +63,7 @@ export function Month({
   // While the end is still open, the days under the pointer show what would be picked.
   const end = range.end || (range.start && hover > range.start ? hover : "");
   return (
-    <div role="grid" aria-label={format(month, "MMMM yyyy")} className="w-full max-w-64">
+    <div role="grid" aria-label={format(month, "MMMM yyyy")} className="w-64 max-w-full shrink-0">
       <p className="mb-1 text-center text-sm font-semibold" aria-hidden>
         {format(month, "MMMM yyyy")}
       </p>

@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
 import { fmtShort } from "@/lib/dates";
@@ -26,21 +27,37 @@ function ChartTooltip({ active, payload, label, currency, labelFormat }: { activ
 /** Donut of actual spend by category. */
 export function CategoryDonut({ data, currency, height = 220, center, empty = "No spending yet" }: { data: { category: ExpenseCategory; value: number }[]; currency: string; height?: number; center?: React.ReactNode; empty?: string }) {
   const reduce = useReducedMotion();
+  // The hovered slice takes the centre, so no floating tooltip covers the total.
+  const [active, setActive] = useState<number | null>(null);
   const rows = data.filter((d) => d.value > 0).map((d) => ({ name: EXPENSE_CATEGORY_META[d.category].label, value: Math.round(d.value * 100) / 100, fill: EXPENSE_CATEGORY_META[d.category].color }));
   if (!rows.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>{empty}</div>;
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const hovered = active != null ? rows[active] : null;
   return (
-    <div className="relative" style={{ height }}>
+    <div className="relative" style={{ height }} onPointerLeave={() => setActive(null)}>
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
-          <Pie data={rows} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="94%" paddingAngle={2} cornerRadius={4} stroke="var(--surface)" strokeWidth={2} isAnimationActive={!reduce}>
-            {rows.map((r) => (
-              <Cell key={r.name} fill={r.fill} />
+          <Pie data={rows} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="94%" paddingAngle={2} cornerRadius={4} stroke="var(--surface)" strokeWidth={2} isAnimationActive={!reduce} onMouseEnter={(_, i) => setActive(i)} onMouseLeave={() => setActive(null)}>
+            {rows.map((r, i) => (
+              <Cell key={r.name} fill={r.fill} opacity={active == null || active === i ? 1 : 0.45} />
             ))}
           </Pie>
-          <Tooltip content={<ChartTooltip currency={currency} />} />
         </PieChart>
       </ResponsiveContainer>
-      {center ? <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">{center}</div> : null}
+      <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
+        {hovered ? (
+          <div>
+            <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
+              <span className="size-2 rounded-full" style={{ background: hovered.fill }} />
+              {hovered.name}
+            </p>
+            <p className="num font-display text-lg font-semibold">{formatMoney(hovered.value, currency, { compact: hovered.value >= 10000 })}</p>
+            <p className="num text-xs text-muted">{total ? Math.round((hovered.value / total) * 100) : 0}%</p>
+          </div>
+        ) : (
+          center
+        )}
+      </div>
     </div>
   );
 }
