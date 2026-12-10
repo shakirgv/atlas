@@ -237,6 +237,35 @@
   .scrollbar-none::-webkit-scrollbar {
     display: none;
   }
+  /* A thin, app-like scrollbar: no track or arrows, and the thumb shows only while the pane is hovered or focused. */
+  .scrollbar-soft {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    scrollbar-gutter: stable;
+  }
+  .scrollbar-soft:hover,
+  .scrollbar-soft:focus-within {
+    scrollbar-color: color-mix(in oklab, var(--muted) 45%, transparent) transparent;
+  }
+  .scrollbar-soft::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-soft::-webkit-scrollbar-track,
+  .scrollbar-soft::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  .scrollbar-soft::-webkit-scrollbar-button {
+    display: none;
+  }
+  .scrollbar-soft::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: transparent;
+  }
+  .scrollbar-soft:hover::-webkit-scrollbar-thumb,
+  .scrollbar-soft:focus-within::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--muted) 45%, transparent);
+  }
 }
 
 /* Route arcs: draw on load, then a slow dashed flow. */

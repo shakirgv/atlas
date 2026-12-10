@@ -98,7 +98,7 @@ export function SettingsSearch() {
         className="h-10 w-full rounded-[10px] border border-border bg-surface pl-9 pr-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-ring/30 max-md:h-11 max-md:text-base"
       />
       {open && query.trim() ? (
-        <ul id="settings-search-results" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-lg">
+        <ul id="settings-search-results" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto scrollbar-soft rounded-xl border border-border bg-surface p-1 shadow-lg">
           {results.length ? (
             results.map((s, i) => (
               <li key={`${s.group}-${s.anchor}`} id={`settings-result-${i}`} role="option" aria-selected={i === index}>
@@ -168,7 +168,7 @@ export function SettingsNav() {
           ))}
         </select>
       </div>
-      <nav aria-label="Settings" className="sticky top-6 hidden max-h-[calc(100vh-3rem)] overflow-y-auto md:block">
+      <nav aria-label="Settings" className="sticky top-6 hidden max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-soft md:block">
         <ul className="flex flex-col gap-4">
           {SETTINGS_GROUPS.map((g) => (
             <li key={g}>
