@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Combobox, type ComboOption } from "@/components/ui/combobox";
 import { useConfirm } from "@/components/ui/confirm";
-import { Field, Input, Textarea } from "@/components/ui/input";
+import { Field, Input } from "@/components/ui/input";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 import { Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -365,7 +366,13 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
     <div className="flex flex-col gap-3">
       <form id={formId} onSubmit={onSubmit} className="contents">
         <Input placeholder="Title (optional)" aria-label="Title" autoFocus={autoFocus} {...register("title")} className="border-transparent bg-transparent px-0 font-display text-xl font-semibold shadow-none focus-visible:ring-0 max-md:text-xl" />
-        <Textarea placeholder="What happened today? Markdown works." aria-label="Text" rows={memory || body ? 6 : 3} {...register("body")} className="min-h-20 border-transparent bg-transparent px-0 shadow-none focus-visible:ring-0" />
+        <Controller
+          control={control}
+          name="body"
+          render={({ field }) => (
+            <RichTextEditor value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} ariaLabel="Text" placeholder="What happened today?" contentClassName={memory || body ? "min-h-36" : "min-h-20"} />
+          )}
+        />
       </form>
       {savedPhotos.length > 0 && <MemoryPhotosEditor photos={savedPhotos} coverId={coverId} onCover={(id) => set("cover_photo_id", id)} date={date} city={city} disabled={pending} />}
       <PhotoDropzone files={files} onChange={setFiles} progress={progress} disabled={pending} compact />

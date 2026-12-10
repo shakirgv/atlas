@@ -26,7 +26,8 @@ import { CostText } from "@/components/places/place-bits";
 import { useAutoCover } from "@/hooks/use-auto-cover";
 import { useGeocode } from "@/hooks/use-geocode";
 import { Button } from "@/components/ui/button";
-import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { Field, Input, NativeSelect } from "@/components/ui/input";
+import { RichTextEditor } from "@/components/common/rich-text-editor";
 import { Combobox } from "@/components/ui/combobox";
 import { Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
@@ -585,7 +586,20 @@ export function PlaceDialog({
               )}
             </div>
             <Field label="Notes" htmlFor="place-notes" error={errors.notes?.message}>
-              <Textarea id="place-notes" {...register("notes")} />
+              <Controller
+                control={control}
+                name="notes"
+                render={({ field }) => (
+                  <RichTextEditor
+                    id="place-notes"
+                    value={field.value ?? ""}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    ariaLabel="Notes"
+                    contentClassName="min-h-24 rounded-[10px] border border-border bg-surface px-3 py-2 text-sm focus:border-accent focus:ring-4 focus:ring-ring/30"
+                  />
+                )}
+              />
             </Field>
           </FormSection>
         </form>

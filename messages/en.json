@@ -3928,7 +3928,7 @@
       "photosFailed": "{count, plural, one {# photo failed to upload} other {# photos failed to upload}}",
       "updated": "Memory updated",
       "saved": "Memory saved",
-      "textPlaceholder": "What happened today? Markdown works.",
+      "textPlaceholder": "What happened today?",
       "text": "Text",
       "mood": "Mood",
       "datePlaceTags": "Date, place and tags",
@@ -5532,11 +5532,8 @@
     "cashMarginRange": "0–50%"
   },
   "notesEditor": {
-    "write": "Write",
-    "preview": "Preview",
-    "placeholder": "Tips, must-dos, phrases, things to remember… Markdown works.",
-    "label": "Notes",
-    "empty": "No notes yet — tap to write."
+    "placeholder": "Tips, must-dos, phrases, things to remember…",
+    "label": "Notes"
   },
   "datePicker": {
     "day": "{label} day",
@@ -5565,5 +5562,21 @@
     "groupObjects": "Objects",
     "groupSymbols": "Symbols",
     "groupFlags": "Flags"
+  },
+  "textEditor": {
+    "toolbar": "Formatting",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strikethrough": "Strikethrough",
+    "heading": "Heading",
+    "subheading": "Subheading",
+    "bulletList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "quote": "Quote",
+    "addLink": "Add link",
+    "removeLink": "Remove link",
+    "linkAddress": "Link address",
+    "linkPlaceholder": "Paste or type a link",
+    "redo": "Redo"
   }
 }

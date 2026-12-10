@@ -1,16 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Check, Eye, Loader2, PenLine } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ActionResult } from "@/lib/types";
-import { Textarea } from "@/components/ui/input";
-import { Segmented } from "@/components/ui/misc";
-import { Markdown } from "./markdown";
+import { RichTextEditor } from "./rich-text-editor";
 
-/** Notes with debounced autosave and a markdown preview. */
+/** Notes in a formatted-text editor, saved automatically. */
 export function NotesEditor({ initial, onSave, placeholder }: { initial: string | null; onSave: (v: string) => Promise<ActionResult>; placeholder?: string }) {
   const [value, setValue] = useState(initial ?? "");
-  const [mode, setMode] = useState<"edit" | "preview">(initial ? "preview" : "edit");
   const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
   const last = useRef(initial ?? "");
 
@@ -31,46 +28,27 @@ export function NotesEditor({ initial, onSave, placeholder }: { initial: string 
   }, [value, onSave]);
 
   return (
-    <div className="card flex flex-col gap-3 p-4 sm:p-5">
-      <div className="flex items-center justify-between">
-        <Segmented
-          size="sm"
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "edit", label: "Write", icon: <PenLine /> },
-            { value: "preview", label: "Preview", icon: <Eye /> },
-          ]}
-        />
-        <span className="flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
-          {state === "saving" && (
-            <>
-              <Loader2 className="size-3.5 animate-spin" /> Saving…
-            </>
-          )}
-          {state === "saved" && (
-            <>
-              <Check className="size-3.5 text-visited" /> Saved
-            </>
-          )}
-        </span>
-      </div>
-      {mode === "edit" ? (
-        <Textarea
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          rows={12}
-          placeholder={placeholder ?? "Tips, must-dos, phrases, things to remember… Markdown works."}
-          className="min-h-72 border-transparent bg-surface-2 font-[450] focus-visible:bg-surface"
-          aria-label="Notes"
-        />
-      ) : value ? (
-        <Markdown className="min-h-32">{value}</Markdown>
-      ) : (
-        <button type="button" onClick={() => setMode("edit")} className="min-h-32 rounded-xl bg-surface-2 text-sm text-muted">
-          No notes yet — tap to write.
-        </button>
-      )}
+    <div className="card relative flex flex-col gap-3 p-4 sm:p-5">
+      <span className="absolute right-4 top-5 flex items-center gap-1.5 text-xs text-muted sm:right-5 sm:top-6" aria-live="polite">
+        {state === "saving" && (
+          <>
+            <Loader2 className="size-3.5 animate-spin" /> Saving…
+          </>
+        )}
+        {state === "saved" && (
+          <>
+            <Check className="size-3.5 text-visited" /> Saved
+          </>
+        )}
+      </span>
+      <RichTextEditor
+        value={value}
+        onChange={setValue}
+        ariaLabel="Notes"
+        placeholder={placeholder ?? "Tips, must-dos, phrases, things to remember…"}
+        className="[&_[role=toolbar]]:pr-20"
+        contentClassName="min-h-72 rounded-xl bg-surface-2 px-3 py-2.5 focus:bg-surface focus:ring-4 focus:ring-ring/30"
+      />
     </div>
   );
 }
