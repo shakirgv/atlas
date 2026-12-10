@@ -15,6 +15,7 @@ import { isDreamTrip } from "@/lib/map-status";
 import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONTINENT, UN_COUNTRY_CODES, type Continent } from "@/lib/continents";
 import { haversineKm } from "@/lib/utils";
 import { fmtDistance } from "@/lib/format";
+import type { CollectionVisit } from "@/lib/collections";
 
 export const WORLD_COUNTRIES = 195;
 export const EARTH_CIRCUMFERENCE_KM = 40_075;
@@ -62,6 +63,8 @@ export type StatsInput = {
   birthDate?: string | null;
   /** The flight log; empty or missing before 032_flights.sql or without flights. */
   flights?: StatsFlight[];
+  /** UNESCO sites, capitals and wonders I marked Visited (Stats → Collections); missing before 033_collections.sql. */
+  collectionVisits?: CollectionVisit[];
 };
 
 export type Phase = "completed" | "planned";

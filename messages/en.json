@@ -5117,7 +5117,17 @@
     "distanceNoteEstimate": "Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight. Booked or logged flights replace this estimate in the {link}.",
     "distanceNoteFromLog": "Great-circle legs from home through every city and back. Flights and hours in the air come from your {link}.",
     "flightLogLink": "flight log",
-    "flightsTabLink": "Flights tab"
+    "flightsTabLink": "Flights tab",
+    "tabs": {
+      "label": "Stats sections",
+      "overview": "Overview",
+      "collections": "Collections"
+    },
+    "collectionsLink": {
+      "title": "Collections",
+      "description": "Your flags, UNESCO World Heritage sites, capitals, the Seven Wonders and your own lists.",
+      "open": "Open →"
+    }
   },
   "achievements": {
     "title": "Achievements",
@@ -5143,7 +5153,8 @@
       "time": "Time",
       "citiesPlaces": "Cities & places",
       "money": "Money",
-      "memories": "Memories"
+      "memories": "Memories",
+      "collections": "Collections"
     },
     "tiers": {
       "bronze": "Bronze",
@@ -5327,6 +5338,22 @@
       "redEye": {
         "name": "Red-eye",
         "description": "Take a night flight: departure between 00:00 and 05:00 local time."
+      },
+      "worldHeritage": {
+        "name": "World Heritage",
+        "description": "Visit 5, 25 and 100 UNESCO World Heritage sites."
+      },
+      "capitalHopper": {
+        "name": "Capital hopper",
+        "description": "Visit 10 capitals."
+      },
+      "capitalSweep": {
+        "name": "Capital sweep",
+        "description": "Visit every capital of one continent."
+      },
+      "wonderSeeker": {
+        "name": "Wonder seeker",
+        "description": "Visit 3 of the Seven Wonders."
       }
     }
   },
@@ -7063,6 +7090,14 @@
           "name": "Airlines",
           "use": "Airline names and codes in the flight log. Kept as its own file; no logos or trademarks are shown"
         },
+        "unescoSites": {
+          "name": "UNESCO World Heritage sites",
+          "use": "The UNESCO collection in Stats → Collections: name, country, coordinates, type (cultural, natural, mixed), inscription year and area. A snapshot, rebuilt by scripts/gen-collections.mjs; its date is in data/collections.meta.json"
+        },
+        "capitals": {
+          "name": "Capitals",
+          "use": "The Capitals collection in Stats → Collections: each sovereign country's current capital with its coordinates. A snapshot, rebuilt by scripts/gen-collections.mjs"
+        },
         "countries": {
           "name": "Countries",
           "use": "Country names, codes, capitals, currencies and languages"
@@ -7088,8 +7123,10 @@
         "mit": "MIT",
         "odbl": "Open Database License (ODbL) 1.0",
         "publicDomain": "Public domain",
-        "tomtom": "TomTom terms of use"
-      }
+        "tomtom": "TomTom terms of use",
+        "cc0": "CC0 1.0"
+      },
+      "wikidataBy": "Wikidata contributors"
     }
   },
   "notesEditor": {
@@ -7666,5 +7703,165 @@
     "noMatchSearch": "Try a shorter search or other filters.",
     "descriptionTrip": "Public holidays, festivals, concerts and markets during {trip}.",
     "pickTripFirst": "Pick a trip first…"
+  },
+  "collections": {
+    "description": "Collections to tick off: flags, World Heritage sites, capitals, wonders and your own lists.",
+    "migrationTitle": "One more SQL step",
+    "migrationBody": "Run supabase/migrations/033_collections.sql in the Supabase SQL editor, then reload. Until then you can browse every collection, but statuses, answers and your own collections aren't saved.",
+    "migrationError": "Collections need one more SQL step: run supabase/migrations/033_collections.sql in the Supabase SQL editor, then try again.",
+    "sectionLabel": "Collections",
+    "countries": "Countries",
+    "continents": "Continents",
+    "newCollection": "New collection",
+    "snapshotNote": "UNESCO sites and capitals: a Wikidata snapshot (CC0) from {date}. Sources and licenses are in Settings → About.",
+    "card": {
+      "progress": "{visited} / {total}",
+      "planned": "Planned {count}",
+      "nothingPlanned": "Nothing planned"
+    },
+    "builtin": {
+      "unesco": {
+        "title": "UNESCO World Heritage",
+        "blurb": "Every site on the World Heritage List."
+      },
+      "capitals": {
+        "title": "Capitals",
+        "blurb": "The capital of every UN country."
+      },
+      "wonders": {
+        "title": "Seven Wonders",
+        "blurb": "The New Seven Wonders, and the Great Pyramid of Giza."
+      }
+    },
+    "types": {
+      "cultural": "Cultural",
+      "natural": "Natural",
+      "mixed": "Mixed",
+      "inscribed": "Inscribed {year}"
+    },
+    "statuses": {
+      "visited": "Visited",
+      "planned": "Planned",
+      "wishlist": "Wishlist",
+      "none": "None",
+      "noStatus": "No status",
+      "fromPlans": "from your plans"
+    },
+    "review": {
+      "title": "To review ({count})",
+      "description": "Places and memories near these sites. Nothing counts until you say yes.",
+      "question": "Did you visit {name}?",
+      "evidence": "{collection} · {kind}: {name}",
+      "evidenceDated": "{collection} · {kind}: {name}, {date}",
+      "kindPlace": "Visited place",
+      "kindMemory": "Memory",
+      "kindCity": "Visited city",
+      "yes": "Yes",
+      "no": "No",
+      "markedVisited": "{name}: visited",
+      "notAskedAgain": "Got it, not asked again",
+      "toReview": "To review"
+    },
+    "filters": {
+      "search": "Search by name or country",
+      "searchLabel": "Search the collection",
+      "country": "Country",
+      "allCountries": "All countries",
+      "status": "Status",
+      "anyStatus": "Any status",
+      "type": "Type",
+      "anyType": "Any type"
+    },
+    "detail": {
+      "progress": "{visited} / {total} visited · Planned {planned}",
+      "progressWishlist": "{visited} / {total} visited · Planned {planned} · Wishlist {wishlist}",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "itemCountFiltered": "{shown} of {total} items",
+      "map": "Map",
+      "list": "List",
+      "mapLabel": "Map of {name}",
+      "nothingMatches": "Nothing matches.",
+      "showMore": "Show {count} more",
+      "derivedHint": "Shown as Planned: {name} is on your plans. Pick a status to override.",
+      "addToTrip": "Add to a trip as Want to go"
+    },
+    "custom": {
+      "empty": "Nothing here yet. Add one of your places, or search for any location.",
+      "add": "Add",
+      "actions": "Collection actions",
+      "edit": "Rename or edit",
+      "moveEarlier": "Move earlier",
+      "moveLater": "Move later",
+      "delete": "Delete collection",
+      "deleteTitle": "Delete “{name}”?",
+      "deleteDescription": "{count, plural, one {Its # item goes with it.} other {Its # items go with it.}} Your places stay.",
+      "deleted": "Collection deleted",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "remove": "Remove from the collection",
+      "removed": "Removed {name}"
+    },
+    "itemDialog": {
+      "name": "Name",
+      "status": "Status",
+      "visitedOn": "Visited on",
+      "trip": "Trip",
+      "noTrip": "No trip",
+      "place": "Place",
+      "noPlace": "No place",
+      "memory": "Memory",
+      "noMemory": "No memory",
+      "note": "Note",
+      "saved": "Saved"
+    },
+    "collectionDialog": {
+      "newTitle": "New collection",
+      "editTitle": "Edit collection",
+      "description": "Your own list to tick off: rooftop bars, F1 circuits, the best ramen in town.",
+      "pickIcon": "Pick an icon",
+      "changeIcon": "Change the icon",
+      "name": "Name",
+      "namePlaceholder": "Rooftop bars",
+      "descriptionLabel": "Description",
+      "create": "Create",
+      "created": "Collection created",
+      "saved": "Collection saved"
+    },
+    "addItem": {
+      "title": "Add to the collection",
+      "description": "Pick one of your places, or search for any location.",
+      "myPlaces": "My places",
+      "searchLocation": "Search a location",
+      "searchPlaces": "Search your places",
+      "searchAnywhere": "Search a place, landmark or address",
+      "noPlaces": "No places match.",
+      "typeMore": "Type at least two letters.",
+      "searching": "Searching",
+      "added": "Added {name}"
+    },
+    "addToTrip": {
+      "title": "Add to a trip",
+      "description": "{name} becomes a Want to go place in the city you pick.",
+      "trip": "Trip",
+      "city": "City",
+      "submit": "Add place",
+      "noTrips": "Add a trip with at least one city first.",
+      "added": "{name} is on your Want to go list"
+    },
+    "placePrompt": {
+      "question": "Did you visit <b>{name}</b>?",
+      "unesco": "UNESCO World Heritage",
+      "wonders": "Seven Wonders",
+      "open": "Collections"
+    },
+    "errors": {
+      "notInCollection": "That item isn't in the collection.",
+      "linkGone": "That {kind} isn't available any more.",
+      "collectionGone": "That collection isn't available any more.",
+      "duplicate": "That's already in this collection.",
+      "nameRequired": "Give the collection a name",
+      "itemNameRequired": "Give the item a name",
+      "dateFormat": "Use a date like 2026-05-14"
+    }
   }
 }

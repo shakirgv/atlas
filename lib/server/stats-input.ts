@@ -11,6 +11,7 @@ import { todayIso } from "@/lib/dates";
 import { loadFlights, syncBookingFlights } from "@/lib/server/flights";
 import { airMinutes, isNightFlight, routeLabel, viewFlight, type FlightRow } from "@/lib/flights";
 import type { ServerSupabase } from "@/lib/supabase/server";
+import { collectionVisits, loadCollectionRows } from "@/lib/server/collection-rows";
 
 /** Money on the stats pages is in AZN. Expenses are stored converted to the base currency; any other base is converted with the cached rates. */
 const STATS_CURRENCY = "AZN";
@@ -57,11 +58,13 @@ export async function loadStatsInput(rawYear: string | string[] | undefined): Pr
  */
 export async function buildStatsInput(supabase: Supa, scope: Pick<Scope, "userId" | "email" | "settings" | "baseCurrency" | "trips">, extra: Parameters<typeof loadGraph>[3] = {}) {
   const allIds = scope.trips.map((t) => t.id);
-  const [g, map, memories, flightLog] = await Promise.all([
+  const [g, map, memories, flightLog, collectionRows] = await Promise.all([
     loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true, days: true, ...extra }),
     loadMapData(supabase, { ...scope, tripIds: allIds, isAll: true, activeTrip: null }),
     loadMemoryCounts(supabase, allIds),
     loadFlights(supabase, { sync: false, userId: scope.userId }).catch(() => ({ missing: true, rows: [] as FlightRow[] })),
+    // Stats → Collections: what I marked Visited counts for the badges. Empty before 033_collections.sql.
+    loadCollectionRows(supabase).catch(() => ({ missing: true, items: [], collections: [] })),
   ]);
   // The flight log, cancelled flights and those of trips left out (sample trips) excluded.
   const tripSet = new Set(allIds);
@@ -134,6 +137,7 @@ export async function buildStatsInput(supabase: Supa, scope: Pick<Scope, "userId
     }),
     birthDate: (st as { birth_date?: string | null } | null)?.birth_date ?? null,
     flights,
+    collectionVisits: collectionVisits(collectionRows.items),
   };
-  return { input, g, map };
+  return { input, g, map, collectionRows };
 }

@@ -1,0 +1,9 @@
+data/unesco-sites.json and data/capitals.json are snapshots of Wikidata (https://www.wikidata.org), made by
+scripts/gen-collections.mjs through the Wikidata SPARQL endpoint (https://query.wikidata.org/sparql).
+The snapshot date is in data/collections.meta.json.
+
+Wikidata's structured data is available under the Creative Commons CC0 1.0 Universal Public Domain Dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+No logos, emblems or trademarks (the UNESCO or World Heritage emblems included) are bundled or shown.
+The Seven Wonders list in lib/collections.ts is a short list of names and coordinates written for Atlas.

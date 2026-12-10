@@ -17,6 +17,7 @@ import { plannedBecause, visitCheck, type PlaceDayRef } from "@/lib/place-status
 import { formatDuration, nearbyPlaces } from "@/lib/place-visit";
 import { usePlaceMoney } from "@/hooks/use-place-money";
 import { CostText, RatingStars, VisitPrompt } from "@/components/places/place-bits";
+import { CollectionPrompt } from "@/components/places/collection-prompt";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Cover } from "@/components/common/cover";
 import { CoverActions } from "@/components/cover/cover-actions";
@@ -323,6 +324,7 @@ export function PlaceDrawerContent({
             })}
           </div>
           {check && <VisitPrompt place={place} day={check} />}
+          <CollectionPrompt place={place} />
           {place.status === "visited" && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="text-[13px] font-medium">{place.rating ? "Your rating" : "Rate it"}</span>

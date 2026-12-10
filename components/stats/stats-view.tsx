@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Building2, CalendarDays, Earth, Flag, Globe2, MapPin, Plane, Share2, Sparkles, Wallet } from "lucide-react";
+import { Building2, CalendarDays, Earth, Flag, Globe2, Library, MapPin, Plane, Share2, Sparkles, Wallet } from "lucide-react";
 import type { RecapYear } from "@/lib/recap";
 import { countryStates, type StatusEntry } from "@/lib/map-status";
 import { formatMoney } from "@/lib/money";
@@ -18,12 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/misc";
 import { ContinentsCard, DistanceCard, ExtremesCard, RecordsCard, SpendingCard } from "./stats-cards";
 import { CalendarHeatmap, TripsTimeline } from "./stats-charts";
-import { AchievementsCard, FlagCollection } from "./stats-collection";
+import { AchievementsCard } from "./stats-collection";
 import { ShareStatsDialog } from "./share-stats-dialog";
 import { useYearParam, YearFilterControl } from "./year-filter";
 import { planningPrefs } from "@/lib/format";
 
-export function StatsView({ input, initialYear, hasTrips, recapYears = [] }: { input: StatsInput; initialYear: YearFilter; hasTrips: boolean; recapYears?: RecapYear[] }) {
+export function StatsView({ input, initialYear, hasTrips, recapYears = [], tabs }: { input: StatsInput; initialYear: YearFilter; hasTrips: boolean; recapYears?: RecapYear[]; tabs?: React.ReactNode }) {
   const model = useMemo(() => buildModel(input), [input]);
   const years = useMemo(() => statsYears(model), [model]);
   const [year, setYear] = useYearParam(initialYear);
@@ -52,6 +52,7 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [] }: { i
     return (
       <PageTransition>
         <PageHeader eyebrow="Overview" title="Travel Stats" />
+        {tabs}
         <EmptyState icon={Earth} title="Your stats start with the first trip" description="Add a trip with dates. Once it's over, its countries, cities and days count here." />
       </PageTransition>
     );
@@ -70,6 +71,7 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [] }: { i
           </Button>
         }
       />
+      {tabs}
       <div className="flex flex-wrap items-center gap-2">
         <YearFilterControl years={years} value={year} onChange={setYear} />
         {(() => {
@@ -156,7 +158,14 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [] }: { i
 
       <CalendarHeatmap cal={cal} yearLabel={yearLabel} />
       <AchievementsCard badges={badges} year={year} yearLabel={yearLabel} />
-      <FlagCollection flags={v.flags} />
+      <Link href="/stats?tab=collections" className="card flex items-center gap-3 p-5 transition-colors hover:border-ink/30">
+        <Library className="size-5 shrink-0 text-accent" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Collections</span>
+          <span className="block text-sm text-muted">Your flags, UNESCO World Heritage sites, capitals, the Seven Wonders and your own lists.</span>
+        </span>
+        <span className="text-sm font-medium text-accent">Open →</span>
+      </Link>
 
       {sharing && <ShareStatsDialog onOpenChange={setSharing} view={v} badges={badges} states={states} yearLabel={yearLabel} />}
     </PageTransition>

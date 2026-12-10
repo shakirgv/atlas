@@ -7,6 +7,7 @@
 import {
   Award,
   BookOpen,
+  Castle,
   Building2,
   Cake,
   Calendar,
@@ -22,6 +23,7 @@ import {
   Handshake,
   Landmark,
   Leaf,
+  LibraryBig,
   Map as MapIcon,
   Moon,
   PlaneTakeoff,
@@ -44,8 +46,10 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONTINENT } from "@/lib/continents";
 import { EARTH_CIRCUMFERENCE_KM, phaseOn, WORLD_COUNTRIES, type StatsModel, type YearFilter } from "@/lib/stats";
+import { completeCapitalContinents } from "@/lib/collections";
+import { CAPITAL_COUNTRIES } from "@/lib/collection-data";
 
-export const BADGE_CATEGORIES = ["Countries", "Distance", "Time", "Cities & places", "Money", "Memories"] as const;
+export const BADGE_CATEGORIES = ["Countries", "Distance", "Time", "Cities & places", "Collections", "Money", "Memories"] as const;
 export type BadgeCategory = (typeof BADGE_CATEGORIES)[number];
 
 export const TIER_NAMES = ["Bronze", "Silver", "Gold", "Platinum"] as const;
@@ -108,6 +112,14 @@ export type BadgeFacts = {
   memories: number;
   photos: number;
   fullyPlannedTrip: boolean;
+  /** UNESCO World Heritage sites marked Visited in Stats → Collections. */
+  unescoSites: number;
+  /** Capitals (one per UN country) marked Visited. */
+  capitals: number;
+  /** Continents whose every capital is Visited. */
+  capitalContinents: number;
+  /** Seven Wonders (and Giza) marked Visited. */
+  wonders: number;
 };
 
 export type BadgeDef = {
@@ -168,6 +180,11 @@ export const BADGES: BadgeDef[] = [
   { id: "museums-10", title: "Museum buff", description: "Visit 10 museums.", icon: Landmark, category: "Cities & places", tiers: [10], rule: (f) => f.museums },
   { id: "foodie-25", title: "Foodie", description: "Visit 25 restaurants or cafés.", icon: Coffee, category: "Cities & places", tiers: [25], rule: (f) => f.foodPlaces },
   { id: "nature-10", title: "Into the wild", description: "Visit 10 nature places.", icon: TreePine, category: "Cities & places", tiers: [10], rule: (f) => f.naturePlaces },
+  // Collections (Stats → Collections): only items I marked Visited count.
+  { id: "unesco", title: "World Heritage", description: "Visit 5, 25 and 100 UNESCO World Heritage sites.", icon: Landmark, category: "Collections", tiers: [5, 25, 100], rule: (f) => f.unescoSites },
+  { id: "capitals-10", title: "Capital hopper", description: "Visit 10 capitals.", icon: Building2, category: "Collections", tiers: [10], rule: (f) => f.capitals },
+  { id: "capital-continent", title: "Capital sweep", description: "Visit every capital of one continent.", icon: LibraryBig, category: "Collections", tiers: once, rule: (f) => on(f.capitalContinents > 0) },
+  { id: "wonders-3", title: "Wonder seeker", description: "Visit 3 of the Seven Wonders.", icon: Castle, category: "Collections", tiers: [3], rule: (f) => f.wonders },
   { id: "same-country-3", title: "Regular", description: "Visit the same country on 3 trips.", icon: Repeat, category: "Cities & places", tiers: [3], rule: (f) => f.maxTripsToCountry },
   // Money
   { id: "under-budget", title: "Under budget", description: "Finish a trip that spent less than its budget.", icon: PiggyBank, category: "Money", tiers: once, rule: (f) => on(f.underBudget) },
@@ -190,8 +207,11 @@ const groupSets = <K, V>(pairs: [K, V][]) => {
   return out;
 };
 
-/** The facts for the completed part of the given trips, up to `cutoff` (inclusive). */
-export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: string): BadgeFacts {
+/**
+ * The facts for the completed part of the given trips, up to `cutoff` (inclusive). Collection visits count up
+ * to `collectionCutoff`, the cutoff unless the replay asks for an earlier day.
+ */
+export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: string, collectionCutoff: string = cutoff): BadgeFacts {
   const today = m.input.today;
   const okDate = (d: string | null) => !d || d <= cutoff;
   const own = <T extends { tripId: string; phase: string }>(rows: T[], dateOf: (r: T) => string | null) => rows.filter((r) => tripIds.has(r.tripId) && r.phase === "completed" && okDate(dateOf(r)));
@@ -233,6 +253,9 @@ export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: 
   const planned = new Set((m.input.itinerary ?? []).filter((d) => d.items > 0 && d.date).map((d) => `${d.tripId}|${d.date}`));
   const category = (c: string[]) => places.filter((p) => p.category && c.includes(p.category)).length;
   const uniquePlaces = new Set(places.map((p) => `${p.name.trim().toLowerCase()}|${p.code}`));
+  const visits = (m.input.collectionVisits ?? []).filter((v) => v.date <= collectionCutoff);
+  const visitCount = (c: string) => new Set(visits.filter((v) => v.collection === c).map((v) => v.key)).size;
+  const capitalCountries = new Set(visits.filter((v) => v.collection === "capitals" && v.country).map((v) => v.country!));
 
   return {
     trips: tripIds.size,
@@ -285,6 +308,10 @@ export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: 
       const ds = m.tripDays.get(t.id) ?? [];
       return ds.length > 0 && ds.every((d) => planned.has(`${t.id}|${d}`));
     }),
+    unescoSites: visitCount("unesco"),
+    capitals: capitalCountries.size,
+    capitalContinents: completeCapitalContinents(capitalCountries, CAPITAL_COUNTRIES).length,
+    wonders: visitCount("wonders"),
   };
 }
 
@@ -335,11 +362,26 @@ export function badgeStates(m: StatsModel, year: YearFilter, defs: BadgeDef[] = 
     ids.add(t.id);
     const f = badgeFacts(m, ids, cutoff);
     for (const d of defs) {
+      // Collection visits aren't tied to a trip's end: they are dated below.
+      if (d.category === "Collections") continue;
       const ds = dates.get(d.id)!;
       if (ds.every(Boolean)) continue;
       const v = d.rule(f);
       d.tiers.forEach((target, i) => {
         if (!ds[i] && v >= target) ds[i] = t.at || cutoff;
+      });
+    }
+  }
+  // Collection badges are dated by the visit that reached each tier.
+  const collectionDefs = defs.filter((d) => d.category === "Collections");
+  const visitDates = [...new Set((m.input.collectionVisits ?? []).map((v) => v.date).filter((d) => d <= cutoff))].sort();
+  for (const day of visitDates) {
+    const f = badgeFacts(m, ids, cutoff, day);
+    for (const d of collectionDefs) {
+      const ds = dates.get(d.id)!;
+      const v = d.rule(f);
+      d.tiers.forEach((target, i) => {
+        if (!ds[i] && v >= target) ds[i] = day;
       });
     }
   }
