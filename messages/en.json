@@ -2810,6 +2810,206 @@
       "clear": "Clear search",
       "noMatch": "No bookings match “{query}”",
       "noMatchHint": "Try a reference, a city, an airport code or a date like 11 Feb."
+    },
+    "tabs": {
+      "label": "Bookings sections",
+      "all": "All bookings",
+      "flights": "Flights"
+    },
+    "flights": {
+      "description": "Every flight: booked flights come in on their own; add the ones without a booking by hand or from a CSV.",
+      "addFlight": "Add flight",
+      "addAFlight": "Add a flight",
+      "moreActions": "More flight actions",
+      "importCsv": "Import CSV",
+      "exportCsv": "Export CSV",
+      "migrationDescription": "The flight log needs supabase/migrations/032_flights.sql. Open the Supabase SQL editor, paste the file, run it, then reload. Your bookings are not affected.",
+      "simulated": "Showing flight statuses as of {time} (UTC), from the now link parameter. Nothing is saved.",
+      "emptyTitle": "No flights yet",
+      "emptyDescription": "Flight bookings appear here on their own. Add older flights by hand or import a CSV.",
+      "yearFilter": "Year",
+      "allYears": "All years",
+      "includeUpcoming": "Include upcoming",
+      "includeUpcomingLabel": "Include upcoming flights",
+      "totalsLabel": "Flight totals",
+      "recordsLabel": "Flight records",
+      "statFlights": "Flights",
+      "statDistance": "Distance",
+      "statInAir": "In the air",
+      "statAirports": "Airports",
+      "statAirlines": "Airlines",
+      "statCountries": "Countries",
+      "cancelledNotCounted": "{count, plural, one {# cancelled, not counted} other {# cancelled, not counted}}",
+      "completedOnly": "Completed",
+      "completedAndUpcoming": "Completed and upcoming",
+      "aroundEarth": "{laps} × around the Earth",
+      "hoursShort": "{hours} h",
+      "perFlight": "about {duration} a flight",
+      "flownFromOrTo": "Flown from or to",
+      "longest": "Longest flight",
+      "mostFlownRoute": "Most flown route",
+      "routeTimes": "{count, plural, one {# time, both ways} other {# times, both ways}}",
+      "topAirline": "Top airline",
+      "flightCount": "{count, plural, one {# flight} other {# flights}}",
+      "seatPreference": "Seat preference",
+      "seatShares": "{window}% window · {aisle}% aisle",
+      "seatFrom": "{count, plural, one {From # flight with a seat position} other {From # flights with a seat position}}",
+      "seatMiddle": "{middle}% middle",
+      "seatNone": "Set the seat position on a flight to see it",
+      "mapLabel": "Map of flight routes and airports. Select a route or an airport to list its flights.",
+      "mapPickRoute": "Route {label} · {count, plural, one {# flight} other {# flights}}",
+      "mapPickAirport": "Airport {label} · {count, plural, one {# flight} other {# flights}}",
+      "showAll": "Show all flights",
+      "searchPlaceholder": "Search by airport, city, airline, flight number or aircraft",
+      "searchLabel": "Search flights",
+      "noMatchTitle": "No flights match",
+      "noMatchUpcomingHidden": "Upcoming flights are hidden: turn on “Include upcoming”.",
+      "noMatchTryAnother": "Try another year or search.",
+      "colDate": "Date",
+      "colRoute": "Route",
+      "colAirline": "Airline",
+      "colFlight": "Flight",
+      "colAircraft": "Aircraft",
+      "colDuration": "Duration",
+      "colDistance": "Distance",
+      "colSeat": "Seat",
+      "colCabin": "Cabin",
+      "tableFooter": "{count, plural, one {# flight} other {# flights}} · {distance} · {hours} h. Distances are great-circle; durations come from the local times in each airport's time zone. Airline data: OpenFlights (ODbL).",
+      "status": {
+        "upcoming": "Upcoming",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "seatPosition": {
+        "window": "Window",
+        "middle": "Middle",
+        "aisle": "Aisle"
+      },
+      "cabin": {
+        "economy": "Economy",
+        "premium": "Premium economy",
+        "business": "Business",
+        "first": "First"
+      },
+      "reason": {
+        "leisure": "Leisure",
+        "study": "Study",
+        "work": "Work",
+        "other": "Other"
+      },
+      "notSet": "Not set",
+      "detail": {
+        "routeMap": "Route from {from} to {to}",
+        "from": "From",
+        "to": "To",
+        "airline": "Airline",
+        "flightNumber": "Flight number",
+        "duration": "Duration",
+        "durationHint": "Scheduled, across time zones",
+        "durationMissing": "Add both times to see it",
+        "distance": "Distance",
+        "greatCircle": "Great-circle",
+        "seat": "Seat",
+        "added": "Added",
+        "fromBooking": "From a booking",
+        "fromImport": "Imported from CSV",
+        "byHand": "By hand",
+        "bookingOwns": "Route, times, airline and seat come from the booking.",
+        "openBooking": "Open booking",
+        "edit": "Edit flight",
+        "delete": "Delete",
+        "deleteTitle": "Delete the flight {route} on {date}?",
+        "deleteAction": "Delete flight",
+        "deleted": "Flight deleted",
+        "saved": "Flight saved",
+        "save": "Save",
+        "aircraft": "Aircraft",
+        "aircraftPlaceholder": "A320, B787-9…",
+        "seatPosition": "Seat position",
+        "cabin": "Cabin",
+        "reason": "Reason",
+        "notes": "Notes",
+        "memories": "Memories from that day",
+        "loading": "Loading…",
+        "noMemories": "No memories on this day yet.",
+        "untitledMemory": "Untitled memory",
+        "timeZone": "{city} time"
+      },
+      "manual": {
+        "addTitle": "Add a flight",
+        "editTitle": "Edit flight",
+        "description": "For flights without a booking. A booked flight is already in the log.",
+        "cancel": "Cancel",
+        "add": "Add flight",
+        "save": "Save",
+        "added": "Flight added",
+        "saved": "Flight saved",
+        "date": "Date",
+        "flightNumber": "Flight number",
+        "flightNumberHint": "Fills in the airline",
+        "airline": "Airline",
+        "from": "From",
+        "to": "To",
+        "fromAirport": "From airport",
+        "toAirport": "To airport",
+        "departure": "Departure (local time)",
+        "arrivalDate": "Arrival date",
+        "arrival": "Arrival (local)",
+        "seat": "Seat",
+        "trip": "Trip",
+        "noTrip": "No trip",
+        "cancelled": "Cancelled: keep it in the log, but out of the totals",
+        "cancelledLabel": "Cancelled"
+      },
+      "import": {
+        "title": "Import flights from CSV",
+        "description": "One flight per row, with a header row. Airports by their IATA code. Duplicates of flights already in the log are skipped.",
+        "chooseFile": "Choose a .csv file",
+        "tooLarge": "The file is too large (2 MB at most).",
+        "noRows": "No rows found: the first line should name the columns.",
+        "columns": "Columns",
+        "notInFile": "Not in the file",
+        "column": "Column {n}",
+        "loadingData": "Loading airports and airlines…",
+        "summary": "{fresh} new · {duplicates, plural, one {# duplicate} other {# duplicates}} to skip · {errors, plural, one {# row} other {# rows}} with errors",
+        "colLine": "Line",
+        "colDate": "Date",
+        "colRoute": "Route",
+        "colFlight": "Flight",
+        "colResult": "Result",
+        "resultNew": "New",
+        "resultDuplicate": "Duplicate: skipped",
+        "importN": "{count, plural, one {Import # flight} other {Import # flights}}",
+        "import": "Import",
+        "done": "{added, plural, one {# flight imported} other {# flights imported}}{skipped, plural, =0 {} one {, # duplicate skipped} other {, # duplicates skipped}}{errors, plural, =0 {} one {, # row with errors} other {, # rows with errors}}",
+        "help": "Columns it recognises: date, flight number, airline, from, to, departure, arrival, aircraft, seat, seat position, cabin, reason, notes. Dates as 2027-02-14 or 14.02.2027; times as 08:05 local.",
+        "badDate": "No date that can be read (use 2027-02-14 or 14.02.2027)",
+        "unknownAirport": "Unknown airport code: {code}",
+        "tooMany": "At most 2,000 flights at a time.",
+        "fields": {
+          "date": "Date",
+          "flight_number": "Flight number",
+          "airline": "Airline",
+          "from": "From (airport code)",
+          "to": "To (airport code)",
+          "departure": "Departure time",
+          "arrival": "Arrival time",
+          "aircraft": "Aircraft",
+          "seat": "Seat",
+          "seat_position": "Seat position",
+          "cabin": "Cabin",
+          "reason": "Reason",
+          "notes": "Notes"
+        }
+      },
+      "errors": {
+        "migration": "The flight log needs one more SQL step: run supabase/migrations/032_flights.sql in the Supabase SQL editor, then try again.",
+        "pickFrom": "Pick the airport you flew from",
+        "pickTo": "Pick the airport you flew to",
+        "editBooking": "This flight comes from a booking: edit the booking instead.",
+        "deleteBooking": "This flight comes from a booking: delete or cancel the booking instead.",
+        "pickDate": "Pick a date"
+      }
     }
   },
   "packing": {
@@ -4913,7 +5113,11 @@
       "aroundEarth": "{laps}× around the Earth",
       "exactPreview": "The preview is the exact image that gets saved."
     },
-    "viewRecap": "View recap"
+    "viewRecap": "View recap",
+    "distanceNoteEstimate": "Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight. Booked or logged flights replace this estimate in the {link}.",
+    "distanceNoteFromLog": "Great-circle legs from home through every city and back. Flights and hours in the air come from your {link}.",
+    "flightLogLink": "flight log",
+    "flightsTabLink": "Flights tab"
   },
   "achievements": {
     "title": "Achievements",
@@ -4998,7 +5202,7 @@
       },
       "frequentFlyer": {
         "name": "Frequent flyer",
-        "description": "Take 10 and 50 flights."
+        "description": "Take 10, 50 and 100 flights."
       },
       "longHaul": {
         "name": "Long-haul",
@@ -5107,6 +5311,22 @@
       "planner": {
         "name": "Planner",
         "description": "Plan every day of a trip in the itinerary."
+      },
+      "firstFlight": {
+        "name": "First flight",
+        "description": "Take your first flight."
+      },
+      "skyMiles": {
+        "name": "Sky miles",
+        "description": "Fly 100,000 km, from the flight log."
+      },
+      "airlineSampler": {
+        "name": "Airline sampler",
+        "description": "Fly with 5 different airlines."
+      },
+      "redEye": {
+        "name": "Red-eye",
+        "description": "Take a night flight: departure between 00:00 and 05:00 local time."
       }
     }
   },
@@ -5259,7 +5479,15 @@
     "includeMoney": "Include money",
     "includeMoneyHint": "Total spent and per day. Off unless you turn it on here.",
     "confirmMoney": "Yes, anyone with this link may see what I spent.",
-    "moneySettingOff": "Turn on “Include money” in Settings → Year recap first."
+    "moneySettingOff": "Turn on “Include money” in Settings → Year recap first.",
+    "flightsInAir": "{distance} in the air",
+    "flyingHours": "{count, plural, one {About # hour flying} other {About # hours flying}}",
+    "longestFlight": "Longest: {route}, {distance}",
+    "mostWithAirline": "Most with {airline} ({count})",
+    "flightsWord": "{count, plural, one {flight} other {flights}}",
+    "summaryFlights": "{count, plural, one {# flight} other {# flights}}: {distance} and about {hours, plural, one {# hour} other {# hours}} in the air.{longest}{airline}",
+    "summaryFlightsLongest": " Longest: {route}, {distance}.",
+    "summaryFlightsAirline": " Most flown airline: {airline}."
   },
   "share": {
     "shareRecap": "Share this recap",
@@ -6730,7 +6958,10 @@
       "speedHint": "How long each slide stays before the next one.",
       "speedSlow": "Slow",
       "speedNormal": "Normal",
-      "speedFast": "Fast"
+      "speedFast": "Fast",
+      "includeFlights": "Flights slide",
+      "includeFlightsHint": "Your flights, distance and hours in the air from the flight log (Bookings → Flights), in a year with logged flights.",
+      "includeFlightsLabel": "Include flights slide"
     },
     "sampleFields": {
       "chip": "Sample",
@@ -6815,6 +7046,50 @@
       "adaptSlow": "Slow",
       "privateNote": "Medical card and insurance details live on the <link>SOS page</link>, behind your PIN.",
       "searchContacts": "Emergency contacts"
+    },
+    "about": {
+      "title": "About",
+      "dataSources": "Data sources",
+      "dataSourcesDescription": "Open data that ships with Atlas, and the services it reads, with their licenses.",
+      "bundled": "Bundled open data",
+      "services": "Services Atlas reads from",
+      "by": "{use}. By {by}.",
+      "sources": {
+        "airports": {
+          "name": "Airports",
+          "use": "Airport search, codes, cities, coordinates and time zones for bookings and the flight log"
+        },
+        "airlines": {
+          "name": "Airlines",
+          "use": "Airline names and codes in the flight log. Kept as its own file; no logos or trademarks are shown"
+        },
+        "countries": {
+          "name": "Countries",
+          "use": "Country names, codes, capitals, currencies and languages"
+        },
+        "countryShapes": {
+          "name": "Country shapes",
+          "use": "Country outlines on the maps"
+        },
+        "visaSuggestions": {
+          "name": "Visa suggestions",
+          "use": "Unverified visa hints by passport"
+        },
+        "mapTiles": {
+          "name": "Map tiles",
+          "use": "Base maps and labels"
+        },
+        "holidays": {
+          "name": "Public holidays",
+          "use": "Holidays in the Events section"
+        }
+      },
+      "licenses": {
+        "mit": "MIT",
+        "odbl": "Open Database License (ODbL) 1.0",
+        "publicDomain": "Public domain",
+        "tomtom": "TomTom terms of use"
+      }
     }
   },
   "notesEditor": {

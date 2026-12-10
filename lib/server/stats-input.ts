@@ -8,6 +8,8 @@ import { tzForCoords } from "@/lib/server/tz-lookup";
 import { selectInBatches } from "@/lib/in-batches";
 import { addDays, buildModel, DEFAULT_HOME, parseYear, statsYears, type StatsInput, type StatsMemory, type YearFilter } from "@/lib/stats";
 import { todayIso } from "@/lib/dates";
+import { loadFlights, syncBookingFlights } from "@/lib/server/flights";
+import { airMinutes, isNightFlight, routeLabel, viewFlight, type FlightRow } from "@/lib/flights";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
 /** Money on the stats pages is in AZN. Expenses are stored converted to the base currency; any other base is converted with the cached rates. */
@@ -42,6 +44,8 @@ export async function loadStatsInput(rawYear: string | string[] | undefined): Pr
   const { supabase, scope: full } = await getScope();
   // Sample trips are a demo: they stay out of every count.
   const scope = { ...full, trips: full.trips.filter((t) => !t.is_sample) };
+  // Flights booked or changed elsewhere (the assistant, a date shift) reach the log before it is counted.
+  await syncBookingFlights(supabase, new Date()).catch(() => false);
   const { input } = await buildStatsInput(supabase, scope);
   const year = parseYear(rawYear, statsYears(buildModel(input)));
   return { input, year, hasTrips: scope.trips.length > 0 };
@@ -53,11 +57,20 @@ export async function loadStatsInput(rawYear: string | string[] | undefined): Pr
  */
 export async function buildStatsInput(supabase: Supa, scope: Pick<Scope, "userId" | "email" | "settings" | "baseCurrency" | "trips">, extra: Parameters<typeof loadGraph>[3] = {}) {
   const allIds = scope.trips.map((t) => t.id);
-  const [g, map, memories] = await Promise.all([
+  const [g, map, memories, flightLog] = await Promise.all([
     loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true, days: true, ...extra }),
     loadMapData(supabase, { ...scope, tripIds: allIds, isAll: true, activeTrip: null }),
     loadMemoryCounts(supabase, allIds),
+    loadFlights(supabase, { sync: false, userId: scope.userId }).catch(() => ({ missing: true, rows: [] as FlightRow[] })),
   ]);
+  // The flight log, cancelled flights and those of trips left out (sample trips) excluded.
+  const tripSet = new Set(allIds);
+  const now = new Date();
+  const flights = flightLog.rows
+    .filter((r) => !r.trip_id || tripSet.has(r.trip_id))
+    .map((r) => viewFlight(r, now))
+    .filter((f) => f.shown !== "cancelled")
+    .map((f) => ({ id: f.id, tripId: f.trip_id, date: f.date, status: f.shown as "completed" | "upcoming", km: f.km, minutes: airMinutes(f), airline: f.airline_code ?? f.airline_name?.trim().toLowerCase() ?? null, airlineName: f.airline_name ?? f.airline_code, route: routeLabel(f), night: isNightFlight(f) }));
 
   let rate = 1;
   let currency = scope.baseCurrency;
@@ -120,6 +133,7 @@ export async function buildStatsInput(supabase: Supa, scope: Pick<Scope, "userId
       return { tripId: stayTrip.get(d.trip_country_id) ?? "", date: d.date ?? (arrive ? addDays(arrive, d.day_number - 1) : null), items: itemsPerDay.get(d.id) ?? 0 };
     }),
     birthDate: (st as { birth_date?: string | null } | null)?.birth_date ?? null,
+    flights,
   };
   return { input, g, map };
 }

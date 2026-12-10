@@ -44,6 +44,9 @@ export function RecapSection({ years, initial }: { years: RecapYear[]; initial: 
       <SettingRow label="Dream trips as a “Someday” slide" hint="One slide with your dream trips' map, in a planning year. Dream trips never count anywhere else.">
         <Switch checked={r.includeDreams} onCheckedChange={(v) => set("includeDreams", v)} aria-label="Include dream trips slide" />
       </SettingRow>
+      <SettingRow label="Flights slide" hint="Your flights, distance and hours in the air from the flight log (Bookings → Flights), in a year with logged flights.">
+        <Switch checked={r.includeFlights} onCheckedChange={(v) => set("includeFlights", v)} aria-label="Include flights slide" />
+      </SettingRow>
       <SettingRow label="Featured photos" htmlFor="s-recap-photos" hint="How many of your best photos make the cover collage.">
         <NativeSelect id="s-recap-photos" value={String(r.featuredPhotos)} onChange={(e) => set("featuredPhotos", Number(e.target.value))} className="w-24">
           {Array.from({ length: RECAP_FEATURED_MAX - RECAP_FEATURED_MIN + 1 }, (_, i) => RECAP_FEATURED_MIN + i).map((n) => (

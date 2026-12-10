@@ -123,6 +123,8 @@ export const prefsSchema = z.object({
     .object({
       includeMoney: z.boolean().default(false),
       includeDreams: z.boolean().default(false),
+      /** The Flights slide, from the flight log: shown when the year has logged flights. */
+      includeFlights: z.boolean().default(true),
       featuredPhotos: z.number().int().min(RECAP_FEATURED_MIN).max(RECAP_FEATURED_MAX).default(6),
       speed: z.enum(RECAP_SPEEDS).default("normal"),
     })

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowDownToLine, ArrowUpToLine, ChevronDown, Clock, Globe2, Mountain, Plane, Route, Trophy, Wallet } from "lucide-react";
@@ -152,7 +153,25 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-muted">Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight.</p>
+      <p className="mt-3 text-xs text-muted">
+        {d.fromLog || p.fromLog ? (
+          <>
+            Great-circle legs from home through every city and back. Flights and hours in the air come from your{" "}
+            <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
+              flight log
+            </Link>
+            .
+          </>
+        ) : (
+          <>
+            Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight. Booked or logged flights replace this estimate in the{" "}
+            <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
+              Flights tab
+            </Link>
+            .
+          </>
+        )}
+      </p>
     </section>
   );
 }

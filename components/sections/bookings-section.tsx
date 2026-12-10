@@ -15,7 +15,7 @@ import { BookingsView } from "@/components/bookings/bookings-view";
 
 export type SectionContext = Awaited<ReturnType<typeof getScope>> & { tripIds: string[] };
 
-export async function BookingsSection({ supabase, scope, tripIds }: SectionContext) {
+export async function BookingsSection({ supabase, scope, tripIds, tabs, openBooking }: SectionContext & { tabs?: React.ReactNode; openBooking?: string }) {
   const [g, rates, probe] = await Promise.all([
     loadGraph(supabase, scope.trips, tripIds, { bookings: true, documents: true, days: true }),
     getRates(scope.baseCurrency),
@@ -67,6 +67,8 @@ export async function BookingsSection({ supabase, scope, tripIds }: SectionConte
       plan={plan}
       checkIns={checkIns}
       missingTable={Boolean(probe.error)}
+      tabs={tabs}
+      openBooking={openBooking}
     />
   );
 }

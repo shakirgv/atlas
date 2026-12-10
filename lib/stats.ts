@@ -40,6 +40,12 @@ export type StatsItineraryDay = { tripId: string; date: string | null; items: nu
 /** One leg of the World Map route (home → cities → home). Offsets are UTC offsets in minutes at each end. */
 export type StatsLeg = { tripId: string; date: string | null; mode: string | null; km: number | null; fromOffset: number | null; toOffset: number | null };
 
+/**
+ * One flight of the log (Bookings → Flights), cancelled ones left out. When the log has any, it replaces the
+ * estimated flights and hours in the air.
+ */
+export type StatsFlight = { id: string; tripId: string | null; date: string; status: "completed" | "upcoming"; km: number | null; minutes: number; airline: string | null; airlineName: string | null; route: string; night: boolean };
+
 export type StatsInput = {
   today: string;
   currency: string;
@@ -54,6 +60,8 @@ export type StatsInput = {
   itinerary?: StatsItineraryDay[];
   /** From Settings → Home; YYYY-MM-DD. Only the month and day are used. */
   birthDate?: string | null;
+  /** The flight log; empty or missing before 032_flights.sql or without flights. */
+  flights?: StatsFlight[];
 };
 
 export type Phase = "completed" | "planned";
@@ -205,7 +213,16 @@ export type RecordSet = {
   longestStay: { code: string; tripTitle: string; days: number } | null;
 };
 
-export type DistanceStats = { km: number; earthLaps: number; flights: number; airHours: number; timeZones: number; legs: number };
+export type DistanceStats = {
+  km: number;
+  earthLaps: number;
+  flights: number;
+  airHours: number;
+  timeZones: number;
+  legs: number;
+  /** Flights and hours come from the flight log, not the estimate. */
+  fromLog?: boolean;
+};
 
 export type ExtremePoint = { kind: "north" | "south" | "farthest" | "highest"; label: string; city: string; code: string; lat: number; lng: number; value: string };
 
@@ -322,6 +339,22 @@ export function distanceStats(legs: { mode: string | null; km: number | null; fr
   };
 }
 
+/**
+ * The real flight log in place of the estimate: flights and hours in the air from the log's completed flights
+ * (planned: its upcoming ones). Distance stays the route's. Unchanged when the log is empty.
+ */
+export function withFlightLog(d: { completed: DistanceStats; planned: DistanceStats }, flights: StatsFlight[]): { completed: DistanceStats; planned: DistanceStats } {
+  if (!flights.length) return d;
+  const part = (status: StatsFlight["status"]) => flights.filter((f) => f.status === status);
+  const done = part("completed");
+  const next = part("upcoming");
+  const hours = (list: StatsFlight[]) => list.reduce((sum, f) => sum + f.minutes, 0) / 60;
+  return {
+    completed: { ...d.completed, flights: done.length, airHours: hours(done), fromLog: true },
+    planned: { ...d.planned, flights: next.length, airHours: hours(next), fromLog: true },
+  };
+}
+
 export function extremePoints(cities: { name: string; code: string; lat: number | null; lng: number | null; elevation: number | null }[], home: StatsInput["home"]): ExtremePoint[] {
   const pts = cities.filter((c): c is typeof c & { lat: number; lng: number } => c.lat != null && c.lng != null);
   if (!pts.length) return [];
@@ -409,7 +442,10 @@ export function computeStats(m: StatsModel, year: YearFilter): StatsView {
     days: { completed: completedDays.length, planned: dayList.length - completedDays.length },
     trips: { completed: completedTrips.size, planned: plannedTrips.size },
     records: { completed: records(m, stays, "completed", year), planned: records(m, stays, "planned", year) },
-    distance: { completed: distanceStats(legs.filter((l) => l.phase === "completed")), planned: distanceStats(legs.filter((l) => l.phase === "planned")) },
+    distance: withFlightLog(
+      { completed: distanceStats(legs.filter((l) => l.phase === "completed")), planned: distanceStats(legs.filter((l) => l.phase === "planned")) },
+      (m.input.flights ?? []).filter((f) => year === "all" || f.date.startsWith(String(year))),
+    ),
     extremes: { completed: extremePoints(cities.filter((c) => c.phase === "completed"), m.input.home), planned: extremePoints(cities.filter((c) => c.phase === "planned"), m.input.home) },
     spending: spending(m, year, completedDays),
     milestone: nextMilestone(countries.visited),
@@ -422,6 +458,7 @@ export function statsYears(m: StatsModel): number[] {
   const ys = new Set<number>([Number(m.input.today.slice(0, 4))]);
   for (const d of m.days.keys()) ys.add(Number(d.slice(0, 4)));
   for (const t of m.trips) for (const d of [t.start, t.end]) if (d) ys.add(Number(d.slice(0, 4)));
+  for (const f of m.input.flights ?? []) ys.add(Number(f.date.slice(0, 4)));
   return [...ys].sort((a, b) => b - a);
 }
 

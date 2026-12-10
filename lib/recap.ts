@@ -203,6 +203,7 @@ export type RecapSlide =
   | { key: "map"; route: RoutePoint[]; countries: string[]; dashed: boolean }
   | { key: "flags"; countries: RecapCountry[]; newCount: number }
   | { key: "distance"; km: number; laps: number; flights: number; trains: number; transitHours: number }
+  | { key: "flights"; count: number; km: number; hours: number; longest: { route: string; km: number } | null; topAirline: { name: string; count: number } | null }
   | { key: "months"; months: number[]; busiest: number; days: string[] }
   | { key: "topCity"; name: string; code: string; flag: string; days: number; places: number; photo: RecapPhoto | null }
   | { key: "places"; count: number; categories: { category: string; count: number }[]; favorites: { name: string; rating: number | null; mustSee: boolean }[] }
@@ -235,6 +236,7 @@ const SECONDS: Record<RecapSlideKey, number> = {
   map: 8,
   flags: 5,
   distance: 6,
+  flights: 6,
   months: 6,
   topCity: 6,
   places: 7,
@@ -352,7 +354,32 @@ function travelledSlides(input: RecapInput, model: StatsModel, year: number, pho
   // 5. Distance
   const legs = model.legs.filter((l) => l.phase === "completed" && inYear(l.date, year));
   const dist = view.distance.completed;
-  slides.push(dist.km > 0 ? { key: "distance", km: dist.km, laps: dist.km / EARTH_CIRCUMFERENCE_KM, flights: dist.flights, trains: legs.filter((l) => l.mode === "train").length, transitHours: Math.round(transitHours(legs)) } : null);
+  // With a flight log, its flights and real hours in the air replace the estimate for flights.
+  const logged = (input.stats.flights ?? []).filter((x) => x.status === "completed" && inYear(x.date, year));
+  const hasLog = (input.stats.flights ?? []).length > 0;
+  const transit = hasLog ? transitHours(legs.filter((l) => l.mode && l.mode !== "flight")) + logged.reduce((sum, x) => sum + x.minutes, 0) / 60 : transitHours(legs);
+  slides.push(dist.km > 0 ? { key: "distance", km: dist.km, laps: dist.km / EARTH_CIRCUMFERENCE_KM, flights: dist.flights, trains: legs.filter((l) => l.mode === "train").length, transitHours: Math.round(transit) } : null);
+
+  // 5b. Flights, from the flight log (Settings → Year recap can leave it out).
+  if (logged.length && prefs.includeFlights) {
+    const longest = [...logged].sort((a, b) => (b.km ?? 0) - (a.km ?? 0))[0]!;
+    const perAirline = new Map<string, { name: string; count: number }>();
+    for (const x of logged) {
+      if (!x.airline) continue;
+      const cur = perAirline.get(x.airline) ?? { name: x.airlineName ?? x.airline, count: 0 };
+      cur.count++;
+      perAirline.set(x.airline, cur);
+    }
+    const top = [...perAirline.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0] ?? null;
+    slides.push({
+      key: "flights",
+      count: logged.length,
+      km: Math.round(logged.reduce((sum, x) => sum + (x.km ?? 0), 0)),
+      hours: Math.round(logged.reduce((sum, x) => sum + x.minutes, 0) / 60),
+      longest: longest.km ? { route: longest.route, km: longest.km } : null,
+      topAirline: top,
+    });
+  }
 
   // 6. Months
   const months = Array.from({ length: 12 }, () => 0);

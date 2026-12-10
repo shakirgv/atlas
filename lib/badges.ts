@@ -23,6 +23,8 @@ import {
   Landmark,
   Leaf,
   Map as MapIcon,
+  Moon,
+  PlaneTakeoff,
   MapPin,
   Mountain,
   PartyPopper,
@@ -69,7 +71,14 @@ export type BadgeFacts = {
   arcticCity: boolean;
   antarctica: boolean;
   km: number;
+  /** Completed flights: from the flight log when it has any, else the route's flight legs. */
   flights: number;
+  /** Km flown, from the flight log (0 without one). */
+  flownKm: number;
+  /** Distinct airlines in the flight log. */
+  airlines: number;
+  /** A logged flight that departed between 00:00 and 04:59 local time. */
+  nightFlight: boolean;
   longestLegKm: number;
   /** Widest spread of UTC offsets on one trip, in hours. */
   maxTimeZonesInTrip: number;
@@ -132,7 +141,11 @@ export const BADGES: BadgeDef[] = [
   { id: "antarctica", title: "Antarctica", description: "Set foot on the seventh continent.", icon: Mountain, category: "Countries", tiers: once, rule: (f) => on(f.antarctica) },
   // Distance & flights
   { id: "distance", title: "Long way round", description: "Travel 10,000 km, once around the Earth (40,075 km), 100,000 km and the distance to the Moon (384,400 km).", icon: Plane, category: "Distance", tiers: [10_000, EARTH_CIRCUMFERENCE_KM, 100_000, MOON_KM], rule: (f) => Math.round(f.km), unit: "km" },
-  { id: "flights", title: "Frequent flyer", description: "Take 10 and 50 flights.", icon: Plane, category: "Distance", tiers: [10, 50], rule: (f) => f.flights },
+  { id: "first-flight", title: "First flight", description: "Take your first flight.", icon: PlaneTakeoff, category: "Distance", tiers: once, rule: (f) => on(f.flights >= 1) },
+  { id: "flights", title: "Frequent flyer", description: "Take 10, 50 and 100 flights.", icon: Plane, category: "Distance", tiers: [10, 50, 100], rule: (f) => f.flights },
+  { id: "flown-100k", title: "Sky miles", description: "Fly 100,000 km, from the flight log.", icon: Plane, category: "Distance", tiers: [100_000], rule: (f) => Math.round(f.flownKm), unit: "km" },
+  { id: "airlines-5", title: "Airline sampler", description: "Fly with 5 different airlines.", icon: Plane, category: "Distance", tiers: [5], rule: (f) => f.airlines },
+  { id: "night-flight", title: "Red-eye", description: "Take a night flight: departure between 00:00 and 05:00 local time.", icon: Moon, category: "Distance", tiers: once, rule: (f) => on(f.nightFlight) },
   { id: "long-haul", title: "Long-haul", description: "Travel one leg longer than 5,000 km.", icon: Rocket, category: "Distance", tiers: once, rule: (f) => on(f.longestLegKm > LONG_HAUL_KM) },
   { id: "time-zones", title: "Jet lag", description: "Cross 6 or more time zones on one trip.", icon: Clock, category: "Distance", tiers: [6], rule: (f) => f.maxTimeZonesInTrip },
   { id: "trains", title: "On the rails", description: "Travel 5 legs by train.", icon: Train, category: "Distance", tiers: [5], rule: (f) => f.trainLegs },
@@ -189,6 +202,9 @@ export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: 
   const places = m.places.filter((p) => cityIds.has(p.cityId) && p.phase === "completed");
   const legs = own(m.legs, (l) => l.date);
   const expenses = own(m.expenses, (e) => e.date).filter((e) => e.kind === "actual");
+  // The flight log: completed flights of these trips, and those without a trip, up to the cutoff.
+  const log = (m.input.flights ?? []).filter((x) => x.status === "completed" && x.date <= cutoff && (x.tripId ? tripIds.has(x.tripId) : true));
+  const hasLog = (m.input.flights ?? []).length > 0;
 
   // Completed days, per trip and all together.
   const doneDays = new Map<string, string[]>();
@@ -229,7 +245,10 @@ export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: 
     arcticCity: cities.some((c) => c.lat != null && c.lat > ARCTIC_CIRCLE_LAT),
     antarctica: [...codes].some((c) => continentOfCountry(c) === "Antarctica") || cities.some((c) => c.lat != null && c.lat < -60),
     km: legs.reduce((s, l) => s + (l.km ?? 0), 0),
-    flights: legs.filter((l) => l.mode === "flight").length,
+    flights: hasLog ? log.length : legs.filter((l) => l.mode === "flight").length,
+    flownKm: log.reduce((sum, x) => sum + (x.km ?? 0), 0),
+    airlines: new Set(log.map((x) => x.airline).filter(Boolean)).size,
+    nightFlight: log.some((x) => x.night),
     longestLegKm: Math.max(0, ...legs.map((l) => l.km ?? 0)),
     maxTimeZonesInTrip: Math.max(0, ...[...offsets.values()].map((o) => Math.round((Math.max(...o) - Math.min(...o)) / 60))),
     trainLegs: legs.filter((l) => l.mode === "train").length,
@@ -325,6 +344,14 @@ export function badgeStates(m: StatsModel, year: YearFilter, defs: BadgeDef[] = 
     }
   }
   const final = badgeFacts(m, ids, cutoff);
+  // Flights without a trip count without a finished trip: a tier they reach is dated by the cutoff.
+  for (const d of defs) {
+    const ds = dates.get(d.id)!;
+    const v = d.rule(final);
+    d.tiers.forEach((target, i) => {
+      if (!ds[i] && v >= target) ds[i] = cutoff;
+    });
+  }
   return defs.map((def) => {
     const tierDates = dates.get(def.id)!;
     const value = def.rule(final);

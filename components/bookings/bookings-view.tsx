@@ -43,7 +43,13 @@ export function BookingsView({
   plan,
   checkIns = [],
   missingTable,
+  tabs,
+  openBooking,
 }: {
+  /** Bookings | Flights, under the header (on /bookings only). */
+  tabs?: React.ReactNode;
+  /** A booking to open for editing on arrival (from a flight's "Open booking"). */
+  openBooking?: string;
   views: BookingView[];
   /** The selected trip: its missing bookings and dates (none when "All trips" is selected). */
   plan?: { tripId: string; title: string; start: string; end: string; gaps: Gap[] } | null;
@@ -61,7 +67,10 @@ export function BookingsView({
     return jetLagBadges(flightLegs(views.map((v) => v.booking), (b) => zones.get(b.id) ?? null));
   }, [views]);
   const confirm = useConfirm();
-  const [dialog, setDialog] = useState<{ booking: Booking | null; draft?: BookingDraft; attachmentIds?: string[]; zones?: BookingView["zones"] } | null>(null);
+  const [dialog, setDialog] = useState<{ booking: Booking | null; draft?: BookingDraft; attachmentIds?: string[]; zones?: BookingView["zones"] } | null>(() => {
+    const v = openBooking ? views.find((x) => x.booking.id === openBooking) : null;
+    return v ? { booking: v.booking, attachmentIds: v.attachments.map((a) => a.id), zones: v.zones } : null;
+  });
   const edit = (v: BookingView) => setDialog({ booking: v.booking, attachmentIds: v.attachments.map((a) => a.id), zones: v.zones });
   const addFor = (gap: Gap) => setDialog({ booking: null, draft: gap.draft });
   const [filter, setFilter] = useState<"upcoming" | "past" | "all">("upcoming");
@@ -149,6 +158,7 @@ export function BookingsView({
     return (
       <PageTransition>
         <PageHeader eyebrow="Plan" title="Bookings" />
+        {tabs}
         <MigrationNotice />
       </PageTransition>
     );
@@ -170,6 +180,7 @@ export function BookingsView({
           </Button>
         }
       />
+      {tabs}
       <CheckInNotifier flights={checkIns} />
       {plan ? (
         <div className="flex flex-col gap-3">

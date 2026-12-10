@@ -1,0 +1,87 @@
+/**
+ * Open data bundled with Atlas, and the outside services it reads, with their licenses: listed in
+ * Settings → About → Data sources. Add a row whenever a dataset is bundled.
+ */
+export type DataSource = {
+  name: string;
+  /** What Atlas uses it for. */
+  use: string;
+  /** Who publishes it. */
+  by: string;
+  license: string;
+  licenseUrl: string | null;
+  url: string;
+  /** Where the bundled copy lives, for bundled data. */
+  file?: string;
+  kind: "bundled" | "service";
+};
+
+export const DATA_SOURCES: DataSource[] = [
+  {
+    name: "Airports",
+    use: "Airport search, codes, cities, coordinates and time zones for bookings and the flight log",
+    by: "mwgg/Airports",
+    license: "MIT",
+    licenseUrl: "https://github.com/mwgg/Airports/blob/master/LICENSE",
+    url: "https://github.com/mwgg/Airports",
+    file: "data/airports.json",
+    kind: "bundled",
+  },
+  {
+    name: "Airlines",
+    use: "Airline names and codes in the flight log. Kept as its own file; no logos or trademarks are shown",
+    by: "OpenFlights.org contributors",
+    license: "Open Database License (ODbL) 1.0",
+    licenseUrl: "https://opendatacommons.org/licenses/odbl/1-0/",
+    url: "https://openflights.org/data",
+    file: "data/airlines.openflights.json",
+    kind: "bundled",
+  },
+  {
+    name: "Countries",
+    use: "Country names, codes, capitals, currencies and languages",
+    by: "mledoze/countries (world-countries)",
+    license: "Open Database License (ODbL) 1.0",
+    licenseUrl: "https://opendatacommons.org/licenses/odbl/1-0/",
+    url: "https://github.com/mledoze/countries",
+    file: "lib/data/countries.json",
+    kind: "bundled",
+  },
+  {
+    name: "Country shapes",
+    use: "Country outlines on the maps",
+    by: "Natural Earth, via world-atlas",
+    license: "Public domain",
+    licenseUrl: "https://www.naturalearthdata.com/about/terms-of-use/",
+    url: "https://github.com/topojson/world-atlas",
+    kind: "bundled",
+  },
+  {
+    name: "Visa suggestions",
+    use: "Unverified visa hints by passport",
+    by: "Ilya Ilyankou (passport-index-dataset)",
+    license: "MIT",
+    licenseUrl: "https://github.com/ilyankou/passport-index-dataset/blob/master/LICENSE",
+    url: "https://github.com/ilyankou/passport-index-dataset",
+    file: "lib/data/visa-suggestions-az.json",
+    kind: "bundled",
+  },
+  {
+    name: "Map tiles",
+    use: "Base maps and labels",
+    by: "TomTom",
+    license: "TomTom terms of use",
+    licenseUrl: "https://www.tomtom.com/legal/",
+    url: "https://developer.tomtom.com/",
+    kind: "service",
+  },
+  {
+    name: "Public holidays",
+    use: "Holidays in the Events section",
+    by: "Nager.Date",
+    license: "MIT",
+    licenseUrl: "https://github.com/nager/Nager.Date/blob/main/LICENSE.md",
+    url: "https://date.nager.at",
+    kind: "service",
+  },
+];

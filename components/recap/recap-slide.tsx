@@ -366,6 +366,37 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       );
     }
 
+    case "flights": {
+      const rows: [LucideIcon, string][] = [
+        [Globe2, `${fmtDistance(slide.km, { digits: 0 })} in the air`],
+        [Clock, `About ${int(slide.hours)} ${slide.hours === 1 ? "hour" : "hours"} flying`],
+        ...(slide.longest ? [[Navigation, `Longest: ${slide.longest.route}, ${fmtDistance(slide.longest.km, { digits: 0 })}`] as [LucideIcon, string]] : []),
+        ...(slide.topAirline ? [[Plane, `Most with ${slide.topAirline.name.length > 26 ? `${slide.topAirline.name.slice(0, 25)}…` : slide.topAirline.name} (${slide.topAirline.count})`] as [LucideIcon, string]] : []),
+      ];
+      return (
+        <>
+          {eyebrow(String(year))}
+          <g {...reveal(t, 0)}>
+            <Icon icon={Plane} x={SLIDE_W / 2 - 80} y={300} size={160} color={accent} />
+            <T x={SLIDE_W / 2} anchor="middle" y={720} size={260} family={f.display} weight={600} fill={accent}>
+              {int(countUp(slide.count, t, 0.2, 1.2))}
+            </T>
+            <T x={SLIDE_W / 2} anchor="middle" y={820} size={64} family={f.display}>
+              {slide.count === 1 ? "flight" : "flights"}
+            </T>
+          </g>
+          {rows.map(([icon, text], i) => (
+            <g key={text} {...reveal(t, 2 + i, 0.6)}>
+              <Icon icon={icon} x={M} y={1100 + i * 120 - 44} size={56} color={accent} />
+              <T x={M + 90} y={1100 + i * 120} size={46} family={f.body} weight={400}>
+                {text}
+              </T>
+            </g>
+          ))}
+        </>
+      );
+    }
+
     case "months": {
       const set = new Set(slide.days);
       const cell = (SLIDE_W - M * 2 - 70) / 31;
@@ -1027,6 +1058,8 @@ export function slideSummary(slide: RecapSlide, story: RecapStory): string {
       return `${n(slide.countries.length, "country", "countries")}, ${slide.newCount} new: ${slide.countries.map((c) => c.name).join(", ")}.`;
     case "distance":
       return `${fmtDistance(slide.km, { digits: 0 })} travelled, ${slide.laps.toFixed(1)} times around the Earth. ${n(slide.flights, "flight", "flights")}, ${n(slide.trains, "train", "trains")}, about ${n(slide.transitHours, "hour", "hours")} in transit.`;
+    case "flights":
+      return `${n(slide.count, "flight", "flights")}: ${fmtDistance(slide.km, { digits: 0 })} and about ${n(slide.hours, "hour", "hours")} in the air.${slide.longest ? ` Longest: ${slide.longest.route}, ${fmtDistance(slide.longest.km, { digits: 0 })}.` : ""}${slide.topAirline ? ` Most flown airline: ${slide.topAirline.name}.` : ""}`;
     case "months":
       return `Your busiest month: ${MONTH_NAMES[slide.busiest]}, with ${n(slide.months[slide.busiest]!, "day", "days")} on the road.`;
     case "topCity":

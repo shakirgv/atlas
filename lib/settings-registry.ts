@@ -2,7 +2,7 @@
  * Every Settings group, its sections and the settings the search box can find. Shared by the left nav,
  * the mobile select and the search. Pure data: no React, so tests can check it.
  */
-export const SETTINGS_GROUPS = ["account", "travel", "security", "services", "data"] as const;
+export const SETTINGS_GROUPS = ["account", "travel", "security", "services", "data", "about"] as const;
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number];
 
 export type SettingsSectionMeta = { id: string; title: string };
@@ -55,6 +55,10 @@ export const GROUP_META: Record<SettingsGroup, { title: string; sections: Settin
       { id: "sample", title: "Sample data" },
       { id: "danger", title: "Danger zone" },
     ],
+  },
+  about: {
+    title: "About",
+    sections: [{ id: "data-sources", title: "Data sources" }],
   },
 };
 
@@ -115,6 +119,7 @@ export const SETTINGS_ENTRIES: SettingsEntry[] = [
   e("data", "recap", "recap", "Year recap", "story year review"),
   e("data", "sample", "sample", "Sample data", "demo example"),
   e("data", "danger", "danger", "Delete all my data", "danger delete erase wipe account"),
+  e("about", "data-sources", "data-sources", "Data sources", "licenses attribution open data airports airlines openflights odbl wikidata"),
 ];
 
 /** Lower-case words of a query, all of which must appear in the label, section or keywords. */

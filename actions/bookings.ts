@@ -10,6 +10,7 @@ import type { ServerSupabase } from "@/lib/supabase/server";
 import { fail, isMissingSchema, MIGRATION_022, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult, Booking, Expense } from "@/lib/types";
 import { BOOKING_TO_EXPENSE } from "@/lib/budget-tidy";
+import { syncBookingFlights } from "@/lib/server/flights";
 
 /** The trip's countries, cities and days, and home: what filling in the place and zones needs. */
 async function contextFor(supabase: ServerSupabase, tripId: string) {
@@ -88,6 +89,9 @@ export async function saveBooking(id: string | null, input: BookingInput): Promi
 
     // Before 024 there is no link to keep, and nothing to tell: the estimate is added as it always was.
     await syncLinkedExpense(supabase, bookingId, { ...data, trip_country_id: full.trip_country_id, city_id: full.city_id }, { add: Boolean(add_expense), baseCurrency });
+    // The flight log keeps one row per flight booking, matched by its id: created or updated here.
+    // Before 032 runs there is no log; the Flights tab syncs again on its next visit anyway.
+    await syncBookingFlights(supabase, new Date(), [bookingId]).catch((e) => console.error("[flights] sync after save failed", e));
     refreshAll();
     return ok({ id: bookingId, needsMigration });
   } catch (e) {
