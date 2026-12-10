@@ -770,7 +770,9 @@
     "sqlStepTitle": "One more SQL step",
     "sqlStepFeature": "This feature needs {file}. Open the Supabase SQL editor, paste the file, run it, then reload.",
     "migration017": "The trip details for getting here need one more SQL step: run supabase/migrations/017_country_leg.sql in the Supabase SQL editor, then try again.",
-    "migration018": "The Payments card needs one more SQL step: run supabase/migrations/018_country_payments.sql in the Supabase SQL editor, then try again."
+    "migration018": "The Payments card needs one more SQL step: run supabase/migrations/018_country_payments.sql in the Supabase SQL editor, then try again.",
+    "migration027": "This needs one more SQL step: run supabase/migrations/027_documents.sql in the Supabase SQL editor, then try again.",
+    "countriesGone": "Some of these countries no longer exist. Reload and try again."
   },
   "validation": {
     "emailInvalid": "Enter a valid email",
@@ -806,7 +808,8 @@
     "longitudeRange": "Longitude is −180…180",
     "allowedStayDays": "Allowed stay is a whole number of days",
     "wholeMonths": "Use a whole number of months, up to 24",
-    "wholeDays": "Use a whole number of days"
+    "wholeDays": "Use a whole number of days",
+    "pickSomething": "Pick something to change"
   },
   "auth": {
     "email": "Email",
@@ -1024,7 +1027,8 @@
       "docsMissingMany": "{count, plural, one {# required document missing for {trip}} other {# required documents missing for {trip}}}",
       "openDocuments": "Open documents",
       "insuranceGap": "Travel insurance doesn't cover all of {trip}",
-      "openDocument": "Open document"
+      "openDocument": "Open document",
+      "applyForBy": "Apply for {country} {requirement} by {date}"
     },
     "countdownTasks": {
       "insurance": "Buy travel insurance",
@@ -3847,14 +3851,88 @@
       "passportBeforeEnd": "{count, plural, one {Your passport expires before {trip} ends: affects # country} other {Your passport expires before {trip} ends: affects # countries}}",
       "passportBeforeEndAll": "Your passport expires before {trip} ends: affects all {count} countries",
       "passportRule": "{count, plural, one {Your passport falls short of a recorded validity rule on {trip}: affects # country} other {Your passport falls short of a recorded validity rule on {trip}: affects # countries}}",
-      "passportRuleAll": "Your passport falls short of a recorded validity rule on {trip}: affects all {count} countries"
+      "passportRuleAll": "Your passport falls short of a recorded validity rule on {trip}: affects all {count} countries",
+      "searchCountries": "Search countries",
+      "trip": "Trip",
+      "allTrips": "All trips",
+      "dreamTrip": "{trip} (dream)",
+      "continent": "Continent",
+      "allContinents": "All continents",
+      "searchContinents": "Search continents",
+      "noSuchContinent": "No such continent",
+      "continentOther": "Other",
+      "sortBy": "Sort by",
+      "sortRoute": "Dates (route order)",
+      "sortCountry": "Country",
+      "sortStatus": "Status",
+      "sortVerified": "Verified date",
+      "noSuchOrder": "No such order",
+      "groupByContinent": "Group by continent",
+      "selectAllShown": "Select all shown countries",
+      "selectAll": "Select all",
+      "selectAllIn": "Select all in {group}",
+      "selectCountry": "Select {country}",
+      "applyBy": "Apply by {date}",
+      "draft": "(draft)",
+      "suggested": "Suggested: {requirement}",
+      "label": "Visas and entry",
+      "verifiedOn": "Verified {date}"
     },
     "passportAutoLinked": "Linked automatically: your only valid passport.",
     "passportPreselected": "Preselected: the passport that expires last.",
     "reverifyTitle": "Re-verify entry rules.",
     "reverifyLast": "Last verified {date}; rules can change before you leave.",
     "reverifyNever": "They have never been verified.",
-    "officialSourceShort": "Official source"
+    "officialSourceShort": "Official source",
+    "bulk": {
+      "selected": "{count, plural, one {# country selected} other {# countries selected}}",
+      "edit": "Edit selected",
+      "dialogTitle": "{count, plural, one {Edit # country} other {Edit # countries}}",
+      "dialogDescription": "Only what you set here changes. Everything else stays as it is.",
+      "review": "Review change",
+      "keep": "Keep as is",
+      "confirmTitle": "{count, plural, one {Change # country?} other {Change # countries?}}",
+      "apply": "{count, plural, one {Apply to # country} other {Apply to # countries}}",
+      "affected": "Affected countries",
+      "skipped": "Not marked as verified (drafts without an official source): {countries}",
+      "updated": "{count, plural, one {Updated # country} other {Updated # countries}}",
+      "undone": "Change undone",
+      "changeRequirement": "Requirement: {value}",
+      "changeStay": "{days, plural, one {Allowed stay: # day} other {Allowed stay: # days}}",
+      "changeStatus": "Status: {value}",
+      "changeSource": "Official source: {url}",
+      "changeVerified": "Marked as verified today"
+    },
+    "visaSuggestion": {
+      "source": "Suggested (unverified, data from {date})",
+      "hint": "Suggested (unverified, data from {date}). A hint only: confirm it with an official source.",
+      "useDraft": "Use as draft",
+      "copied": "Copied as a draft. Check an official source, then mark it as verified.",
+      "draftTitle": "Draft from an unverified suggestion.",
+      "draftBody": "Check an official source, save its link below, then mark it as verified. Until then it can't be Ready.",
+      "none": "There is no suggestion for this country.",
+      "verifyNeedsSource": "This is a draft from an unverified suggestion. Add the official source you checked, then mark it as verified."
+    },
+    "applicationTracking": {
+      "status": "Application status",
+      "processing": "Processing time (days)",
+      "processingHint": "How long the embassy or portal says it takes.",
+      "processingPlaceholder": "e.g. 10",
+      "processingRange": "Processing time is 1 to 365 days",
+      "reference": "Application reference",
+      "fromProcessing": "From the processing time: {date} (arrival − {days} days − {buffer} days spare).",
+      "addToBudget": "Add the fee to the budget",
+      "inBudget": "In the budget as a planned Visa expense",
+      "added": "Added to the budget as a planned Visa expense",
+      "alreadyInBudget": "The fee is already in the budget.",
+      "enterFee": "Enter the fee first.",
+      "approvedTitle": "Approved.",
+      "approvedBody": "Upload the visa so it's with your documents and linked here.",
+      "uploadVisa": "Upload the visa",
+      "visaTitle": "{country} visa",
+      "expenseTitle": "{country} {requirement}",
+      "expenseReference": "Application {reference}"
+    }
   },
   "vault": {
     "tooManyAttempts": "{minutes, plural, one {Too many wrong PINs. Try again in # minute.} other {Too many wrong PINs. Try again in # minutes.}}",
@@ -5551,7 +5629,13 @@
     "notificationsDescription": "Reminders Atlas shows in this browser. No push server: they appear only while Atlas is open.",
     "cashMargin": "Cash margin (%)",
     "cashMarginHint": "The cash plan suggests bringing this much more than your cash estimates add up to.",
-    "cashMarginRange": "0–50%"
+    "cashMarginRange": "0–50%",
+    "visaSuggestions": {
+      "title": "Visa suggestions (unverified)",
+      "body": "Grey hints on Visas & entry from the open passport-index dataset (MIT licence, data from {date}). Never saved as verified and never counted as Ready.",
+      "onlyFor": "Available for a {countries} passport only.",
+      "aria": "Show unverified visa suggestions"
+    }
   },
   "notesEditor": {
     "placeholder": "Tips, must-dos, phrases, things to remember…",

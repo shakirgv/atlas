@@ -66,6 +66,8 @@ export const MIGRATION_022 = "Saved, without the new booking details (time zones
 
 export const MIGRATION_024 = "This needs one more SQL step: run supabase/migrations/024_budget.sql in the Supabase SQL editor, then try again.";
 
+export const MIGRATION_027 = "This needs one more SQL step: run supabase/migrations/027_documents.sql in the Supabase SQL editor, then try again.";
+
 export const MIGRATION_026 = "Drafts need one more SQL step: run supabase/migrations/026_memory_drafts.sql in the Supabase SQL editor, then try again.";
 export const MIGRATION_025 = "This needs one more SQL step: run supabase/migrations/025_memories.sql in the Supabase SQL editor, then try again.";
 

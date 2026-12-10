@@ -33,7 +33,7 @@ function fmtSize(n: number) {
 /** How a new document starts when opened for one slot, such as "Travel insurance" for a trip. */
 export type DocumentPreset = { type?: string; title?: string; tripId?: string; tripCountryId?: string };
 
-export function DocumentDialog({ open, onOpenChange, document, preset }: { open: boolean; onOpenChange: (o: boolean) => void; document?: DocumentRow | null; preset?: DocumentPreset }) {
+export function DocumentDialog({ open, onOpenChange, document, preset, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; document?: DocumentRow | null; preset?: DocumentPreset; /** Called with the document's id once it and its file are saved. */ onSaved?: (id: string) => void }) {
   const ws = useWorkspace();
   const [pending, start] = useTransition();
   const [file, setFile] = useState<File | null>(null);
@@ -87,6 +87,7 @@ export function DocumentDialog({ open, onOpenChange, document, preset }: { open:
       }
       toast.success(document ? "Document updated" : "Document saved");
       setFile(null);
+      if (id) onSaved?.(id);
       onOpenChange(false);
     }),
   );

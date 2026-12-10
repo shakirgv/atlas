@@ -134,6 +134,9 @@ export function DocumentsView({
   openId,
   initialTab,
   entryRows,
+  entryDefaultTrip,
+  passportCountry,
+  suggestionsOn,
   showTrip,
 }: {
   documents: DocumentRow[];
@@ -144,6 +147,9 @@ export function DocumentsView({
   openId: string | null;
   initialTab: "documents" | "entry";
   entryRows: EntryRow[];
+  entryDefaultTrip: string | null;
+  passportCountry: string | null;
+  suggestionsOn: boolean;
   showTrip: boolean;
 }) {
   const ws = useWorkspace();
@@ -172,7 +178,7 @@ export function DocumentsView({
   const groups = DOCUMENT_TYPES.map((t) => ({ t, list: filtered.filter((d) => d.type === t) })).filter((g) => g.list.length);
   const expiring = documents.filter((d) => ["soon", "urgent"].includes(expiryLevel(d.expiry_date))).length;
   // Dream trips are hidden on the tab by default, so they don't count here either.
-  const entryProblems = entryRows.filter((r) => !r.dream && needsAttention(r)).length;
+  const entryProblems = entryRows.filter((r) => !r.dream && (!entryDefaultTrip || r.tripId === entryDefaultTrip) && needsAttention(r)).length;
   const changeTab = (v: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set(tabParam, v);
@@ -203,7 +209,7 @@ export function DocumentsView({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="entry">
-          <EntryTable rows={entryRows} showTrip={showTrip} />
+          <EntryTable rows={entryRows} trips={trips} defaultTrip={entryDefaultTrip} showTrip={showTrip} passportCountry={passportCountry} suggestionsOn={suggestionsOn} />
         </TabsContent>
         <TabsContent value="documents" className="flex flex-col gap-6">
       {!documents.length ? (

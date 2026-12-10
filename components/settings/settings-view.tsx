@@ -23,6 +23,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { HomeSection } from "./home-section";
 import { SecuritySection } from "./security-section";
+import { VisaSuggestionsToggle } from "./visa-suggestions-toggle";
 import { EnrichmentSection } from "./enrichment-section";
 import { AiSection } from "./ai-section";
 import { LanguageSection } from "./language-section";
@@ -136,6 +137,7 @@ export function SettingsView({ settings, email, hasSample, mfaEnabled, hasPin, s
 
       <Section id="home" icon={House} title="Home & passport" description="Unlocks jet lag (first leg from home), the home-time clock and visa checks for your passport.">
         <HomeSection settings={settings} />
+        <VisaSuggestionsToggle on={(settings as { visa_suggestions?: boolean } | null)?.visa_suggestions !== false} passportCountry={settings?.passport_country ?? null} />
       </Section>
 
       <Section id="security" icon={LockKeyhole} title="Security" description="Protects your data even if your password leaks or your phone is unlocked.">

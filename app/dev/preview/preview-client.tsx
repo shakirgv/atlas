@@ -365,7 +365,7 @@ export function PreviewClient({ liveClimate, liveForecast }: { liveClimate: { ba
           <CashTab cash={{ wallets: [], cashOnHand: 0, unconverted: [], feesPaid: 0, fit: { main: [], other: [], missing: [], local: [] }, tripId: null }} baseCurrency="USD" trips={[]} defaultTripId={null} />
         </Section>
         <Section title="Visas &amp; entry table">
-          <EntryTable rows={ENTRY.rows} />
+          <EntryTable rows={ENTRY.rows} trips={[]} defaultTrip={null} passportCountry="AZ" suggestionsOn />
         </Section>
         <Section title="Entry tab: 45 planned, 30 allowed">
           <EntryTab tripCountryId="00000000-0000-0000-0000-000000000000" arrive={ENTRY.arrive} depart={ENTRY.depart} requirement={ENTRY_REQUIREMENT} passportCountry="AZ" passportExpiry={null} documents={[{ id: "doc", title: "Japan eVisa", type: "visa", expiry_date: null }]} />

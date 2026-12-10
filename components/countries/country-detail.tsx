@@ -165,7 +165,7 @@ export function CountryDetail({
   legs: LegView[];
   climateStops: ClimateStop[];
   infoOverride: InfoOverride;
-  entry: { requirement: EntryRequirement | null; passportCountry: string | null; passportExpiry: string | null; documents: EntryDocument[] };
+  entry: { requirement: EntryRequirement | null; tripId?: string; countryCode?: string; suggestionsOn?: boolean; passportCountry: string | null; passportExpiry: string | null; documents: EntryDocument[] };
   country: CountryVM;
   attribution: string | null;
   cities: CityVM[];

@@ -85,6 +85,9 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
       infoOverride={infoOverride}
       entry={{
         requirement,
+        tripId: country.trip_id,
+        countryCode: country.code,
+        suggestionsOn: (scope.settings as { visa_suggestions?: boolean } | null)?.visa_suggestions !== false,
         passportCountry: scope.settings?.passport_country ?? null,
         passportExpiry: passport?.expiry_date ?? null,
         documents: g.documents.map((d) => ({ id: d.id, title: d.title, type: d.type, expiry_date: d.expiry_date })),

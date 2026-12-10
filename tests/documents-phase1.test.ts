@@ -3,7 +3,7 @@ import { documentWarnings, warningKey } from "@/lib/document-warnings";
 import { passportWarnings, entryAlerts } from "@/lib/alerts";
 import { entryDisplayStatus, entryOverview, needsAttention, requirementText, type EntryRow } from "@/lib/entry";
 import { normalizeDocumentType } from "@/lib/types";
-import { passportBanners } from "@/components/entry/entry-table";
+import { passportBanners } from "@/lib/entry-table";
 
 const today = "2026-12-10";
 const passport = { id: "p1", type: "passport", title: "Passport", expiry_date: "2027-06-01" };

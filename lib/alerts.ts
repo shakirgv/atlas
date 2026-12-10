@@ -5,7 +5,7 @@ import { pluralize } from "@/lib/plural";
 import { daysUntil, fmtDate, todayIso, toDate } from "@/lib/dates";
 import { documentWarnings } from "@/lib/document-warnings";
 import { isDreamTrip } from "@/lib/map-status";
-import type { EntryRow } from "@/lib/entry";
+import { REQUIREMENT_META, type EntryRow } from "@/lib/entry";
 import { JETLAG_STRONG_HOURS, jetLagLabel } from "@/lib/jetlag";
 import type { LegView } from "@/lib/server/route-data";
 import type { CountryVM } from "@/lib/data";
@@ -34,7 +34,9 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
   for (const r of rows) {
     for (const w of r.warnings) {
       if (w.id === "passport" || w.id === "recheck" || w.level === "info") continue;
-      out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title: `${r.flag} ${r.name}: ${w.label}`, detail: "Visa and entry", href: countryTabHref(r.tripCountryId, "entry") });
+      // "Apply for Kazakhstan e-Visa by 01 Feb": the one line that says what to do and when.
+      const title = w.id === "apply_by" && r.applyBy && w.level === "warning" && w.label !== "Apply today" ? `Apply for ${r.name} ${REQUIREMENT_META[r.type].label} by ${fmtDate(r.applyBy, "dd MMM")}` : `${r.flag} ${r.name}: ${w.label}`;
+      out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title, detail: "Visa and entry", href: countryTabHref(r.tripCountryId, "entry") });
     }
   }
   const recheck = rows.filter((r) => r.warnings.some((w) => w.id === "recheck"));

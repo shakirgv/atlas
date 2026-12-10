@@ -72,10 +72,27 @@ export function suggestedApplyBy(type: RequirementType, arrive: string | null | 
   return arrive && (type === "e_visa" || type === "visa_required") ? shiftIso(arrive, -30) : null;
 }
 
+/** Requirement types that need an application before the trip. */
+export const needsApplication = (type: RequirementType | string | null | undefined) => type === "e_visa" || type === "visa_required";
+/** Days of slack added to the processing time, for a delay or a request for more papers. */
+export const APPLY_BUFFER_DAYS = 14;
+/** Apply-by reminders start this many days before the date (Heads-up and the table). */
+export const APPLY_REMIND_DAYS = 30;
+
+/** "Apply by" worked out from the processing time: arrival − processing days − 14 days. */
+export function applyByFromProcessing(type: RequirementType | string | null | undefined, arrive: string | null | undefined, processingDays: number | null | undefined) {
+  return arrive && processingDays && needsApplication(type) ? shiftIso(arrive, -(processingDays + APPLY_BUFFER_DAYS)) : null;
+}
+
+/** The apply-by date that counts: the one I typed, else the one from the processing time. */
+export function effectiveApplyBy(req: Pick<EntryFacts, "apply_by" | "requirement_type" | "processing_days"> | null | undefined, arrive: string | null | undefined) {
+  return req?.apply_by ?? applyByFromProcessing(req?.requirement_type, arrive, req?.processing_days);
+}
+
 export type EntryWarning = { id: "stay" | "apply_by" | "not_checked" | "recheck" | "validity" | "passport" | "rejected"; level: "danger" | "warning" | "info"; label: string };
 
 /** The fields the warning rules read. A country without a saved row behaves like the defaults. */
-export type EntryFacts = Partial<Pick<EntryRequirement, "status" | "requirement_type" | "allowed_stay_days" | "apply_by" | "valid_from" | "valid_until" | "last_verified_on" | "checklist" | "validity_rule_months" | "validity_rule_from" | "validity_rule_passport">>;
+export type EntryFacts = Partial<Pick<EntryRequirement, "status" | "requirement_type" | "allowed_stay_days" | "apply_by" | "valid_from" | "valid_until" | "last_verified_on" | "checklist" | "validity_rule_months" | "validity_rule_from" | "validity_rule_passport" | "processing_days" | "draft_source">>;
 
 const RANK = { danger: 0, warning: 1, info: 2 } as const;
 const days = (from: string, to: string) => differenceInCalendarDays(toDate(to)!, toDate(from)!);
@@ -149,10 +166,11 @@ export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive:
 
   if (status === "rejected" && upcoming) out.push({ id: "rejected", level: "danger", label: "Application rejected" });
 
-  if (status === "to_apply" && req?.apply_by) {
-    const left = days(today, req.apply_by);
-    if (left < 0) out.push({ id: "apply_by", level: "danger", label: `Apply-by date passed (${fmtDate(req.apply_by, "dd MMM")})` });
-    else if (left <= 14) out.push({ id: "apply_by", level: "warning", label: left === 0 ? "Apply today" : `Apply by ${fmtDate(req.apply_by, "dd MMM")}` });
+  const applyBy = effectiveApplyBy(req, arrive);
+  if (status === "to_apply" && applyBy && upcoming) {
+    const left = days(today, applyBy);
+    if (left < 0) out.push({ id: "apply_by", level: "danger", label: `Apply-by date passed (${fmtDate(applyBy, "dd MMM")})` });
+    else if (left <= APPLY_REMIND_DAYS) out.push({ id: "apply_by", level: "warning", label: left === 0 ? "Apply today" : `Apply by ${fmtDate(applyBy, "dd MMM")}` });
   }
 
   if (status === "not_checked" && upcoming && arriveIn <= 120) out.push({ id: "not_checked", level: "warning", label: `Not checked, arriving in ${arriveIn} day${arriveIn === 1 ? "" : "s"}` });
@@ -175,6 +193,8 @@ export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive:
 
 /** Green "Ready": nothing more to do, with a clean checklist and no danger or warning open. */
 export function isEntryReady(req: EntryFacts | null | undefined, warnings: EntryWarning[]) {
+  // A draft copied from an unverified suggestion is never Ready, whatever it says.
+  if (req?.draft_source) return false;
   const status = entryStatus(req?.status);
   if (status !== "not_needed" && status !== "approved") return false;
   if (parseChecklist(req?.checklist).some((i) => !i.done)) return false;
@@ -199,6 +219,10 @@ export type EntryRow = {
   status: EntryStatus;
   allowedStay: number | null;
   lastVerified: string | null;
+  /** Typed, or worked out from the processing time. */
+  applyBy: string | null;
+  /** Copied from an unverified suggestion and not verified since. */
+  draft: boolean;
   warnings: EntryWarning[];
   ready: boolean;
 };
@@ -226,6 +250,8 @@ export function entryOverview(countries: CountryLite[], entries: RowFacts[], ctx
       status: entryStatus(req?.status),
       allowedStay: req?.allowed_stay_days ?? null,
       lastVerified: req?.last_verified_on ?? null,
+      applyBy: entryStatus(req?.status) === "to_apply" ? effectiveApplyBy(req, c.arrive_date) : null,
+      draft: Boolean(req?.draft_source),
       warnings,
       ready: isEntryReady(req, warnings),
     };
@@ -256,6 +282,9 @@ export function requirementText(r: Pick<EntryRow, "type" | "allowedStay">) {
   const label = REQUIREMENT_META[r.type].label;
   return r.allowedStay ? `${label} · ${pluralize(r.allowedStay, "day")}` : label;
 }
+
+/** Statuses in the order an application moves through them. */
+export const APPLICATION_FLOW: readonly EntryStatus[] = ["to_apply", "applied", "approved"];
 
 /**
  * The passport to link on the Entry tab: the only valid one, or the one that expires last when

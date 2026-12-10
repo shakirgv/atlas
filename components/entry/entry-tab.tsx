@@ -1,13 +1,15 @@
 "use client";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { BadgeCheck, CalendarCheck, ExternalLink, FileText, ListChecks, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { BadgeCheck, CalendarCheck, Check, ExternalLink, FileText, FileUp, Info, ListChecks, Loader2, Plus, ShieldCheck, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
-import { markEntryVerified, saveEntryRequirement } from "@/actions/entry";
+import { addVisaFeeToBudget, applySuggestionDraft, markEntryVerified, saveEntryRequirement } from "@/actions/entry";
+import { suggestionSourceText, suggestionText, visaSuggestion } from "@/lib/visa-suggestions";
+import { DocumentDialog } from "@/components/forms/document-dialog";
 import { countryFlag, countryName } from "@/lib/countries";
 import { safeUrl } from "@/lib/country-info";
 import { fmtDate, todayIso } from "@/lib/dates";
-import { ENTRY_STATUS_META, entryStatus, passportToLink, entryWarnings, IATA_TRAVEL_CENTRE, isEntryReady, parseChecklist, REQUIREMENT_META, requirementType, starterChecklist, suggestedApplyBy, validityRuleApplies, type ChecklistItem } from "@/lib/entry";
+import { APPLY_BUFFER_DAYS, applyByFromProcessing, ENTRY_STATUS_META, entryStatus, needsApplication, passportToLink, entryWarnings, IATA_TRAVEL_CENTRE, isEntryReady, parseChecklist, REQUIREMENT_META, requirementType, starterChecklist, suggestedApplyBy, validityRuleApplies, type ChecklistItem } from "@/lib/entry";
 import { ENTRY_STATUSES, REQUIREMENT_TYPES, type EntryRequirement, type EntryStatus, type RequirementType, type ValidityRuleFrom } from "@/lib/types";
 import type { EntryPatch } from "@/lib/validation";
 import { Button } from "@/components/ui/button";
@@ -20,6 +22,10 @@ type Draft = Pick<EntryRequirement, "allowed_stay_days" | "apply_by" | "applied_
   requirement_type: RequirementType;
   status: EntryStatus;
   checklist: ChecklistItem[];
+  processing_days: number | null;
+  application_ref: string | null;
+  expense_id: string | null;
+  draft_source: string | null;
 };
 
 function toDraft(r: EntryRequirement | null | undefined): Draft {
@@ -41,6 +47,10 @@ function toDraft(r: EntryRequirement | null | undefined): Draft {
     validity_rule_from: r?.validity_rule_from ?? null,
     validity_rule_passport: r?.validity_rule_passport ?? null,
     checklist: parseChecklist(r?.checklist),
+    processing_days: r?.processing_days ?? null,
+    application_ref: r?.application_ref ?? null,
+    expense_id: r?.expense_id ?? null,
+    draft_source: r?.draft_source ?? null,
   };
 }
 
@@ -48,20 +58,26 @@ export type EntryDocument = { id: string; title: string; type: string; expiry_da
 
 export function EntryTab({
   tripCountryId,
+  tripId,
+  countryCode,
   arrive,
   depart,
   requirement,
   passportCountry,
   passportExpiry,
   documents,
+  suggestionsOn = true,
 }: {
   tripCountryId: string;
+  tripId?: string;
+  countryCode?: string;
   arrive: string | null;
   depart: string | null;
   requirement: EntryRequirement | null | undefined;
   passportCountry: string | null;
   passportExpiry: string | null;
   documents: EntryDocument[];
+  suggestionsOn?: boolean;
 }) {
   const today = todayIso();
   // A single valid passport is linked by itself; with several, the one that expires last is preselected.
@@ -80,12 +96,42 @@ export function EntryTab({
   const ready = isEntryReady(req, warnings);
   const passport = passportCountry?.trim() || null;
   const officialHref = safeUrl(req.official_url) ?? IATA_TRAVEL_CENTRE;
-  const suggestion = suggestedApplyBy(req.requirement_type, arrive);
+  const applyHint = suggestedApplyBy(req.requirement_type, arrive);
   const doneCount = req.checklist.filter((i) => i.done).length;
 
   const ruleApplies = validityRuleApplies(req, passport);
   const visaFree = req.requirement_type === "visa_free";
-  const savedApplication = [req.apply_by, req.applied_on, req.valid_from, req.valid_until, req.fee, req.fee_currency].filter((v) => v != null && v !== "").length;
+  const savedApplication = [req.apply_by, req.applied_on, req.valid_from, req.valid_until, req.fee, req.fee_currency, req.processing_days, req.application_ref].filter((v) => v != null && v !== "").length;
+  const suggestion = req.requirement_type === "not_checked" ? visaSuggestion(passport, countryCode, suggestionsOn) : null;
+  const fromProcessing = applyByFromProcessing(req.requirement_type, arrive, req.processing_days);
+  const [visaPrompt, setVisaPrompt] = useState(false);
+  const [visaDialog, setVisaDialog] = useState(false);
+  const countryLabel = countryCode ? countryName(countryCode) : "";
+
+  const takeDraft = () =>
+    start(async () => {
+      const res = await applySuggestionDraft(tripCountryId);
+      if (!res.ok) return void toast.error(res.error);
+      if (!suggestion) return;
+      setReq((r) => ({ ...r, requirement_type: suggestion.type, allowed_stay_days: suggestion.days, draft_source: "suggestion", last_verified_on: null, status: r.status !== "not_checked" ? r.status : needsApplication(suggestion.type) || suggestion.type === "visa_on_arrival" ? "to_apply" : "not_needed" }));
+      toast.success("Copied as a draft. Check an official source, then mark it as verified.");
+    });
+
+  /** To apply → Applied → Approved (or Rejected). Approving asks for the visa itself. */
+  const moveTo = (status: EntryStatus) => {
+    const patch: Partial<Draft> = { status };
+    if (status === "applied" && !req.applied_on) patch.applied_on = today;
+    save(patch);
+    if (status === "approved" && !documents.some((d) => d.id === req.document_id && d.type === "visa")) setVisaPrompt(true);
+  };
+
+  const addToBudget = () =>
+    start(async () => {
+      const res = await addVisaFeeToBudget(tripCountryId);
+      if (!res.ok) return void toast.error(res.error);
+      setReq((r) => ({ ...r, expense_id: res.data.expenseId }));
+      toast.success("Added to the budget as a planned Visa expense");
+    });
 
   /** Every field saves on its own; a failed save puts the old value back. `local` is what the server works out for itself. */
   const save = (patch: Partial<Draft>, local?: Partial<Draft>) => {
@@ -135,7 +181,7 @@ export function EntryTab({
     start(async () => {
       const res = await markEntryVerified(tripCountryId);
       if (!res.ok) return void toast.error(res.error);
-      setReq((r) => ({ ...r, last_verified_on: res.data.date }));
+      setReq((r) => ({ ...r, last_verified_on: res.data.date, draft_source: null }));
       toast.success("Marked as verified today");
     });
 
@@ -153,13 +199,19 @@ export function EntryTab({
 
   const applicationFields = (
     <>
-          <Field label="Apply by" htmlFor="entry-apply-by" hint={!req.apply_by && suggestion ? `A month before arrival would be ${fmtDate(suggestion)}.` : undefined}>
+          <Field label="Apply by" htmlFor="entry-apply-by" hint={!req.apply_by && fromProcessing ? `From the processing time: ${fmtDate(fromProcessing)} (arrival − ${req.processing_days} days − ${APPLY_BUFFER_DAYS} days spare).` : !req.apply_by && applyHint ? `A month before arrival would be ${fmtDate(applyHint)}.` : undefined}>
             {committed("apply_by", "date", { id: "entry-apply-by" })}
-            {!req.apply_by && suggestion && (
-              <button type="button" onClick={() => save({ apply_by: suggestion })} className="min-h-9 self-start text-xs font-medium text-accent">
-                Use {fmtDate(suggestion, "dd MMM")}
+            {!req.apply_by && !fromProcessing && applyHint && (
+              <button type="button" onClick={() => save({ apply_by: applyHint })} className="min-h-9 self-start text-xs font-medium text-accent">
+                Use {fmtDate(applyHint, "dd MMM")}
               </button>
             )}
+          </Field>
+          <Field label="Processing time (days)" htmlFor="entry-processing" hint="How long the embassy or portal says it takes.">
+            {committed("processing_days", "number", { id: "entry-processing", min: 1, max: 365, inputMode: "numeric", placeholder: "e.g. 10" })}
+          </Field>
+          <Field label="Application reference" htmlFor="entry-app-ref">
+            {committed("application_ref", "text", { id: "entry-app-ref", autoComplete: "off" })}
           </Field>
           <Field label="Applied on" htmlFor="entry-applied">
             {committed("applied_on", "date", { id: "entry-applied" })}
@@ -185,6 +237,19 @@ export function EntryTab({
               onBlur={(e) => e.target.value.toUpperCase() !== (req.fee_currency ?? "") && save({ fee_currency: e.target.value.toUpperCase() })}
             />
           </Field>
+          {Boolean(req.fee) && (
+            <div className="flex items-center sm:col-span-2">
+              {req.expense_id ? (
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                  <Check className="size-3.5 text-visited" /> In the budget as a planned Visa expense
+                </span>
+              ) : (
+                <Button variant="secondary" size="sm" onClick={addToBudget} disabled={pending}>
+                  <Wallet /> Add the fee to the budget
+                </Button>
+              )}
+            </div>
+          )}
     </>
   );
 
@@ -240,6 +305,55 @@ export function EntryTab({
             </Button>
           </div>
         </div>
+        {suggestion && (
+          <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between" data-testid="entry-suggestion">
+            <p>
+              <span className="font-medium text-ink/80">{suggestionText(suggestion)}</span>
+              <span className="block text-xs">{suggestionSourceText(suggestion)}. A hint only: confirm it with an official source.</span>
+            </p>
+            <Button variant="secondary" size="sm" onClick={takeDraft} disabled={pending} className="shrink-0">
+              Use as draft
+            </Button>
+          </div>
+        )}
+        {req.draft_source && (
+          <p className="flex items-start gap-2 rounded-xl bg-planned-soft p-3 text-sm">
+            <Info className="mt-0.5 size-4 shrink-0" />
+            <span>
+              <span className="font-medium">Draft from an unverified suggestion.</span> Check an official source, save its link below, then mark it as verified. Until then it can&rsquo;t be Ready.
+            </span>
+          </p>
+        )}
+        {needsApplication(req.requirement_type) && (
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Application status">
+            {(["to_apply", "applied", "approved", "rejected"] as const).map((st) => (
+              <Button key={st} size="sm" variant={req.status === st ? "primary" : "secondary"} aria-pressed={req.status === st} onClick={() => req.status !== st && moveTo(st)} disabled={pending}>
+                {ENTRY_STATUS_META[st].label}
+              </Button>
+            ))}
+          </div>
+        )}
+        {visaPrompt && (
+          <div className="flex flex-col gap-2 rounded-xl bg-visited-soft p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <p>
+              <span className="font-medium">Approved.</span> Upload the visa so it&rsquo;s with your documents and linked here.
+            </p>
+            <Button size="sm" onClick={() => setVisaDialog(true)} className="shrink-0" data-testid="upload-visa">
+              <FileUp /> Upload the visa
+            </Button>
+          </div>
+        )}
+        {visaDialog && (
+          <DocumentDialog
+            open
+            onOpenChange={setVisaDialog}
+            preset={{ type: "visa", title: countryLabel ? `${countryLabel} visa` : "Visa", tripId, tripCountryId }}
+            onSaved={(id) => {
+              setVisaPrompt(false);
+              save({ document_id: id });
+            }}
+          />
+        )}
         <div className="flex flex-wrap items-center gap-1.5" aria-label="Entry status">
           <EntryStatusChip status={req.status} />
           {ready && <EntryReadyChip />}

@@ -443,10 +443,26 @@ export const entryPatchSchema = z
     document_id: optUuid,
     validity_rule_months: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 24), "Use a whole number of months, up to 24"),
     validity_rule_from: z.enum(VALIDITY_RULE_FROM).nullish(),
+    processing_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 365), "Processing time is 1 to 365 days"),
+    application_ref: optText(120),
   })
   .partial()
   .strict();
 export type EntryPatch = z.input<typeof entryPatchSchema>;
+
+/** What the bulk bar on Visas & entry may set for many countries at once. */
+export const entryBulkSchema = z
+  .object({
+    requirement_type: z.enum(REQUIREMENT_TYPES),
+    status: z.enum(ENTRY_STATUSES),
+    allowed_stay_days: entryPatchSchema.shape.allowed_stay_days.unwrap(),
+    official_url: entryPatchSchema.shape.official_url.unwrap(),
+    verify: z.literal(true),
+  })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, "Pick something to change");
+export type EntryBulkPatch = z.input<typeof entryBulkSchema>;
 
 export const bookingSchema = z.object({
   trip_id: z.uuid("Pick a trip"),

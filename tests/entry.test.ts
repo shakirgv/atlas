@@ -16,8 +16,8 @@ describe("entry warnings", () => {
 
   it("warns about the apply-by date, and escalates once it has passed", () => {
     const at = (apply_by: string) => entryWarnings({ status: "to_apply", apply_by, last_verified_on: today }, stay);
-    expect(at("2027-01-15")[0]).toMatchObject({ id: "apply_by", level: "warning" });
-    expect(at("2027-01-16")).toEqual([]);
+    expect(at("2027-01-31")[0]).toMatchObject({ id: "apply_by", level: "warning" });
+    expect(at("2027-02-01")).toEqual([]);
     expect(at("2027-01-01")[0]).toMatchObject({ id: "apply_by", level: "warning", label: "Apply today" });
     expect(at("2026-12-31")[0]).toMatchObject({ id: "apply_by", level: "danger" });
     expect(entryWarnings({ status: "applied", apply_by: "2026-12-31", last_verified_on: today }, stay)).toEqual([]);
