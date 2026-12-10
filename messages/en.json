@@ -1034,7 +1034,9 @@
       "openDocuments": "Open documents",
       "insuranceGap": "Travel insurance doesn't cover all of {trip}",
       "openDocument": "Open document",
-      "applyForBy": "Apply for {country} {requirement} by {date}"
+      "applyForBy": "Apply for {country} {requirement} by {date}",
+      "documentExpiresToday": "{document} expires today",
+      "documentExpiresIn": "{count, plural, one {{document} expires in # day} other {{document} expires in # days}}"
     },
     "countdownTasks": {
       "insurance": "Buy travel insurance",
@@ -3972,6 +3974,11 @@
       "detailNewFile": "New file",
       "detailReplacedBy": "By {title}",
       "detailNewVersion": "New version of {title}"
+    },
+    "notify": {
+      "expiresIn": "{count, plural, one {{name} expires in # day} other {{name} expires in # days}}",
+      "expiresToday": "{name} expires today",
+      "body": "Expiry date {date}. Open Atlas to renew or replace it."
     }
   },
   "entry": {
@@ -5850,10 +5857,10 @@
     },
     "notificationsTitle": "Notifications",
     "checkInNotifications": {
-      "checkInTitle": "Check-in and packing",
-      "checkInDescription": "A notification when a flight’s check-in window opens, and packing reminders in the last days before a trip, while Atlas is open in a tab. This browser only.",
-      "checkInToggle": "Notify when online check-in opens and when it's time to pack",
-      "enabled": "You'll be notified when online check-in opens and when it's time to pack",
+      "checkInTitle": "Check-in, packing and documents",
+      "checkInDescription": "A notification when a flight’s check-in window opens, packing reminders in the last days before a trip, and 90, 30 and 7 days before a document expires, while Atlas is open in a tab. This browser only.",
+      "checkInToggle": "Notify when online check-in opens, when it's time to pack and before documents expire",
+      "enabled": "You'll be notified when online check-in opens, when it's time to pack and before documents expire",
       "unsupported": "This browser can't show notifications.",
       "blocked": "Notifications are blocked for Atlas. Allow them in the browser's site settings, then try again.",
       "blockedHint": "Notifications are blocked for this site in the browser’s settings."

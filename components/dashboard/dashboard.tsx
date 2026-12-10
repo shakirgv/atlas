@@ -1,4 +1,6 @@
 "use client";
+import { ExpiryNotifier } from "@/components/documents/expiry-notifier";
+import type { ExpiryWatch } from "@/lib/expiry-notices";
 import { CheckInNotifier, type CheckInWatch } from "@/components/bookings/check-in-notifier";
 import { PackingReminderNotifier } from "@/components/packing/packing-notifier";
 import type { PackingReminder } from "@/lib/packing-reminders";
@@ -72,9 +74,12 @@ export function Dashboard({
   today,
   checkIns = [],
   packingReminders = [],
+  expiries = [],
 }: {
   /** Flights whose online check-in opens soon, for the opt-in browser notification. */
   checkIns?: CheckInWatch[];
+  /** Documents within 90 days of expiry, for the 90/30/7-day browser notifications. */
+  expiries?: ExpiryWatch[];
   /** Packing reminders of the trip on screen, for browser notifications. */
   packingReminders?: PackingReminder[];
   displayName: string;
@@ -145,6 +150,7 @@ export function Dashboard({
   return (
     <PageTransition className="flex flex-col gap-5">
       <CheckInNotifier flights={checkIns} />
+      <ExpiryNotifier documents={expiries} today={today} />
       <PackingReminderNotifier reminders={packingReminders} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

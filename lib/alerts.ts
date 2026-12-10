@@ -9,7 +9,7 @@ import { REQUIREMENT_META, type EntryRow } from "@/lib/entry";
 import { JETLAG_STRONG_HOURS, jetLagLabel } from "@/lib/jetlag";
 import type { LegView } from "@/lib/server/route-data";
 import type { CountryVM } from "@/lib/data";
-import type { DocumentRow, Expense, Trip } from "@/lib/types";
+import { normalizeDocumentType, type DocumentRow, type Expense, type Trip } from "@/lib/types";
 
 export type Alert = { id: string; level: "danger" | "warning" | "info"; title: string; detail: string; href: string; kind: "passport" | "document" | "dates" | "budget" | "entry" | "jetlag" | "booking" | "packing" | "insurance" | "weather" | "places"; /** Label of the link, when the kind's usual one doesn't say enough. */ action?: string };
 
@@ -64,23 +64,43 @@ export function jetLagAlerts(legs: LegView[], today = todayIso()): Alert[] {
   });
 }
 
+type ExpiringDoc = Pick<DocumentRow, "id" | "title" | "type" | "expiry_date"> & { archived_at?: string | null };
+
+/**
+ * Documents that need renewing: those that expire within 90 days (red under 30) or have expired, and
+ * aren't already superseded. An old passport kept next to a newer valid one is history, not a problem.
+ */
+export function expiringDocuments<T extends ExpiringDoc>(documents: T[], today = todayIso()): (T & { daysLeft: number })[] {
+  const live = documents.filter((d) => !d.archived_at);
+  const now = toDate(today)!;
+  const left = (d: ExpiringDoc) => daysUntil(d.expiry_date, now);
+  return live
+    .map((d) => ({ ...d, daysLeft: left(d) }))
+    .filter((d): d is T & { daysLeft: number } => d.daysLeft !== null && d.daysLeft < EXPIRY_WARN_DAYS)
+    .filter((d) => !live.some((o) => o.id !== d.id && normalizeDocumentType(o.type) === normalizeDocumentType(d.type) && (left(o) ?? -1) >= EXPIRY_WARN_DAYS))
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+}
+
+export const EXPIRY_WARN_DAYS = 90;
+export const EXPIRY_URGENT_DAYS = 30;
+
+export function documentExpiryAlerts(documents: ExpiringDoc[], today = todayIso()): Alert[] {
+  return expiringDocuments(documents, today).map((d) => ({
+    id: `doc-${d.id}`,
+    level: d.daysLeft < EXPIRY_URGENT_DAYS ? "danger" : "warning",
+    kind: "document",
+    title: d.daysLeft < 0 ? `${d.title} has expired` : d.daysLeft === 0 ? `${d.title} expires today` : `${d.title} expires in ${pluralize(d.daysLeft, "day")}`,
+    detail: `Expiry date ${fmtDate(d.expiry_date)}`,
+    href: `/documents?open=${d.id}`,
+  }));
+}
+
 export function buildAlerts({ documents, trips, countries, expenses, entries = [], legs = [], baseCurrency = "USD" }: { documents: DocumentRow[]; trips: Trip[]; countries: CountryVM[]; expenses: Expense[]; entries?: EntryRow[]; legs?: LegView[]; baseCurrency?: string }): Alert[] {
   const alerts: Alert[] = [...passportWarnings(documents, trips), ...entryAlerts(entries), ...jetLagAlerts(legs)];
   // A dream trip's countries raise nothing here: no dates and no visa yet is what a dream trip is.
   const dreamTrips = new Set(trips.filter((t) => isDreamTrip(t)).map((t) => t.id));
   countries = countries.filter((c) => !dreamTrips.has(c.trip_id));
-  for (const d of documents) {
-    const n = daysUntil(d.expiry_date);
-    if (n === null || n >= 90) continue;
-    alerts.push({
-      id: `doc-${d.id}`,
-      level: n < 30 ? "danger" : "warning",
-      kind: "document",
-      title: n < 0 ? `${d.title} has expired` : `${d.title} expires in ${n} day${n === 1 ? "" : "s"}`,
-      detail: `Expiry date ${fmtDate(d.expiry_date)}`,
-      href: `/documents?open=${d.id}`,
-    });
-  }
+  alerts.push(...documentExpiryAlerts(documents));
   const undated = countries.filter((c) => c.status !== "visited" && (!c.arrive_date || !c.depart_date));
   if (undated.length) {
     alerts.push({

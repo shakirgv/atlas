@@ -6,7 +6,9 @@ import { loadPromptDays } from "@/lib/server/memory-prompt";
 import { loadMapData } from "@/lib/map-data";
 import { isDreamTrip } from "@/lib/map-status";
 import { visitCheck, type PlaceDayRef } from "@/lib/place-status";
-import { buildAlerts, mustSeeAlerts, ticketAlerts } from "@/lib/alerts";
+import { buildAlerts, expiringDocuments, mustSeeAlerts, ticketAlerts } from "@/lib/alerts";
+import { DOCUMENT_TYPE_META } from "@/lib/icons";
+import { normalizeDocumentType } from "@/lib/types";
 import { entryOverview, latestPassport, latestPassportExpiry } from "@/lib/entry";
 import { tripDocumentSlots } from "@/lib/document-slots";
 import { cashNeeds, cashPlan, categoryLimitRows, categoryTotals, parseCategoryLimits, placesOf, summarizeBudget, todayAllowance } from "@/lib/budget";
@@ -289,6 +291,9 @@ export default async function DashboardPage() {
       coldCheck={destination && !destination.isHome ? destination.weather : null}
       checkIns={checkIns}
       packingReminders={packingNotes}
+      expiries={expiringDocuments(g.documents, today)
+        .filter((d) => d.daysLeft >= 0)
+        .map((d) => ({ id: d.id, name: d.sensitive ? DOCUMENT_TYPE_META[normalizeDocumentType(d.type)].label : d.title, expiry: d.expiry_date! }))}
       alerts={[...checks, ...placeAlerts, ...buildAlerts({
         documents: g.documents,
         trips: g.trips,
