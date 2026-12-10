@@ -2419,7 +2419,8 @@
       "addToItinerary": "Add to itinerary",
       "missingOne": "“{title}” needs both a departure and an arrival time to be planned.",
       "missingMany": "{count, plural, one {# flight needs} other {# flights need}} both a departure and an arrival time to be planned.",
-      "openBookings": "Open bookings"
+      "openBookings": "Open bookings",
+      "sameTime": "same time"
     },
     "blocks": {
       "sleep": "Sleep",

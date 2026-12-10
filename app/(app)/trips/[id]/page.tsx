@@ -50,7 +50,7 @@ export const maxDuration = 120;
 function jetlagInput(g: Awaited<ReturnType<typeof loadTripPage>>["g"], settings: Parameters<typeof placeContext>[0]["settings"]) {
   const ctx = placeContext({ countries: g.countries, cities: g.cities, days: g.days, settings });
   const zones = new Map(g.bookings.map((b) => [b.id, zonesOf(b, ctx)]));
-  const legs = flightLegs(g.bookings, (b) => zones.get(b.id) ?? null);
+  const legs = flightLegs(g.bookings, (b) => zones.get(b.id) ?? null, (code) => ctx.airport(code)?.city ?? null);
   const planned = new Set(legs.map((l) => l.id));
   const missing = g.bookings.filter((b) => b.type === "flight" && b.status !== "cancelled" && !planned.has(b.id)).map((b) => b.title);
   return { legs, missing };

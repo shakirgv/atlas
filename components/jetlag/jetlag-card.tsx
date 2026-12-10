@@ -87,7 +87,7 @@ function Route({ plan }: { plan: JetLagPlan }) {
       </span>
       <span className="text-sm text-muted">{fmtDate(localDate(plan.chain.depart, plan.chain.fromTz), "d MMM")}</span>
       <span className="inline-flex h-6 items-center rounded-full bg-surface-2 px-2 text-xs font-medium tabular-nums">
-        {b.hours} {b.direction === "none" ? "" : b.direction}
+        {b.direction === "none" ? "same time" : `${b.hours} ${b.direction}`}
       </span>
     </div>
   );

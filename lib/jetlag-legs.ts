@@ -3,6 +3,7 @@
  * flight booking shows, "Add to itinerary" proposals and today's reminder. Pure: server, browser and tests.
  * General sleep, light and caffeine timing only. No medication.
  */
+import { codeInLabel } from "@/lib/airports";
 import { extrasOf, isCancelled } from "@/lib/booking-model";
 import { chainFlights, chainShift, localDate, PLAN_MIN_HOURS, shiftBadge, type FlightLeg, type JetLagPlan, type PlanDay } from "@/lib/jetlag-plan";
 import type { Booking } from "@/lib/types";
@@ -13,8 +14,14 @@ export type ZoneOf = (b: LegSource) => { start: string | null; end: string | nul
 
 const wall = (v: string | null | undefined) => (v && v.length >= 16 ? v.slice(0, 16) : null);
 
-/** Timed, live flight bookings with a zone on both ends, as legs. */
-export function flightLegs(list: LegSource[], zoneOf?: ZoneOf): FlightLeg[] {
+/** "Baku (GYD)": the city and its airport code when both are known, else whichever is. */
+export function endLabel(city: string | null | undefined, code: string | null | undefined, fallback: string | null | undefined): string {
+  if (city && code) return `${city} (${code})`;
+  return city || code || fallback || "";
+}
+
+/** Timed, live flight bookings with a zone on both ends, as legs. `cityOf` names a city for an airport code. */
+export function flightLegs(list: LegSource[], zoneOf?: ZoneOf, cityOf?: (code: string) => string | null): FlightLeg[] {
   return list.flatMap((b) => {
     if (b.type !== "flight" || isCancelled(b)) return [];
     const departLocal = wall(b.start_at);
@@ -25,8 +32,10 @@ export function flightLegs(list: LegSource[], zoneOf?: ZoneOf): FlightLeg[] {
     const fromTz = x.startTz ?? z?.start ?? x.details.from?.tz ?? null;
     const toTz = x.endTz ?? z?.end ?? x.details.to?.tz ?? null;
     if (!fromTz || !toTz) return [];
-    const fromLabel = x.details.from?.city ?? x.details.from?.code ?? b.from_label ?? "";
-    const toLabel = x.details.to?.city ?? x.details.to?.code ?? b.to_label ?? "";
+    const fromCode = x.details.from?.code ?? codeInLabel(b.from_label);
+    const toCode = x.details.to?.code ?? codeInLabel(b.to_label);
+    const fromLabel = endLabel(x.details.from?.city ?? (fromCode ? cityOf?.(fromCode) : null), fromCode, b.from_label);
+    const toLabel = endLabel(x.details.to?.city ?? (toCode ? cityOf?.(toCode) : null), toCode, b.to_label);
     return [{ id: b.id, departLocal, arriveLocal, fromTz, toTz, fromLabel, toLabel }];
   });
 }

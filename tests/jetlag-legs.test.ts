@@ -39,8 +39,8 @@ describe("flightLegs", () => {
   });
 
   it("falls back to the endpoints' zones and a resolver", () => {
-    const viaDetails = booking("g", "2027-03-01T10:00", "2027-03-01T12:00", null, null, { details: { from: { tz: "Asia/Baku", city: "Baku" }, to: { tz: "Europe/Moscow", city: "Moscow" } } });
-    expect(flightLegs([viaDetails])[0]).toMatchObject({ fromTz: "Asia/Baku", toTz: "Europe/Moscow", fromLabel: "Baku", toLabel: "Moscow" });
+    const viaDetails = booking("g", "2027-03-01T10:00", "2027-03-01T12:00", null, null, { details: { from: { tz: "Asia/Baku", city: "Baku", code: "GYD" }, to: { tz: "Europe/Moscow", city: "Moscow", code: "VKO" } } });
+    expect(flightLegs([viaDetails])[0]).toMatchObject({ fromTz: "Asia/Baku", toTz: "Europe/Moscow", fromLabel: "Baku (GYD)", toLabel: "Moscow (VKO)" });
     const viaResolver = booking("h", "2027-03-01T10:00", "2027-03-01T12:00", null, null);
     expect(flightLegs([viaResolver], () => ({ start: "Asia/Baku", end: "Asia/Tokyo" }))[0]).toMatchObject({ fromTz: "Asia/Baku", toTz: "Asia/Tokyo" });
   });
@@ -109,5 +109,14 @@ describe("jetLagReminder", () => {
     const r = jetLagReminder(plans, new Date("2027-02-27T09:00:00Z"), () => "trip-1");
     expect(r).toEqual({ id: "a:pre2:2027-02-27", title: "Jet lag plan · before the flight, day 2", detail: "Up at 05:30, bed at 21:30. Last coffee 13:30.", href: "/trips/trip-1#jetlag" });
     expect(jetLagReminder(plans, new Date("2027-01-01T09:00:00Z"), () => null)).toBeNull();
+  });
+});
+
+describe("leg labels", () => {
+  it("name the city with its airport code", () => {
+    const b = booking("k", "2027-02-10T08:05", "2027-02-10T09:35", "Asia/Baku", "Europe/Moscow", { from_label: "Baku (GYD)", to_label: "VKO" });
+    const cityOf = (code: string) => ({ GYD: "Baku", VKO: "Moscow" })[code] ?? null;
+    expect(flightLegs([b], undefined, cityOf)[0]).toMatchObject({ fromLabel: "Baku (GYD)", toLabel: "Moscow (VKO)" });
+    expect(flightLegs([b])[0]).toMatchObject({ fromLabel: "GYD", toLabel: "VKO" });
   });
 });
