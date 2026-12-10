@@ -75,6 +75,9 @@ export const detailsSchema = z.object({
   email: text(160),
   car_class: text(80),
   provider: text(120),
+  /** A stay's address in the local language and script, and its transliteration, for the SOS taxi card. */
+  local_address: text(400),
+  local_translit: text(400),
 });
 export type BookingDetails = z.infer<typeof detailsSchema>;
 

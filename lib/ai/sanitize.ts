@@ -36,6 +36,15 @@ export const FORBIDDEN_KEYS = [
   "email",
   "phone",
   "contact",
+  "contacts",
+  "emergency_contacts",
+  // SOS: medical card and insurance policy details
+  "medical",
+  "medical_card",
+  "medical_cards",
+  "insurer",
+  "hotline",
+  "policy_number",
 ] as const;
 
 const forbidden = new Set<string>(FORBIDDEN_KEYS);

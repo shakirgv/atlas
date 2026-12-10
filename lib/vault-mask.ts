@@ -33,5 +33,7 @@ type Maskable = { sensitive?: boolean | null; reference_no: string | null; notes
  */
 export function maskDocument<T extends Maskable>(doc: T, vault: Pick<VaultState, "hasPin" | "unlocked">): T {
   if (!isDocumentLocked(doc, vault)) return doc;
-  return { ...doc, reference_no: maskReference(doc.reference_no), notes: null, file_path: doc.file_path ? LOCKED_FILE : null, file_name: null, mime_type: null };
+  // Type fields such as an insurer's hotline (migration 030) are hidden too.
+  const details = "details" in doc ? { details: {} } : {};
+  return { ...doc, reference_no: maskReference(doc.reference_no), notes: null, file_path: doc.file_path ? LOCKED_FILE : null, file_name: null, mime_type: null, ...details };
 }

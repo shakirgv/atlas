@@ -11,7 +11,7 @@ export const DATE_FORMATS = ["dmy", "mdy", "ymd", "text"] as const;
 export const TIME_FORMATS = ["24h", "12h"] as const;
 export const NUMBER_FORMATS = ["en", "eu"] as const;
 
-export const NOTIFY_TYPES = ["checkin", "free_cancel", "payment_due", "packing", "document_expiry", "visa_apply_by", "budget_over", "memory_prompt", "on_this_day", "language_practice"] as const;
+export const NOTIFY_TYPES = ["checkin", "free_cancel", "payment_due", "packing", "document_expiry", "visa_apply_by", "budget_over", "memory_prompt", "on_this_day", "language_practice", "jetlag"] as const;
 export type NotifyType = (typeof NOTIFY_TYPES)[number];
 
 export const NOTIFY_META: Record<NotifyType, { label: string; hint: string; timing?: { label: string; unit: "days" | "list"; min: number; max: number } }> = {
@@ -25,6 +25,7 @@ export const NOTIFY_META: Record<NotifyType, { label: string; hint: string; timi
   memory_prompt: { label: "Daily memory prompt", hint: "During a trip, at the time set in Planning defaults." },
   on_this_day: { label: "On this day", hint: "A memory from the same day in an earlier year." },
   language_practice: { label: "Language practice", hint: "Once a day when flashcards are due." },
+  jetlag: { label: "Jet lag plan", hint: "Bedtime and light reminders on the days of a jet lag plan." },
 };
 
 export const RECAP_SPEEDS = ["slow", "normal", "fast"] as const;
@@ -57,7 +58,26 @@ export const NOTIFY_DEFAULTS: Record<NotifyType, NotifyPref> = {
   memory_prompt: { on: true, headsUp: true },
   on_this_day: { on: true, headsUp: true },
   language_practice: { on: false, headsUp: false, at: "20:00" },
+  jetlag: { on: true, headsUp: false },
 };
+
+/** Settings → Safety: people at home to call in an emergency. */
+export const MAX_EMERGENCY_CONTACTS = 10;
+export const MAX_CUSTOM_CLOCKS = 3;
+
+const contactSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1, "Enter a name").max(80),
+  relation: z.string().trim().max(60).default(""),
+  phone: z.string().trim().min(3, "Enter a phone number").max(40).regex(/^\+?[\d\s\-()]{3,40}$/, "Use digits, +, spaces and dashes only"),
+  whatsapp: z.boolean().default(false),
+  telegram: z.string().trim().max(40).regex(/^@?[A-Za-z0-9_]{0,40}$/, "Use a Telegram username like @name").default(""),
+});
+export type EmergencyContact = z.infer<typeof contactSchema>;
+export const emergencyContactSchema = contactSchema;
+
+const clockSchema = z.object({ tz: z.string().min(1).max(64), label: z.string().trim().max(60) });
+export type ClockZone = z.infer<typeof clockSchema>;
 
 export const prefsSchema = z.object({
   units: z
@@ -87,6 +107,13 @@ export const prefsSchema = z.object({
     .prefault({}),
   quiet: z.object({ on: z.boolean().default(false), start: time.default("23:00"), end: time.default("08:00") }).prefault({}),
   backupReminder: z.enum(["off", "monthly", "weekly"]).default("off"),
+  /** The jet lag planner's sleep profile. */
+  sleep: z.object({ bed: time.default("23:30"), wake: time.default("07:30"), adapt: z.enum(["normal", "slow"]).default("normal") }).prefault({}),
+  safety: z.object({ contacts: z.array(contactSchema).max(MAX_EMERGENCY_CONTACTS).default([]) }).prefault({}),
+  /** Up to 3 extra zones for the world clocks (home, the current and the next city are added on their own). */
+  clocks: z.object({ zones: z.array(clockSchema).max(MAX_CUSTOM_CLOCKS).default([]) }).prefault({}),
+  /** SOS: the lost-passport checklist's ticks, per trip. */
+  sos: z.object({ checklists: z.record(z.string(), z.record(z.string(), z.boolean())).default({}) }).prefault({}),
   /** Settings → Year recap. Money and the dream-trips slide stay out unless turned on here. */
   recap: z
     .object({
@@ -139,6 +166,10 @@ export type PrefsPatch = {
   quiet?: Partial<Prefs["quiet"]>;
   backupReminder?: Prefs["backupReminder"];
   recap?: Partial<Prefs["recap"]>;
+  sleep?: Partial<Prefs["sleep"]>;
+  safety?: Partial<Prefs["safety"]>;
+  clocks?: Partial<Prefs["clocks"]>;
+  sos?: Partial<Prefs["sos"]>;
 };
 
 /** Whether `now` (HH:MM) falls inside quiet hours that may cross midnight. */

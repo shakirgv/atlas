@@ -6102,7 +6102,8 @@
         "budget_over": "Budget over cap",
         "memory_prompt": "Daily memory prompt",
         "on_this_day": "On this day",
-        "language_practice": "Language practice"
+        "language_practice": "Language practice",
+        "jetlag": "Jet lag plan"
       },
       "typeHints": {
         "checkin": "When a flight's online check-in window opens (the airline sets when).",
@@ -6114,7 +6115,8 @@
         "budget_over": "When spending passes a trip's budget or a category limit.",
         "memory_prompt": "During a trip, at the time set in Planning defaults.",
         "on_this_day": "A memory from the same day in an earlier year.",
-        "language_practice": "Once a day when flashcards are due."
+        "language_practice": "Once a day when flashcards are due.",
+        "jetlag": "Bedtime and light reminders on the days of a jet lag plan."
       }
     },
     "languageFields": {
