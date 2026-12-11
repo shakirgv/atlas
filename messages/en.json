@@ -9118,5 +9118,108 @@
   },
   "geocode": {
     "unavailable": "Search is unavailable right now. You can still type a name."
+  },
+  "marketing": {
+    "nav": {
+      "features": "Features",
+      "privacy": "Privacy",
+      "getStarted": "Get started"
+    },
+    "landing": {
+      "metaTitle": "{app}: plan the trip, track the budget, keep the stories",
+      "metaDescription": "A calm travel dashboard for every trip: routes and day plans, budgets in any currency, bookings, documents, packing and memories in one place.",
+      "eyebrow": "Travel planning, all in one place",
+      "heroTitle": "Every trip, from the first idea to the last photo. <strong>One quiet place.</strong>",
+      "heroSubtitle": "{app} keeps the route, the day plans, the budget, the bookings and the documents together, then turns what you lived into memories you can come back to.",
+      "ctaSecondary": "See what's inside",
+      "heroNote": "Works in the browser and on your phone, even offline.",
+      "preview": {
+        "label": "A look at the {app} dashboard",
+        "nextStop": "Next stop",
+        "daysToGo": "{count, plural, one {# day to go} other {# days to go}}",
+        "todayPlan": "Today's plan",
+        "budget": "Budget",
+        "spentOf": "{spent} of {total}",
+        "perDayLeft": "{amount} a day left",
+        "documents": "Documents",
+        "passportOk": "Passport valid for this trip",
+        "packed": "{done} of {total} packed"
+      },
+      "map": {
+        "eyebrow": "Your world map",
+        "title": "See where you've been, and where you're going next.",
+        "body": "Countries fill in as you travel: visited, planned, on the wishlist or still a dream. Your stats count the countries, cities and days for you."
+      },
+      "features": {
+        "eyebrow": "What's inside",
+        "title": "Everything a trip needs, nothing it doesn't.",
+        "itinerary": {
+          "title": "Routes and day plans",
+          "body": "Countries, cities and legs in order, with a timed plan for each day that fits around your bookings."
+        },
+        "budget": {
+          "title": "Budget in any currency",
+          "body": "Set a limit, log expenses as you go and see what's left for each day, converted to your own currency."
+        },
+        "bookings": {
+          "title": "Bookings",
+          "body": "Flights, stays, trains and tickets with their times, confirmation numbers and free-cancellation dates."
+        },
+        "documents": {
+          "title": "Documents",
+          "body": "Passports, visas and insurance with expiry reminders, and a check that your passport is valid for each trip."
+        },
+        "packing": {
+          "title": "Packing lists",
+          "body": "Lists that know the weather and the length of the trip, with bags, weights and a To buy list."
+        },
+        "memories": {
+          "title": "Memories and recaps",
+          "body": "Photos, notes and highlights from every day, and a year recap when you get home."
+        },
+        "assistant": {
+          "title": "AI assistant",
+          "body": "Ask for ideas, rework a day or fill a packing list. You review every change before it's saved."
+        },
+        "sos": {
+          "title": "SOS and safety",
+          "body": "Emergency numbers, your embassy and the nearest hospital for the place you're in, ready offline."
+        },
+        "language": {
+          "title": "Local language",
+          "body": "Phrasebooks and a daily phrase for each country, so you can say hello, thank you and how much."
+        }
+      },
+      "steps": {
+        "title": "From idea to memory in three steps",
+        "plan": {
+          "title": "Plan",
+          "body": "Add a country and a few dates. Cities, places and day plans follow."
+        },
+        "travel": {
+          "title": "Travel",
+          "body": "The dashboard shows today: the next booking, the plan, the weather and what's left to spend."
+        },
+        "remember": {
+          "title": "Remember",
+          "body": "Save a few lines and photos each day. The recap writes itself."
+        }
+      },
+      "privacy": {
+        "eyebrow": "Private by default",
+        "title": "Your travel life stays yours.",
+        "pin": "Sensitive documents open only with your PIN, and their links expire within minutes.",
+        "twoFactor": "Two-factor sign-in with an authenticator app and recovery codes.",
+        "offline": "Offline copies of your documents are encrypted on your device with a passphrase only you know.",
+        "sharing": "Share a trip or a plan with a link you control, and switch it off at any time."
+      },
+      "cta": {
+        "title": "Your next trip starts here.",
+        "body": "Open {app}, add a country and a few dates, and the rest falls into place."
+      },
+      "footer": {
+        "copyright": "© {year} {app}"
+      }
+    }
   }
 }

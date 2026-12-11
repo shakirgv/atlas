@@ -4,7 +4,7 @@ import { isLocale, LOCALES } from "@/i18n/config";
 
 /**
  * The public marketing site, one URL per language: /en, /az, /ru, /tr (and later /az/pricing…).
- * Only the scaffold exists so far. The proxy (lib/supabase/middleware) already passes the URL's locale to
+ * The landing page (/en, /az, /ru, /tr) is the first page here. The proxy (lib/supabase/middleware) already passes the URL's locale to
  * next-intl and remembers it in the NEXT_LOCALE cookie; pages here set their metadata with
  * hreflangAlternates (i18n/hreflang) so search engines link the language versions together.
  * App pages never move under a locale prefix.

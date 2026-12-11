@@ -9118,5 +9118,108 @@
   },
   "geocode": {
     "unavailable": "Axtarış hazırda əlçatan deyil. Yenə də ad yaza bilərsiniz."
+  },
+  "marketing": {
+    "nav": {
+      "features": "",
+      "privacy": "",
+      "getStarted": ""
+    },
+    "landing": {
+      "metaTitle": "",
+      "metaDescription": "",
+      "eyebrow": "",
+      "heroTitle": "",
+      "heroSubtitle": "",
+      "ctaSecondary": "",
+      "heroNote": "",
+      "preview": {
+        "label": "",
+        "nextStop": "",
+        "daysToGo": "",
+        "todayPlan": "",
+        "budget": "",
+        "spentOf": "",
+        "perDayLeft": "",
+        "documents": "",
+        "passportOk": "",
+        "packed": ""
+      },
+      "map": {
+        "eyebrow": "",
+        "title": "",
+        "body": ""
+      },
+      "features": {
+        "eyebrow": "",
+        "title": "",
+        "itinerary": {
+          "title": "",
+          "body": ""
+        },
+        "budget": {
+          "title": "",
+          "body": ""
+        },
+        "bookings": {
+          "title": "",
+          "body": ""
+        },
+        "documents": {
+          "title": "",
+          "body": ""
+        },
+        "packing": {
+          "title": "",
+          "body": ""
+        },
+        "memories": {
+          "title": "",
+          "body": ""
+        },
+        "assistant": {
+          "title": "",
+          "body": ""
+        },
+        "sos": {
+          "title": "",
+          "body": ""
+        },
+        "language": {
+          "title": "",
+          "body": ""
+        }
+      },
+      "steps": {
+        "title": "",
+        "plan": {
+          "title": "",
+          "body": ""
+        },
+        "travel": {
+          "title": "",
+          "body": ""
+        },
+        "remember": {
+          "title": "",
+          "body": ""
+        }
+      },
+      "privacy": {
+        "eyebrow": "",
+        "title": "",
+        "pin": "",
+        "twoFactor": "",
+        "offline": "",
+        "sharing": ""
+      },
+      "cta": {
+        "title": "",
+        "body": ""
+      },
+      "footer": {
+        "copyright": ""
+      }
+    }
   }
 }
