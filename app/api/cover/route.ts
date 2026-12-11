@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, apiUser } from "@/lib/server/api";
@@ -34,19 +35,19 @@ export async function POST(req: Request) {
     const { supabase, user } = auth;
     if (input.onlyIfEmpty) {
       const { data } = await supabase.from(TABLE[input.kind]).select("cover_path").eq("id", input.id).maybeSingle();
-      if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!data) return NextResponse.json({ error: tr("errors.notFound") }, { status: 404 });
       if (data.cover_path) return NextResponse.json({ ok: true, skipped: true });
     }
     let candidate = input.candidate ?? null;
     if (candidate) {
-      if (!isAllowedImageUrl(candidate.url)) return NextResponse.json({ error: "Image host not allowed" }, { status: 400 });
+      if (!isAllowedImageUrl(candidate.url)) return NextResponse.json({ error: tr("errors.imageHostNotAllowed") }, { status: 400 });
       if (candidate.downloadLocation && !isUnsplashDownloadLocation(candidate.downloadLocation)) {
-        return NextResponse.json({ error: "Download link not allowed" }, { status: 400 });
+        return NextResponse.json({ error: tr("errors.downloadLinkNotAllowed") }, { status: 400 });
       }
       candidate = { ...candidate, thumb: candidate.thumb ?? candidate.url };
     } else {
       const derived = await coverQueries(supabase, input.kind, input.id);
-      if (!derived) return NextResponse.json({ error: "Not found" }, { status: 404 });
+      if (!derived) return NextResponse.json({ error: tr("errors.notFound") }, { status: 404 });
       candidate = await findCover(input.query ? { ...derived, queries: [input.query, ...derived.queries], label: input.query } : derived);
     }
     if (!candidate) return NextResponse.json({ ok: false, found: false });

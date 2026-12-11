@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { selectInBatches } from "@/lib/in-batches";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -31,7 +32,7 @@ async function writeStop(supabase: ServerSupabase, id: string, base: Update<"iti
   if (!res.error) return {};
   if (!isMissingSchema(res.error)) throw new Error(res.error.message);
   if (Object.keys(base).length) must(await supabase.from("itinerary_items").update(base).eq("id", id));
-  return { needsMigration: MIGRATION_021 };
+  return { needsMigration: MIGRATION_021() };
 }
 
 function cityForDate(cities: City[], date: string | null): string | null {
@@ -84,7 +85,7 @@ export async function generateDays(tripCountryId: string, blankCount?: number): 
     }
 
     const dates = datesInRange(tc.arrive_date, tc.depart_date);
-    if (dates.length > MAX_GENERATED_DAYS) throw new Error(`That date range is too long (max ${MAX_GENERATED_DAYS} days).`);
+    if (dates.length > MAX_GENERATED_DAYS) throw new Error(tr("errors.server.itinerary.thatDateRangeIsToo", { max: MAX_GENERATED_DAYS }));
     const plan = planMissingDays(dates, days, hasContent);
     if (plan.renumber.length) await renumber(supabase, plan.renumber);
     if (plan.insert.length) {
@@ -114,7 +115,7 @@ export async function updateDay(id: string, input: z.input<typeof daySchema>): P
     const { supabase } = await requireUser();
     const data = daySchema.partial().parse(input);
     const res = await supabase.from("itinerary_days").update(data).eq("id", z.uuid().parse(id));
-    if (res.error && isMissingSchema(res.error) && ("both_cities" in data || "auto_time" in data)) return fail(new Error(MIGRATION_021));
+    if (res.error && isMissingSchema(res.error) && ("both_cities" in data || "auto_time" in data)) return fail(new Error(MIGRATION_021()));
     must(res);
     refreshAll();
     return ok();
@@ -184,7 +185,7 @@ export async function linkStopsToBookings(pairs: { stopId: string; bookingId: st
     const list = z.array(z.object({ stopId: z.uuid(), bookingId: z.uuid() })).max(200).parse(pairs);
     for (const p of list) {
       const res = await supabase.from("itinerary_items").update({ booking_id: p.bookingId }).eq("id", p.stopId).is("booking_id", null);
-      if (res.error && isMissingSchema(res.error)) return ok({ needsMigration: MIGRATION_021 });
+      if (res.error && isMissingSchema(res.error)) return ok({ needsMigration: MIGRATION_021() });
       must(res);
     }
     if (list.length) refreshAll();
@@ -221,7 +222,7 @@ export async function locateStop(stopId: string, poi: z.input<typeof poiSchema>)
       const first = must(await supabase.from("cities").select("id").eq("trip_country_id", day.trip_country_id).order("order_index").limit(1));
       cityId = first[0]?.id ?? null;
     }
-    if (!cityId) throw new Error("Add a city to this country first, then try again.");
+    if (!cityId) throw new Error(tr("errors.addCityFirst"));
     const same = must(await supabase.from("places").select("id, lat, lng").eq("city_id", cityId).ilike("name", p.name).limit(1))[0];
     let placeId = same?.id;
     if (same && (same.lat == null || same.lng == null)) must(await supabase.from("places").update({ lat: p.lat, lng: p.lng, address: p.address ?? null }).eq("id", same.id));
@@ -440,14 +441,14 @@ export async function createPlaceFromStop(stopId: string): Promise<ActionResult<
     const { supabase } = await requireUser();
     const sid = z.uuid().parse(stopId);
     const stop = must(await supabase.from("itinerary_items").select("*").eq("id", sid).single());
-    if (stop.place_id) throw new Error("This stop is already linked to a place.");
+    if (stop.place_id) throw new Error(tr("errors.stopAlreadyLinked"));
     const day = must(await supabase.from("itinerary_days").select("*").eq("id", stop.day_id).single());
     let cityId = day.city_id;
     if (!cityId) {
       const first = must(await supabase.from("cities").select("id").eq("trip_country_id", day.trip_country_id).order("order_index").limit(1));
       cityId = first[0]?.id ?? null;
     }
-    if (!cityId) throw new Error("Add a city to this country first, then try again.");
+    if (!cityId) throw new Error(tr("errors.addCityFirst"));
     const city = must(await supabase.from("cities").select("name, lat, lng").eq("id", cityId).single());
     const place = must(
       await supabase

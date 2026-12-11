@@ -1,8 +1,10 @@
 import "server-only";
+import { tr } from "@/lib/i18n";
 import type { BetaContentBlockParam, BetaMessage, BetaMessageParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { isMissingSchema } from "@/actions/_util";
 import { anthropic, recordUsage, toAiError } from "@/lib/ai/client";
+import { aiLanguageName } from "@/i18n/locale";
 import { AiError } from "@/lib/ai/errors";
 import { guardAi } from "@/lib/ai/settings";
 import { countryName } from "@/lib/countries";
@@ -195,23 +197,23 @@ export type TicketmasterResult = { found: number; added: number; cached: boolean
  */
 export async function searchTicketmaster(supabase: ServerSupabase, userId: string, cityId: string): Promise<TicketmasterResult> {
   const key = process.env.TICKETMASTER_API_KEY?.trim();
-  if (!key) throw new Error("Ticketmaster isn't set up: add TICKETMASTER_API_KEY in Vercel (Settings → Integrations).");
+  if (!key) throw new Error(tr("errors.server.events.ticketmasterIsnTSetUp"));
   const city = await cityStay(supabase, cityId);
-  if (city.lat == null || city.lng == null) throw new Error(`${city.name} has no location yet, so nearby events can't be searched.`);
-  if (!city.start || !city.end) throw new Error(`Give ${city.name} its dates first.`);
+  if (city.lat == null || city.lng == null) throw new Error(tr("errors.server.events.hasNoLocationYetSo", { name: city.name }));
+  if (!city.start || !city.end) throw new Error(tr("errors.server.events.giveItsDatesFirst", { name: city.name }));
   const searchKey = `tm:${cityId}:${city.start}:${city.end}`;
   const prev = await supabase.from("event_searches").select("searched_at, found").eq("key", searchKey).maybeSingle();
-  if (prev.error && isMissingSchema(prev.error)) throw new Error(MIGRATION_031);
+  if (prev.error && isMissingSchema(prev.error)) throw new Error(MIGRATION_031());
   if (prev.data && Date.now() - Date.parse(prev.data.searched_at) < TICKETMASTER_CACHE_HOURS * 3_600_000) return { found: prev.data.found, added: 0, cached: true, searchedAt: prev.data.searched_at };
   let res: Response;
   try {
     res = await fetch(ticketmasterUrl({ key, lat: city.lat, lng: city.lng, start: city.start, end: city.end }), { signal: AbortSignal.timeout(10_000), cache: "no-store" });
   } catch {
-    throw new Error("Ticketmaster didn't answer. Try again later.");
+    throw new Error(tr("errors.server.events.ticketmasterDidnTAnswerTry"));
   }
-  if (res.status === 401 || res.status === 403) throw new Error("Ticketmaster rejected the key.");
-  if (res.status === 429) throw new Error("Ticketmaster's rate limit was reached. Try again later.");
-  if (!res.ok) throw new Error(`Ticketmaster answered ${res.status}.`);
+  if (res.status === 401 || res.status === 403) throw new Error(tr("errors.server.events.ticketmasterRejectedTheKey"));
+  if (res.status === 429) throw new Error(tr("errors.server.events.ticketmasterSRateLimitWas"));
+  if (!res.ok) throw new Error(tr("errors.server.events.ticketmasterAnswered", { status: res.status }));
   const rows = mapTicketmaster(await res.json());
   const { data: existing } = await supabase.from("events").select("source_ref").eq("source", "ticketmaster").in("source_ref", rows.length ? rows.map((r) => r.source_ref) : ["-"]);
   const have = new Set((existing ?? []).map((e) => e.source_ref));
@@ -238,9 +240,9 @@ const AI_EVENTS_SYSTEM =
  */
 export async function findAiEvents(supabase: ServerSupabase, userId: string, cityId: string): Promise<{ added: number; skipped: number }> {
   const { settings } = await guardAi(supabase, "assistant");
-  if (!settings.features.web_search) throw new AiError("disabled", "Turn on Web search in Settings → AI to find events with AI.");
+  if (!settings.features.web_search) throw new AiError("disabled", tr("errors.server.events.turnOnWebSearchIn"));
   const city = await cityStay(supabase, cityId);
-  if (!city.start || !city.end) throw new Error(`Give ${city.name} its dates first.`);
+  if (!city.start || !city.end) throw new Error(tr("errors.server.events.giveItsDatesFirst", { name: city.name }));
   const ask = `Search the web for festivals, concerts, exhibitions, sports events and markets in ${city.name}, ${countryName(city.countryCode)} between ${city.start} and ${city.end} (today is ${todayIso()}).
 Then reply with one JSON object only, no other text: {"events":[{"title":"","category":"festival|concert|sport|exhibition|market|other","start_date":"YYYY-MM-DD","end_date":"YYYY-MM-DD or null","start_time":"HH:MM or null","venue":"or null","price":number or null,"currency":"ISO code or null","sources":["URL of the page you found it on"]}]}
 Only events with a known date inside those dates, at most 12. Every event needs at least one source URL from your search results. Use {"events":[]} when you find none.`;
@@ -249,7 +251,8 @@ Only events with a known date inside those dates, at most 12. Every event needs 
   const searched: { url: string; title: string | null }[] = [];
   try {
     for (let turn = 0; turn < 3; turn++) {
-      const res = await anthropic().beta.messages.create({ model: settings.assistantModel, max_tokens: 6000, system: AI_EVENTS_SYSTEM, messages, tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }], output_config: { effort: "low" } });
+      const res = await anthropic().beta.messages.create({ model: settings.assistantModel, max_tokens: 6000, system: `${AI_EVENTS_SYSTEM}
+Write descriptions in ${await aiLanguageName()}; keep event and venue names as published.`, messages, tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }], output_config: { effort: "low" } });
       await recordUsage(supabase, "web_search", res, settings.assistantModel);
       for (const b of res.content) if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content) searched.push({ url: r.url, title: r.title ?? null });
       final = res;
@@ -267,7 +270,7 @@ Only events with a known date inside those dates, at most 12. Every event needs 
   } catch {
     parsed = null;
   }
-  if (!parsed?.success) throw new AiError("invalid_output", "AI couldn't list events this time. Try again.");
+  if (!parsed?.success) throw new AiError("invalid_output", tr("errors.server.events.aiCouldnTListEvents"));
   const found = verifiedAiEvents(parsed.data.events, searched, { start: city.start, end: city.end });
   const { data: existing } = await supabase.from("events").select("title, start_date, city_id, country_code").eq("city_id", cityId);
   const known = (existing ?? []).map((e) => ({ title: e.title, startDate: e.start_date, cityId: e.city_id, countryCode: e.country_code }));
@@ -301,7 +304,7 @@ Only events with a known date inside those dates, at most 12. Every event needs 
   }
   if (add.length) {
     const ins = await supabase.from("events").upsert(add, { onConflict: "user_id,source,source_ref", ignoreDuplicates: true });
-    if (ins.error) throw new Error(isMissingSchema(ins.error) ? MIGRATION_031 : ins.error.message);
+    if (ins.error) throw new Error(isMissingSchema(ins.error) ? MIGRATION_031() : ins.error.message);
   }
   return { added: add.length, skipped };
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { tr } from "@/lib/i18n";
 import { getRates } from "@/lib/fx";
 import { planSpend, summarizeCash, tripCurrencyFit, type TripCurrencies } from "@/lib/cash";
 import { primaryCurrency } from "@/lib/countries";
@@ -83,7 +84,7 @@ export async function insertFeeExpense(
   const { data: settings } = await supabase.from("settings").select("base_currency").maybeSingle();
   const base = settings?.base_currency ?? "USD";
   const rate = plan.currency === base ? 1 : rateToBase(await getRates(base), plan.currency);
-  if (!rate) throw new Error(`No exchange rate for ${plan.currency}. Enter the fee in ${base}.`);
+  if (!rate) throw new Error(tr("errors.noRateForFee", { currency: plan.currency, base }));
   const { data, error } = await supabase
     .from("expenses")
     .insert({ ...plan, fx_rate: rate, amount_base: round2(plan.amount * rate) })

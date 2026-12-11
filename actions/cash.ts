@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { effectiveRate, planExchange, planWithdrawal, totalPaid, walletBalance } from "@/lib/cash";
@@ -37,7 +38,7 @@ export async function createWallet(input: WalletInput, tripId?: string | null): 
     const same = trip ? await supabase.from("cash_wallets").select("id").eq("currency", d.currency).eq("trip_id", trip).maybeSingle() : { data: null, error: null };
     const legacy = Boolean(same.error && isMissingSchema(same.error));
     const { data: existing } = legacy || !trip ? await supabase.from("cash_wallets").select("id").eq("currency", d.currency).limit(1).maybeSingle() : same;
-    if (existing) throw new Error(`You already have a ${d.currency} wallet${trip && !legacy ? " for this trip" : ""}.`);
+    if (existing) throw new Error(tr("errors.server.cash.youAlreadyHaveAWallet", { currency: d.currency, scope: trip && !legacy ? "trip" : "all" }));
     const row = must(await supabase.from("cash_wallets").insert({ user_id: user.id, ...d, ...(trip && !legacy ? { trip_id: trip } : {}) }).select("id").single());
     refreshAll();
     return ok({ id: row.id });
@@ -140,7 +141,7 @@ export async function recordExchange(input: ExchangeInputRaw): Promise<ActionRes
       const toBase = from.currency === base ? 1 : rateToBase(await getRates(base), from.currency);
       const fee = exchangeFee({ given: d.from_amount, received: d.to_amount, market: mid, givenRateToBase: toBase });
       if (fee && fee.feeGiven > 0) {
-        if (!tripId) throw new Error("Pick a trip so the exchange fee can be recorded as an expense.");
+        if (!tripId) throw new Error(tr("errors.server.cash.pickATripSoThe"));
         const shown = fee.feeBase !== null ? `${base} ${fee.feeBase.toFixed(2)}` : `${from.currency} ${fee.feeGiven.toFixed(2)}`;
         spreadPlan = { title: `Exchange fee ≈ ${shown} (${fee.pct}%)`, category: "fees" as const, kind: "actual" as const, payment_method: "cash", amount: fee.feeGiven, currency: from.currency, date: d.date, trip_id: tripId, trip_country_id: d.trip_country_id ?? null, notes: null };
       }
@@ -166,7 +167,7 @@ export async function recordCashEntry(input: CashEntryInput): Promise<ActionResu
   try {
     const { supabase } = await requireUser();
     const d = cashEntrySchema.parse(input);
-    if (d.type === "received" && d.amount <= 0) throw new Error("Enter the amount you received.");
+    if (d.type === "received" && d.amount <= 0) throw new Error(tr("errors.enterReceived"));
     must(await supabase.from("cash_transactions").insert({ wallet_id: d.wallet_id, type: d.type, date: d.date, amount: round2(d.amount), note: d.note }));
     refreshAll();
     return ok();
@@ -191,7 +192,7 @@ export async function updateCashTransaction(id: string, patch: CashTxPatch): Pro
       if (tx.type === "spend" || tx.type === "exchange_out") update.amount = -size;
       else if (tx.type === "adjustment") update.amount = round2(d.amount);
       else update.amount = size;
-      if (tx.type !== "adjustment" && !size) throw new Error("Enter an amount.");
+      if (tx.type !== "adjustment" && !size) throw new Error(tr("errors.enterAmountSentence"));
 
       if (tx.type === "withdrawal" && tx.counter_amount && tx.counter_currency) {
         const wallet = must(await supabase.from("cash_wallets").select("currency").eq("id", tx.wallet_id).single());

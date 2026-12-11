@@ -8,7 +8,7 @@ import type { ActionResult } from "@/lib/types";
 
 const NO_KEY = "Background enrichment needs SUPABASE_SERVICE_ROLE_KEY on the server.";
 
-const explain = (e: unknown) => (isMissingSchema(e as { code?: string }) ? fail(new Error(MIGRATION_008)) : fail(e));
+const explain = (e: unknown) => (isMissingSchema(e as { code?: string }) ? fail(new Error(MIGRATION_008())) : fail(e));
 
 /** The trip must be mine: row level security only finds my own rows. */
 async function ownTrip(supabase: Awaited<ReturnType<typeof requireUser>>["supabase"], tripId: string | null) {
@@ -60,7 +60,7 @@ export async function ignoreEnrichmentItem(kind: FailedItem["kind"], id: string,
         ? await supabase.from("places").update({ geocode_status: ignore ? "ignored" : "not_found" }).eq("id", rid)
         : await supabase.from(TABLE[k]).update({ cover_status: ignore ? "ignored" : "not_found" }).eq("id", rid);
     // Before 028_settings.sql the status can't be "ignored".
-    if (res.error?.code === "23514") throw new Error(MIGRATION_028);
+    if (res.error?.code === "23514") throw new Error(MIGRATION_028());
     must(res);
     return ok();
   } catch (e) {

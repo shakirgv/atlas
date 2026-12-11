@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { logActivity } from "@/lib/server/activity";
@@ -22,8 +23,8 @@ export type EmergencyLinkView = {
 };
 
 const createSchema = z.object({
-  documentIds: z.array(z.uuid()).min(1, "Pick at least one document").max(EMERGENCY_MAX_DOCS),
-  hours: z.number().refine((h) => (EMERGENCY_EXPIRY_HOURS as readonly number[]).includes(h), "Pick 24 hours, 3 days or 7 days"),
+  documentIds: z.array(z.uuid()).min(1, { error: () => tr("errors.server.emergency.pickAtLeastOneDocument") }).max(EMERGENCY_MAX_DOCS),
+  hours: z.number().refine((h) => (EMERGENCY_EXPIRY_HOURS as readonly number[]).includes(h), { error: () => tr("errors.server.emergency.pick24Hours3Days") }),
   label: z.string().trim().max(80).optional(),
 });
 
@@ -34,15 +35,15 @@ const createSchema = z.object({
 export async function createEmergencyLink(input: z.input<typeof createSchema>): Promise<ActionResult<{ token: string; code: string; expiresAt: string }>> {
   try {
     const { supabase, user } = await requireUser();
-    if (!isSharingEnabled()) throw new Error("Emergency links need sharing to be set up on the server (SUPABASE_SERVICE_ROLE_KEY).");
+    if (!isSharingEnabled()) throw new Error(tr("errors.server.emergency.emergencyLinksNeedSharingTo"));
     const d = createSchema.parse(input);
     const ids = [...new Set(d.documentIds)];
     const docs = must(await supabase.from("documents").select("id, title, sensitive, file_path, mime_type").in("id", ids));
-    if (docs.length !== ids.length) throw new Error("A chosen document no longer exists.");
+    if (docs.length !== ids.length) throw new Error(tr("errors.server.emergency.aChosenDocumentNoLonger"));
     for (const doc of docs) {
       await assertDocumentOpen(doc);
-      if (!doc.file_path) throw new Error(`“${doc.title}” has no file.`);
-      if (!canWatermarkOnServer(doc.mime_type)) throw new Error(`“${doc.title}” is not a PDF, JPEG or PNG, so it can't be shared this way.`);
+      if (!doc.file_path) throw new Error(tr("errors.server.emergency.hasNoFile", { title: doc.title }));
+      if (!canWatermarkOnServer(doc.mime_type)) throw new Error(tr("errors.server.emergency.isNotAPdfJpeg", { title: doc.title }));
     }
     const s = newEmergencySecrets();
     const expiresAt = new Date(Date.now() + d.hours * 3_600_000).toISOString();
@@ -54,7 +55,7 @@ export async function createEmergencyLink(input: z.input<typeof createSchema>): 
       label: d.label || null,
       expires_at: expiresAt,
     });
-    if (isMissingSchema(res.error)) throw new Error(MIGRATION_027);
+    if (isMissingSchema(res.error)) throw new Error(MIGRATION_027());
     must(res);
     for (const doc of docs) await logDocumentEvent(supabase, { documentId: doc.id, title: doc.title, action: "emergency_created", detail: d.label ? `${d.label}, ${d.hours} h` : `${d.hours} h` });
     await logActivity(supabase, user.id, { category: "share", action: "Created an emergency link", detail: `${docs.length} ${docs.length === 1 ? "document" : "documents"}, ${d.hours} h` });

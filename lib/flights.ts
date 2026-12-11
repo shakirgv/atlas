@@ -398,7 +398,7 @@ export type FlightExtras = z.infer<typeof flightExtrasSchema>;
 /** A flight without a booking: every field. */
 export const manualFlightSchema = flightExtrasSchema.extend({
   trip_id: z.uuid().nullish().transform((v) => v ?? null),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("validation.pickDate") }),
   airline_code: z
     .string()
     .regex(/^[A-Za-z0-9]{2,3}$/)

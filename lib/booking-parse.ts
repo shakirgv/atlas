@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Reading a pasted booking confirmation: the JSON the AI returns (validated with zod), a regex fallback
  * for the PNR, IATA codes, flight number and dates when AI is unavailable, and the form fields both become.
@@ -10,7 +11,7 @@ const s = (max: number) => z.string().max(max).nullable();
 /** Local date-time as written on the confirmation, "2027-02-14T08:05" (no zone), or a date "2027-02-14". */
 const local = z
   .string()
-  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, "Use YYYY-MM-DD or YYYY-MM-DDTHH:MM")
+  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/, { error: () => tr("errors.server.bookingParse.useYyyyMmDdOr") })
   .nullable();
 
 export const parsedBookingSchema = z.object({

@@ -71,7 +71,7 @@ export async function saveBooking(id: string | null, input: BookingInput): Promi
     let res = await write(full);
     if (res.error && isMissingSchema(res.error)) {
       res = await write(core);
-      needsMigration = MIGRATION_022;
+      needsMigration = MIGRATION_022();
     }
     bookingId = must(res).id;
 

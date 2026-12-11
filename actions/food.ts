@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { extract } from "@/lib/ai/client";
@@ -9,7 +10,7 @@ import { fail, isMissingSchema, MIGRATION_034, ok, refreshAll } from "@/actions/
 import type { ActionResult } from "@/lib/types";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
-const explain = (e: unknown) => (e && typeof e === "object" && "code" in e && isMissingSchema(e as { code?: string }) ? MIGRATION_034 : null);
+const explain = (e: unknown) => (e && typeof e === "object" && "code" in e && isMissingSchema(e as { code?: string }) ? MIGRATION_034() : null);
 
 async function guard<T>(fn: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   try {
@@ -28,7 +29,7 @@ function check<T>(res: { data: T; error: { message: string; code?: string } | nu
 
 type Supa = ServerSupabase;
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2026-05-14");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("errors.server.collections.useADateLike2026") });
 const optText = (max: number) =>
   z
     .string()
@@ -39,11 +40,11 @@ const optText = (max: number) =>
 const optId = z.uuid().nullish().transform((v) => v ?? null);
 const countryCode = z
   .string()
-  .regex(/^[A-Za-z]{2}$/, "Pick a country")
+  .regex(/^[A-Za-z]{2}$/, { error: () => tr("validation.pickCountry") })
   .transform((v) => v.toUpperCase());
 
 const dishSchema = z.object({
-  name: z.string().trim().min(1, "Give the dish a name").max(120),
+  name: z.string().trim().min(1, { error: () => tr("errors.server.food.giveTheDishAName") }).max(120),
   local_name: optText(120),
   transliteration: optText(120),
   country_code: countryCode,
@@ -56,10 +57,10 @@ const dishSchema = z.object({
   city_name: optText(120),
   place_id: optId,
   rating: z.number().int().min(1).max(5).nullish().transform((v) => v ?? null),
-  price: z.number().min(0, "The price can't be negative").max(1_000_000).nullish().transform((v) => v ?? null),
+  price: z.number().min(0, { error: () => tr("errors.server.food.thePriceCanTBe") }).max(1_000_000).nullish().transform((v) => v ?? null),
   currency: z
     .string()
-    .regex(/^[A-Za-z]{3}$/, "Use a 3-letter currency code")
+    .regex(/^[A-Za-z]{3}$/, { error: () => tr("validation.currencyCode") })
     .nullish()
     .transform((v) => (v ? v.toUpperCase() : null)),
   notes: optText(2000),
@@ -74,15 +75,15 @@ async function normalize(supabase: Supa, d: z.output<typeof dishSchema>) {
   let cityId = d.city_id;
   if (d.place_id) {
     const place = check(await supabase.from("places").select("id, city_id").eq("id", d.place_id).maybeSingle());
-    if (!place) throw new Error("That place isn't available any more.");
+    if (!place) throw new Error(tr("errors.server.food.thatPlaceIsnTAvailable"));
     cityId ??= place.city_id;
-    if (place.city_id !== cityId) throw new Error("That place is in another city.");
+    if (place.city_id !== cityId) throw new Error(tr("errors.server.food.thatPlaceIsInAnother"));
   }
   let tripId: string | null = null;
   let cityName = d.city_name;
   if (cityId) {
     const city = check(await supabase.from("cities").select("id, name, trip_country_id").eq("id", cityId).maybeSingle());
-    if (!city) throw new Error("That city isn't available any more.");
+    if (!city) throw new Error(tr("errors.server.food.thatCityIsnTAvailable"));
     const stay = check(await supabase.from("trip_countries").select("trip_id").eq("id", city.trip_country_id).maybeSingle());
     tripId = stay?.trip_id ?? null;
     cityName = null;
@@ -135,10 +136,10 @@ const triedSchema = z.object({
   city_name: optText(120),
   place_id: optId,
   rating: z.number().int().min(1).max(5).nullish().transform((v) => v ?? null),
-  price: z.number().min(0, "The price can't be negative").max(1_000_000).nullish().transform((v) => v ?? null),
+  price: z.number().min(0, { error: () => tr("errors.server.food.thePriceCanTBe") }).max(1_000_000).nullish().transform((v) => v ?? null),
   currency: z
     .string()
-    .regex(/^[A-Za-z]{3}$/, "Use a 3-letter currency code")
+    .regex(/^[A-Za-z]{3}$/, { error: () => tr("validation.currencyCode") })
     .nullish()
     .transform((v) => (v ? v.toUpperCase() : null)),
   notes: optText(2000),
@@ -152,7 +153,7 @@ export async function markTried(id: string, input: TriedInput): Promise<ActionRe
     const did = z.uuid().parse(id);
     const t = triedSchema.parse(input);
     const cur = check(await supabase.from("dishes").select("*").eq("id", did).maybeSingle());
-    if (!cur) throw new Error("That dish isn't available any more.");
+    if (!cur) throw new Error(tr("errors.server.food.thatDishIsnTAvailable"));
     const notes = t.notes ? (cur.notes?.trim() && !cur.notes.includes(t.notes) ? `${cur.notes.trim()}\n\n${t.notes}` : t.notes) : cur.notes;
     // What the sheet leaves empty keeps what the dish already had (a price noted while it was To try, say).
     const d = await normalize(
@@ -185,11 +186,11 @@ export async function logDish(input: DishInput): Promise<ActionResult<{ id: stri
   return guard<{ id: string; mergedInto: string | null }>(async () => {
     const { supabase } = await requireUser();
     const d = await normalize(supabase, dishSchema.parse({ ...input, status: "tried" }));
-    if (!d.tried_on) throw new Error("Pick the day you tried it");
+    if (!d.tried_on) throw new Error(tr("errors.server.food.pickTheDayYouTried"));
     const dup = await duplicateOf(supabase, d);
     if (dup) {
       const cur = check(await supabase.from("dishes").select("status, tried_on").eq("id", dup.id).single());
-      if (cur.status === "tried") throw new Error(`${dup.name} is already on your list as tried${cur.tried_on ? ` (${cur.tried_on})` : ""}. Open it on the Food page to change it.`);
+      if (cur.status === "tried") throw new Error(tr("errors.server.food.isAlreadyOnYourList", { name: dup.name, hasDate: cur.tried_on ? "yes" : "no", date: cur.tried_on ?? "" }));
       const res = await markTried(dup.id, { tried_on: d.tried_on, city_id: d.city_id, city_name: d.city_name, place_id: d.place_id, rating: d.rating, price: d.price, currency: d.currency, notes: d.notes });
       if (!res.ok) throw new Error(res.error);
       return ok({ id: dup.id, mergedInto: dup.name });
@@ -247,7 +248,7 @@ export async function suggestDishes(code: string): Promise<ActionResult<DishSugg
     const { supabase } = await requireUser();
     const cc = countryCode.parse(code);
     const name = countryName(cc);
-    if (!name || name === cc) throw new Error("Pick a country");
+    if (!name || name === cc) throw new Error(tr("validation.pickCountry"));
     // Before 034_food.sql this throws the missing table, and the guard says which file to run.
     const existing = check(await supabase.from("dishes").select("id, name, local_name, transliteration, country_code").eq("country_code", cc));
     const out = await extract(
@@ -269,7 +270,7 @@ export async function saveSuggestedDishes(code: string, picked: AiDish[]): Promi
   return guard(async () => {
     const { supabase } = await requireUser();
     const cc = countryCode.parse(code);
-    const list = z.array(aiDishSchema).min(1, "Tick at least one dish").max(20).parse(picked).map(tidyAiDish);
+    const list = z.array(aiDishSchema).min(1, { error: () => tr("errors.server.food.tickAtLeastOneDish") }).max(20).parse(picked).map(tidyAiDish);
     const existing = check(await supabase.from("dishes").select("id, name, local_name, transliteration, country_code").eq("country_code", cc));
     const { fresh, duplicates } = splitDuplicates(
       list.map((d) => ({ ...d, country_code: cc })),

@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -31,7 +32,7 @@ async function tripBoard(supabase: ServerSupabase, tripId: string) {
   return res.data.id;
 }
 
-const boardName = z.string().trim().min(1, "Give the board a name").max(80);
+const boardName = z.string().trim().min(1, { error: () => tr("errors.server.inspiration.giveTheBoardAName") }).max(80);
 
 export async function createBoard(name: string): Promise<ActionResult<{ id: string }>> {
   try {
@@ -61,7 +62,7 @@ export async function deleteBoard(id: string): Promise<ActionResult> {
     const { supabase } = await requireUser();
     const bid = z.uuid().parse(id);
     const board = check031(await supabase.from("inspiration_boards").select("is_default").eq("id", bid).single()).data!;
-    if (board.is_default) throw new Error("Someday is the default board and stays.");
+    if (board.is_default) throw new Error(tr("errors.server.inspiration.somedayIsTheDefaultBoard"));
     const target = await defaultBoard(supabase);
     must(await supabase.from("inspiration_items").update({ board_id: target }).eq("board_id", bid));
     must(await supabase.from("inspiration_boards").delete().eq("id", bid));
@@ -78,9 +79,9 @@ const optUuid = z.uuid().nullish().transform((v) => v ?? null);
 const tags = z.array(z.string().trim().min(1).max(40)).max(20).default([]);
 
 const saveSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("link"), url: z.string().trim().min(1, "Paste a link").max(2000), note: z.string().trim().max(5000).nullish(), caption: z.string().trim().max(MAX_CAPTION).nullish(), title: z.string().trim().max(300).nullish(), tripId: optUuid, cityId: optUuid, boardId: optUuid, tags }),
+  z.object({ type: z.literal("link"), url: z.string().trim().min(1, { error: () => tr("errors.server.inspiration.pasteALink") }).max(2000), note: z.string().trim().max(5000).nullish(), caption: z.string().trim().max(MAX_CAPTION).nullish(), title: z.string().trim().max(300).nullish(), tripId: optUuid, cityId: optUuid, boardId: optUuid, tags }),
   z.object({ type: z.literal("screenshot"), imagePath: z.string().min(1).max(500), note: z.string().trim().max(5000).nullish(), tripId: optUuid, cityId: optUuid, boardId: optUuid, tags }),
-  z.object({ type: z.literal("note"), note: z.string().trim().min(1, "Write a note").max(5000), title: z.string().trim().max(300).nullish(), tripId: optUuid, cityId: optUuid, boardId: optUuid, tags }),
+  z.object({ type: z.literal("note"), note: z.string().trim().min(1, { error: () => tr("errors.server.inspiration.writeANote") }).max(5000), title: z.string().trim().max(300).nullish(), tripId: optUuid, cityId: optUuid, boardId: optUuid, tags }),
 ]);
 export type SaveInspirationInput = z.input<typeof saveSchema>;
 
@@ -107,7 +108,7 @@ export async function saveInspiration(input: SaveInspirationInput): Promise<Acti
       thumbUrl = meta.thumbnailUrl;
     } else if (data.type === "screenshot") {
       // Uploaded by the browser (optimised, EXIF stripped) into my own folder.
-      if (!data.imagePath.startsWith(`${user.id}/inspiration/`)) throw new Error("That screenshot upload isn't yours.");
+      if (!data.imagePath.startsWith(`${user.id}/inspiration/`)) throw new Error(tr("errors.server.inspiration.thatScreenshotUploadIsnT"));
       row = { ...row, image_path: data.imagePath, thumb_path: data.imagePath, source: "other", title: "Screenshot" };
     } else {
       row = { ...row, source: "other", title: data.title || null };
@@ -240,9 +241,9 @@ export async function addSuggestionAsPlace(id: string, override?: z.input<typeof
     const { supabase } = await requireUser();
     const o = overrideSchema.parse(override);
     const { s, item } = await suggestionWithItem(supabase, id);
-    if (s.status === "added" || s.status === "linked") throw new Error("This suggestion is already in your places.");
+    if (s.status === "added" || s.status === "linked") throw new Error(tr("errors.server.inspiration.thisSuggestionIsAlreadyIn"));
     const cityId = o.cityId ?? s.city_id;
-    if (!cityId) throw new Error("Pick a trip city for this place first.");
+    if (!cityId) throw new Error(tr("errors.server.inspiration.pickATripCityFor"));
     const placeId = await insertPlace(supabase, { name: o.name ?? s.name, category: o.category ?? s.category, city_id: cityId, lat: s.lat, lng: s.lng, address: s.address, notes: s.why, status: "want" }, savedFrom(item));
     check031(await supabase.from("inspiration_suggestions").update({ status: "added", place_id: placeId, city_id: cityId, ...(o.name ? { name: o.name } : {}), ...(o.category ? { category: o.category } : {}) }).eq("id", s.id));
     await markItemUsed(supabase, item.id);
@@ -259,7 +260,7 @@ export async function linkSuggestion(id: string, placeId?: string): Promise<Acti
     const { supabase } = await requireUser();
     const { s, item } = await suggestionWithItem(supabase, id);
     const target = placeId ? z.uuid().parse(placeId) : s.match_place_id;
-    if (!target) throw new Error("Pick the place to link to.");
+    if (!target) throw new Error(tr("errors.server.inspiration.pickThePlaceToLink"));
     const place = must(await supabase.from("places").select("id, source").eq("id", target).single());
     if (!place.source) {
       const res = await supabase.from("places").update(savedFrom(item) as never).eq("id", target);
@@ -287,7 +288,7 @@ export async function setSuggestionStatus(id: string, status: "pending" | "dismi
   }
 }
 
-const editSchema = z.object({ name: z.string().trim().min(1, "Name is required").max(160), category: z.enum(PLACE_CATEGORIES), cityId: z.uuid().nullable() });
+const editSchema = z.object({ name: z.string().trim().min(1, { error: () => tr("validation.nameRequired") }).max(160), category: z.enum(PLACE_CATEGORIES), cityId: z.uuid().nullable() });
 
 export async function editSuggestion(id: string, input: z.input<typeof editSchema>): Promise<ActionResult> {
   try {
@@ -326,7 +327,7 @@ export async function addConfidentSuggestions(itemId: string): Promise<ActionRes
 }
 
 const manualSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(160),
+  name: z.string().trim().min(1, { error: () => tr("validation.nameRequired") }).max(160),
   category: z.enum(PLACE_CATEGORIES).default("sight"),
   cityId: z.uuid().nullable(),
   cityName: z.string().trim().max(120).nullish(),

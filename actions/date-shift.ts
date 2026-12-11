@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { byNumber, selectInBatches } from "@/lib/in-batches";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -70,9 +71,9 @@ export async function applyDateShift(tripId: string, input: ShiftInput): Promise
     const parsed = inputSchema.parse(input);
     const plan = planDateShift(await readShiftData(supabase, tid), parsed);
     if (plan.error) throw new Error(plan.error);
-    if (!plan.countries.length) throw new Error("Nothing to change.");
+    if (!plan.countries.length) throw new Error(tr("errors.nothingToChange"));
     const { data, error } = await supabase.rpc("atlas_apply_date_shift", { p_trip_id: tid, p_days: parsed.days, p_label: plan.label, p_changes: shiftChanges(plan, tid) as unknown as Json });
-    if (isMissingSchema(error)) throw new Error(MIGRATION_005);
+    if (isMissingSchema(error)) throw new Error(MIGRATION_005());
     if (error) throw new Error(error.message);
     refreshAll();
     return ok({ id: data as string, label: plan.label, newDays: plan.newDays, countryId: parsed.countryId });
@@ -85,7 +86,7 @@ export async function undoDateShift(id: string): Promise<ActionResult<{ restored
   try {
     const { supabase } = await requireUser();
     const { data, error } = await supabase.rpc("atlas_undo_date_shift", { p_id: z.uuid().parse(id) });
-    if (isMissingSchema(error)) throw new Error(MIGRATION_005);
+    if (isMissingSchema(error)) throw new Error(MIGRATION_005());
     if (error) throw new Error(error.message);
     refreshAll();
     return ok(data as { restored: number; total: number });

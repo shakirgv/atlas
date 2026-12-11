@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
     const mode = (IMPORT_MODES as string[]).includes(params.get("mode") ?? "") ? (params.get("mode") as ImportMode) : "copy";
     const dry = params.get("dry") === "1";
     const text = await req.text();
-    if (text.length > 20 * 1024 * 1024) throw new Error("File is too large (max 20 MB).");
+    if (text.length > 20 * 1024 * 1024) throw new Error(tr("errors.fileTooLargeImport"));
     const data = fileSchema.parse(JSON.parse(text));
     const map = new Map<string, string>();
     const remap = (v: unknown) => (typeof v === "string" ? (map.get(v) ?? null) : null);
@@ -163,6 +164,6 @@ export async function POST(req: Request) {
     const counts = { trips: summary.added.trips ?? 0, countries: summary.added.trip_countries ?? 0, expenses: summary.added.expenses ?? 0 };
     return NextResponse.json({ ok: true, mode, summary, counts, text: { added, matched: summarize(summary.matched) } });
   } catch (e) {
-    return apiError(e instanceof SyntaxError ? new Error("That file is not valid JSON.") : e);
+    return apiError(e instanceof SyntaxError ? new Error(tr("errors.notValidJson")) : e);
   }
 }

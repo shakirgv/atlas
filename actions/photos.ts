@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { photoMetaSchema, type PhotoMeta } from "@/lib/validation";
@@ -30,11 +31,11 @@ export async function savePhotos(
     const list = z.array(photoMetaSchema).min(1).max(50).parse(photos);
     const prefix = `${user.id}/${type}/${eid}/`;
     if (list.some((p) => !p.path.startsWith(prefix) || (p.thumb_path && !p.thumb_path.startsWith(prefix)))) {
-      throw new Error("Invalid upload path");
+      throw new Error(tr("errors.invalidUploadPath"));
     }
     const existing = must(await supabase.from("photos").select("order_index").eq("entity_id", eid).order("order_index", { ascending: false }).limit(1));
     let next = (existing[0]?.order_index ?? -1) + 1;
-    if (list.some((p) => p.medium_path && !p.medium_path.startsWith(prefix))) throw new Error("Invalid upload path");
+    if (list.some((p) => p.medium_path && !p.medium_path.startsWith(prefix))) throw new Error(tr("errors.invalidUploadPath"));
     const insert = (withMedium: boolean) => {
       let order = next;
       return supabase
@@ -87,7 +88,7 @@ export async function setPhotoAsCover(id: string): Promise<ActionResult> {
     const { supabase } = await requireUser();
     const photo = must(await supabase.from("photos").select("*").eq("id", z.uuid().parse(id)).single());
     const type = photo.entity_type as PhotoEntityType;
-    if (type === "expense") throw new Error("A receipt can't be a cover.");
+    if (type === "expense") throw new Error(tr("errors.receiptNotCover"));
     if (type === "memory") {
       const mem = must(await supabase.from("memories").select("trip_id, city_id, trip_country_id").eq("id", photo.entity_id).single());
       if (mem.city_id) must(await supabase.from("cities").update({ cover_path: photo.path }).eq("id", mem.city_id));

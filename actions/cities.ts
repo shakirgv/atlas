@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { citySchema, newCitySchema, transportMode, type CityInput, type CityOutput } from "@/lib/validation";
@@ -21,7 +22,7 @@ export async function addCities(
   try {
     const { supabase } = await requireUser();
     const tcid = z.uuid().parse(tripCountryId);
-    const list = z.array(newCitySchema).min(1, "Pick at least one city").max(50).parse(cities);
+    const list = z.array(newCitySchema).min(1, { error: () => tr("errors.cityRequiredForCountry") }).max(50).parse(cities);
     const existing = must(await supabase.from("cities").select("name, order_index").eq("trip_country_id", tcid));
     const have = new Set(existing.map((c) => c.name.toLowerCase()));
     let next = existing.reduce((m, c) => Math.max(m, c.order_index), -1) + 1;
@@ -60,7 +61,7 @@ export async function updateCity(id: string, input: CityInput): Promise<ActionRe
     const res = await supabase.from("cities").update(data).eq("id", cid);
     if (isMissingSchema(res.error)) {
       const { rest, empty } = splitLeg(data);
-      if (!empty) return { ok: false, error: MIGRATION_019 };
+      if (!empty) return { ok: false, error: MIGRATION_019() };
       must(await supabase.from("cities").update(rest).eq("id", cid));
     } else must(res);
     const moved = before.data && (before.data.arrive_date !== (data.arrive_date ?? null) || before.data.depart_date !== (data.depart_date ?? null));
@@ -106,7 +107,7 @@ export async function createCityLegBooking(id: string, input: CityInput): Promis
     const settings = mustMaybe(await supabase.from("settings").select("base_currency").maybeSingle());
     const row = legBooking(data, { tripId: tc.trip_id, tripCountryId: city.trip_country_id, cityId: cid, countryName: city.name, currency: settings?.base_currency ?? "USD" });
     const saved = await supabase.from("cities").update(data).eq("id", cid);
-    if (isMissingSchema(saved.error)) return { ok: false, error: MIGRATION_019 };
+    if (isMissingSchema(saved.error)) return { ok: false, error: MIGRATION_019() };
     must(saved);
     const booking = must(await supabase.from("bookings").insert(row).select("id").single());
     must(await supabase.from("cities").update({ transport_booking_id: booking.id }).eq("id", cid));
@@ -136,10 +137,10 @@ export async function saveCityInfo(id: string, patch: z.input<typeof cityInfoPat
     const cid = z.uuid().parse(id);
     const fields = cityInfoPatchSchema.parse(patch);
     const current = await supabase.from("cities").select("local_info").eq("id", cid).single();
-    if (isMissingSchema(current.error)) return { ok: false, error: MIGRATION_019 };
+    if (isMissingSchema(current.error)) return { ok: false, error: MIGRATION_019() };
     const next = mergeCityInfo(must(current).local_info, fields);
     const res = await supabase.from("cities").update({ local_info: next }).eq("id", cid);
-    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_019 };
+    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_019() };
     must(res);
     refreshAll();
     return ok();
@@ -153,7 +154,7 @@ export async function saveTransferNotes(id: string, notes: z.input<typeof transf
   try {
     const { supabase } = await requireUser();
     const res = await supabase.from("cities").update({ transfer_notes: transferNotesSchema.parse(notes) }).eq("id", z.uuid().parse(id));
-    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_019 };
+    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_019() };
     must(res);
     refreshAll();
     return ok();
@@ -168,7 +169,7 @@ export async function saveCityBudgetCap(id: string, cap: number | null): Promise
     const { supabase } = await requireUser();
     const value = z.number().positive().max(1e12).nullable().parse(cap);
     const res = await supabase.from("cities").update({ budget_cap: value }).eq("id", z.uuid().parse(id));
-    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_019 };
+    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_019() };
     must(res);
     refreshAll();
     return ok();

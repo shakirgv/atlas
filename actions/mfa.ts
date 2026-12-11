@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { fail, ok, refreshAll } from "@/actions/_util";
@@ -9,7 +10,7 @@ import { totp } from "@/lib/totp";
 import { logActivity } from "@/lib/server/activity";
 import { adoptCookieLocale } from "@/lib/server/adopt-locale";
 
-const codeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code from your app");
+const codeSchema = z.string().regex(/^\d{6}$/, { error: () => tr("errors.server.mfa.enterThe6DigitCode") });
 
 /** Starts enrollment. An earlier attempt that was never confirmed is cleared first. */
 export async function startMfaEnroll(): Promise<ActionResult<{ factorId: string; qr: string; secret: string }>> {
@@ -34,7 +35,7 @@ export async function confirmMfaEnroll(factorId: string, code: string): Promise<
   try {
     const { supabase, user } = await requireUser();
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: z.uuid().parse(factorId), code: codeSchema.parse(code) });
-    if (error) throw new Error("That code didn't work. Check your app and try again.");
+    if (error) throw new Error(tr("errors.server.mfa.thatCodeDidnTWork"));
     const codes = recoveryAvailable() ? await issueRecoveryCodes(user.id).catch(() => []) : [];
     await logActivity(supabase, user.id, { category: "security", action: "Two-factor login turned on" });
     refreshAll();
@@ -52,9 +53,9 @@ export async function disableMfa(code: string): Promise<ActionResult> {
     const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
     if (listError) throw new Error(listError.message);
     const factor = factors.totp[0];
-    if (!factor) throw new Error("Two-factor login is not on.");
+    if (!factor) throw new Error(tr("errors.server.mfa.twoFactorLoginIsNot"));
     const verified = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: value });
-    if (verified.error) throw new Error("That code didn't work. Check your app and try again.");
+    if (verified.error) throw new Error(tr("errors.server.mfa.thatCodeDidnTWork"));
     const removed = await supabase.auth.mfa.unenroll({ factorId: factor.id });
     if (removed.error) throw new Error(removed.error.message);
     const { data: me } = await supabase.auth.getUser();
@@ -77,9 +78,9 @@ export async function verifyMfaLogin(code: string): Promise<ActionResult> {
     const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
     if (listError) throw new Error(listError.message);
     const factor = factors.totp[0];
-    if (!factor) throw new Error("No authenticator is set up for this account.");
+    if (!factor) throw new Error(tr("errors.server.mfa.noAuthenticatorIsSetUp"));
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: value });
-    if (error) throw new Error("That code didn't work. Codes change every 30 seconds, so try the new one.");
+    if (error) throw new Error(tr("errors.server.mfa.thatCodeDidnTWork2"));
     await adoptCookieLocale(supabase, user.id);
     return ok();
   } catch (e) {
@@ -101,15 +102,15 @@ export async function getRecoveryStatus(): Promise<ActionResult<RecoveryStatus>>
 export async function regenerateRecoveryCodes(code: string): Promise<ActionResult<{ codes: string[] }>> {
   try {
     const { supabase, user } = await requireUser();
-    if (!recoveryAvailable()) throw new Error("Recovery codes need SUPABASE_SERVICE_ROLE_KEY on the server.");
+    if (!recoveryAvailable()) throw new Error(tr("errors.server.mfa.recoveryCodesNeedSupabaseService"));
     const value = codeSchema.parse(code);
     const { data: factors } = await supabase.auth.mfa.listFactors();
     const factor = factors?.totp[0];
-    if (!factor) throw new Error("Two-factor login is not on.");
+    if (!factor) throw new Error(tr("errors.server.mfa.twoFactorLoginIsNot"));
     const verified = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: value });
-    if (verified.error) throw new Error("That code didn't work. Check your app and try again.");
+    if (verified.error) throw new Error(tr("errors.server.mfa.thatCodeDidnTWork"));
     // Set up before recovery codes existed: the server has no copy of the key, so a code couldn't sign in.
-    if (!(await hasAuthenticatorKey(user.id))) throw new Error("This authenticator was set up before recovery codes existed. Turn two-factor login off and on again to get codes.");
+    if (!(await hasAuthenticatorKey(user.id))) throw new Error(tr("errors.server.mfa.thisAuthenticatorWasSetUp"));
     const codes = await issueRecoveryCodes(user.id);
     await logActivity(supabase, user.id, { category: "security", action: "Recovery codes regenerated" });
     return ok({ codes });
@@ -122,16 +123,16 @@ export async function regenerateRecoveryCodes(code: string): Promise<ActionResul
 export async function verifyRecoveryLogin(input: string): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
-    if (!looksLikeRecoveryCode(input)) throw new Error("A recovery code has 12 letters and digits, like K7QX-M2PA-9RTD.");
+    if (!looksLikeRecoveryCode(input)) throw new Error(tr("errors.server.mfa.aRecoveryCodeHas12"));
     const found = await spendRecoveryCode(user.id, input);
-    if (!found) throw new Error("That recovery code isn't valid or was already used.");
+    if (!found) throw new Error(tr("errors.server.dataAdmin.thatRecoveryCodeIsnT"));
     const { data: factors } = await supabase.auth.mfa.listFactors();
     const factor = factors?.totp.find((f) => f.id === found.factorId) ?? factors?.totp[0];
-    if (!factor) throw new Error("No authenticator is set up for this account.");
+    if (!factor) throw new Error(tr("errors.server.mfa.noAuthenticatorIsSetUp"));
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(found.secret) });
     if (error) {
       await unspendRecoveryCode(user.id, input);
-      throw new Error("Sign-in couldn't finish with that code. Wait 30 seconds and try it again.");
+      throw new Error(tr("errors.server.mfa.signInCouldnTFinish"));
     }
     const left = (await recoveryStatus(user.id)).left;
     await logActivity(supabase, user.id, { category: "sign_in", action: "Signed in with a recovery code", detail: `${left} codes left` });

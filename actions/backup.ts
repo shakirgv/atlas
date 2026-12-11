@@ -17,7 +17,7 @@ export async function backupFiles(): Promise<ActionResult<{ files: BackupFile[];
   try {
     const { supabase } = await requireUser();
     const res = await supabase.rpc("atlas_storage_files");
-    if (res.error) throw isMissingSchema(res.error) ? new Error(MIGRATION_028) : new Error(res.error.message);
+    if (res.error) throw isMissingSchema(res.error) ? new Error(MIGRATION_028()) : new Error(res.error.message);
     const vault = await getVaultState();
     const docs = must(await supabase.from("documents").select("file_path, sensitive, type"));
     const locked = new Set(docs.filter((d) => d.file_path && isDocumentLocked(d, vault)).map((d) => d.file_path!));

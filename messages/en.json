@@ -859,7 +859,255 @@
     "migration017": "The trip details for getting here need one more SQL step: run supabase/migrations/017_country_leg.sql in the Supabase SQL editor, then try again.",
     "migration018": "The Payments card needs one more SQL step: run supabase/migrations/018_country_payments.sql in the Supabase SQL editor, then try again.",
     "migration027": "This needs one more SQL step: run supabase/migrations/027_documents.sql in the Supabase SQL editor, then try again.",
-    "countriesGone": "Some of these countries no longer exist. Reload and try again."
+    "countriesGone": "Some of these countries no longer exist. Reload and try again.",
+    "server": {
+      "ai": {
+        "enterAMonthlyLimitAbove": "Enter a monthly limit above 0",
+        "dailyLimitMustBeAbove": "Daily limit must be above 0",
+        "unknownModel": "Unknown model",
+        "theDailyLimitCanT": "The daily limit can't be above the monthly limit."
+      },
+      "budget": {
+        "aCapCanTBe": "A cap can't be negative",
+        "aLimitCanTBe": "A limit can't be negative",
+        "setYourMonthlyAiLimit": "Set your monthly AI limit to start.",
+        "monthlyAiLimitReached": "Monthly AI limit reached.",
+        "dailyAiLimitReached": "Daily AI limit reached."
+      },
+      "cash": {
+        "youAlreadyHaveAWallet": "{scope, select, trip {You already have a {currency} wallet for this trip.} other {You already have a {currency} wallet.}}",
+        "pickATripSoThe": "Pick a trip so the exchange fee can be recorded as an expense."
+      },
+      "collections": {
+        "useADateLike2026": "Use a date like 2026-05-14",
+        "thatIsnTAvailableAny": "{kind, select, place {That place isn't available any more.} memory {That memory isn't available any more.} trip {That trip isn't available any more.} other {That item isn't available any more.}}",
+        "thatItemIsnTIn": "That item isn't in the collection.",
+        "giveTheCollectionAName": "Give the collection a name",
+        "giveTheItemAName": "Give the item a name",
+        "thatCollectionIsnTAvailable": "That collection isn't available any more.",
+        "thatSAlreadyInThis": "That's already in this collection."
+      },
+      "countryInfo": {
+        "useDigitsSpacesAndDashes": "Use digits, +, spaces and dashes only",
+        "enterAnEmailAddress": "Enter an email address"
+      },
+      "dataAdmin": {
+        "enterYourPassword": "Enter your password.",
+        "thisAccountHasNoEmail": "This account has no email to check the password against.",
+        "thatPasswordIsnTRight": "That password isn't right.",
+        "enterACodeFromYour": "Enter a code from your authenticator app, or a recovery code.",
+        "thatRecoveryCodeIsnT": "That recovery code isn't valid or was already used.",
+        "thatAuthenticatorCodeIsnT": "That authenticator code isn't right. Wait for a new one and try again.",
+        "typeDeleteToConfirm": "Type DELETE to confirm.",
+        "someDataCouldnTBe": "Some data couldn't be deleted ({tables}). Nothing else is affected; try again."
+      },
+      "documents": {
+        "aDocumentCanTReplace": "A document can't replace itself.",
+        "thisVersionWasAlreadyReplaced": "This version was already replaced.",
+        "theNewVersionIsArchived": "The new version is archived."
+      },
+      "duplicates": {
+        "pickTwoDifferentItems": "Pick two different items.",
+        "oneOfTheTwoIs": "One of the two is already gone. Refresh the list.",
+        "couldnTMoveNothingWas": "Couldn't move {table}: {message}. Nothing was deleted."
+      },
+      "emergency": {
+        "pickAtLeastOneDocument": "Pick at least one document",
+        "pick24Hours3Days": "Pick 24 hours, 3 days or 7 days",
+        "emergencyLinksNeedSharingTo": "Emergency links need sharing to be set up on the server (SUPABASE_SERVICE_ROLE_KEY).",
+        "aChosenDocumentNoLonger": "A chosen document no longer exists.",
+        "hasNoFile": "“{title}” has no file.",
+        "isNotAPdfJpeg": "“{title}” is not a PDF, JPEG or PNG, so it can't be shared this way."
+      },
+      "entry": {
+        "thisIsADraftFrom": "This is a draft from an unverified suggestion. Add the official source you checked, then mark it as verified.",
+        "thereIsNoSuggestionFor": "There is no suggestion for this country.",
+        "theFeeIsAlreadyIn": "The fee is already in the budget.",
+        "enterTheFeeFirst": "Enter the fee first."
+      },
+      "events": {
+        "giveTheEventATitle": "Give the event a title",
+        "pickADay": "Pick a day",
+        "thisEventIsAlreadyOn": "This event is already on the itinerary.",
+        "linkTheEventToA": "Link the event to a trip city first.",
+        "ticketmasterIsnTSetUp": "Ticketmaster isn't set up: add TICKETMASTER_API_KEY in Vercel (Settings → Integrations).",
+        "hasNoLocationYetSo": "{name} has no location yet, so nearby events can't be searched.",
+        "giveItsDatesFirst": "Give {name} its dates first.",
+        "ticketmasterDidnTAnswerTry": "Ticketmaster didn't answer. Try again later.",
+        "ticketmasterRejectedTheKey": "Ticketmaster rejected the key.",
+        "ticketmasterSRateLimitWas": "Ticketmaster's rate limit was reached. Try again later.",
+        "ticketmasterAnswered": "Ticketmaster answered {status}.",
+        "turnOnWebSearchIn": "Turn on Web search in Settings → AI to find events with AI.",
+        "aiCouldnTListEvents": "AI couldn't list events this time. Try again."
+      },
+      "expenses": {
+        "pickAWalletForA": "Pick a {currency} wallet for a {currency} expense.",
+        "pickACityOrEnter": "Pick a city, or enter the number of days.",
+        "theCityHasNoDates": "The city has no dates yet: enter the number of days.",
+        "thisExpenseIsAlreadyPaid": "This expense is already paid."
+      },
+      "flights": {
+        "pickTheAirportYouFlew": "Pick the airport you flew from",
+        "pickTheAirportYouFlew2": "Pick the airport you flew to",
+        "thisFlightComesFromA": "This flight comes from a booking: edit the booking instead.",
+        "thisFlightComesFromA2": "This flight comes from a booking: delete or cancel the booking instead.",
+        "theFileIsTooLarge": "The file is too large (2 MB at most).",
+        "atMost2000Flights": "At most 2,000 flights at a time."
+      },
+      "food": {
+        "giveTheDishAName": "Give the dish a name",
+        "thePriceCanTBe": "The price can't be negative",
+        "thatPlaceIsnTAvailable": "That place isn't available any more.",
+        "thatPlaceIsInAnother": "That place is in another city.",
+        "thatCityIsnTAvailable": "That city isn't available any more.",
+        "thatDishIsnTAvailable": "That dish isn't available any more.",
+        "pickTheDayYouTried": "Pick the day you tried it",
+        "isAlreadyOnYourList": "{hasDate, select, yes {{name} is already on your list as tried ({date}). Open it on the Food page to change it.} other {{name} is already on your list as tried. Open it on the Food page to change it.}}",
+        "tickAtLeastOneDish": "Tick at least one dish"
+      },
+      "inspiration": {
+        "giveTheBoardAName": "Give the board a name",
+        "somedayIsTheDefaultBoard": "Someday is the default board and stays.",
+        "pasteALink": "Paste a link",
+        "writeANote": "Write a note",
+        "thatScreenshotUploadIsnT": "That screenshot upload isn't yours.",
+        "thisSuggestionIsAlreadyIn": "This suggestion is already in your places.",
+        "pickATripCityFor": "Pick a trip city for this place first.",
+        "pickThePlaceToLink": "Pick the place to link to."
+      },
+      "integrations": {
+        "notConfigured": "Not configured.",
+        "theServiceRoleKeyWas": "The service role key was rejected.",
+        "thisOneCanTBe": "This one can't be tested from here."
+      },
+      "itinerary": {
+        "thatDateRangeIsToo": "That date range is too long (max {max, plural, one {# day} other {# days}})."
+      },
+      "language": {
+        "unknownLanguage": "Unknown language",
+        "addTheEnglishText": "Add the English text",
+        "addTheLocalText": "Add the local text",
+        "pickALanguageFromThe": "Pick a language from the list.",
+        "pickAtLeastOneCard": "Pick at least one card direction",
+        "thatPhraseIsAlreadyIn": "That phrase is already in the phrasebook.",
+        "typeSomethingToTranslate": "Type something to translate",
+        "aiCouldnTAnswerTry": "AI couldn't answer. Try again.",
+        "setUpAiFirstIn": "Set up AI first in Settings → AI (a monthly limit turns it on)."
+      },
+      "mfa": {
+        "enterThe6DigitCode": "Enter the 6-digit code from your app",
+        "thatCodeDidnTWork": "That code didn't work. Check your app and try again.",
+        "twoFactorLoginIsNot": "Two-factor login is not on.",
+        "noAuthenticatorIsSetUp": "No authenticator is set up for this account.",
+        "thatCodeDidnTWork2": "That code didn't work. Codes change every 30 seconds, so try the new one.",
+        "recoveryCodesNeedSupabaseService": "Recovery codes need SUPABASE_SERVICE_ROLE_KEY on the server.",
+        "thisAuthenticatorWasSetUp": "This authenticator was set up before recovery codes existed. Turn two-factor login off and on again to get codes.",
+        "aRecoveryCodeHas12": "A recovery code has 12 letters and digits, like K7QX-M2PA-9RTD.",
+        "signInCouldnTFinish": "Sign-in couldn't finish with that code. Wait 30 seconds and try it again."
+      },
+      "packing": {
+        "nameTheItem": "Name the item",
+        "nameTheCategory": "Name the category",
+        "thereIsACategoryWith": "There is a category with this name already.",
+        "beforeYouGoCanT": "“Before you go” can't be renamed.",
+        "generalCanTBeDeleted": "General can't be deleted: other categories' items move there.",
+        "nameTheBag": "Name the bag"
+      },
+      "places": {
+        "pickAPlaceToMerge": "Pick a place to merge",
+        "atMostRowsAtA": "At most {max, plural, one {# row} other {# rows}} at a time",
+        "nothingToImport": "Nothing to import"
+      },
+      "safety": {
+        "oneMoreSqlStepRun": "One more SQL step: run supabase/migrations/028_settings.sql in Supabase to save this.",
+        "upToContacts": "Up to {max, plural, one {# contact} other {# contacts}}",
+        "setAPinInSettings": "Set a PIN in Settings → Security first: the medical card is shown only behind it.",
+        "fillInAFieldTo": "Fill in a field to translate first.",
+        "addTheAddressFirst": "Add the address first."
+      },
+      "settings": {
+        "useAFullDate": "Use a full date",
+        "theBirthDateCanT": "The birth date can't be in the future",
+        "pickACurrency": "Pick a currency"
+      },
+      "shareAdmin": {
+        "aRevokedLinkCanT": "A revoked link can't be extended.",
+        "emergencyLinksLastAtMost": "Emergency links last at most 7 days. Make a new one."
+      },
+      "shares": {
+        "thisMemoryIsPrivateTurn": "This memory is private. Turn Private off to share it.",
+        "thisMemoryIsADraft": "This memory is a draft. Publish it to share it.",
+        "sampleTripsCanTBe": "Sample trips can't be shared. They're only there to explore Atlas.",
+        "someOfTheseMemoriesAre": "Some of these memories are no longer there.",
+        "turnOnIncludeMoneyIn": "Turn on “Include money” in Settings → Year recap first."
+      },
+      "vault": {
+        "aPinIs4To": "A PIN is 4 to 8 digits",
+        "noPinIsSet": "No PIN is set.",
+        "pick15Or15": "Pick 1, 5 or 15 minutes, or 1 hour"
+      },
+      "chat": {
+        "emptyMessage": "Empty message",
+        "nothingToRegenerate": "Nothing to regenerate."
+      },
+      "parse": {
+        "thatSTooLongPaste": "That's too long: paste only the booking part",
+        "pasteTheConfirmationTextFirst": "Paste the confirmation text first",
+        "couldnTReadThatConfirmation": "Couldn't read that confirmation. Fill in the form by hand."
+      },
+      "receipt": {
+        "thatImageIsTooLarge": "That image is too large",
+        "pickAPhotoOfThe": "Pick a photo of the receipt",
+        "couldnTReadThatReceipt": "Couldn't read that receipt. Fill in the form by hand."
+      },
+      "route": {
+        "routingIsNotSetUp": "Routing is not set up"
+      },
+      "nearby": {
+        "nearbySearchNeedsTheTomtom": "Nearby search needs the TomTom key."
+      },
+      "sos": {
+        "useYyyyMmDd": "Use YYYY-MM-DD"
+      },
+      "client": {
+        "stopped": "Stopped.",
+        "theAiKeyWasRejected": "The AI key was rejected. Check ANTHROPIC_API_KEY in Vercel.",
+        "aiCouldnTReadThat": "AI couldn't read that. Try again or fill it in by hand."
+      },
+      "validation": {
+        "useAPositiveAmount": "Use a positive amount",
+        "use5MinutesTo24": "Use 5 minutes to 24 hours",
+        "ticketLinkMustStartWith": "Ticket link must start with http(s)://",
+        "enterADailyRate": "Enter a daily rate",
+        "enterWholeDays": "Enter whole days",
+        "enterTheAmountPaid": "Enter the amount paid",
+        "processingTimeIs1To": "Processing time is 1 to 365 days",
+        "enterTheFullDateAnd": "Enter the full date and time"
+      },
+      "prefs": {
+        "enterAName": "Enter a name",
+        "enterAPhoneNumber": "Enter a phone number",
+        "useATelegramUsernameLike": "Use a Telegram username like @name"
+      },
+      "bookingParse": {
+        "useYyyyMmDdOr": "Use YYYY-MM-DD or YYYY-MM-DDTHH:MM"
+      },
+      "cityInfo": {
+        "enterAWebAddressLike": "Enter a web address like https://example.com"
+      }
+    },
+    "sqlStepCityDetails": "The new city details need one more SQL step: run {file} in the Supabase SQL editor, then try again.",
+    "sqlStepPlaceDetails": "The new place details (visit time, tickets, must-see) need one more SQL step: run {file} in the Supabase SQL editor, then try again.",
+    "sqlStepRecap": "Leaving a memory out of the recap needs one more SQL step: run {file} in the Supabase SQL editor, then try again.",
+    "sqlStepBirthDateOnly": "The birth date needs one more SQL step: run {file} in the Supabase SQL editor, then save again.",
+    "sqlStepPackingPartly": "Added. Quantities stay in the names until {file} is run in the Supabase SQL editor.",
+    "ai": {
+      "noKey": "AI key missing. Add ANTHROPIC_API_KEY in Vercel and redeploy.",
+      "busy": "AI is busy, try again.",
+      "timeout": "AI took too long to answer, try again.",
+      "disabled": "This AI feature is turned off in Settings → AI.",
+      "migration": "AI needs one more SQL step: run {file} in the Supabase SQL editor, then try again."
+    }
   },
   "validation": {
     "emailInvalid": "Enter a valid email",
@@ -6210,7 +6458,8 @@
     "chatView": {
       "aiKeyMissingAddAnthropic": "AI key missing. Add ANTHROPIC_API_KEY in Vercel, then redeploy. See <link>Settings → AI</link>.",
       "setMonthlyAiLimitStart": "Set your monthly AI limit to start: <link>Settings → AI</link>."
-    }
+    },
+    "stepLimit": "Stopped after the step limit. Ask me to continue."
   },
   "language": {
     "title": "Language",

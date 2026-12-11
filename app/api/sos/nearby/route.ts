@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, apiUser } from "@/lib/server/api";
@@ -16,7 +17,7 @@ export async function GET(req: Request) {
   const auth = await apiUser();
   if ("error" in auth) return auth.error;
   const key = process.env.TOMTOM_API_KEY;
-  if (!key) return NextResponse.json({ error: "Nearby search needs the TomTom key." }, { status: 503 });
+  if (!key) return NextResponse.json({ error: tr("errors.server.nearby.nearbySearchNeedsTheTomtom") }, { status: 503 });
   try {
     const sp = new URL(req.url).searchParams;
     const { lat, lng } = params.parse({ lat: sp.get("lat"), lng: sp.get("lng") });

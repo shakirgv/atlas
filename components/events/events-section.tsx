@@ -34,7 +34,7 @@ export async function EventsSection({ supabase, userId, tripIds, cityId, tripId,
   // Holidays come from Nager.Date (cached 30 days); a failure leaves the saved ones as they are.
   const syncs = await Promise.all(tripIds.map((id) => syncTripHolidays(supabase, userId, id).catch(() => ({ unsupported: [] as string[], unreachable: true }))));
   const [loaded, cities, ai] = await Promise.all([loadEvents(supabase, { tripIds }), loadTripCities(supabase), loadAiSettings(supabase).catch(() => null)]);
-  if (loaded.missing) return <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_031} />;
+  if (loaded.missing) return <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_031()} />;
   const trips = new Set(tripIds);
   const scoped = cities.filter((c) => trips.has(c.tripId));
   const cityCountry = cityId ? scoped.find((c) => c.id === cityId)?.countryCode : null;

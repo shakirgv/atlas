@@ -13,7 +13,7 @@ export async function saveCountryReview(tripCountryId: string, input: CountryRev
     const data = countryReviewSchema.parse(input);
     const now = new Date().toISOString();
     const { error } = await supabase.from("country_reviews").upsert({ ...data, trip_country_id: id, completed_at: now, updated_at: now, dismissed_at: null }, { onConflict: "trip_country_id" });
-    if (isMissingSchema(error)) throw new Error(MIGRATION_005);
+    if (isMissingSchema(error)) throw new Error(MIGRATION_005());
     must({ data: null, error });
     refreshAll();
     return ok();
@@ -28,7 +28,7 @@ export async function dismissCountryReview(tripCountryId: string): Promise<Actio
     const { supabase } = await requireUser();
     const id = z.uuid().parse(tripCountryId);
     const { error } = await supabase.from("country_reviews").upsert({ trip_country_id: id, dismissed_at: new Date().toISOString() }, { onConflict: "trip_country_id" });
-    if (isMissingSchema(error)) throw new Error(MIGRATION_005);
+    if (isMissingSchema(error)) throw new Error(MIGRATION_005());
     must({ data: null, error });
     refreshAll();
     return ok();

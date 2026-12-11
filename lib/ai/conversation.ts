@@ -36,9 +36,10 @@ export function localToday(tz: string | null | undefined, now = new Date()) {
   }
 }
 
-export function contextBlock(a: { today: string; client: ClientInfo | null; homeTz: string | null; page: PageContext | null; updates: string | null }): BetaContentBlockParam {
+export function contextBlock(a: { today: string; client: ClientInfo | null; homeTz: string | null; page: PageContext | null; updates: string | null; language?: string }): BetaContentBlockParam {
   const lines = [
     `Today: ${a.today}`,
+    ...(a.language ? [`Interface language: ${a.language}`] : []),
     `Current time zone: ${a.client?.timeZone ?? "unknown"}; home time zone: ${a.homeTz ?? "not set"}`,
     a.page ? `Page: ${a.page.route}${a.page.label ? ` (${a.page.label})` : ""}; ids: ${JSON.stringify(Object.fromEntries(Object.entries(a.page).filter(([k, v]) => v && k !== "route" && k !== "label")))}` : "Page: none (the owner removed the page context)",
   ];

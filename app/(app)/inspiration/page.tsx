@@ -32,7 +32,7 @@ export default async function InspirationPage({ searchParams }: PageProps<"/insp
     return (
       <>
         <PageHeader title={tx("inspiration.title")} />
-        <EmptyState icon={DatabaseZap} title={tx("inspiration.migrationTitle")} description={MIGRATION_031} />
+        <EmptyState icon={DatabaseZap} title={tx("inspiration.migrationTitle")} description={MIGRATION_031()} />
       </>
     );
   }

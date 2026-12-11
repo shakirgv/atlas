@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { transportMode, tripCountrySchema, type TripCountryInput, type TripCountryOutput } from "@/lib/validation";
@@ -14,7 +15,7 @@ export async function addCountries(tripId: string, codes: string[]): Promise<Act
   try {
     const { supabase } = await requireUser();
     const tid = z.uuid().parse(tripId);
-    const list = z.array(z.string().length(2)).min(1, "Pick at least one country").max(250).parse(codes);
+    const list = z.array(z.string().length(2)).min(1, { error: () => tr("errors.countryRequired") }).max(250).parse(codes);
     const valid = list.map((c) => c.toUpperCase()).filter((c) => getCountry(c));
     const existing = must(await supabase.from("trip_countries").select("country_code, order_index").eq("trip_id", tid));
     const have = new Set(existing.map((e) => e.country_code.trim()));
@@ -49,7 +50,7 @@ export async function updateTripCountry(id: string, input: TripCountryInput): Pr
     const res = await supabase.from("trip_countries").update(data).eq("id", tcId);
     if (isMissingSchema(res.error)) {
       const { rest, empty } = splitLeg(data);
-      if (!empty) return { ok: false, error: MIGRATION_017 };
+      if (!empty) return { ok: false, error: MIGRATION_017() };
       must(await supabase.from("trip_countries").update(rest).eq("id", tcId));
     } else must(res);
     refreshAll();
@@ -69,7 +70,7 @@ export async function createLegBooking(id: string, input: TripCountryInput): Pro
     const settings = mustMaybe(await supabase.from("settings").select("base_currency").maybeSingle());
     const row = legBooking(data, { tripId: tc.trip_id, tripCountryId: tcId, countryName: getCountry(tc.country_code)?.name ?? tc.country_code, currency: settings?.base_currency ?? "USD" });
     const saved = await supabase.from("trip_countries").update({ ...data }).eq("id", tcId);
-    if (isMissingSchema(saved.error)) return { ok: false, error: MIGRATION_017 };
+    if (isMissingSchema(saved.error)) return { ok: false, error: MIGRATION_017() };
     must(saved);
     const booking = must(await supabase.from("bookings").insert(row).select("id").single());
     must(await supabase.from("trip_countries").update({ transport_booking_id: booking.id }).eq("id", tcId));
@@ -126,7 +127,7 @@ export async function applyRouteOrder(tripId: string, ids: string[]): Promise<Ac
     const rows = must(await supabase.from("trip_countries").select("id, trip_id, country_code").eq("trip_id", tid));
     const given = new Set(list);
     // Every stop exactly once: a stale tab can't drop a country or pull in another trip's.
-    if (given.size !== list.length || rows.length !== list.length || rows.some((r) => !given.has(r.id))) throw new Error("The route changed in the meantime. Close this and try again.");
+    if (given.size !== list.length || rows.length !== list.length || rows.some((r) => !given.has(r.id))) throw new Error(tr("errors.routeChanged"));
     const byId = new Map(rows.map((r) => [r.id, r]));
     must(await supabase.from("trip_countries").upsert(list.map((id, order_index) => ({ ...byId.get(id)!, order_index })), { onConflict: "id" }));
     refreshAll();

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, apiUser } from "@/lib/server/api";
@@ -13,9 +14,9 @@ const Points = z
       .array(
         z
           .string()
-          .regex(/^-?\d{1,3}(\.\d+)?,-?\d{1,3}(\.\d+)?$/, "Invalid point")
+          .regex(/^-?\d{1,3}(\.\d+)?,-?\d{1,3}(\.\d+)?$/, { error: () => tr("errors.invalidPoint") })
           .transform((p) => p.split(",").map(Number) as [number, number])
-          .refine(([lat, lng]) => Math.abs(lat) <= 90 && Math.abs(lng) <= 180, "Invalid point"),
+          .refine(([lat, lng]) => Math.abs(lat) <= 90 && Math.abs(lng) <= 180, { error: () => tr("errors.invalidPoint") }),
       )
       .min(1)
       .max(40),

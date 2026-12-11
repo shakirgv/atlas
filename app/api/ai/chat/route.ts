@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import type { BetaContentBlockParam, BetaMessageParam, BetaToolResultBlockParam } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { apiUser } from "@/lib/server/api";
@@ -8,6 +9,7 @@ import { clientInfoSchema, pageContextSchema } from "@/lib/ai/context";
 import { SYSTEM_PROMPT } from "@/lib/ai/system-prompt";
 import { apiTools, MAX_TOOL_ITERATIONS, runTool } from "@/lib/ai/tools/registry";
 import { createProposal, takeProposalUpdates } from "@/lib/ai/proposals/store";
+import { aiLanguageName } from "@/i18n/locale";
 import { appendMessage, contextBlock, loadHistory, localToday } from "@/lib/ai/conversation";
 import { getClimate, getForecast } from "@/lib/server/weather";
 import { getRates } from "@/lib/fx";
@@ -51,9 +53,9 @@ export async function POST(req: Request) {
   try {
     body = bodySchema.parse(await req.json());
   } catch {
-    return Response.json({ error: "Invalid request" }, { status: 400 });
+    return Response.json({ error: tr("errors.invalidRequest") }, { status: 400 });
   }
-  if (!body.regenerate && !body.text.trim() && !body.images.length) return Response.json({ error: "Empty message" }, { status: 400 });
+  if (!body.regenerate && !body.text.trim() && !body.images.length) return Response.json({ error: tr("errors.server.chat.emptyMessage") }, { status: 400 });
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -79,7 +81,7 @@ export async function POST(req: Request) {
         if (body.regenerate) {
           // Drop the last answer (everything after the last message with my own text) and answer again.
           const lastUser = messages.findLastIndex((m) => m.role === "user" && Array.isArray(m.content) && m.content.some((b) => b.type === "text" && !b.text.startsWith("<atlas_context>")));
-          if (lastUser < 0) throw new AiError("failed", "Nothing to regenerate.");
+          if (lastUser < 0) throw new AiError("failed", tr("errors.server.chat.nothingToRegenerate"));
           const { data: rows } = await db.from("ai_messages").select("seq, content").eq("conversation_id", conversationId).order("seq");
           const cutSeq = rows![lastUser]!.seq;
           const dropped = rows!.slice(lastUser + 1).flatMap((r) => (Array.isArray(r.content) ? (r.content as { type: string; id?: string }[]) : []).filter((b) => b.type === "tool_use" && b.id).map((b) => b.id!));
@@ -89,9 +91,9 @@ export async function POST(req: Request) {
           nextSeq = cutSeq + 1;
         } else {
           const today = localToday(body.client?.timeZone);
-          const updates = await takeProposalUpdates(db, conversationId);
+          const [updates, language] = await Promise.all([takeProposalUpdates(db, conversationId), aiLanguageName()]);
           const content: BetaContentBlockParam[] = [
-            contextBlock({ today, client: body.client ?? null, homeTz: userSettings?.home_timezone ?? null, page: body.page ?? null, updates }),
+            contextBlock({ today, client: body.client ?? null, homeTz: userSettings?.home_timezone ?? null, page: body.page ?? null, updates, language }),
             ...body.images.map((img) => ({ type: "image" as const, source: { type: "base64" as const, media_type: img.mediaType, data: img.base64 } })),
             ...(body.text.trim() ? [{ type: "text" as const, text: body.text.trim() }] : []),
           ];
@@ -127,7 +129,7 @@ export async function POST(req: Request) {
 
           const sources = msg.content.flatMap((b) => (b.type === "web_search_tool_result" && Array.isArray(b.content) ? b.content.map((r) => ({ url: r.url, title: r.title })) : []));
           if (sources.length) send({ t: "sources", items: sources });
-          if (msg.stop_reason === "refusal" && !msg.content.some((b) => b.type === "text")) send({ t: "text", d: "I can't help with that one." });
+          if (msg.stop_reason === "refusal" && !msg.content.some((b) => b.type === "text")) send({ t: "text", d: tr("assistant.cannotHelp") });
 
           const assistantMsg: BetaMessageParam = { role: "assistant", content: msg.content as unknown as BetaContentBlockParam[] };
           messages.push(assistantMsg);
@@ -160,7 +162,7 @@ export async function POST(req: Request) {
           messages.push(toolMsg);
           await appendMessage(db, conversationId, nextSeq++, toolMsg);
           if (iter === MAX_TOOL_ITERATIONS - 1 || Date.now() - started > SOFT_DEADLINE_MS) {
-            send({ t: "text", d: "\n\n_Stopped after the step limit. Ask me to continue._" });
+            send({ t: "text", d: `\n\n_${tr("assistant.stepLimit")}_` });
             break;
           }
         }

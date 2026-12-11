@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { expenseSchema, markPaidSchema, type ExpenseInput, type MarkPaidInput } from "@/lib/validation";
@@ -18,7 +19,7 @@ async function resolveWallet(supabase: ServerSupabase, userId: string, d: { paym
   if (d.payment_method !== "cash") return null;
   if (!d.wallet_id) return walletForCurrency(supabase, userId, d.currency, d.trip_id);
   const wallet = must(await supabase.from("cash_wallets").select("currency").eq("id", d.wallet_id).single());
-  if (wallet.currency !== d.currency) throw new Error(`Pick a ${d.currency} wallet for a ${d.currency} expense.`);
+  if (wallet.currency !== d.currency) throw new Error(tr("errors.server.expenses.pickAWalletForA", { currency: d.currency }));
   return d.wallet_id;
 }
 
@@ -44,10 +45,10 @@ async function writeExpense(supabase: ServerSupabase, row: Row, id?: string): Pr
 async function perDayDays(supabase: ServerSupabase, d: { per_day_rate: number | null; per_day_days: number | null; city_id: string | null }) {
   if (d.per_day_rate === null) return null;
   if (d.per_day_days) return d.per_day_days;
-  if (!d.city_id) throw new Error("Pick a city, or enter the number of days.");
+  if (!d.city_id) throw new Error(tr("errors.server.expenses.pickACityOrEnter"));
   const city = must(await supabase.from("cities").select("arrive_date, depart_date").eq("id", d.city_id).single());
   const days = stayDays(city.arrive_date, city.depart_date);
-  if (!days) throw new Error("The city has no dates yet: enter the number of days.");
+  if (!days) throw new Error(tr("errors.server.expenses.theCityHasNoDates"));
   return days;
 }
 
@@ -78,7 +79,7 @@ export async function createExpense(input: ExpenseInput): Promise<ActionResult<S
     const saved = await writeExpense(supabase, row);
     await syncExpenseSpend(supabase, { id: saved.id, payment_method: d.payment_method, wallet_id: row.wallet_id, kind: d.kind, amount, date: d.date, title: d.title });
     refreshAll();
-    return ok({ id: saved.id, needsMigration: saved.full ? undefined : MIGRATION_024 });
+    return ok({ id: saved.id, needsMigration: saved.full ? undefined : MIGRATION_024() });
   } catch (e) {
     return fail(e);
   }
@@ -93,7 +94,7 @@ export async function updateExpense(id: string, input: ExpenseInput): Promise<Ac
     await syncExpenseSpend(supabase, { id: expenseId, payment_method: d.payment_method, wallet_id: row.wallet_id, kind: d.kind, amount, date: d.date, title: d.title });
     await syncBookingCost(supabase, expenseId, amount, d.currency);
     refreshAll();
-    return ok({ id: expenseId, needsMigration: saved.full ? undefined : MIGRATION_024 });
+    return ok({ id: expenseId, needsMigration: saved.full ? undefined : MIGRATION_024() });
   } catch (e) {
     return fail(e);
   }
@@ -111,7 +112,7 @@ export async function markExpensePaid(id: string, input: MarkPaidInput): Promise
     const estimateId = z.uuid().parse(id);
     const d = markPaidSchema.parse(input);
     const est = must(await supabase.from("expenses").select("*").eq("id", estimateId).single());
-    if (est.kind !== "planned") throw new Error("This expense is already paid.");
+    if (est.kind !== "planned") throw new Error(tr("errors.server.expenses.thisExpenseIsAlreadyPaid"));
     const wallet_id = await resolveWallet(supabase, user.id, { payment_method: d.payment_method, wallet_id: d.wallet_id, currency: d.currency, trip_id: est.trip_id });
     const amount = round2(d.amount);
     const paidBase = round2(amount * d.fx_rate);
@@ -139,7 +140,7 @@ export async function markExpensePaid(id: string, input: MarkPaidInput): Promise
     }
     await syncExpenseSpend(supabase, { id: paidId, payment_method: d.payment_method, wallet_id, kind: "actual", amount, date: d.date, title: est.title });
     refreshAll();
-    return ok({ paidId, full: plan.full, estimateBase, paidBase, variance: plan.variance, remainingBase: plan.remainingBase, needsMigration: full ? undefined : MIGRATION_024 });
+    return ok({ paidId, full: plan.full, estimateBase, paidBase, variance: plan.variance, remainingBase: plan.remainingBase, needsMigration: full ? undefined : MIGRATION_024() });
   } catch (e) {
     return fail(e);
   }
@@ -166,7 +167,7 @@ export async function fetchRates(base: string): Promise<FxRatesResult> {
   try {
     await requireUser();
     const rates = await getRates(z.string().regex(/^[A-Z]{3}$/).parse(base));
-    return rates ? { ok: true, data: rates } : { ok: false, error: "Exchange rates are unavailable. Enter a manual rate." };
+    return rates ? { ok: true, data: rates } : { ok: false, error: tr("errors.noManualRate") };
   } catch (e) {
     return fail(e);
   }

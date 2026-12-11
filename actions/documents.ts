@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { documentSchema, type DocumentInput } from "@/lib/validation";
@@ -77,7 +78,7 @@ export async function attachDocumentFile(
     const f = z
       .object({ path: z.string().min(10).max(400), name: z.string().max(255), mime: z.string().max(120), size: z.number().int().max(MAX_UPLOAD_BYTES), pages: z.number().int().min(1).max(10000).nullish() })
       .parse(file);
-    if (!f.path.startsWith(`${user.id}/document/${did}/`)) throw new Error("Invalid upload path");
+    if (!f.path.startsWith(`${user.id}/document/${did}/`)) throw new Error(tr("errors.invalidUploadPath"));
     const prev = must(await supabase.from("documents").select("file_path, title").eq("id", did).single());
     const fields = { file_path: f.path, file_name: f.name, mime_type: f.mime, size_bytes: f.size };
     // The page count needs migration 027; without it the file is still attached.
@@ -102,9 +103,9 @@ export async function getDocumentUrl(id: string, download = false): Promise<Acti
     const doc = must(await supabase.from("documents").select("file_path, file_name, mime_type, sensitive, title").eq("id", did).single());
     // Before anything is signed: this is the check the vault depends on.
     await assertDocumentOpen(doc);
-    if (!doc.file_path) throw new Error("No file attached to this document.");
+    if (!doc.file_path) throw new Error(tr("errors.documentNoFile"));
     const url = await signDocumentPath(supabase, doc.file_path, download ? (doc.file_name ?? "document") : undefined);
-    if (!url) throw new Error("Could not open the file. Try again.");
+    if (!url) throw new Error(tr("errors.fileOpenFailed"));
     await logDocumentEvent(supabase, { documentId: did, title: doc.title, action: download ? "downloaded" : "viewed" });
     return ok({ url, mime: doc.mime_type, name: doc.file_name });
   } catch (e) {
@@ -138,15 +139,15 @@ export async function replaceDocument(oldId: string, newId: string): Promise<Act
     const { supabase } = await requireUser();
     const from = z.uuid().parse(oldId);
     const to = z.uuid().parse(newId);
-    if (from === to) throw new Error("A document can't replace itself.");
+    if (from === to) throw new Error(tr("errors.server.documents.aDocumentCanTReplace"));
     const old = must(await supabase.from("documents").select("*").eq("id", from).single());
     const next = must(await supabase.from("documents").select("*").eq("id", to).single());
     // Both must be open: replacing is a change to the old one, and the new one may be sensitive too.
     await assertDocumentOpen(old);
     await assertDocumentOpen(next);
-    if (!("archived_at" in old)) throw new Error(MIGRATION_027);
-    if (old.archived_at) throw new Error("This version was already replaced.");
-    if (next.archived_at) throw new Error("The new version is archived.");
+    if (!("archived_at" in old)) throw new Error(MIGRATION_027());
+    if (old.archived_at) throw new Error(tr("errors.server.documents.thisVersionWasAlreadyReplaced"));
+    if (next.archived_at) throw new Error(tr("errors.server.documents.theNewVersionIsArchived"));
     must(await supabase.from("documents").update({ archived_at: new Date().toISOString(), replaced_by: to }).eq("id", from));
     must(await supabase.from("bookings").update({ document_id: to }).eq("document_id", from));
     must(await supabase.from("entry_requirements").update({ document_id: to }).eq("document_id", from));

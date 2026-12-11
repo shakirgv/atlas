@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { parseCategoryLimits } from "@/lib/budget";
@@ -7,7 +8,7 @@ import { round2 } from "@/lib/money";
 import { EXPENSE_CATEGORIES, type ActionResult } from "@/lib/types";
 import { fail, isMissingSchema, MIGRATION_024, must, ok, refreshAll } from "@/actions/_util";
 
-const missing = (e: { code?: string; message: string }) => new Error(isMissingSchema(e) ? MIGRATION_024 : e.message);
+const missing = (e: { code?: string; message: string }) => new Error(isMissingSchema(e) ? MIGRATION_024() : e.message);
 
 export type TidyResult = { scopes: number; links: number; perDay: number; flags: number };
 
@@ -54,9 +55,9 @@ export async function tidyBudget(tripId: string, input: TidyChange[]): Promise<A
   }
 }
 
-const capSchema = z.coerce.number<number | string>().min(0, "A cap can't be negative").max(1e10).nullable();
+const capSchema = z.coerce.number<number | string>().min(0, { error: () => tr("errors.server.budget.aCapCanTBe") }).max(1e10).nullable();
 // Partial: a patch names only the categories it changes (a full z.record would demand all ten).
-const limitsSchema = z.partialRecord(z.enum(EXPENSE_CATEGORIES), z.number("Enter a number").min(0, "A limit can't be negative").max(1e10).nullable());
+const limitsSchema = z.partialRecord(z.enum(EXPENSE_CATEGORIES), z.number("Enter a number").min(0, { error: () => tr("errors.server.budget.aLimitCanTBe") }).max(1e10).nullable());
 const limitValue = (v: number | string | null | undefined) => (v === null || v === undefined || String(v).trim() === "" ? null : Number(String(v).replace(",", ".")));
 
 /** The "Getting there & back" cap; null clears it. */

@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { randomBytes } from "node:crypto";
 import { logActivity } from "@/lib/server/activity";
 import { cookies } from "next/headers";
@@ -81,7 +82,7 @@ export async function loadSampleData(): Promise<ActionResult<{ tripId: string }>
   try {
     const { supabase, user } = await requireUser();
     const existing = must(await supabase.from("trips").select("id").eq("is_sample", true).limit(1));
-    if (existing.length) throw new Error("Sample data is already loaded.");
+    if (existing.length) throw new Error(tr("errors.sampleLoaded"));
 
     const T = todayIso();
     const d = (n: number) => shiftIso(T, n);

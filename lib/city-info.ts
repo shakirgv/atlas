@@ -27,7 +27,7 @@ const link = z
   .max(500)
   .nullable()
   .transform((v) => v || null)
-  .refine((v) => !v || safeUrl(v), "Enter a web address like https://example.com");
+  .refine((v) => !v || safeUrl(v), { error: () => tr("errors.server.cityInfo.enterAWebAddressLike") });
 
 export const cityInfoPatchSchema = z
   .object({

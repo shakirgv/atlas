@@ -33,7 +33,7 @@ export async function endSession(id: string): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
     const res = await supabase.rpc("atlas_session_end", { p_id: z.uuid().parse(id) });
-    if (isMissingSchema(res.error)) throw new Error(MIGRATION_028);
+    if (isMissingSchema(res.error)) throw new Error(MIGRATION_028());
     must(res);
     await supabase.from("session_meta").delete().eq("session_id", id);
     await logActivity(supabase, user.id, { category: "security", action: "Signed out a device" });

@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { fail, isMissingSchema, must, ok, refreshAll } from "@/actions/_util";
@@ -8,15 +9,15 @@ import { insertPackingRows, type NewPackingRow } from "@/lib/server/packing-rows
 import type { Database, Json } from "@/lib/database.types";
 import type { ActionResult, PackingItem } from "@/lib/types";
 
-const MIGRATION_023 = "This needs one more SQL step: run supabase/migrations/023_packing.sql in the Supabase SQL editor, then try again.";
-const PARTLY_023 = "Added. Quantities stay in the names until supabase/migrations/023_packing.sql is run in the Supabase SQL editor.";
+const MIGRATION_023 = () => tr("errors.sqlStep", { file: "supabase/migrations/023_packing.sql" });
+const PARTLY_023 = () => tr("errors.sqlStepPackingPartly", { file: "supabase/migrations/023_packing.sql" });
 
 type Db = Awaited<ReturnType<typeof requireUser>>["supabase"];
 
 const id = z.uuid();
 const ids = z.array(z.uuid()).min(1).max(500);
-const label = z.string().trim().min(1, "Name the item").max(120);
-const category = z.string().trim().min(1, "Name the category").max(40);
+const label = z.string().trim().min(1, { error: () => tr("errors.server.packing.nameTheItem") }).max(120);
+const category = z.string().trim().min(1, { error: () => tr("errors.server.packing.nameTheCategory") }).max(40);
 
 const newItemSchema = z.object({
   label,
@@ -37,7 +38,7 @@ async function updateItems(supabase: Db, rowIds: string[], patch: ItemPatch) {
   if (!res.error) return;
   if (!isMissingSchema(res.error)) throw new Error(res.error.message);
   const core = Object.fromEntries(Object.entries(patch).filter(([k]) => CORE.has(k))) as ItemPatch;
-  if (Object.keys(core).length !== Object.keys(patch).length) throw new Error(MIGRATION_023);
+  if (Object.keys(core).length !== Object.keys(patch).length) throw new Error(MIGRATION_023());
   must(await supabase.from("packing_items").update(core).in("id", rowIds));
 }
 
@@ -60,7 +61,7 @@ export async function addPackingItems(tripId: string, items: z.input<typeof newI
     }
     const { full } = await insertPackingRows(supabase, rows);
     refreshAll();
-    return ok({ added: rows.length, ...(full || rows.every((r) => (r.quantity ?? 1) === 1 && !r.booking_id && !r.to_buy) ? {} : { warning: PARTLY_023 }) });
+    return ok({ added: rows.length, ...(full || rows.every((r) => (r.quantity ?? 1) === 1 && !r.booking_id && !r.to_buy) ? {} : { warning: PARTLY_023() }) });
   } catch (e) {
     return fail(e);
   }
@@ -86,7 +87,7 @@ export async function setItemState(itemIds: string[], state: (typeof ITEM_STATES
     const f = stateFields(s);
     // Before 023 there is no "to buy": ready and packed still work.
     await updateItems(supabase, list, s === "to_buy" ? f : { packed: f.packed, ...(f.packed ? {} : { to_buy: false }) }).catch(async (e) => {
-      if (s === "to_buy" || (e as Error).message !== MIGRATION_023) throw e;
+      if (s === "to_buy" || (e as Error).message !== MIGRATION_023()) throw e;
       await updateItems(supabase, list, { packed: f.packed });
     });
     refreshAll();
@@ -209,7 +210,7 @@ export async function resetPacking(tripId: string, mode: "unpack" | "clear" | "u
     if (m === "unpack") must(await supabase.from("packing_items").update({ packed: false }).eq("trip_id", tid));
     else if (m === "unpack_return") {
       const res = await supabase.from("packing_items").update({ return_packed: false }).eq("trip_id", tid);
-      if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_023 : res.error.message);
+      if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_023() : res.error.message);
     } else must(await supabase.from("packing_items").delete().eq("trip_id", tid));
     refreshAll();
     return ok();
@@ -279,13 +280,13 @@ export async function syncPackingChanges(changes: PackingChange[]): Promise<Acti
 
 async function readPrefs(supabase: Db, tripId: string): Promise<PackingPrefs> {
   const res = await supabase.from("trips").select("packing_prefs").eq("id", tripId).single();
-  if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_023 : res.error.message);
+  if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_023() : res.error.message);
   return parsePrefs(res.data.packing_prefs);
 }
 
 async function writePrefs(supabase: Db, tripId: string, prefs: PackingPrefs) {
   const res = await supabase.from("trips").update({ packing_prefs: prefs }).eq("id", tripId);
-  if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_023 : res.error.message);
+  if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_023() : res.error.message);
 }
 
 export async function createCategory(tripId: string, name: string, icon: string): Promise<ActionResult> {
@@ -295,7 +296,7 @@ export async function createCategory(tripId: string, name: string, icon: string)
     const n = category.parse(name);
     const ic = z.enum(CATEGORY_ICONS).parse(icon);
     const prefs = await readPrefs(supabase, tid);
-    if (prefs.categories.some((c) => c.name.toLowerCase() === n.toLowerCase())) throw new Error("There is a category with this name already.");
+    if (prefs.categories.some((c) => c.name.toLowerCase() === n.toLowerCase())) throw new Error(tr("errors.server.packing.thereIsACategoryWith"));
     await writePrefs(supabase, tid, { ...prefs, categories: [...prefs.categories, { name: n, icon: ic }] });
     refreshAll();
     return ok();
@@ -311,7 +312,7 @@ export async function renameCategory(tripId: string, from: string, to: string, i
     const tid = id.parse(tripId);
     const a = category.parse(from);
     const b = category.parse(to);
-    if (isBeforeYouGo(a)) throw new Error("“Before you go” can't be renamed.");
+    if (isBeforeYouGo(a)) throw new Error(tr("errors.server.packing.beforeYouGoCanT"));
     must(await supabase.from("packing_items").update({ category: b }).eq("trip_id", tid).eq("category", a));
     const prefs = await readPrefs(supabase, tid).catch(() => null);
     if (prefs) {
@@ -334,7 +335,7 @@ export async function deleteCategory(tripId: string, name: string): Promise<Acti
     const { supabase } = await requireUser();
     const tid = id.parse(tripId);
     const n = category.parse(name);
-    if (n === GENERAL) throw new Error("General can't be deleted: other categories' items move there.");
+    if (n === GENERAL) throw new Error(tr("errors.server.packing.generalCanTBeDeleted"));
     must(await supabase.from("packing_items").update({ category: GENERAL }).eq("trip_id", tid).eq("category", n));
     const prefs = await readPrefs(supabase, tid).catch(() => null);
     if (prefs) await writePrefs(supabase, tid, { ...prefs, categories: prefs.categories.filter((c) => c.name !== n), order: prefs.order.filter((o) => o !== n) });
@@ -378,13 +379,13 @@ export async function dismissSuggestions(tripId: string, suggestionIds: string[]
 // Bags
 // ---------------------------------------------------------------------------
 
-const bagMissing = (e: { code?: string; message: string }) => new Error(isMissingSchema(e) ? MIGRATION_023 : e.message);
+const bagMissing = (e: { code?: string; message: string }) => new Error(isMissingSchema(e) ? MIGRATION_023() : e.message);
 
 export async function addBag(tripId: string, name: string, kind: string = "other"): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
     const tid = id.parse(tripId);
-    const n = z.string().trim().min(1, "Name the bag").max(40).parse(name);
+    const n = z.string().trim().min(1, { error: () => tr("errors.server.packing.nameTheBag") }).max(40).parse(name);
     const k = z.enum(BAG_KINDS as [string, ...string[]]).parse(kind);
     const existing = await supabase.from("packing_bags").select("order_index").eq("trip_id", tid);
     if (existing.error) throw bagMissing(existing.error);
@@ -399,7 +400,7 @@ export async function addBag(tripId: string, name: string, kind: string = "other
 
 const bagPatch = z
   .object({
-    name: z.string().trim().min(1, "Name the bag").max(40),
+    name: z.string().trim().min(1, { error: () => tr("errors.server.packing.nameTheBag") }).max(40),
     booking_id: z.uuid().nullable(),
     limit_kg: z.number().min(0).max(200).nullable(),
     kind: z.enum(BAG_KINDS as [string, ...string[]]),
@@ -435,7 +436,7 @@ export async function deleteBag(bagId: string): Promise<ActionResult> {
 // Templates and copying
 // ---------------------------------------------------------------------------
 
-const templateName = z.string().trim().min(1, "Name your template").max(80);
+const templateName = z.string().trim().min(1, { error: () => tr("errors.templateNameRequired") }).max(80);
 
 /** The trip's list as template items, quantities included. */
 const asTemplateItems = (rows: PackingItem[]) => rows.map((r) => ({ label: nameOf(r), category: r.category, ...(quantityOf(r) > 1 ? { quantity: quantityOf(r) } : {}) }));
@@ -457,7 +458,7 @@ export async function saveAsTemplate(tripId: string, name: string): Promise<Acti
     const tid = id.parse(tripId);
     const n = templateName.parse(name);
     const items = must(await supabase.from("packing_items").select("*").eq("trip_id", tid).order("order_index"));
-    if (!items.length) throw new Error("Add some items first.");
+    if (!items.length) throw new Error(tr("errors.addItemsFirst"));
     await insertTemplate(supabase, { name: n, items: asTemplateItems(items) });
     refreshAll();
     return ok();
@@ -492,7 +493,7 @@ export async function updateTemplate(templateId: string, input: Partial<z.input<
     const res = await supabase.from("packing_templates").update(t).eq("id", tid);
     if (res.error) {
       if (!isMissingSchema(res.error)) throw new Error(res.error.message);
-      if (t.conditions !== undefined) throw new Error(MIGRATION_023);
+      if (t.conditions !== undefined) throw new Error(MIGRATION_023());
       must(await supabase.from("packing_templates").update({ name: t.name, items: t.items }).eq("id", tid));
     }
     refreshAll();

@@ -24,12 +24,12 @@ import {
 const dateStr = z
   .string()
   .nullish()
-  .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), "Enter the full date")
+  .refine((v) => !v || /^\d{4}-\d{2}-\d{2}$/.test(v), { error: () => tr("validation.fullDate") })
   .transform((v) => (v ? v : null));
 
 const timeStr = z
   .string()
-  .regex(/^\d{2}:\d{2}(:\d{2})?$/, "Use HH:MM")
+  .regex(/^\d{2}:\d{2}(:\d{2})?$/, { error: () => tr("validation.timeFormat") })
   .or(z.literal(""))
   .nullish()
   .transform((v) => (v ? v : null));
@@ -60,7 +60,7 @@ const optUuid = z
   .transform((v) => (v ? v : null))
   .pipe(z.uuid().nullable());
 
-const currency = z.string().regex(/^[A-Z]{3}$/, "Use a 3-letter currency code");
+const currency = z.string().regex(/^[A-Z]{3}$/, { error: () => tr("validation.currencyCode") });
 
 export const transportMode = z
   .enum(TRANSPORT_MODES)
@@ -82,11 +82,11 @@ export const timeZoneStr = z
     } catch {
       return false;
     }
-  }, "Unknown time zone (use an IANA name like Asia/Tokyo)");
+  }, { error: () => tr("validation.timeZone") });
 
 const countryCode = z
   .string()
-  .regex(/^[A-Za-z]{2}$/, "Pick a country")
+  .regex(/^[A-Za-z]{2}$/, { error: () => tr("validation.pickCountry") })
   .or(z.literal(""))
   .nullish()
   .transform((v) => (v ? v.toUpperCase() : null));
@@ -101,7 +101,7 @@ function endAfterStart<T extends Record<string, unknown>>(startKey: keyof T, end
 
 export const tripSchema = z
   .object({
-    title: z.string().trim().min(1, "Give your trip a name").max(120),
+    title: z.string().trim().min(1, { error: () => tr("validation.tripNameRequired") }).max(120),
     description: optText(2000),
     status: z.enum(TRIP_STATUSES).default("planning"),
     start_date: dateStr,
@@ -131,7 +131,7 @@ export const tripCountrySchema = z
     transport_depart_date: dateStr,
     transport_depart_time: timeStr,
     transport_arrive_time: timeStr,
-    transport_price: optNumber.refine((v) => v === null || v >= 0, "Use a positive amount"),
+    transport_price: optNumber.refine((v) => v === null || v >= 0, { error: () => tr("errors.server.validation.useAPositiveAmount") }),
     transport_booked: z.boolean().optional().default(false),
   })
   .superRefine(endAfterStart("arrive_date", "depart_date"));
@@ -140,7 +140,7 @@ export type TripCountryOutput = z.output<typeof tripCountrySchema>;
 
 export const citySchema = z
   .object({
-    name: z.string().trim().min(1, "Name is required").max(120),
+    name: z.string().trim().min(1, { error: () => tr("validation.nameRequired") }).max(120),
     status: z.enum(GEO_STATUSES),
     arrive_date: dateStr,
     depart_date: dateStr,
@@ -159,7 +159,7 @@ export const citySchema = z
     transport_depart_date: dateStr,
     transport_depart_time: timeStr,
     transport_arrive_time: timeStr,
-    transport_price: optNumber.refine((v) => v === null || v >= 0, "Use a positive amount"),
+    transport_price: optNumber.refine((v) => v === null || v >= 0, { error: () => tr("errors.server.validation.useAPositiveAmount") }),
     transport_booked: z.boolean().optional().default(false),
   })
   .superRefine(endAfterStart("arrive_date", "depart_date"));
@@ -185,8 +185,8 @@ export const newTripExtrasSchema = z.object({
 export type NewTripExtras = z.input<typeof newTripExtrasSchema>;
 
 export const placeSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(160),
-  city_id: z.uuid("Pick a city"),
+  name: z.string().trim().min(1, { error: () => tr("validation.nameRequired") }).max(160),
+  city_id: z.uuid({ error: () => tr("validation.pickCity") }),
   category: z.enum(PLACE_CATEGORIES),
   status: z.enum(PLACE_STATUSES),
   lat: optNumber,
@@ -198,8 +198,8 @@ export const placeSchema = z.object({
     .max(500)
     .nullish()
     .transform((v) => (v ? v : null))
-    .refine((v) => !v || /^https?:\/\//i.test(v), "Link must start with http(s)://"),
-  rating: optNumber.refine((v) => v === null || (v >= 1 && v <= 5), "Rating is 1–5"),
+    .refine((v) => !v || /^https?:\/\//i.test(v), { error: () => tr("validation.linkProtocol") }),
+  rating: optNumber.refine((v) => v === null || (v >= 1 && v <= 5), { error: () => tr("validation.ratingRange") }),
   cost_estimate: optNumber,
   cost_currency: z
     .string()
@@ -209,7 +209,7 @@ export const placeSchema = z.object({
   notes: optText(20000),
   // Planning details (020_place_planning.sql). All optional, so a save that leaves them out changes nothing.
   must_see: z.boolean().nullish().transform((v) => v === true),
-  visit_minutes: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 5 && v <= 1440), "Use 5 minutes to 24 hours"),
+  visit_minutes: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 5 && v <= 1440), { error: () => tr("errors.server.validation.use5MinutesTo24") }),
   ticket_needed: z.boolean().nullish().transform((v) => v === true),
   ticket_price: optNumber,
   ticket_booked: z.boolean().nullish().transform((v) => v === true),
@@ -219,7 +219,7 @@ export const placeSchema = z.object({
     .max(500)
     .nullish()
     .transform((v) => (v ? v : null))
-    .refine((v) => !v || /^https?:\/\//i.test(v), "Ticket link must start with http(s)://"),
+    .refine((v) => !v || /^https?:\/\//i.test(v), { error: () => tr("errors.server.validation.ticketLinkMustStartWith") }),
   phone: optText(60),
   source: optText(120),
   // Not stored on the place: Add to day creates the itinerary stop on save.
@@ -229,7 +229,7 @@ export const placeSchema = z.object({
 export type PlaceInput = z.input<typeof placeSchema>;
 
 export const stopSchema = z.object({
-  title: z.string().trim().min(1, "Title is required").max(200),
+  title: z.string().trim().min(1, { error: () => tr("validation.titleRequired") }).max(200),
   type: z.enum(STOP_TYPES),
   start_time: timeStr,
   end_time: timeStr,
@@ -261,34 +261,34 @@ export const daySchema = z.object({
 });
 
 export const expenseSchema = z.object({
-  trip_id: z.uuid("Pick a trip"),
+  trip_id: z.uuid({ error: () => tr("common.pickTrip") }),
   trip_country_id: optUuid,
   city_id: optUuid,
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("validation.pickDate") }),
   title: optText(2000),
   category: z.enum(EXPENSE_CATEGORIES),
   kind: z.enum(EXPENSE_KINDS),
-  amount: z.coerce.number<number | string>().positive("Enter an amount"),
+  amount: z.coerce.number<number | string>().positive({ error: () => tr("validation.amountRequired") }),
   currency,
-  fx_rate: z.coerce.number<number | string>().positive("Rate must be positive"),
+  fx_rate: z.coerce.number<number | string>().positive({ error: () => tr("validation.ratePositive") }),
   notes: optText(2000),
   payment_method: z.enum(PAYMENT_METHODS).default("card"),
   wallet_id: optUuid,
   /** Where it counts: null = from its country and title. */
   scope: z.enum(["country", "transit", "trip"]).nullish().transform((v) => v ?? null),
   /** A per-day estimate: rate × days (null days = the city's stay). The amount is rate × days. */
-  per_day_rate: optNumber.refine((v) => v === null || v > 0, "Enter a daily rate"),
-  per_day_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 3660), "Enter whole days"),
+  per_day_rate: optNumber.refine((v) => v === null || v > 0, { error: () => tr("errors.server.validation.enterADailyRate") }),
+  per_day_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 3660), { error: () => tr("errors.server.validation.enterWholeDays") }),
   card_label: optText(60),
 });
 export type ExpenseInput = z.input<typeof expenseSchema>;
 
 /** Paying an estimate: what was paid, how, and whether it was only part of it (a deposit). */
 export const markPaidSchema = z.object({
-  amount: z.coerce.number<number | string>().positive("Enter the amount paid"),
+  amount: z.coerce.number<number | string>().positive({ error: () => tr("errors.server.validation.enterTheAmountPaid") }),
   currency,
-  fx_rate: z.coerce.number<number | string>().positive("Rate must be positive"),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  fx_rate: z.coerce.number<number | string>().positive({ error: () => tr("validation.ratePositive") }),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("validation.pickDate") }),
   payment_method: z.enum(PAYMENT_METHODS),
   wallet_id: optUuid,
   card_label: optText(60),
@@ -297,18 +297,18 @@ export const markPaidSchema = z.object({
 export type MarkPaidInput = z.input<typeof markPaidSchema>;
 
 const positive = (message: string) => z.coerce.number<number | string>().positive(message);
-const cashDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
+const cashDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("validation.pickDate") });
 const optCurrency = z
   .string()
   .nullish()
   .transform((v) => (v ? v : null))
   .pipe(currency.nullable());
-const optFee = optNumber.refine((v) => v === null || v >= 0, "The fee can't be negative");
+const optFee = optNumber.refine((v) => v === null || v >= 0, { error: () => tr("validation.feeNegative") });
 
 export const walletSchema = z.object({
   currency,
   label: optText(60),
-  low_balance_alert: optNumber.refine((v) => v === null || v >= 0, "The alert can't be negative"),
+  low_balance_alert: optNumber.refine((v) => v === null || v >= 0, { error: () => tr("validation.alertNegative") }),
 });
 export type WalletInput = z.input<typeof walletSchema>;
 
@@ -346,14 +346,14 @@ export const cashEntrySchema = z.object({
   wallet_id: z.uuid(),
   type: z.enum(["received", "adjustment"]),
   date: cashDate,
-  amount: z.coerce.number<number | string>().refine((n) => Number.isFinite(n), "Enter an amount"),
+  amount: z.coerce.number<number | string>().refine((n) => Number.isFinite(n), { error: () => tr("validation.amountRequired") }),
   note: optText(300),
 });
 export type CashEntryInput = z.input<typeof cashEntrySchema>;
 
 export const cashTxPatchSchema = z
   .object({
-    amount: z.coerce.number<number | string>().refine((n) => Number.isFinite(n), "Enter an amount"),
+    amount: z.coerce.number<number | string>().refine((n) => Number.isFinite(n), { error: () => tr("validation.amountRequired") }),
     date: cashDate,
     note: optText(300),
   })
@@ -362,13 +362,13 @@ export const cashTxPatchSchema = z
 export type CashTxPatch = z.input<typeof cashTxPatchSchema>;
 
 export const memorySchema = z.object({
-  trip_id: z.uuid("Pick a trip"),
+  trip_id: z.uuid({ error: () => tr("common.pickTrip") }),
   trip_country_id: optUuid,
   city_id: optUuid,
   place_id: optUuid,
   /** Needs migration 007. */
   itinerary_day_id: optUuid,
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date"),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("validation.pickDate") }),
   title: optText(160),
   body: optText(50000),
   mood: optText(16),
@@ -386,7 +386,7 @@ export type MemoryInput = z.input<typeof memorySchema>;
 
 export const documentSchema = z
   .object({
-    title: z.string().trim().min(1, "Title is required").max(160),
+    title: z.string().trim().min(1, { error: () => tr("validation.titleRequired") }).max(160),
     type: z.enum(DOCUMENT_TYPES),
     trip_id: optUuid,
     trip_country_id: optUuid,
@@ -399,7 +399,7 @@ export const documentSchema = z
     insurer: optText(120).optional(),
     hotline: optText(40)
       .optional()
-      .refine((v) => !v || /^\+?[\d\s\-()]{3,40}$/.test(v), "Use digits, +, spaces and dashes only"),
+      .refine((v) => !v || /^\+?[\d\s\-()]{3,40}$/.test(v), { error: () => tr("errors.server.countryInfo.useDigitsSpacesAndDashes") }),
   })
   .superRefine(endAfterStart("issue_date", "expiry_date"));
 export type DocumentInput = z.input<typeof documentSchema>;
@@ -414,8 +414,8 @@ export const settingsSchema = z.object({
 
 export const homeSchema = z.object({
   home_city: optText(160),
-  home_lat: optNumber.refine((v) => v === null || (v >= -90 && v <= 90), "Latitude is −90…90"),
-  home_lng: optNumber.refine((v) => v === null || (v >= -180 && v <= 180), "Longitude is −180…180"),
+  home_lat: optNumber.refine((v) => v === null || (v >= -90 && v <= 90), { error: () => tr("validation.latitudeRange") }),
+  home_lng: optNumber.refine((v) => v === null || (v >= -180 && v <= 180), { error: () => tr("validation.longitudeRange") }),
   home_timezone: timeZoneStr,
   passport_country: countryCode,
   birth_date: dateStr.optional(),
@@ -427,12 +427,12 @@ export const entryPatchSchema = z
   .object({
     requirement_type: z.enum(REQUIREMENT_TYPES),
     status: z.enum(ENTRY_STATUSES),
-    allowed_stay_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v > 0), "Allowed stay is a whole number of days"),
+    allowed_stay_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v > 0), { error: () => tr("validation.allowedStayDays") }),
     apply_by: dateStr,
     applied_on: dateStr,
     valid_from: dateStr,
     valid_until: dateStr,
-    fee: optNumber.refine((v) => v === null || v >= 0, "The fee can't be negative"),
+    fee: optNumber.refine((v) => v === null || v >= 0, { error: () => tr("validation.feeNegative") }),
     fee_currency: z
       .string()
       .nullish()
@@ -444,14 +444,14 @@ export const entryPatchSchema = z
       .max(500)
       .nullish()
       .transform((v) => (v ? v : null))
-      .refine((v) => !v || /^https?:\/\//i.test(v), "Link must start with http(s)://"),
+      .refine((v) => !v || /^https?:\/\//i.test(v), { error: () => tr("validation.linkProtocol") }),
     notes: optText(5000),
     last_verified_on: dateStr,
     checklist: z.array(z.object({ id: z.string().min(1).max(64), label: z.string().trim().min(1).max(200), done: z.boolean() })).max(50),
     document_id: optUuid,
-    validity_rule_months: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 24), "Use a whole number of months, up to 24"),
+    validity_rule_months: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 24), { error: () => tr("validation.wholeMonths") }),
     validity_rule_from: z.enum(VALIDITY_RULE_FROM).nullish(),
-    processing_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 365), "Processing time is 1 to 365 days"),
+    processing_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 365), { error: () => tr("errors.server.validation.processingTimeIs1To") }),
     application_ref: optText(120),
   })
   .partial()
@@ -469,16 +469,16 @@ export const entryBulkSchema = z
   })
   .partial()
   .strict()
-  .refine((v) => Object.keys(v).length > 0, "Pick something to change");
+  .refine((v) => Object.keys(v).length > 0, { error: () => tr("validation.pickSomething") });
 export type EntryBulkPatch = z.input<typeof entryBulkSchema>;
 
 export const bookingSchema = z.object({
-  trip_id: z.uuid("Pick a trip"),
+  trip_id: z.uuid({ error: () => tr("common.pickTrip") }),
   trip_country_id: optUuid,
   city_id: optUuid,
   document_id: optUuid,
   type: z.enum(BOOKING_TYPES),
-  title: z.string().trim().min(1, "Title is required").max(160),
+  title: z.string().trim().min(1, { error: () => tr("validation.titleRequired") }).max(160),
   from_label: optText(160),
   to_label: optText(160),
   start_at: z
@@ -502,13 +502,13 @@ export const bookingSchema = z.object({
   end_tz: timeZoneStr.optional(),
   from_city: optText(120).optional(),
   payment_status: z.enum(PAYMENT_STATUSES).optional(),
-  amount_paid: optNumber.refine((v) => v === null || v >= 0, "Enter an amount").optional(),
+  amount_paid: optNumber.refine((v) => v === null || v >= 0, { error: () => tr("validation.amountRequired") }).optional(),
   payment_due: dateStr.optional(),
   free_cancel_until: z
     .string()
     .nullish()
     .transform((v) => (v ? v.slice(0, 16) : null))
-    .refine((v) => !v || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v), "Enter the full date and time")
+    .refine((v) => !v || /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v), { error: () => tr("errors.server.validation.enterTheFullDateAnd") })
     .optional(),
   notes: optText(5000).optional(),
   details: detailsSchema.optional(),
@@ -523,7 +523,7 @@ export const countryReviewSchema = z.object({
   best_food: optText(2000),
   overpriced: optText(2000),
   recommended_hotel: optText(500),
-  enough_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 999), "Use a whole number of days"),
+  enough_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 999), { error: () => tr("validation.wholeDays") }),
   return_again: z
     .enum(RETURN_AGAIN)
     .or(z.literal(""))

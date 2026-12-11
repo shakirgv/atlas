@@ -43,7 +43,7 @@ export async function createTrip(input: TripInput, extras?: NewTripExtras): Prom
     const plan = planTrip({ tripId: id, start: trip.start_date ?? null, end: trip.end_date ?? null, stops, source, makeId: () => crypto.randomUUID(), today, timezone: tzForCoords });
     const cover = source ? copiedCover(source, id, plan) : null;
     const res = await saveTrip(input, (row) => supabase.from("trips").insert({ ...row, id, ...(cover ? { cover_path: cover } : {}) } as never));
-    if (res === "needs013") return { ok: false, error: MIGRATION_013 };
+    if (res === "needs013") return { ok: false, error: MIGRATION_013() };
     must(res);
     try {
       if (more.budgetLines.length) {
@@ -95,7 +95,7 @@ export async function updateTrip(id: string, input: TripInput): Promise<ActionRe
     const { supabase } = await requireUser();
     const tripId = z.uuid().parse(id);
     const res = await saveTrip(input, (row) => supabase.from("trips").update(row as never).eq("id", tripId));
-    if (res === "needs013") return { ok: false, error: MIGRATION_013 };
+    if (res === "needs013") return { ok: false, error: MIGRATION_013() };
     must(res);
     refreshAll();
     return ok();
@@ -175,7 +175,7 @@ export async function setTripArchived(id: string, archived: boolean): Promise<Ac
     const { supabase } = await requireUser();
     const tripId = z.uuid().parse(id);
     const res = await supabase.from("trips").update({ archived_at: z.boolean().parse(archived) ? new Date().toISOString() : null }).eq("id", tripId);
-    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_015 };
+    if (isMissingSchema(res.error)) return { ok: false, error: MIGRATION_015() };
     must(res);
     // An archived trip should not stay in focus.
     const store = await cookies();
@@ -194,7 +194,7 @@ export async function setCountdownTask(tripId: string, taskId: string, done: boo
     const id = z.uuid().parse(tripId);
     const task = z.enum(COUNTDOWN_TASKS.map((t) => t.id)).parse(taskId);
     const read = await supabase.from("trips").select("countdown_done").eq("id", id).single();
-    if (isMissingSchema(read.error)) throw new Error(MIGRATION_011);
+    if (isMissingSchema(read.error)) throw new Error(MIGRATION_011());
     const others = must(read).countdown_done.filter((t) => t !== task);
     must(await supabase.from("trips").update({ countdown_done: z.boolean().parse(done) ? [...others, task] : others }).eq("id", id));
     refreshAll();

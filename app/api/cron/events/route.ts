@@ -5,6 +5,7 @@ import { shiftIso, todayIso } from "@/lib/dates";
 import { hasTicketmaster, searchTicketmaster, syncTripHolidays } from "@/lib/server/events";
 import { MIGRATION_031 } from "@/lib/server/inspiration";
 import { createAdminClient, isSharingEnabled } from "@/lib/supabase/admin";
+import { withRecipientText } from "@/i18n/locale";
 import type { ServerSupabase } from "@/lib/supabase/server";
 
 export const maxDuration = 120;
@@ -38,23 +39,26 @@ export async function GET(req: Request) {
     const result = { trips: trips?.length ?? 0, holidaysFailed: 0, cities: 0, events: 0, failed: 0 };
     for (const t of trips ?? []) {
       if (Date.now() - started > 90_000) break;
-      await syncTripHolidays(admin, t.user_id, t.id, { force: true }).catch(() => void result.holidaysFailed++);
-      if (!hasTicketmaster()) continue;
-      const { data: cities } = await admin.from("cities").select("id, trip_countries!inner(trip_id)").eq("trip_countries.trip_id", t.id);
-      for (const c of cities ?? []) {
-        if (Date.now() - started > 90_000) break;
-        result.cities++;
-        try {
-          result.events += (await searchTicketmaster(admin, t.user_id, c.id)).added;
-        } catch {
-          result.failed++;
+      // Text saved for this trip is in its owner's language.
+      await withRecipientText(admin, t.user_id, async () => {
+        await syncTripHolidays(admin, t.user_id, t.id, { force: true }).catch(() => void result.holidaysFailed++);
+        if (!hasTicketmaster()) return;
+        const { data: cities } = await admin.from("cities").select("id, trip_countries!inner(trip_id)").eq("trip_countries.trip_id", t.id);
+        for (const c of cities ?? []) {
+          if (Date.now() - started > 90_000) break;
+          result.cities++;
+          try {
+            result.events += (await searchTicketmaster(admin, t.user_id, c.id)).added;
+          } catch {
+            result.failed++;
+          }
         }
-      }
+      });
     }
     console.info("[events]", JSON.stringify(result));
     return NextResponse.json(result);
   } catch (e) {
-    if (isMissingSchema(e as { code?: string })) return NextResponse.json({ error: MIGRATION_031 }, { status: 503 });
+    if (isMissingSchema(e as { code?: string })) return NextResponse.json({ error: MIGRATION_031() }, { status: 503 });
     console.error("[events] failed", e);
     return NextResponse.json({ error: e instanceof Error ? e.message : "Failed" }, { status: 500 });
   }

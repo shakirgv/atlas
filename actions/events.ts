@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { fail, isMissingSchema, must, ok, refreshAll } from "@/actions/_util";
@@ -10,10 +11,10 @@ import { findAiEvents, searchTicketmaster, syncTripHolidays, toEventView, type T
 import { MIGRATION_031 } from "@/lib/server/inspiration";
 import type { ActionResult } from "@/lib/types";
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date");
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("validation.pickDate") });
 const time = z
   .string()
-  .regex(/^\d{2}:\d{2}$/, "Use HH:MM")
+  .regex(/^\d{2}:\d{2}$/, { error: () => tr("validation.timeFormat") })
   .nullish()
   .or(z.literal(""))
   .transform((v) => v || null);
@@ -27,7 +28,7 @@ const text = (max: number) =>
 
 const eventSchema = z
   .object({
-    title: z.string().trim().min(1, "Give the event a title").max(200),
+    title: z.string().trim().min(1, { error: () => tr("errors.server.events.giveTheEventATitle") }).max(200),
     category: z.enum(EVENT_CATEGORIES).default("other"),
     startDate: date,
     endDate: date.nullish().or(z.literal("")).transform((v) => v || null),
@@ -38,7 +39,7 @@ const eventSchema = z
     countryCode: z.string().regex(/^[A-Za-z]{2}$/).nullish().transform((v) => v?.toUpperCase() ?? null),
     venue: text(200),
     placeId: z.uuid().nullish().transform((v) => v ?? null),
-    url: text(2000).refine((v) => !v || /^https?:\/\//i.test(v), "Link must start with http(s)://"),
+    url: text(2000).refine((v) => !v || /^https?:\/\//i.test(v), { error: () => tr("validation.linkProtocol") }),
     price: z.number().min(0).max(1_000_000).nullish().transform((v) => v ?? null),
     currency: z.string().regex(/^[A-Za-z]{3}$/).nullish().or(z.literal("")).transform((v) => (v ? v.toUpperCase() : null)),
     notes: text(5000),
@@ -79,7 +80,7 @@ export async function createEvent(input: EventInput): Promise<ActionResult<{ id:
     const { supabase } = await requireUser();
     const e = eventSchema.parse(input);
     const res = await supabase.from("events").insert({ ...rowOf(e, await placeFor(supabase, e.cityId)), source: "manual", status: "interested" }).select("id").single();
-    if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_031 : res.error.message);
+    if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_031() : res.error.message);
     refreshAll();
     return ok({ id: res.data.id });
   } catch (e) {
@@ -185,7 +186,7 @@ export async function eventItineraryProposal(eventId: string): Promise<ActionRes
   }
 }
 
-const placementSchema = z.object({ dayId: z.uuid("Pick a day"), startTime: time, durationMinutes: z.number().int().min(5).max(1440) });
+const placementSchema = z.object({ dayId: z.uuid({ error: () => tr("errors.server.events.pickADay") }), startTime: time, durationMinutes: z.number().int().min(5).max(1440) });
 
 /** Confirms the proposal: a stop on the day, linked to the event, which becomes Going. */
 export async function addEventToItinerary(eventId: string, input: z.input<typeof placementSchema>): Promise<ActionResult<{ itemId: string }>> {
@@ -193,7 +194,7 @@ export async function addEventToItinerary(eventId: string, input: z.input<typeof
     const { supabase } = await requireUser();
     const p = placementSchema.parse(input);
     const ev = toEventView(must(await supabase.from("events").select("*").eq("id", z.uuid().parse(eventId)).single()) as never);
-    if (ev.itineraryItemId) throw new Error("This event is already on the itinerary.");
+    if (ev.itineraryItemId) throw new Error(tr("errors.server.events.thisEventIsAlreadyOn"));
     let end: string | null = null;
     if (p.startTime) {
       const m = Number(p.startTime.slice(0, 2)) * 60 + Number(p.startTime.slice(3, 5)) + p.durationMinutes;
@@ -218,7 +219,7 @@ export async function createEventBooking(eventId: string): Promise<ActionResult<
     const { supabase } = await requireUser();
     const ev = toEventView(must(await supabase.from("events").select("*").eq("id", z.uuid().parse(eventId)).single()) as never);
     if (ev.bookingId) return ok({ bookingId: ev.bookingId, created: false });
-    if (!ev.tripId) throw new Error("Link the event to a trip city first.");
+    if (!ev.tripId) throw new Error(tr("errors.server.events.linkTheEventToA"));
     const tc = ev.cityId ? await supabase.from("cities").select("trip_country_id").eq("id", ev.cityId).single() : null;
     const day = ev.itineraryItemId ? await supabase.from("itinerary_items").select("day_id").eq("id", ev.itineraryItemId).maybeSingle() : null;
     const row = {

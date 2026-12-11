@@ -1,4 +1,5 @@
 import "server-only";
+import { tr } from "@/lib/i18n";
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import type { ActionResult } from "@/lib/types";
@@ -10,10 +11,10 @@ export function ok<T>(data?: T): ActionResult<T | undefined> {
 }
 
 export function fail(e: unknown): { ok: false; error: string } {
-  if (e instanceof ZodError) return { ok: false, error: e.issues[0]?.message ?? "Invalid input" };
+  if (e instanceof ZodError) return { ok: false, error: e.issues[0]?.message ?? tr("errors.invalidInput") };
   if (e instanceof Error) return { ok: false, error: e.message };
   if (e && typeof e === "object" && "message" in e) return { ok: false, error: String((e as { message: unknown }).message) };
-  return { ok: false, error: "Something went wrong" };
+  return { ok: false, error: tr("common.somethingWrong") };
 }
 
 /**
@@ -36,45 +37,45 @@ export function isMissingSchema(error: { code?: string } | null | undefined) {
   return ["PGRST202", "PGRST204", "PGRST205", "42703", "42883", "42P01"].includes(error?.code ?? "");
 }
 
-export const MIGRATION_005 = "This needs one more SQL step: run supabase/migrations/005_route_tools.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_005 = () => tr("errors.sqlStep", { file: "supabase/migrations/005_route_tools.sql" });
 
-export const MIGRATION_006 = "This needs one more SQL step: run supabase/migrations/006_passport_validity_rule.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_006 = () => tr("errors.sqlStep", { file: "supabase/migrations/006_passport_validity_rule.sql" });
 
-export const MIGRATION_007 = "Linking a memory to an itinerary day needs one more SQL step: run supabase/migrations/007_memory_itinerary_day.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_007 = () => tr("errors.sqlStepMemoryDay", { file: "supabase/migrations/007_memory_itinerary_day.sql" });
 
-export const MIGRATION_010 = "The Language section needs one more SQL step: run supabase/migrations/010_language.sql in the Supabase SQL editor, then reload.";
+export const MIGRATION_010 = () => tr("errors.sqlStepLanguage", { file: "supabase/migrations/010_language.sql" });
 
-export const MIGRATION_013 = "Marking a trip as solo needs one more SQL step: run supabase/migrations/013_trip_travellers.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_013 = () => tr("errors.sqlStepSolo", { file: "supabase/migrations/013_trip_travellers.sql" });
 
-export const MIGRATION_014 = "Home and passport are saved. The birth date needs one more SQL step: run supabase/migrations/014_birth_date.sql in the Supabase SQL editor, then save again.";
+export const MIGRATION_014 = () => tr("errors.sqlStepBirthDate", { file: "supabase/migrations/014_birth_date.sql" });
 
-export const MIGRATION_011 = "This needs one more SQL step: run supabase/migrations/011_dashboard.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_011 = () => tr("errors.sqlStep", { file: "supabase/migrations/011_dashboard.sql" });
 
-export const MIGRATION_015 = "Archiving needs one more SQL step: run supabase/migrations/015_trip_archive.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_015 = () => tr("errors.sqlStepArchive", { file: "supabase/migrations/015_trip_archive.sql" });
 
-export const MIGRATION_017 = "The trip details for getting here need one more SQL step: run supabase/migrations/017_country_leg.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_017 = () => tr("errors.migration017");
 
-export const MIGRATION_018 = "The Payments card needs one more SQL step: run supabase/migrations/018_country_payments.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_018 = () => tr("errors.migration018");
 
-export const MIGRATION_021 = "The planner's new stop details need one more SQL step: run supabase/migrations/021_itinerary_planning.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_021 = () => tr("itinerary.migration021");
 
-export const MIGRATION_019 = "The new city details need one more SQL step: run supabase/migrations/019_city_details.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_019 = () => tr("errors.sqlStepCityDetails", { file: "supabase/migrations/019_city_details.sql" });
 
-export const MIGRATION_020 = "The new place details (visit time, tickets, must-see) need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_020 = () => tr("errors.sqlStepPlaceDetails", { file: "supabase/migrations/020_place_planning.sql" });
 
-export const MIGRATION_022 = "Saved, without the new booking details (time zones, payment, free cancellation, attachments, notes): run supabase/migrations/022_booking_details.sql in the Supabase SQL editor, then save again.";
+export const MIGRATION_022 = () => tr("bookings.form.needsMigration");
 
-export const MIGRATION_024 = "This needs one more SQL step: run supabase/migrations/024_budget.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_024 = () => tr("errors.sqlStep", { file: "supabase/migrations/024_budget.sql" });
 
-export const MIGRATION_027 = "This needs one more SQL step: run supabase/migrations/027_documents.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_027 = () => tr("errors.migration027");
 
-export const MIGRATION_026 = "Drafts need one more SQL step: run supabase/migrations/026_memory_drafts.sql in the Supabase SQL editor, then try again.";
-export const MIGRATION_028 = "This needs one more SQL step: run supabase/migrations/028_settings.sql in the Supabase SQL editor, then try again.";
-export const MIGRATION_029 = "Leaving a memory out of the recap needs one more SQL step: run supabase/migrations/029_recap.sql in the Supabase SQL editor, then try again.";
-export const MIGRATION_032 = "The flight log needs one more SQL step: run supabase/migrations/032_flights.sql in the Supabase SQL editor, then try again.";
-export const MIGRATION_033 = "Collections need one more SQL step: run supabase/migrations/033_collections.sql in the Supabase SQL editor, then try again.";
-export const MIGRATION_034 = "The Food log needs one more SQL step: run supabase/migrations/034_food.sql in the Supabase SQL editor, then try again.";
-export const MIGRATION_025 = "This needs one more SQL step: run supabase/migrations/025_memories.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_026 = () => tr("memories.drafts.migration");
+export const MIGRATION_028 = () => tr("errors.sqlStep", { file: "supabase/migrations/028_settings.sql" });
+export const MIGRATION_029 = () => tr("errors.sqlStepRecap", { file: "supabase/migrations/029_recap.sql" });
+export const MIGRATION_032 = () => tr("bookings.flights.errors.migration");
+export const MIGRATION_033 = () => tr("collections.migrationError");
+export const MIGRATION_034 = () => tr("food.migrationError");
+export const MIGRATION_025 = () => tr("errors.sqlStep", { file: "supabase/migrations/025_memories.sql" });
 
 /** Revalidate the whole app layout (sidebar data, dashboard, lists). */
 export function refreshAll() {

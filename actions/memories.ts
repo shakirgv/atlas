@@ -33,13 +33,13 @@ async function writeMemory(supabase: Client, data: Write, id?: string): Promise<
   if (!isMissingSchema(first.error)) throw new Error(first.error.message);
   if (/exclude_from_recap/.test(first.error.message)) {
     // Only the recap column (029) is missing: everything else saves, and leaving it out fails loudly.
-    if (data.exclude_from_recap) throw new Error(MIGRATION_029);
+    if (data.exclude_from_recap) throw new Error(MIGRATION_029());
     const { exclude_from_recap: _recap, ...rest } = data;
     return writeMemory(supabase, rest, id);
   }
   // A draft saved as published would show up everywhere, so it fails instead.
-  if (data.is_draft) throw new Error(/is_draft/.test(first.error.message) ? MIGRATION_026 : MIGRATION_025);
-  if (data.is_private) throw new Error(MIGRATION_025);
+  if (data.is_draft) throw new Error(/is_draft/.test(first.error.message) ? MIGRATION_026() : MIGRATION_025());
+  if (data.is_private) throw new Error(MIGRATION_025());
   if (/is_draft/.test(first.error.message)) {
     // Only the drafts column is missing: publishing still works without it.
     const { is_draft: _draft, ...published } = data;
@@ -50,9 +50,9 @@ async function writeMemory(supabase: Client, data: Write, id?: string): Promise<
   const rest: Partial<Write> = { ...data };
   for (const k of NEW_COLUMNS) delete rest[k];
   const second = await run(rest);
-  if (!second.error) return { id: second.data.id, warning: data.memory_type || data.cover_photo_id ? MIGRATION_025 : null };
+  if (!second.error) return { id: second.data.id, warning: data.memory_type || data.cover_photo_id ? MIGRATION_025() : null };
   if (!isMissingSchema(second.error)) throw new Error(second.error.message);
-  if (data.itinerary_day_id) throw new Error(MIGRATION_007);
+  if (data.itinerary_day_id) throw new Error(MIGRATION_007());
   const { itinerary_day_id: _day, ...noDay } = rest;
   return { id: must(await run(noDay)).id, warning: null };
 }
@@ -106,7 +106,7 @@ export async function patchMemory(id: string, patch: MemoryPatch): Promise<Actio
       .parse(patch);
     const mid = z.uuid().parse(id);
     const res = await supabase.from("memories").update(data).eq("id", mid);
-    if (res.error && isMissingSchema(res.error) && data.itinerary_day_id) throw new Error(MIGRATION_007);
+    if (res.error && isMissingSchema(res.error) && data.itinerary_day_id) throw new Error(MIGRATION_007());
     must(res);
     refreshAll();
     return ok();
@@ -124,7 +124,7 @@ export async function setMemoryFlags(id: string, flags: { favorite?: boolean; is
       .strict()
       .parse(flags);
     const res = await supabase.from("memories").update(data as never).eq("id", z.uuid().parse(id));
-    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025);
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025());
     must(res);
     refreshAll();
     return ok();
@@ -138,7 +138,7 @@ export async function publishMemory(id: string): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
     const res = await supabase.from("memories").update({ is_draft: false } as never).eq("id", z.uuid().parse(id));
-    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_026);
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_026());
     must(res);
     refreshAll();
     return ok();
@@ -153,7 +153,7 @@ export async function setPhotoDisplay(id: string, flags: { use_own_date?: boolea
     const { supabase } = await requireUser();
     const data = z.object({ use_own_date: z.boolean().optional(), use_own_place: z.boolean().optional() }).strict().parse(flags);
     const res = await supabase.from("photos").update(data as never).eq("id", z.uuid().parse(id));
-    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025);
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025());
     must(res);
     refreshAll();
     return ok();
@@ -167,7 +167,7 @@ export async function skipMemoryPrompt(tripId: string, date: string): Promise<Ac
   try {
     const { supabase } = await requireUser();
     const res = await supabase.from("memory_prompt_skips").upsert({ trip_id: z.uuid().parse(tripId), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(date) }, { onConflict: "user_id,trip_id,date" });
-    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025);
+    if (res.error && isMissingSchema(res.error)) throw new Error(MIGRATION_025());
     must(res);
     refreshAll();
     return ok();
@@ -239,7 +239,7 @@ export async function tripPhotoOptions(tripId: string, memoryId?: string): Promi
     const mid = memoryId ? z.uuid().parse(memoryId) : null;
     const { rows, canAttach } = await tripPhotoRows(supabase, z.uuid().parse(tripId));
     if (!rows.length) return ok([]);
-    if (!canAttach) throw new Error(MIGRATION_011);
+    if (!canAttach) throw new Error(MIGRATION_011());
     const free = rows.filter((p) => !p.memory_id || p.memory_id === mid);
     const urls = await signPhotoPaths(supabase, free.map((p) => p.thumb_path ?? p.path));
     return ok(free.map((p) => ({ id: p.id, thumbUrl: urls[p.thumb_path ?? p.path] ?? null, caption: p.caption, attached: mid !== null && p.memory_id === mid })));
@@ -256,7 +256,7 @@ export async function setMemoryPhotos(memoryId: string, photoIds: string[]): Pro
     const wanted = new Set(z.array(z.uuid()).max(200).parse(photoIds));
     const memory = must(await supabase.from("memories").select("trip_id").eq("id", mid).single());
     const { rows, canAttach } = await tripPhotoRows(supabase, memory.trip_id);
-    if (!canAttach) throw new Error(MIGRATION_011);
+    if (!canAttach) throw new Error(MIGRATION_011());
     const add = rows.filter((p) => wanted.has(p.id) && p.memory_id !== mid).map((p) => p.id);
     // Cleared by memory, not by trip, so photos left over from before the memory changed trips go too.
     const linked = must(await supabase.from("photos").select("id").eq("memory_id", mid));

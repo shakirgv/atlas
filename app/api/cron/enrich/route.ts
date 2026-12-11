@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     console.info("[enrich]", JSON.stringify(result));
     return NextResponse.json(result);
   } catch (e) {
-    if (isMissingSchema(e as { code?: string })) return NextResponse.json({ error: MIGRATION_008 }, { status: 503 });
+    if (isMissingSchema(e as { code?: string })) return NextResponse.json({ error: MIGRATION_008() }, { status: 503 });
     console.error("[enrich] failed", e);
     return NextResponse.json({ error: e instanceof Error ? e.message : "Failed" }, { status: 500 });
   }

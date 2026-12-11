@@ -20,7 +20,7 @@ export async function storageReport(): Promise<ActionResult<StorageReport>> {
   try {
     const { supabase } = await requireUser();
     const res = await supabase.rpc("atlas_storage_files");
-    if (res.error) throw isMissingSchema(res.error) ? new Error(MIGRATION_028) : new Error(res.error.message);
+    if (res.error) throw isMissingSchema(res.error) ? new Error(MIGRATION_028()) : new Error(res.error.message);
     const files = res.data ?? [];
 
     const [photos, docs, trips, memories, expenses] = await Promise.all([

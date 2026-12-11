@@ -23,8 +23,16 @@ export function setTranslator(locale: AppLocale, messages: Messages) {
 }
 let lastMessages: Messages | null = null;
 
-/** The translator in effect: this request's, else the server's English fallback (see instrumentation.ts). */
-const active = (): Translator | null => current ?? ((globalThis as { __atlasFallbackTr?: Translator }).__atlasFallbackTr || null);
+/** A box per server action or API request, filled by bindRequestTranslator (i18n/locale) once the locale is known. */
+export type TranslatorBox = { t: Translator | null };
+type Store = { getStore(): TranslatorBox | undefined };
+const g = globalThis as { __atlasFallbackTr?: Translator; __atlasTrStore?: Store };
+
+/**
+ * The translator in effect: this action's or API request's own (so concurrent requests in other languages
+ * never mix), else the one the page render set, else the server's English fallback (see instrumentation.ts).
+ */
+const active = (): Translator | null => g.__atlasTrStore?.getStore()?.t ?? current ?? g.__atlasFallbackTr ?? null;
 
 /** `tr("units.cities", { count: 3 })` → "3 cities". With no translator at all (tests without setup), the key. */
 export const tr: Translator = new Proxy((() => "") as unknown as Translator, {

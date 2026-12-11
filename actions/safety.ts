@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -16,14 +17,14 @@ import { assertDocumentOpen, getVaultState } from "@/lib/vault";
 import { VAULT_LOCKED } from "@/lib/vault-mask";
 
 const uuid = z.string().uuid();
-const lang = z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "Unknown language");
+const lang = z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, { error: () => tr("errors.server.language.unknownLanguage") });
 
 /** Writes one prefs patch, validated by the caller first so a bad value is an error, not a silent reset. */
 async function writePrefs(patch: Parameters<typeof mergePrefs>[1]) {
   const { supabase, user } = await requireUser();
   const { data: row, error } = await supabase.from("settings").select("*").maybeSingle();
   if (error) throw new Error(error.message);
-  if (row && !("prefs" in row)) throw new Error("One more SQL step: run supabase/migrations/028_settings.sql in Supabase to save this.");
+  if (row && !("prefs" in row)) throw new Error(tr("errors.server.safety.oneMoreSqlStepRun"));
   const next = mergePrefs(readPrefs((row as { prefs?: unknown } | null)?.prefs), patch);
   must(await supabase.from("settings").upsert({ user_id: user.id, prefs: next as unknown as Json } as never, { onConflict: "user_id" }));
   return next;
@@ -32,7 +33,7 @@ async function writePrefs(patch: Parameters<typeof mergePrefs>[1]) {
 /** Settings → Safety: the people at home to call. Replaces the whole list. */
 export async function saveEmergencyContacts(contacts: EmergencyContact[]): Promise<ActionResult<EmergencyContact[]>> {
   try {
-    const list = z.array(emergencyContactSchema).max(MAX_EMERGENCY_CONTACTS, `Up to ${MAX_EMERGENCY_CONTACTS} contacts`).parse(contacts);
+    const list = z.array(emergencyContactSchema).max(MAX_EMERGENCY_CONTACTS, { error: () => tr("errors.server.safety.upToContacts", { max: MAX_EMERGENCY_CONTACTS }) }).parse(contacts);
     const next = await writePrefs({ safety: { contacts: list } });
     revalidatePath("/settings", "layout");
     return ok(next.safety.contacts);
@@ -59,7 +60,7 @@ export async function saveSosChecklist(tripId: string, state: Record<string, boo
 /** The vault must exist and be open for anything medical. */
 async function assertVaultOpen() {
   const vault = await getVaultState();
-  if (!vault.hasPin) throw new Error("Set a PIN in Settings → Security first: the medical card is shown only behind it.");
+  if (!vault.hasPin) throw new Error(tr("errors.server.safety.setAPinInSettings"));
   if (!vault.unlocked) throw new Error(VAULT_LOCKED);
 }
 
@@ -112,7 +113,7 @@ export async function translateMedicalCard(language: string, fieldIds: string[])
     if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     const ids = new Set(z.array(z.string()).max(12).parse(fieldIds));
     const fields = readMedicalCard(res.data).fields.filter((f) => ids.has(f.id) && f.value.trim());
-    if (!fields.length) throw new Error("Fill in a field to translate first.");
+    if (!fields.length) throw new Error(tr("errors.server.safety.fillInAFieldTo"));
     const name = languageName(code);
     const out = await extract(supabase, { text: JSON.stringify(fields.map(({ id, label, value }) => ({ id, label, value }))) }, aiFields, {
       feature: "language",
@@ -162,7 +163,7 @@ export async function translateAddress(input: { kind: "stay" | "place"; id: stri
     const t = target.parse(input);
     const code = lang.parse(input.language);
     const { name, address } = await addressOf(supabase, t);
-    if (!address.trim()) throw new Error("Add the address first.");
+    if (!address.trim()) throw new Error(tr("errors.server.safety.addTheAddressFirst"));
     const name2 = languageName(code);
     const out = await extract(supabase, { text: `${name}\n${address}` }, z.object({ local: z.string().min(1).max(400), translit: z.string().max(400).nullable() }), {
       feature: "language",

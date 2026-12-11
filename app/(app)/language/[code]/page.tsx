@@ -30,7 +30,7 @@ export default async function LanguageCodePage({ params, searchParams }: PagePro
       throw e;
     });
   let data = await load();
-  if (!data) return <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_010} />;
+  if (!data) return <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_010()} />;
   if (!data.language) {
     // Opened from a link (country page, dashboard) before the language was added.
     await supabase.from("languages").upsert({ code, name: meta.name, script: meta.script }, { onConflict: "user_id,code", ignoreDuplicates: true });

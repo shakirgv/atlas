@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { cookies } from "next/headers";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -12,7 +13,7 @@ import { fail, MIGRATION_027, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
 import { logActivity } from "@/lib/server/activity";
 
-const pinSchema = z.string().regex(PIN_PATTERN, "A PIN is 4 to 8 digits");
+const pinSchema = z.string().regex(PIN_PATTERN, { error: () => tr("errors.server.vault.aPinIs4To") });
 
 async function setCookie(token: string) {
   // The database decides when it expires; this only has to outlive the longest timeout.
@@ -26,7 +27,7 @@ export async function unlockVault(pin: string): Promise<ActionResult<UnlockResul
     const { supabase, user } = await requireUser();
     const value = pinSchema.parse(pin);
     const status = must(await supabase.rpc("atlas_vault_status").single());
-    if (!status.has_pin || !status.pin_salt) throw new Error("No PIN is set.");
+    if (!status.has_pin || !status.pin_salt) throw new Error(tr("errors.server.vault.noPinIsSet"));
     const { token, tokenHash } = newUnlockToken();
     const res = must(await supabase.rpc("atlas_pin_check", { p_hash: await hashPin(value, status.pin_salt), p_token_hash: tokenHash }).single());
     if (res.ok) {
@@ -59,10 +60,10 @@ export async function lockVault(): Promise<ActionResult> {
  * two-factor session isn't dropped back to one factor by signing in again.
  */
 async function withFreshPassword(email: string | undefined, password: string, run: (client: ReturnType<typeof createPlainClient<Database>>) => PromiseLike<{ error: { message: string } | null }>) {
-  if (!email) throw new Error("This account has no email address.");
+  if (!email) throw new Error(tr("validation.noEmail"));
   const client = createPlainClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error } = await client.auth.signInWithPassword({ email, password });
-  if (error) throw new Error("That password is not correct.");
+  if (error) throw new Error(tr("validation.passwordWrong"));
   try {
     const res = await run(client);
     if (res.error) throw new Error(res.error.message);
@@ -74,7 +75,7 @@ async function withFreshPassword(email: string | undefined, password: string, ru
 export async function setVaultPin(input: { password: string; pin: string }): Promise<ActionResult> {
   try {
     const { user } = await requireUser();
-    const d = z.object({ password: z.string().min(1, "Enter your password"), pin: pinSchema }).parse(input);
+    const d = z.object({ password: z.string().min(1, { error: () => tr("validation.passwordRequired") }), pin: pinSchema }).parse(input);
     const salt = newSalt();
     const hash = await hashPin(d.pin, salt);
     await withFreshPassword(user.email, d.password, (client) => client.rpc("atlas_pin_set", { p_hash: hash, p_salt: salt, p_length: d.pin.length }));
@@ -89,7 +90,7 @@ export async function setVaultPin(input: { password: string; pin: string }): Pro
 export async function removeVaultPin(input: { password: string }): Promise<ActionResult> {
   try {
     const { user } = await requireUser();
-    const d = z.object({ password: z.string().min(1, "Enter your password") }).parse(input);
+    const d = z.object({ password: z.string().min(1, { error: () => tr("validation.passwordRequired") }) }).parse(input);
     await withFreshPassword(user.email, d.password, (client) => client.rpc("atlas_pin_set", { p_hash: null, p_salt: null, p_length: null }));
     (await cookies()).delete(VAULT_COOKIE);
     refreshAll();
@@ -102,10 +103,10 @@ export async function removeVaultPin(input: { password: string }): Promise<Actio
 export async function setLockTimeout(minutes: number): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
-    const value = z.number().refine((n) => (LOCK_TIMEOUTS as readonly number[]).includes(n), "Pick 1, 5 or 15 minutes, or 1 hour").parse(minutes);
+    const value = z.number().refine((n) => (LOCK_TIMEOUTS as readonly number[]).includes(n), { error: () => tr("errors.server.vault.pick15Or15") }).parse(minutes);
     const res = await supabase.from("settings").upsert({ user_id: user.id, lock_timeout_minutes: value }, { onConflict: "user_id" });
     // 1 hour is allowed from migration 027 on: before it the database's check refuses it.
-    if (res.error?.code === "23514") throw new Error(MIGRATION_027);
+    if (res.error?.code === "23514") throw new Error(MIGRATION_027());
     must(res);
     refreshAll();
     return ok();

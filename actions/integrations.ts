@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient, isSharingEnabled } from "@/lib/supabase/admin";
@@ -89,13 +90,13 @@ export async function testIntegration(id: ServiceId): Promise<ActionResult<{ ms:
   try {
     await requireUser();
     const sid = z.enum(SERVICES).parse(id);
-    if (!META[sid].keys.every(env)) throw new Error("Not configured.");
+    if (!META[sid].keys.every(env)) throw new Error(tr("errors.server.integrations.notConfigured"));
     const t0 = Date.now();
     const key = (k: string) => process.env[k]!.trim();
     switch (sid) {
       case "supabase_admin": {
         const { error } = await createAdminClient().from("enrichment_usage").select("hour").limit(1);
-        if (error) throw new Error("The service role key was rejected.");
+        if (error) throw new Error(tr("errors.server.integrations.theServiceRoleKeyWas"));
         break;
       }
       case "anthropic":
@@ -126,7 +127,7 @@ export async function testIntegration(id: ServiceId): Promise<ActionResult<{ ms:
         await ping(`https://app.ticketmaster.com/discovery/v2/events.json?size=1&keyword=music&apikey=${encodeURIComponent(key("TICKETMASTER_API_KEY"))}`);
         break;
       default:
-        throw new Error("This one can't be tested from here.");
+        throw new Error(tr("errors.server.integrations.thisOneCanTBe"));
     }
     return ok({ ms: Date.now() - t0 });
   } catch (e) {

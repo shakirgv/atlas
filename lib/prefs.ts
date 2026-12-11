@@ -38,7 +38,7 @@ export type RecapSpeed = (typeof RECAP_SPEEDS)[number];
 export const RECAP_FEATURED_MIN = 1;
 export const RECAP_FEATURED_MAX = 6;
 
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM");
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, { error: () => tr("validation.timeFormat") });
 
 const notifySchema = z.object({
   on: z.boolean().default(true),
@@ -74,11 +74,11 @@ export const MAX_CUSTOM_CLOCKS = 3;
 
 const contactSchema = z.object({
   id: z.string().min(1).max(40),
-  name: z.string().trim().min(1, "Enter a name").max(80),
+  name: z.string().trim().min(1, { error: () => tr("errors.server.prefs.enterAName") }).max(80),
   relation: z.string().trim().max(60).default(""),
-  phone: z.string().trim().min(3, "Enter a phone number").max(40).regex(/^\+?[\d\s\-()]{3,40}$/, "Use digits, +, spaces and dashes only"),
+  phone: z.string().trim().min(3, { error: () => tr("errors.server.prefs.enterAPhoneNumber") }).max(40).regex(/^\+?[\d\s\-()]{3,40}$/, { error: () => tr("errors.server.countryInfo.useDigitsSpacesAndDashes") }),
   whatsapp: z.boolean().default(false),
-  telegram: z.string().trim().max(40).regex(/^@?[A-Za-z0-9_]{0,40}$/, "Use a Telegram username like @name").default(""),
+  telegram: z.string().trim().max(40).regex(/^@?[A-Za-z0-9_]{0,40}$/, { error: () => tr("errors.server.prefs.useATelegramUsernameLike") }).default(""),
 });
 export type EmergencyContact = z.infer<typeof contactSchema>;
 export const emergencyContactSchema = contactSchema;

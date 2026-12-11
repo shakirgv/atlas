@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { cleanupEntityPhotos } from "@/lib/storage";
@@ -123,7 +124,7 @@ export async function dismissDuplicate(kind: DupKind, a: string, b: string, undo
     const p = pairInput.parse({ kind, a, b });
     const key = pairKey(p.a, p.b);
     const res = undo ? await supabase.from("duplicate_dismissals").delete().eq("kind", p.kind).eq("pair_key", key) : await supabase.from("duplicate_dismissals").upsert({ kind: p.kind, pair_key: key }, { onConflict: "user_id,kind,pair_key" });
-    if (res.error) throw isMissingSchema(res.error) ? new Error(MIGRATION_028) : new Error(res.error.message);
+    if (res.error) throw isMissingSchema(res.error) ? new Error(MIGRATION_028()) : new Error(res.error.message);
     return ok();
   } catch (e) {
     return fail(e);
@@ -186,15 +187,15 @@ export async function mergeDuplicate(kind: DupKind, keep: string, drop: string):
   try {
     const { supabase, user } = await requireUser();
     const p = pairInput.parse({ kind, a: keep, b: drop });
-    if (p.a === p.b) throw new Error("Pick two different items.");
+    if (p.a === p.b) throw new Error(tr("errors.server.duplicates.pickTwoDifferentItems"));
     // Both must be mine: RLS only returns my rows.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixed table names
     const both = must(await (supabase.from(TABLE[p.kind] as any) as any).select("id").in("id", [p.a, p.b])) as { id: string }[];
-    if (both.length !== 2) throw new Error("One of the two is already gone. Refresh the list.");
+    if (both.length !== 2) throw new Error(tr("errors.server.duplicates.oneOfTheTwoIs"));
     for (const m of MOVES[p.kind]) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixed table names
       const { error } = await (supabase.from(m.table as any) as any).update({ [m.col]: p.a }).eq(m.col, p.b);
-      if (error && !isMissingSchema(error)) throw new Error(`Couldn't move ${m.table.replace(/_/g, " ")}: ${error.message}. Nothing was deleted.`);
+      if (error && !isMissingSchema(error)) throw new Error(tr("errors.server.duplicates.couldnTMoveNothingWas", { table: m.table.replace(/_/g, " "), message: error.message }));
     }
     if (p.kind === "booking") {
       const links = must(await supabase.from("booking_documents").select("document_id").eq("booking_id", p.b));

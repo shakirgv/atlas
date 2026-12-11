@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { buildCalendar, tripEvents } from "@/lib/ics";
@@ -14,7 +15,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/api/trips/[i
   try {
     const id = z.uuid().parse((await params).id);
     const data = await loadTripExport(auth.supabase, id);
-    if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!data) return NextResponse.json({ error: tr("errors.notFound") }, { status: 404 });
     const { data: settings } = await auth.supabase.from("settings").select("home_city, home_lat, home_lng, home_timezone").maybeSingle();
     const home = homeOf(settings);
     const events = tripEvents({

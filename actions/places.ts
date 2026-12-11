@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { placeSchema, type PlaceInput } from "@/lib/validation";
@@ -186,13 +187,13 @@ export async function mergePlaces(keepId: string, duplicateIds: string[]): Promi
   try {
     const { supabase } = await requireUser();
     const keep = z.uuid().parse(keepId);
-    const ids = Array.from(new Set(z.array(z.uuid()).min(1, "Pick a place to merge").max(50).parse(duplicateIds)));
-    if (ids.includes(keep)) throw new Error("A place can't be merged into itself.");
+    const ids = Array.from(new Set(z.array(z.uuid()).min(1, { error: () => tr("errors.server.places.pickAPlaceToMerge") }).max(50).parse(duplicateIds)));
+    if (ids.includes(keep)) throw new Error(tr("errors.mergeSelf"));
     const rows = must(await supabase.from("places").select("*").in("id", [keep, ...ids]));
     const kept = rows.find((p) => p.id === keep);
     const duplicates = rows.filter((p) => p.id !== keep);
-    if (!kept || duplicates.length !== ids.length) throw new Error("One of these places no longer exists. Refresh and try again.");
-    if (duplicates.some((p) => p.city_id !== kept.city_id)) throw new Error("Only places in the same city can be merged.");
+    if (!kept || duplicates.length !== ids.length) throw new Error(tr("errors.mergeMissing"));
+    if (duplicates.some((p) => p.city_id !== kept.city_id)) throw new Error(tr("errors.mergeOtherCity"));
 
     const stops = must(await supabase.from("itinerary_items").update({ place_id: keep }).in("place_id", ids).select("id"));
     const memories = must(await supabase.from("memories").update({ place_id: keep }).in("place_id", ids).select("id"));
@@ -233,7 +234,7 @@ export async function schedulePlace(placeId: string, dayId: string, startTime?: 
     const did = z.uuid().parse(dayId);
     const time = z
       .string()
-      .regex(/^\d{2}:\d{2}$/, "Use HH:MM")
+      .regex(/^\d{2}:\d{2}$/, { error: () => tr("validation.timeFormat") })
       .nullish()
       .or(z.literal(""))
       .transform((v) => v || null)
@@ -243,7 +244,7 @@ export async function schedulePlace(placeId: string, dayId: string, startTime?: 
       supabase.from("itinerary_days").select("id, trip_country_id").eq("id", did).single().then(must),
       supabase.from("cities").select("trip_country_id").eq("id", place.city_id).single().then(must),
     ]);
-    if (day.trip_country_id !== city.trip_country_id) throw new Error("That day belongs to another country's itinerary.");
+    if (day.trip_country_id !== city.trip_country_id) throw new Error(tr("errors.dayOtherCountry"));
     const last = must(await supabase.from("itinerary_items").select("order_index").eq("day_id", did).order("order_index", { ascending: false }).limit(1));
     const minutes = z.number().int().min(5).max(1440).nullish().parse(durationMinutes ?? place.visit_minutes ?? null) ?? null;
     const item = { day_id: did, title: place.name, type: stopTypeForPlace(place.category), start_time: time, end_time: time && minutes ? addMinutes(time, minutes) : null, place_id: pid, order_index: (last[0]?.order_index ?? -1) + 1 };
@@ -307,9 +308,9 @@ export async function setPlacesMustSee(ids: string[], mustSee: boolean): Promise
     const list = z.array(z.uuid()).min(1).max(500).parse(ids);
     const value = z.boolean().parse(mustSee);
     const rows = await supabase.from("places").select("id, must_see").in("id", list);
-    if (rows.error) return isMissingSchema(rows.error) ? { ok: false, error: MIGRATION_020 } : fail(rows.error);
+    if (rows.error) return isMissingSchema(rows.error) ? { ok: false, error: MIGRATION_020() } : fail(rows.error);
     const res = await supabase.from("places").update({ must_see: value }).in("id", list);
-    if (res.error) return isMissingSchema(res.error) ? { ok: false, error: MIGRATION_020 } : fail(res.error);
+    if (res.error) return isMissingSchema(res.error) ? { ok: false, error: MIGRATION_020() } : fail(res.error);
     refreshAll();
     return ok({ previous: Object.fromEntries((rows.data ?? []).map((r) => [r.id, Boolean(r.must_see)])) });
   } catch (e) {
@@ -445,7 +446,7 @@ export type ImportPlaceRow = z.input<typeof importRowSchema>;
 export async function importPlaces(rows: ImportPlaceRow[]): Promise<ActionResult<{ imported: number; skippedDuplicates: number; withoutPin: number }>> {
   try {
     const { supabase } = await requireUser();
-    const list = z.array(importRowSchema).min(1, "Nothing to import").max(MAX_IMPORT_ROWS, `At most ${MAX_IMPORT_ROWS} rows at a time`).parse(rows);
+    const list = z.array(importRowSchema).min(1, { error: () => tr("errors.server.places.nothingToImport") }).max(MAX_IMPORT_ROWS, { error: () => tr("errors.server.places.atMostRowsAtA", { max: MAX_IMPORT_ROWS }) }).parse(rows);
     const cityIds = [...new Set(list.map((r) => r.city_id))];
     const existing = must(await supabase.from("places").select("city_id, name, lat, lng").in("city_id", cityIds).limit(10000));
     const known = [...existing];

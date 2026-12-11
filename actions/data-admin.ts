@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { cookies } from "next/headers";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -57,7 +58,7 @@ export async function sampleCounts(): Promise<ActionResult<Pick<DataCounts, "tri
   }
 }
 
-const reauthSchema = z.object({ password: z.string().min(1, "Enter your password.").max(200), code: z.string().trim().max(40).default("") });
+const reauthSchema = z.object({ password: z.string().min(1, { error: () => tr("errors.server.dataAdmin.enterYourPassword") }).max(200), code: z.string().trim().max(40).default("") });
 
 /**
  * Re-authentication for destructive actions, checked here on the server: the password on a throwaway
@@ -66,22 +67,22 @@ const reauthSchema = z.object({ password: z.string().min(1, "Enter your password
  */
 async function reauthenticate(supabase: ServerSupabase, user: { id: string; email?: string }, input: z.input<typeof reauthSchema>) {
   const { password, code } = reauthSchema.parse(input);
-  if (!user.email) throw new Error("This account has no email to check the password against.");
+  if (!user.email) throw new Error(tr("errors.server.dataAdmin.thisAccountHasNoEmail"));
   const plain = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error } = await plain.auth.signInWithPassword({ email: user.email, password });
-  if (error) throw new Error("That password isn't right.");
+  if (error) throw new Error(tr("errors.server.dataAdmin.thatPasswordIsnTRight"));
   await plain.auth.signOut().catch(() => {});
 
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const factor = factors?.totp[0];
   if (!factor) return;
-  if (!code) throw new Error("Enter a code from your authenticator app, or a recovery code.");
+  if (!code) throw new Error(tr("errors.server.dataAdmin.enterACodeFromYour"));
   if (looksLikeRecoveryCode(code)) {
-    if (!(await spendRecoveryCode(user.id, code))) throw new Error("That recovery code isn't valid or was already used.");
+    if (!(await spendRecoveryCode(user.id, code))) throw new Error(tr("errors.server.dataAdmin.thatRecoveryCodeIsnT"));
     return;
   }
   const { error: mfaError } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.replace(/\s/g, "") });
-  if (mfaError) throw new Error("That authenticator code isn't right. Wait for a new one and try again.");
+  if (mfaError) throw new Error(tr("errors.server.dataAdmin.thatAuthenticatorCodeIsnT"));
 }
 
 /** Children before parents, so foreign keys never block a delete. */
@@ -102,7 +103,7 @@ const ALL_TABLES = [
 export async function deleteAllData(input: { password: string; code?: string; confirm: string }): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
-    if (input.confirm !== "DELETE") throw new Error("Type DELETE to confirm.");
+    if (input.confirm !== "DELETE") throw new Error(tr("errors.server.dataAdmin.typeDeleteToConfirm"));
     await reauthenticate(supabase, user, input);
 
     const { data: files } = await supabase.rpc("atlas_storage_files");
@@ -119,7 +120,7 @@ export async function deleteAllData(input: { password: string; code?: string; co
       }
       left = failed;
     }
-    if (left.length) throw new Error(`Some data couldn't be deleted (${left.join(", ")}). Nothing else is affected; try again.`);
+    if (left.length) throw new Error(tr("errors.server.dataAdmin.someDataCouldnTBe", { tables: left.join(", ") }));
     await supabase.rpc("atlas_vault_lock").then(
       () => null,
       () => null,

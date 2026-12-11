@@ -1,4 +1,5 @@
 import "server-only";
+import { tr } from "@/lib/i18n";
 import sharp from "sharp";
 import { signPhotoPaths } from "@/lib/storage";
 import { readMeta } from "@/lib/inspiration/model";
@@ -27,11 +28,11 @@ import {
   type TripCity,
 } from "@/lib/inspiration/matching";
 
-export const MIGRATION_031 = "Inspiration and Events need one more SQL step: run supabase/migrations/031_inspiration_events.sql in the Supabase SQL editor, then try again.";
+export const MIGRATION_031 = () => tr("inspiration.migration");
 
 /** Throws the SQL-step message when the tables aren't there yet. */
 export function check031<T extends { error: { code?: string; message: string } | null }>(res: T): T {
-  if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_031 : res.error.message);
+  if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_031() : res.error.message);
   return res;
 }
 

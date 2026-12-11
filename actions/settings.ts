@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { homeSchema, settingsSchema, type HomeInput } from "@/lib/validation";
@@ -23,7 +24,7 @@ export async function updateSettings(input: z.input<typeof partial>): Promise<Ac
     if (data.exchange_margin !== undefined && existing && !("exchange_margin" in existing)) {
       const changed = Number(data.exchange_margin) !== 3;
       delete data.exchange_margin;
-      if (changed) throw new Error(MIGRATION_024);
+      if (changed) throw new Error(MIGRATION_024());
     }
     const baseChanged = data.base_currency && existing && existing.base_currency !== data.base_currency;
     must(
@@ -59,7 +60,7 @@ export async function completeWelcome(input: { display_name: string; base_curren
   try {
     const { supabase, user } = await requireUser();
     const data = z
-      .object({ display_name: z.string().trim().min(1, "Tell us your name").max(80), base_currency: z.string().regex(/^[A-Z]{3}$/) })
+      .object({ display_name: z.string().trim().min(1, { error: () => tr("validation.yourNameRequired") }).max(80), base_currency: z.string().regex(/^[A-Z]{3}$/) })
       .parse(input);
     must(await supabase.from("settings").upsert({ user_id: user.id, ...data }, { onConflict: "user_id" }));
     refreshAll();
@@ -83,7 +84,7 @@ export async function updateHome(input: HomeInput): Promise<ActionResult<{ timez
     if (birth_date !== undefined && isMissingSchema(res.error) && /birth_date/.test(res.error?.message ?? "")) {
       must(await supabase.from("settings").upsert(row, { onConflict: "user_id" }));
       refreshAll();
-      if (birth_date) return { ok: false, error: MIGRATION_014 };
+      if (birth_date) return { ok: false, error: MIGRATION_014() };
       return ok({ timezone });
     }
     must(res);
@@ -122,7 +123,7 @@ export async function backfillTimezones(): Promise<ActionResult<{ updated: numbe
 export async function setPassportCountry(code: string): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
-    const value = z.string().regex(/^[A-Z]{2}$/, "Pick a country").parse(code.trim().toUpperCase());
+    const value = z.string().regex(/^[A-Z]{2}$/, { error: () => tr("validation.pickCountry") }).parse(code.trim().toUpperCase());
     must(await supabase.from("settings").upsert({ user_id: user.id, passport_country: value }, { onConflict: "user_id" }));
     refreshAll();
     return ok();
@@ -137,10 +138,10 @@ export async function savePrefs(patch: PrefsPatch): Promise<ActionResult<Prefs>>
     const { supabase, user } = await requireUser();
     const { data: row, error } = await supabase.from("settings").select("*").maybeSingle();
     if (error) throw new Error(error.message);
-    if (row && !("prefs" in row)) throw new Error(MIGRATION_028);
+    if (row && !("prefs" in row)) throw new Error(MIGRATION_028());
     const next = mergePrefs(readPrefs((row as { prefs?: unknown } | null)?.prefs), patch);
     const res = await supabase.from("settings").upsert({ user_id: user.id, prefs: next as unknown as Json } as never, { onConflict: "user_id" });
-    if (isMissingSchema(res.error)) throw new Error(MIGRATION_028);
+    if (isMissingSchema(res.error)) throw new Error(MIGRATION_028());
     must(res);
     refreshAll();
     return ok(next);
@@ -155,13 +156,13 @@ export async function saveIdentityField(input: { passport_country?: string | nul
     const { supabase, user } = await requireUser();
     const d = z
       .object({
-        passport_country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, "Pick a country").nullable().optional(),
-        birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a full date").nullable().optional(),
+        passport_country: z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/, { error: () => tr("validation.pickCountry") }).nullable().optional(),
+        birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("errors.server.settings.useAFullDate") }).nullable().optional(),
       })
       .parse(input);
-    if (d.birth_date && d.birth_date > new Date().toISOString().slice(0, 10)) throw new Error("The birth date can't be in the future");
+    if (d.birth_date && d.birth_date > new Date().toISOString().slice(0, 10)) throw new Error(tr("errors.server.settings.theBirthDateCanT"));
     const res = await supabase.from("settings").upsert({ user_id: user.id, ...d } as never, { onConflict: "user_id" });
-    if (d.birth_date !== undefined && isMissingSchema(res.error)) throw new Error(MIGRATION_014.replace("Home and passport are saved. ", ""));
+    if (d.birth_date !== undefined && isMissingSchema(res.error)) throw new Error(tr("errors.sqlStepBirthDateOnly", { file: "supabase/migrations/014_birth_date.sql" }));
     must(res);
     refreshAll();
     return ok();
@@ -177,7 +178,7 @@ export async function saveIdentityField(input: { passport_country?: string | nul
 export async function changeBaseCurrency(code: string): Promise<ActionResult<{ total: number; capsConverted: boolean }>> {
   try {
     const { supabase, user } = await requireUser();
-    const next = z.string().regex(/^[A-Z]{3}$/, "Pick a currency").parse(code);
+    const next = z.string().regex(/^[A-Z]{3}$/, { error: () => tr("errors.server.settings.pickACurrency") }).parse(code);
     const existing = must(await supabase.from("settings").select("base_currency").maybeSingle());
     const prev = existing?.base_currency ?? "USD";
     must(await supabase.from("settings").upsert({ user_id: user.id, base_currency: next }, { onConflict: "user_id" }));

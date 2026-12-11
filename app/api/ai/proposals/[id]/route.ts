@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { apiUser } from "@/lib/server/api";
 import { applyProposal, markProposal, undoProposal } from "@/lib/ai/proposals/store";
@@ -17,7 +18,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const pid = z.uuid().safeParse(id);
   const body = bodySchema.safeParse(await req.json().catch(() => null));
-  if (!pid.success || !body.success) return Response.json({ ok: false, error: "Invalid request" }, { status: 400 });
+  if (!pid.success || !body.success) return Response.json({ ok: false, error: tr("errors.invalidRequest") }, { status: 400 });
   try {
     const db = auth.supabase;
     const r =

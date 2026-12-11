@@ -1,4 +1,5 @@
 import "server-only";
+import { tr } from "@/lib/i18n";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -23,7 +24,7 @@ type Db = SupabaseClient<Database>;
 
 export const GEOCODE_BATCH = 25;
 export const COVER_BATCH = 10;
-export const MIGRATION_008 = "Background enrichment needs one SQL step: run supabase/migrations/008_background_enrichment.sql in the Supabase SQL editor.";
+export const MIGRATION_008 = () => tr("errors.sqlStepEnrichment", { file: "supabase/migrations/008_background_enrichment.sql" });
 
 const PAGE = 1000;
 

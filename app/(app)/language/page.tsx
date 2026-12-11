@@ -22,7 +22,7 @@ export default async function LanguagePage() {
   return (
     <div className="flex flex-col">
       {header}
-      {data ? <LanguageOverview languages={data.languages} today={data.today} /> : <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_010} />}
+      {data ? <LanguageOverview languages={data.languages} today={data.today} /> : <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_010()} />}
     </div>
   );
 }

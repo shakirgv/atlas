@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, apiUser } from "@/lib/server/api";
@@ -99,7 +100,7 @@ export async function POST(req: Request) {
   if ("error" in auth) return auth.error;
   try {
     const { legs } = body.parse(await req.json());
-    if (!routingKeys().length) return NextResponse.json({ results: legs.map(() => null), error: "Routing is not set up" });
+    if (!routingKeys().length) return NextResponse.json({ results: legs.map(() => null), error: tr("errors.server.route.routingIsNotSetUp") });
     // `failed` marks answers that were not real "no route" answers (limits, timeouts): the browser doesn't keep them.
     const failed: boolean[] = legs.map(() => false);
     const results = await Promise.all(

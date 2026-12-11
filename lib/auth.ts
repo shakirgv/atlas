@@ -4,6 +4,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/config";
+import { bindRequestTranslator } from "@/i18n/locale";
 
 /**
  * Per-request Supabase client + user (deduplicated with React cache). The session token is verified
@@ -27,15 +28,20 @@ export async function requirePageUser() {
 
 export class AuthError extends Error {
   constructor() {
-    super("You are signed out. Please sign in again.");
+    super(tr("errors.signedOut"));
   }
 }
 
 /** For Server Actions and Route Handlers: throw when there is no verified user. */
 export async function requireUser() {
-  if (!isSupabaseConfigured) throw new Error(tr("errors.supabaseNotConfigured"));
+  // Before the first await, so the calling action's messages are in the user's language (see bindRequestTranslator).
+  const text = bindRequestTranslator();
+  if (!isSupabaseConfigured) {
+    await text;
+    throw new Error(tr("errors.supabaseNotConfigured"));
+  }
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
+  const [{ data }] = await Promise.all([supabase.auth.getUser(), text]);
   if (!data.user) throw new AuthError();
   return { supabase, user: data.user };
 }

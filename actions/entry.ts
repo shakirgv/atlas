@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { todayIso } from "@/lib/dates";
@@ -19,8 +20,8 @@ async function upsertEntry(supabase: ServerSupabase, userId: string, id: string,
     { user_id: userId, trip_country_id: id, country_code: countryCode.trim(), passport_country: passportCountry, ...data } as never,
     { onConflict: "trip_country_id" },
   );
-  if (isMissingSchema(error) && ("validity_rule_months" in data || "validity_rule_from" in data)) throw new Error(MIGRATION_006);
-  if (isMissingSchema(error) && NEW_FIELDS.some((k) => k in data)) throw new Error(MIGRATION_027);
+  if (isMissingSchema(error) && ("validity_rule_months" in data || "validity_rule_from" in data)) throw new Error(MIGRATION_006());
+  if (isMissingSchema(error) && NEW_FIELDS.some((k) => k in data)) throw new Error(MIGRATION_027());
   must({ data: null, error });
 }
 
@@ -33,7 +34,7 @@ export async function saveEntryRequirement(tripCountryId: string, patch: EntryPa
     // RLS only returns my own rows, so this also proves the trip country is mine.
     const tc = must(await supabase.from("trip_countries").select("country_code").eq("id", id).single());
     const settings = mustMaybe(await supabase.from("settings").select("passport_country").maybeSingle());
-    if (data.validity_rule_months && !settings?.passport_country) throw new Error("Set your passport country first: a validity rule belongs to one passport.");
+    if (data.validity_rule_months && !settings?.passport_country) throw new Error(tr("errors.passportCountryFirst"));
     // The rule is bound to the passport it is being recorded for. Saving anything else leaves that alone.
     const rule = "validity_rule_months" in data ? { validity_rule_passport: data.validity_rule_months ? (settings?.passport_country ?? null) : null } : {};
     await upsertEntry(supabase, user.id, id, tc.country_code, settings?.passport_country ?? null, { ...data, ...rule });
@@ -65,7 +66,7 @@ export async function markEntryVerified(tripCountryId: string): Promise<ActionRe
     const tc = must(await supabase.from("trip_countries").select("country_code").eq("id", id).single());
     const settings = mustMaybe(await supabase.from("settings").select("passport_country").maybeSingle());
     const v = await verifyRow(supabase, id, date);
-    if (!v.ok) throw new Error("This is a draft from an unverified suggestion. Add the official source you checked, then mark it as verified.");
+    if (!v.ok) throw new Error(tr("errors.server.entry.thisIsADraftFrom"));
     await upsertEntry(supabase, user.id, id, tc.country_code, settings?.passport_country ?? null, v.patch);
     refreshAll();
     return ok({ date });
@@ -85,7 +86,7 @@ export async function applySuggestionDraft(tripCountryId: string): Promise<Actio
     const tc = must(await supabase.from("trip_countries").select("country_code").eq("id", id).single());
     const settings = mustMaybe(await supabase.from("settings").select("*").maybeSingle()) as { passport_country: string | null; visa_suggestions?: boolean } | null;
     const s = visaSuggestion(settings?.passport_country, tc.country_code, settings?.visa_suggestions !== false);
-    if (!s) throw new Error("There is no suggestion for this country.");
+    if (!s) throw new Error(tr("errors.server.entry.thereIsNoSuggestionFor"));
     const current = mustMaybe(await supabase.from("entry_requirements").select("status").eq("trip_country_id", id).maybeSingle());
     const status = current?.status && current.status !== "not_checked" ? current.status : needsApplication(s.type) ? "to_apply" : s.type === "visa_on_arrival" ? "to_apply" : "not_needed";
     await upsertEntry(supabase, user.id, id, tc.country_code, settings?.passport_country ?? null, {
@@ -114,7 +115,7 @@ export async function bulkSaveEntries(tripCountryIds: string[], patch: EntryBulk
     const ids = z.array(z.uuid()).min(1).max(500).parse(tripCountryIds);
     const p = entryBulkSchema.parse(patch);
     const tcs = must(await supabase.from("trip_countries").select("id, country_code").in("id", ids));
-    if (tcs.length !== ids.length) throw new Error("Some of these countries no longer exist. Reload and try again.");
+    if (tcs.length !== ids.length) throw new Error(tr("errors.countriesGone"));
     const settings = mustMaybe(await supabase.from("settings").select("passport_country").maybeSingle());
     const existing = await supabase.from("entry_requirements").select("*").in("trip_country_id", ids);
     must({ data: null, error: existing.error });
@@ -174,9 +175,9 @@ export async function addVisaFeeToBudget(tripCountryId: string): Promise<ActionR
     const id = z.uuid().parse(tripCountryId);
     const tc = must(await supabase.from("trip_countries").select("trip_id, country_code, arrive_date").eq("id", id).single());
     const req = must(await supabase.from("entry_requirements").select("*").eq("trip_country_id", id).single()) as { fee: number | null; fee_currency: string | null; requirement_type: string; applied_on: string | null; application_ref?: string | null; expense_id?: string | null };
-    if (!("expense_id" in req)) throw new Error(MIGRATION_027);
-    if (req.expense_id) throw new Error("The fee is already in the budget.");
-    if (!req.fee || req.fee <= 0) throw new Error("Enter the fee first.");
+    if (!("expense_id" in req)) throw new Error(MIGRATION_027());
+    if (req.expense_id) throw new Error(tr("errors.server.entry.theFeeIsAlreadyIn"));
+    if (!req.fee || req.fee <= 0) throw new Error(tr("errors.server.entry.enterTheFeeFirst"));
     const settings = mustMaybe(await supabase.from("settings").select("base_currency").maybeSingle());
     const base = settings?.base_currency ?? "USD";
     const currency = req.fee_currency ?? base;
@@ -214,7 +215,7 @@ export async function setVisaSuggestions(on: boolean): Promise<ActionResult> {
     const { supabase, user } = await requireUser();
     const value = z.boolean().parse(on);
     const { error } = await supabase.from("settings").upsert({ user_id: user.id, visa_suggestions: value } as never, { onConflict: "user_id" });
-    if (isMissingSchema(error)) throw new Error(MIGRATION_027);
+    if (isMissingSchema(error)) throw new Error(MIGRATION_027());
     must({ data: null, error });
     refreshAll();
     return ok();

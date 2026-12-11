@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -17,17 +18,17 @@ import { essentialRank, isEssential, missingEssentials } from "@/lib/language/es
 
 
 function check<T>(r: { data: T; error: { message: string; code?: string } | null }): NonNullable<T> {
-  if (r.error) throw new Error(isMissingSchema(r.error) ? MIGRATION_010 : r.error.message);
+  if (r.error) throw new Error(isMissingSchema(r.error) ? MIGRATION_010() : r.error.message);
   return (r.data ?? []) as NonNullable<T>;
 }
 
-const code = z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, "Unknown language");
-const hhmm = z.string().regex(/^\d{2}:\d{2}$/, "Use HH:MM");
+const code = z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, { error: () => tr("errors.server.language.unknownLanguage") });
+const hhmm = z.string().regex(/^\d{2}:\d{2}$/, { error: () => tr("validation.timeFormat") });
 const category = z.string().max(40).transform((v) => ((PHRASE_CATEGORIES as readonly string[]).includes(v) ? v : "Custom"));
 
 const draftSchema = z.object({
-  english: z.string().trim().min(1, "Add the English text").max(500),
-  local_text: z.string().trim().min(1, "Add the local text").max(500),
+  english: z.string().trim().min(1, { error: () => tr("errors.server.language.addTheEnglishText") }).max(500),
+  local_text: z.string().trim().min(1, { error: () => tr("errors.server.language.addTheLocalText") }).max(500),
   transliteration: z.string().trim().max(500).nullish().transform((v) => v || null),
   category,
   notes: z.string().trim().max(1000).nullish().transform((v) => v || null),
@@ -53,7 +54,7 @@ export async function addLanguage(lang: string, countries: string[] = []): Promi
     const { supabase } = await requireUser();
     const c = code.parse(lang);
     const m = languageMeta(c);
-    if (!m) throw new Error("Pick a language from the list.");
+    if (!m) throw new Error(tr("errors.server.language.pickALanguageFromThe"));
     check(await supabase.from("languages").upsert({ code: c, name: m.name, script: m.script, countries }, { onConflict: "user_id,code", ignoreDuplicates: true }));
     refresh(c);
     return ok();
@@ -102,7 +103,7 @@ export async function removeLanguage(lang: string): Promise<ActionResult> {
 }
 
 const settingsSchema = z.object({
-  directions: z.array(z.enum(CARD_DIRECTIONS)).min(1, "Pick at least one card direction"),
+  directions: z.array(z.enum(CARD_DIRECTIONS)).min(1, { error: () => tr("errors.server.language.pickAtLeastOneCard") }),
   typing: z.boolean(),
   new_per_day: z.number().int().min(0).max(200),
   goal_minutes: z.number().int().min(1).max(240),
@@ -146,7 +147,7 @@ export async function createPhrase(lang: string, input: z.input<typeof draftSche
     await ensureLanguage(supabase, c);
     const d = draftSchema.parse(input);
     const res = await supabase.from("phrases").insert({ language: c, ...d, verified: false }).select("*").single();
-    if (res.error?.code === "23505") throw new Error("That phrase is already in the phrasebook.");
+    if (res.error?.code === "23505") throw new Error(tr("errors.server.language.thatPhraseIsAlreadyIn"));
     const row = check(res) as Phrase;
     refresh(c);
     return ok(row);
@@ -370,7 +371,7 @@ export async function translatePhrase(lang: string, text: string): Promise<Actio
   try {
     const { supabase } = await requireUser();
     const c = code.parse(lang);
-    const t = z.string().trim().min(1, "Type something to translate").max(500).parse(text);
+    const t = z.string().trim().min(1, { error: () => tr("errors.server.language.typeSomethingToTranslate") }).max(500).parse(text);
     const name = languageName(c);
     const out = await extract(
       supabase,
@@ -471,7 +472,7 @@ export async function practiceTurn(input: z.input<typeof practiceInput>): Promis
     } catch (e) {
       throw toAiError(e);
     }
-    if (!turn) throw new AiError("invalid_output", "AI couldn't answer. Try again.");
+    if (!turn) throw new AiError("invalid_output", tr("errors.server.language.aiCouldnTAnswerTry"));
 
     check(
       await supabase.from("ai_messages").insert([
@@ -559,7 +560,7 @@ export async function setLanguageAi(on: boolean): Promise<ActionResult> {
   try {
     const { supabase } = await requireUser();
     const row = await supabase.from("ai_settings").select("features").maybeSingle();
-    if (row.error || !row.data) throw new Error("Set up AI first in Settings → AI (a monthly limit turns it on).");
+    if (row.error || !row.data) throw new Error(tr("errors.server.language.setUpAiFirstIn"));
     const features = { ...((row.data.features as Record<string, boolean>) ?? {}), language: z.boolean().parse(on) };
     check(await supabase.from("ai_settings").update({ features: features as Json, updated_at: new Date().toISOString() }).not("user_id", "is", null));
     revalidatePath("/settings", "layout");
