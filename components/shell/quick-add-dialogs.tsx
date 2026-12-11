@@ -8,6 +8,7 @@ import { MemoryDialog } from "@/components/forms/memory-composer";
 import { DocumentDialog } from "@/components/forms/document-dialog";
 import { BookingDialog } from "@/components/forms/booking-dialog";
 import { QuickAddEvent } from "@/components/events/quick-add-event";
+import { TriedSheet } from "@/components/food/tried-sheet";
 import type { QuickAddRequest } from "./workspace";
 
 /** The "add" dialog that was asked for. It reads the workspace around it, so it adds to that trip. */
@@ -23,6 +24,7 @@ export function QuickAddDialogs({ quick, onClose }: { quick: QuickAddRequest | n
       {quick?.kind === "memory" && <MemoryDialog open onOpenChange={close} preset={{ tripCountryId: quick.tripCountryId, cityId: quick.cityId, ...(quick.draft as Parameters<typeof MemoryDialog>[0]["preset"]) }} />}
       {quick?.kind === "document" && <DocumentDialog open onOpenChange={close} preset={{ tripId: quick.tripId, tripCountryId: quick.tripCountryId, ...(quick.draft as Parameters<typeof DocumentDialog>[0]["preset"]) }} />}
       {quick?.kind === "event" && <QuickAddEvent onClose={onClose} cityId={quick.cityId} />}
+      {quick?.kind === "dish" && <TriedSheet dish={null} preset={{ cityId: quick.cityId ?? null }} onClose={onClose} />}
       {quick?.kind === "booking" && <BookingDialog open onOpenChange={close} draft={quick.draft as Parameters<typeof BookingDialog>[0]["draft"]} />}
     </>
   );

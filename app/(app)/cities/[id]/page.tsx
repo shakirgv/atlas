@@ -21,6 +21,9 @@ import { InspirationStrip } from "@/components/inspiration/inspiration-strip";
 import { loadInspiration } from "@/lib/server/inspiration";
 import { SectionTitle } from "@/components/common/page-header";
 import { EventsSection } from "@/components/events/events-section";
+import { loadCountryDishes } from "@/lib/server/food";
+import { aiFeatureOn } from "@/lib/server/ai-on";
+import { ToTryHere } from "@/components/food/must-try";
 
 export const metadata: Metadata = { title: "City" };
 
@@ -53,12 +56,18 @@ export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
   });
   const trip = scope.trips.find((t) => t.id === tripId);
   const localCode = country ? destinationCurrency(country.code) : null;
-  const [{ pins }, attribution, rates, insp] = await Promise.all([
+  const today = todayIso();
+  const tripStatus = trip ? effectiveTripStatus(trip, today) : "planning";
+  // "To try here" during a trip (and while it's being planned); never after it, never for a dream trip.
+  const foodOn = (tripStatus === "ongoing" || tripStatus === "planning") && Boolean(city.country_code);
+  const [{ pins }, attribution, rates, insp, food, aiOn] = await Promise.all([
     loadPhotoPins(supabase, g),
     coverAttribution(supabase, city.cover_path),
     getRates(scope.baseCurrency),
     // Before 031_inspiration_events.sql (or on any error) the section just stays hidden.
     loadInspiration(supabase, { cityId: id }).catch(() => null),
+    foodOn ? loadCountryDishes(supabase, city.country_code).catch(() => null) : Promise.resolve(null),
+    foodOn ? aiFeatureOn(supabase, "suggestions") : Promise.resolve(false),
   ]);
   const rate = localCode && localCode !== scope.baseCurrency ? (rates?.rates[localCode] ?? null) : null;
   const home = homeStop(scope.settings);
@@ -80,7 +89,7 @@ export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
       previousStop={previousStop(stops, id)?.name ?? null}
       isFirstStop={stops[0]?.id === id}
       tripId={tripId}
-      tripStatus={trip ? effectiveTripStatus(trip, todayIso()) : "planning"}
+      tripStatus={tripStatus}
       travel={[...travelDays(tripStops.map((s) => ({ id: s.id, name: s.name, arrive: s.arrive, depart: s.depart }))).values()]}
       stays={cityStays(tripBookings, city)}
       bookings={tripBookings}
@@ -100,6 +109,19 @@ export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
             </SectionTitle>
             <EventsSection supabase={supabase} userId={scope.userId} tripIds={[tripId]} cityId={id} />
           </section>
+        ) : null
+      }
+      food={
+        food && !food.missing ? (
+          <ToTryHere
+            countryCode={city.country_code}
+            cityId={id}
+            cityName={city.name}
+            dishes={food.dishes}
+            photos={food.photos}
+            aiOn={aiOn}
+            day={stay.arrive && stay.depart && today >= stay.arrive && today <= stay.depart ? today : stay.depart && stay.depart < today ? stay.arrive : null}
+          />
         ) : null
       }
       inspiration={insp && !insp.missing ? <InspirationStrip items={insp.items} suggestions={insp.suggestions} filter={{ city: id }} /> : null}

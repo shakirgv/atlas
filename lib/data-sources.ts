@@ -104,4 +104,13 @@ export const DATA_SOURCES: DataSource[] = [
     url: "https://date.nager.at",
     kind: "service",
   },
+  {
+    name: "Dish suggestions",
+    use: "“Suggest dishes with AI” in the Food log: a country's iconic dishes, written by Claude on your own API key, labeled AI suggestions and saved only after you confirm. Not checked by anyone",
+    by: "Anthropic (Claude)",
+    license: "Anthropic Commercial Terms of Service",
+    licenseUrl: "https://www.anthropic.com/legal/commercial-terms",
+    url: "https://www.anthropic.com/claude",
+    kind: "service",
+  },
 ];

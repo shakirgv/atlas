@@ -157,7 +157,10 @@ export function CountryDetail({
   fx,
   zones,
   slots,
+  food,
 }: {
+  /** The Food log's Must-try dishes card, rendered on the server. */
+  food?: React.ReactNode;
   legCosts: LegCost[];
   editContext?: CountryEditContext;
   /** The way in and, for the last country, the way home, drawn dashed on the map. */
@@ -521,6 +524,7 @@ export function CountryDetail({
                   {bar.over && <p className="mt-2 text-xs font-medium text-danger">The estimate is {money(totals.estimated - totals.cap)} over the cap.</p>}
                 </section>
               )}
+              {food}
             </div>
             <section className="card min-w-0 p-5 lg:col-span-5">
               <SectionTitle>Quick facts</SectionTitle>

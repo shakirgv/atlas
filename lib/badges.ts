@@ -8,6 +8,7 @@ import {
   Award,
   BookOpen,
   Castle,
+  ChefHat,
   Building2,
   Cake,
   Calendar,
@@ -34,6 +35,7 @@ import {
   Plane,
   Repeat,
   Rocket,
+  Sandwich,
   Snowflake,
   Sun,
   Sunrise,
@@ -41,6 +43,7 @@ import {
   TreePine,
   Truck,
   User,
+  UtensilsCrossed,
   Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -48,8 +51,9 @@ import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONT
 import { EARTH_CIRCUMFERENCE_KM, phaseOn, WORLD_COUNTRIES, type StatsModel, type YearFilter } from "@/lib/stats";
 import { completeCapitalContinents } from "@/lib/collections";
 import { CAPITAL_COUNTRIES } from "@/lib/collection-data";
+import { triedBy } from "@/lib/food";
 
-export const BADGE_CATEGORIES = ["Countries", "Distance", "Time", "Cities & places", "Collections", "Money", "Memories"] as const;
+export const BADGE_CATEGORIES = ["Countries", "Distance", "Time", "Cities & places", "Collections", "Food", "Money", "Memories"] as const;
 export type BadgeCategory = (typeof BADGE_CATEGORIES)[number];
 
 export const TIER_NAMES = ["Bronze", "Silver", "Gold", "Platinum"] as const;
@@ -120,6 +124,12 @@ export type BadgeFacts = {
   capitalContinents: number;
   /** Seven Wonders (and Giza) marked Visited. */
   wonders: number;
+  /** Dishes marked Tried in the Food log. */
+  dishes: number;
+  /** Countries whose dishes I tried. */
+  cuisines: number;
+  /** Street food dishes tried. */
+  streetFood: number;
 };
 
 export type BadgeDef = {
@@ -185,6 +195,11 @@ export const BADGES: BadgeDef[] = [
   { id: "capitals-10", title: "Capital hopper", description: "Visit 10 capitals.", icon: Building2, category: "Collections", tiers: [10], rule: (f) => f.capitals },
   { id: "capital-continent", title: "Capital sweep", description: "Visit every capital of one continent.", icon: LibraryBig, category: "Collections", tiers: once, rule: (f) => on(f.capitalContinents > 0) },
   { id: "wonders-3", title: "Wonder seeker", description: "Visit 3 of the Seven Wonders.", icon: Castle, category: "Collections", tiers: [3], rule: (f) => f.wonders },
+
+  // Food (the Food log): only dishes marked Tried count, dated by the day I tried them.
+  { id: "dishes", title: "Taster", description: "Try 10 and 50 dishes.", icon: UtensilsCrossed, category: "Food", tiers: [10, 50], rule: (f) => f.dishes },
+  { id: "cuisines-5", title: "World palate", description: "Try dishes of 5 countries' cuisines.", icon: ChefHat, category: "Food", tiers: [5], rule: (f) => f.cuisines },
+  { id: "street-food-10", title: "Street food lover", description: "Try 10 street food dishes.", icon: Sandwich, category: "Food", tiers: [10], rule: (f) => f.streetFood },
   { id: "same-country-3", title: "Regular", description: "Visit the same country on 3 trips.", icon: Repeat, category: "Cities & places", tiers: [3], rule: (f) => f.maxTripsToCountry },
   // Money
   { id: "under-budget", title: "Under budget", description: "Finish a trip that spent less than its budget.", icon: PiggyBank, category: "Money", tiers: once, rule: (f) => on(f.underBudget) },
@@ -256,6 +271,7 @@ export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: 
   const visits = (m.input.collectionVisits ?? []).filter((v) => v.date <= collectionCutoff);
   const visitCount = (c: string) => new Set(visits.filter((v) => v.collection === c).map((v) => v.key)).size;
   const capitalCountries = new Set(visits.filter((v) => v.collection === "capitals" && v.country).map((v) => v.country!));
+  const tried = triedBy(m.input.food ?? [], collectionCutoff);
 
   return {
     trips: tripIds.size,
@@ -312,6 +328,9 @@ export function badgeFacts(m: StatsModel, tripIds: ReadonlySet<string>, cutoff: 
     capitals: capitalCountries.size,
     capitalContinents: completeCapitalContinents(capitalCountries, CAPITAL_COUNTRIES).length,
     wonders: visitCount("wonders"),
+    dishes: tried.length,
+    cuisines: new Set(tried.map((d) => d.code)).size,
+    streetFood: tried.filter((d) => d.category === "street_food").length,
   };
 }
 
@@ -329,6 +348,9 @@ export type BadgeState = {
   /** 0..1 towards the next target; 1 when complete. */
   progress: number;
 };
+
+/** Badges dated by their own events (a visit, a dish tried), not by the end of a trip. */
+const DATED_CATEGORIES: ReadonlySet<BadgeCategory> = new Set(["Collections", "Food"]);
 
 export const tierName = (def: BadgeDef, tier: number): TierName | null => (def.tiers.length > 1 && tier > 0 ? TIER_NAMES[tier - 1]! : null);
 
@@ -362,8 +384,8 @@ export function badgeStates(m: StatsModel, year: YearFilter, defs: BadgeDef[] = 
     ids.add(t.id);
     const f = badgeFacts(m, ids, cutoff);
     for (const d of defs) {
-      // Collection visits aren't tied to a trip's end: they are dated below.
-      if (d.category === "Collections") continue;
+      // Collection visits and tried dishes aren't tied to a trip's end: they are dated below.
+      if (DATED_CATEGORIES.has(d.category)) continue;
       const ds = dates.get(d.id)!;
       if (ds.every(Boolean)) continue;
       const v = d.rule(f);
@@ -372,9 +394,9 @@ export function badgeStates(m: StatsModel, year: YearFilter, defs: BadgeDef[] = 
       });
     }
   }
-  // Collection badges are dated by the visit that reached each tier.
-  const collectionDefs = defs.filter((d) => d.category === "Collections");
-  const visitDates = [...new Set((m.input.collectionVisits ?? []).map((v) => v.date).filter((d) => d <= cutoff))].sort();
+  // Collection and Food badges are dated by the visit or the dish that reached each tier.
+  const collectionDefs = defs.filter((d) => DATED_CATEGORIES.has(d.category));
+  const visitDates = [...new Set([...(m.input.collectionVisits ?? []).map((v) => v.date), ...(m.input.food ?? []).flatMap((d) => (d.status === "tried" && d.date ? [d.date] : []))].filter((d) => d <= cutoff))].sort();
   for (const day of visitDates) {
     const f = badgeFacts(m, ids, cutoff, day);
     for (const d of collectionDefs) {

@@ -14,8 +14,14 @@ import { placeLinks } from "@/lib/place-duplicates";
 import { hotelNames } from "@/lib/closing-notes";
 import { homeOf, tripLegs } from "@/lib/trip-route";
 import { countryLegs, legCosts, legLabel, mapLegs, stopLegPrices } from "@/lib/leg-costs";
+import { loadCountryDishes } from "@/lib/server/food";
+import { aiFeatureOn } from "@/lib/server/ai-on";
+import { MustTryCard } from "@/components/food/must-try";
 
 export const metadata: Metadata = { title: "Country" };
+
+/** "Suggest dishes with AI" in the Must-try card waits for the model. */
+export const maxDuration = 60;
 
 export default async function CountryPage({ params, searchParams }: PageProps<"/countries/[id]">) {
   const { id } = await params;
@@ -48,11 +54,14 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
   const ownLegs = countryLegs(legsAll, id);
   const trip = scope.trips.find((t) => t.id === tc.trip_id);
   const route = tripRoute(tc.trip_id, g.countries, g.cities, scope.settings);
-  const [{ data: infoOverride }, attribution, review, rates] = await Promise.all([
+  const [{ data: infoOverride }, attribution, review, rates, food, aiOn] = await Promise.all([
     supabase.from("country_info_overrides").select("*").eq("country_code", country.code).maybeSingle(),
     coverAttribution(supabase, country.cover_path),
     supabase.from("country_reviews").select("*").eq("trip_country_id", id).maybeSingle(),
     getRates(scope.baseCurrency),
+    // The Food log's must-try dishes; before 034_food.sql the card says which file to run.
+    loadCountryDishes(supabase, country.code).catch(() => ({ missing: true, dishes: [], photos: {} })),
+    aiFeatureOn(supabase, "suggestions"),
   ]);
   const legCostRows = legCosts(ownLegs, g.expenses.filter((e) => e.trip_country_id === id), g.bookings, scope.baseCurrency, stopLegPrices(tripCountries), rates);
   const localCode = destinationCurrency(country.code);
@@ -73,6 +82,7 @@ export default async function CountryPage({ params, searchParams }: PageProps<"/
   return (
     <CountryDetail
       legCosts={legCostRows}
+      food={<MustTryCard countryCode={country.code} dishes={food.dishes} photos={food.photos} aiOn={aiOn} missing={food.missing} compact />}
       editContext={{
         tripStart: trip?.start_date ?? null,
         tripEnd: trip?.end_date ?? null,

@@ -59,6 +59,7 @@ export function Dashboard({
   hasTrips,
   nextStop,
   nextStopCityCount,
+  nextStopToTry = 0,
   stats,
   budget,
   cash,
@@ -102,6 +103,8 @@ export function Dashboard({
   hasTrips: boolean;
   nextStop: CountryVM | null;
   nextStopCityCount: number;
+  /** Dishes of the next stop's country still to try (Food log). */
+  nextStopToTry?: number;
   stats: { trip: Stats | null; all: Stats };
   budget: BudgetSummary;
   cash: { onHand: number; fees: number } | null;
@@ -222,7 +225,7 @@ export function Dashboard({
 
       <Stagger className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-12">
         <StaggerItem className="md:col-span-2 lg:col-span-7">
-          <NextStopHero c={nextStop} cityCount={nextStopCityCount} prep={prep} />
+          <NextStopHero c={nextStop} cityCount={nextStopCityCount} prep={prep} toTry={nextStopToTry} />
         </StaggerItem>
         <StaggerItem className="md:col-span-2 lg:col-span-5">
           <StatGrid trip={stats.trip} all={stats.all} currency={baseCurrency} />

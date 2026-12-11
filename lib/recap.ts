@@ -60,6 +60,8 @@ export type RecapPhotoRow = {
   attribution: string | null;
   order: number;
 };
+/** A photo I took of a dish in the Food log (only my own uploads ever get here). */
+export type RecapDishPhoto = { id: string; dishId: string; url: string | null; thumbUrl: string | null };
 /** Preparation for one trip: bookings made, packing done, entry requirements sorted. */
 export type RecapPrep = { tripId: string; bookings: number; packed: number; packing: number; docsReady: number; docs: number };
 
@@ -76,6 +78,8 @@ export type RecapInput = {
   cityModes: Record<string, string | null>;
   /** Expense id → city id, for the priciest city. */
   expenseCities: Record<string, string | null>;
+  /** Photos of tried dishes, in my order (the dishes themselves are in `stats.food`). */
+  dishPhotos?: RecapDishPhoto[];
   prefs: RecapPrefs;
 };
 
@@ -207,6 +211,7 @@ export type RecapSlide =
   | { key: "months"; months: number[]; busiest: number; days: string[] }
   | { key: "topCity"; name: string; code: string; flag: string; days: number; places: number; photo: RecapPhoto | null }
   | { key: "places"; count: number; categories: { category: string; count: number }[]; favorites: { name: string; rating: number | null; mustSee: boolean }[] }
+  | { key: "food"; count: number; cuisines: string[]; favorites: string[]; photos: RecapPhoto[] }
   | { key: "firsts"; items: FirstItem[] }
   | { key: "extremes"; coldest: { tmin: number; city: string; date: string | null; measured: boolean } | null; north: { city: string; lat: number } | null; farthest: { city: string; km: number } | null }
   | { key: "memory"; id: string; title: string | null; excerpt: string; date: string; city: string | null; photo: RecapPhoto | null }
@@ -240,6 +245,7 @@ const SECONDS: Record<RecapSlideKey, number> = {
   months: 6,
   topCity: 6,
   places: 7,
+  food: 6,
   firsts: 6,
   extremes: 6,
   memory: 8,
@@ -299,6 +305,24 @@ function transitHours(legs: { mode: string | null; km: number | null }[]) {
 
 const cityKey = (c: { name: string; code: string }) => `${c.name.trim().toLowerCase()}|${c.code}`;
 const inYear = (d: string | null | undefined, year: number) => Boolean(d) && d!.startsWith(`${year}-`);
+
+/** The Food slide: how many dishes, from how many cuisines, the 5-star ones and up to three of my dish photos (best rated first). */
+export function foodSlide(dishes: NonNullable<StatsInput["food"]>, dishPhotos: RecapDishPhoto[]): Extract<RecapSlide, { key: "food" }> {
+  const ranked = [...dishes].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (a.date ?? "").localeCompare(b.date ?? "") || a.name.localeCompare(b.name));
+  const byDish = new Map<string, RecapDishPhoto>();
+  for (const p of dishPhotos) if (!byDish.has(p.dishId) && (p.url || p.thumbUrl)) byDish.set(p.dishId, p);
+  const photos: RecapPhoto[] = ranked.flatMap((d) => {
+    const p = byDish.get(d.id);
+    return p ? [{ id: p.id, url: p.url, thumbUrl: p.thumbUrl, caption: d.name, date: d.date ?? "", memoryId: null, cityId: null, score: d.rating ?? 0 }] : [];
+  });
+  return {
+    key: "food",
+    count: dishes.length,
+    cuisines: [...new Set(dishes.map((d) => d.code))].sort(),
+    favorites: ranked.filter((d) => d.rating === 5).slice(0, 3).map((d) => d.name),
+    photos: photos.slice(0, 3),
+  };
+}
 
 function routeFor(input: RecapInput, cities: StatsInput["cities"]): RoutePoint[] {
   return [...cities]
@@ -434,6 +458,10 @@ function travelledSlides(input: RecapInput, model: StatsModel, year: number, pho
         }
       : null,
   );
+
+  // 8b. Food, from the Food log (Settings → Year recap can leave it out): dishes tried this year, my own photos only.
+  const dishes = (input.stats.food ?? []).filter((d) => d.status === "tried" && inYear(d.date, year));
+  if (dishes.length && prefs.includeFood) slides.push(foodSlide(dishes, input.dishPhotos ?? []));
 
   // 9. Firsts
   slides.push(firsts(model, year, days, countries, years));

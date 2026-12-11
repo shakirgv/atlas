@@ -101,7 +101,7 @@ export function normalizeDocumentType(type: string | null | undefined): Document
   return (DOCUMENT_TYPES as readonly string[]).includes(t ?? "") ? (t as DocumentType) : "other";
 }
 
-export const PHOTO_ENTITY_TYPES = ["trip", "country", "city", "place", "memory", "expense"] as const;
+export const PHOTO_ENTITY_TYPES = ["trip", "country", "city", "place", "memory", "expense", "dish"] as const;
 export type PhotoEntityType = (typeof PHOTO_ENTITY_TYPES)[number];
 
 export const BOOKING_TYPES = [

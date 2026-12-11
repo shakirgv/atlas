@@ -19,6 +19,7 @@ import { Switch } from "@/components/ui/misc";
 import { ContinentsCard, DistanceCard, ExtremesCard, RecordsCard, SpendingCard } from "./stats-cards";
 import { CalendarHeatmap, TripsTimeline } from "./stats-charts";
 import { AchievementsCard } from "./stats-collection";
+import { FoodCard } from "./food-card";
 import { ShareStatsDialog } from "./share-stats-dialog";
 import { useYearParam, YearFilterControl } from "./year-filter";
 import { planningPrefs } from "@/lib/format";
@@ -157,6 +158,7 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [], tabs 
       </div>
 
       <CalendarHeatmap cal={cal} yearLabel={yearLabel} />
+      <FoodCard dishes={input.food ?? []} year={year} />
       <AchievementsCard badges={badges} year={year} yearLabel={yearLabel} />
       <Link href="/stats?tab=collections" className="card flex items-center gap-3 p-5 transition-colors hover:border-ink/30">
         <Library className="size-5 shrink-0 text-accent" aria-hidden />

@@ -57,8 +57,8 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
   const openQuickAdd = useCallback(
     (req: QuickAddRequest | QuickAddKind) => {
       const r = typeof req === "string" ? { kind: req } : req;
-      // Most things need a trip first.
-      if (r.kind !== "trip" && r.kind !== "document" && !workspace.trips.length) return setQuick({ kind: "trip" });
+      // Most things need a trip first; a document or a dish doesn't.
+      if (r.kind !== "trip" && r.kind !== "document" && r.kind !== "dish" && !workspace.trips.length) return setQuick({ kind: "trip" });
       setQuick(r);
     },
     [workspace.trips.length],

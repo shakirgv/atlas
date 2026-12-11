@@ -18,6 +18,7 @@ import {
   Siren,
   Sparkles,
   Ticket,
+  UtensilsCrossed,
   Wallet,
 } from "lucide-react";
 
@@ -53,6 +54,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/budget", label: "Budget", icon: Wallet },
       { href: "/memories", label: "Memories", icon: Camera },
+      { href: "/food", label: "Food", icon: UtensilsCrossed },
       { href: "/documents", label: "Documents", icon: FileText },
       { href: "/sos", label: "SOS", icon: Siren, tone: "danger" },
     ],

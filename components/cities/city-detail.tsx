@@ -75,6 +75,7 @@ export function CityDetail({
   editContext,
   events,
   inspiration,
+  food,
 }: {
   city: CityVM;
   pins: PhotoPin[];
@@ -104,6 +105,8 @@ export function CityDetail({
   events?: React.ReactNode;
   /** "Inspiration (N)": saved links and notes for this city. */
   inspiration?: React.ReactNode;
+  /** The Food log's "To try here", rendered on the server during a trip. */
+  food?: React.ReactNode;
   home: { tz: string; name: string };
   editContext: CityEditContext;
 }) {
@@ -299,6 +302,7 @@ export function CityDetail({
           <div className="max-lg:contents lg:col-span-8 lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
             {placesSection}
             {events ? <div className="min-w-0 max-lg:order-3">{events}</div> : null}
+            {food ? <div className="min-w-0 max-lg:order-3">{food}</div> : null}
             {!onMap && hasMap && (
               <section className="min-w-0 max-lg:order-4" aria-labelledby="map-title">
                 <SectionTitle>

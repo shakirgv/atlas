@@ -13,6 +13,7 @@ const TABLE: Record<PhotoEntityType, "trips" | "trip_countries" | "cities" | "pl
   place: "places",
   memory: null,
   expense: null,
+  dish: null,
 };
 
 /** Save photo rows after the browser uploaded the files to Storage. */

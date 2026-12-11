@@ -45,6 +45,7 @@ const photoUrls = (s: RecapSlide): string[] => {
   switch (s.key) {
     case "cover":
     case "photos":
+    case "food":
       return s.photos.flatMap((p) => [p.url ?? p.thumbUrl ?? ""]);
     case "topCity":
     case "memory":

@@ -43,11 +43,12 @@ import { dailyBudget } from "@/lib/dashboard-budget";
 import { HOME_CITY } from "@/lib/next-destination";
 import { computeStats } from "@/lib/dashboard-stats";
 import { loadPhotoStrip, loadStatRows } from "@/lib/server/dashboard-stats";
+import { loadDishRows } from "@/lib/server/food";
 
 export default async function DashboardPage() {
   const { supabase, scope } = await getScope();
   const todayDate = todayIso();
-  const [g, map, cash, onThisDay, recapYears, reviews, lang, statData, promptDays] = await Promise.all([
+  const [g, map, cash, onThisDay, recapYears, reviews, lang, statData, promptDays, dishRows] = await Promise.all([
     loadGraph(supabase, scope.trips, scope.tripIds, { days: true, places: true, expenses: true, memories: true, documents: true, bookings: true, entries: true, packing: true }),
     loadMapData(supabase, scope),
     loadCash(supabase, scope.baseCurrency),
@@ -58,6 +59,8 @@ export default async function DashboardPage() {
     loadLanguageData(supabase, { trips: scope.trips, tz: scope.settings?.home_timezone }).catch(() => null),
     loadStatRows(supabase, scope.trips),
     loadPromptDays(supabase, scope.trips.filter((t) => scope.tripIds.includes(t.id))),
+    // The Food log; before 034_food.sql (or on any error) the trip card just has no dishes pill.
+    loadDishRows(supabase).catch(() => ({ missing: true, rows: [] })),
   ]);
   const today = todayDate;
   // No table means the SQL file hasn't been run yet, and asking would only end in an error.
@@ -296,6 +299,7 @@ export default async function DashboardPage() {
       hasTrips={scope.trips.length > 0}
       nextStop={nextStop}
       nextStopCityCount={nextStop ? g.cities.filter((c) => c.trip_country_id === nextStop.id).length : 0}
+      nextStopToTry={nextStop ? dishRows.rows.filter((d) => d.status === "to_try" && d.country_code === nextStop.code).length : 0}
       stats={{
         trip: scope.activeTrip ? computeStats(statData.rows, [scope.activeTrip.id]) : null,
         // Dream trips (someday, not planned) stay out of the totals, as on the map.

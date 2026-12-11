@@ -571,7 +571,8 @@
     "toggleDarkMode": "Toggle dark mode",
     "sos": "SOS",
     "inspiration": "Inspiration",
-    "events": "Events"
+    "events": "Events",
+    "food": "Food"
   },
   "pageTitles": {
     "assistant": "Assistant",
@@ -586,7 +587,8 @@
     "trip": "Trip",
     "signIn": "Sign in",
     "twoFactor": "Two-factor code",
-    "notFound": "Not found"
+    "notFound": "Not found",
+    "food": "Food"
   },
   "enums": {
     "geoStatus": {
@@ -906,7 +908,9 @@
       "document": "Document",
       "documentHint": "Passport, visa, tickets",
       "event": "Event",
-      "eventHint": "Festival, concert, market"
+      "eventHint": "Festival, concert, market",
+      "dish": "Dish",
+      "dishHint": "A dish you tried"
     },
     "welcome": {
       "titleNamed": "Welcome, {name}!",
@@ -5154,7 +5158,8 @@
       "citiesPlaces": "Cities & places",
       "money": "Money",
       "memories": "Memories",
-      "collections": "Collections"
+      "collections": "Collections",
+      "food": "Food"
     },
     "tiers": {
       "bronze": "Bronze",
@@ -5354,6 +5359,18 @@
       "wonderSeeker": {
         "name": "Wonder seeker",
         "description": "Visit 3 of the Seven Wonders."
+      },
+      "taster": {
+        "name": "Taster",
+        "description": "Try 10 and 50 dishes."
+      },
+      "worldPalate": {
+        "name": "World palate",
+        "description": "Try dishes of 5 countries' cuisines."
+      },
+      "streetFoodLover": {
+        "name": "Street food lover",
+        "description": "Try 10 street food dishes."
       }
     }
   },
@@ -5514,7 +5531,12 @@
     "flightsWord": "{count, plural, one {flight} other {flights}}",
     "summaryFlights": "{count, plural, one {# flight} other {# flights}}: {distance} and about {hours, plural, one {# hour} other {# hours}} in the air.{longest}{airline}",
     "summaryFlightsLongest": " Longest: {route}, {distance}.",
-    "summaryFlightsAirline": " Most flown airline: {airline}."
+    "summaryFlightsAirline": " Most flown airline: {airline}.",
+    "dishesTasted": "{count, plural, one {dish tasted} other {dishes tasted}}",
+    "fromCuisines": "{count, plural, one {From # cuisine} other {From # cuisines}}",
+    "fiveStars": "Five stars",
+    "summaryFood": "{count, plural, one {# dish} other {# dishes}} tasted, from {cuisines, plural, one {# cuisine} other {# cuisines}}: {countries}.{favorites}",
+    "summaryFoodFavorites": " Five stars: {names}."
   },
   "share": {
     "shareRecap": "Share this recap",
@@ -6988,7 +7010,10 @@
       "speedFast": "Fast",
       "includeFlights": "Flights slide",
       "includeFlightsHint": "Your flights, distance and hours in the air from the flight log (Bookings → Flights), in a year with logged flights.",
-      "includeFlightsLabel": "Include flights slide"
+      "includeFlightsLabel": "Include flights slide",
+      "includeFood": "Food slide",
+      "includeFoodHint": "Dishes you tried and the cuisines they came from (Food log), in a year with tried dishes. Only your own dish photos are used.",
+      "includeFoodLabel": "Include food slide"
     },
     "sampleFields": {
       "chip": "Sample",
@@ -7117,6 +7142,10 @@
         "holidays": {
           "name": "Public holidays",
           "use": "Holidays in the Events section"
+        },
+        "dishSuggestions": {
+          "name": "Dish suggestions",
+          "use": "“Suggest dishes with AI” in the Food log: a country's iconic dishes, written by Claude on your own API key, labeled AI suggestions and saved only after you confirm. Not checked by anyone"
         }
       },
       "licenses": {
@@ -7124,9 +7153,11 @@
         "odbl": "Open Database License (ODbL) 1.0",
         "publicDomain": "Public domain",
         "tomtom": "TomTom terms of use",
-        "cc0": "CC0 1.0"
+        "cc0": "CC0 1.0",
+        "anthropic": "Anthropic Commercial Terms of Service"
       },
-      "wikidataBy": "Wikidata contributors"
+      "wikidataBy": "Wikidata contributors",
+      "anthropicBy": "Anthropic (Claude)"
     }
   },
   "notesEditor": {
@@ -7862,6 +7893,209 @@
       "nameRequired": "Give the collection a name",
       "itemNameRequired": "Give the item a name",
       "dateFormat": "Use a date like 2026-05-14"
+    }
+  },
+  "food": {
+    "title": "Food",
+    "eyebrow": "Track",
+    "description": "Dishes to try in every country, and the ones you tried: where, when and how good.",
+    "migrationTitle": "One more SQL step",
+    "migrationBody": "Run supabase/migrations/034_food.sql in the Supabase SQL editor, then reload. Until then the Food log can't save dishes.",
+    "migrationShort": "One more SQL step: run supabase/migrations/034_food.sql in the Supabase SQL editor, then reload.",
+    "migrationError": "The Food log needs one more SQL step: run supabase/migrations/034_food.sql in the Supabase SQL editor, then try again.",
+    "exportCsv": "Export CSV",
+    "csvFilename": "atlas-food-{date}.csv",
+    "addDish": "Add a dish",
+    "triedADish": "Tried a dish",
+    "triedSomethingElse": "Tried something else",
+    "triedIt": "Tried it",
+    "openFoodLog": "Open Food log",
+    "openFoodLogArrow": "Open Food log →",
+    "seeAll": "See all {count}",
+    "categories": {
+      "main": "Main",
+      "street_food": "Street food",
+      "dessert": "Dessert",
+      "drink": "Drink",
+      "snack": "Snack",
+      "breakfast": "Breakfast",
+      "soup": "Soup",
+      "bread_pastry": "Bread & pastry"
+    },
+    "flags": {
+      "vegetarian": "Vegetarian",
+      "vegan": "Vegan",
+      "pork": "Pork",
+      "alcohol": "Alcohol",
+      "nuts": "Nuts",
+      "spicy": "Spicy"
+    },
+    "statuses": {
+      "to_try": "To try",
+      "tried": "Tried"
+    },
+    "sources": {
+      "ai": "AI suggestion",
+      "manual": "Manual"
+    },
+    "stats": {
+      "dishesTried": "Dishes tried",
+      "toTryCount": "{count} to try",
+      "cuisinesTasted": "Cuisines tasted",
+      "noneYet": "None yet",
+      "favorites": "Favorites",
+      "ratedFive": "Rated 5 stars",
+      "streetFood": "Street food",
+      "tried": "tried",
+      "cuisinesList": "Cuisines: {list}",
+      "cardTitle": "Food",
+      "emptyAll": "No dishes tried yet. Tick dishes off in the Food log and they count here.",
+      "emptyYear": "No dishes tried in {year}."
+    },
+    "list": {
+      "label": "All dishes",
+      "mustTryFor": "Must-try list for",
+      "mustTryForLabel": "Must-try list for country",
+      "pickCountry": "Pick a country to see its must-try dishes.",
+      "pickCountryAi": "Pick a country to see its must-try dishes, or let AI suggest them.",
+      "emptyTitle": "Your Food log is empty",
+      "emptyDescription": "Add a dish you want to try, log one you just had, or pick a country above for its must-try list.",
+      "search": "Search dishes",
+      "allCountries": "All countries",
+      "allCategories": "All categories",
+      "all": "All",
+      "anyRating": "Any rating",
+      "threeUp": "3 stars and up",
+      "fourUp": "4 stars and up",
+      "fiveStars": "5 stars",
+      "noMatch": "No dishes match.",
+      "groupTried": "{tried} / {total} tried",
+      "openDish": "Open {name}"
+    },
+    "mustTry": {
+      "title": "Must-try dishes",
+      "label": "Must-try dishes of {country}",
+      "progress": "{tried, plural, one {# tried} other {# tried}} / {total}",
+      "emptyAi": "No dishes for {country} yet. Let AI suggest the iconic ones, or add your own.",
+      "empty": "No dishes for {country} yet. Add the ones you want to try.",
+      "suggest": "Suggest dishes with AI",
+      "suggestMore": "Suggest more with AI"
+    },
+    "toTryHere": {
+      "title": "To try here",
+      "label": "To try in {city}",
+      "triedHere": "{count, plural, one {# tried in {city}} other {# tried in {city}}}",
+      "allTried": "Everything on your {country} list is tried.",
+      "nothing": "Nothing on your {country} must-try list yet.",
+      "dashboardPill": "{count, plural, one {# dish to try} other {# dishes to try}}"
+    },
+    "tried": {
+      "title": "Tried {name}",
+      "titleNew": "Add a dish you tried",
+      "description": "{country} · {category}",
+      "descriptionNew": "It goes to your Food log as Tried.",
+      "dish": "Dish",
+      "dishPlaceholder": "Borscht, pho, baklava…",
+      "date": "Date",
+      "city": "City",
+      "cityHint": "From your trip on that day",
+      "notOnTrip": "Not on a trip",
+      "place": "Place (optional)",
+      "noPlace": "No place",
+      "noPlacesInCity": "No places in this city",
+      "cityName": "City name (optional)",
+      "cityNamePlaceholder": "Where was it?",
+      "photo": "Photo",
+      "price": "Price (optional)",
+      "priceInvalid": "Use a number like 4.50",
+      "amount": "Amount",
+      "currency": "Currency",
+      "note": "Note (optional)",
+      "notePlaceholder": "How was it? Where exactly?",
+      "merged": "{name} was on your To-try list, so that one is ticked off.",
+      "saved": "{name}: tried",
+      "photosFailed": "{count, plural, one {# photo failed to upload} other {# photos failed to upload}}",
+      "addFromMemory": "Add a dish you tried"
+    },
+    "dialog": {
+      "titleNew": "Add a dish",
+      "descriptionNew": "A dish to try, or one you already had.",
+      "name": "Name (English)",
+      "namePlaceholder": "Borscht",
+      "localName": "Local name",
+      "transliteration": "Transliteration",
+      "country": "Country",
+      "pickCountry": "Pick a country",
+      "searchCountries": "Search countries",
+      "noSuchCountry": "No such country",
+      "category": "Category",
+      "description": "Short description",
+      "descriptionPlaceholder": "Beetroot soup with sour cream",
+      "dietary": "Dietary",
+      "status": "Status",
+      "triedOn": "Tried on",
+      "rating": "Rating",
+      "notes": "Notes",
+      "photos": "Photos",
+      "duplicate": "Looks like {name}, already on your {country} list ({status}).",
+      "saveAnyway": "Save anyway",
+      "addDish": "Add dish",
+      "saved": "Dish saved",
+      "added": "{name} added",
+      "deleted": "{name} deleted"
+    },
+    "suggest": {
+      "title": "Must-try dishes · {country}",
+      "description": "AI suggestions, written by AI and not verified. Tick the ones you want; nothing is saved until you add them.",
+      "chip": "AI suggestions",
+      "selectAll": "Select all",
+      "selectNone": "Select none",
+      "loading": "Asking AI for {country}'s must-try dishes…",
+      "already": "Already on your list as {name}",
+      "add": "{count, plural, one {Add # dish} other {Add # dishes}}",
+      "adding": "Adding…",
+      "footnote": "Written by AI (Settings → AI → Smart suggestions). Check names and ingredients before you rely on them.",
+      "addedToast": "{count, plural, one {# dish added} other {# dishes added}} to your {country} must-try list",
+      "addedToastSkipped": "{count, plural, one {# dish added} other {# dishes added}} to your {country} must-try list ({skipped} already there)"
+    },
+    "stars": {
+      "label": "Rating",
+      "count": "{count, plural, one {# star} other {# stars}}",
+      "rated": "{count, plural, one {Rated # star} other {Rated # stars}}"
+    },
+    "csv": {
+      "name": "Name",
+      "localName": "Local name",
+      "transliteration": "Transliteration",
+      "country": "Country",
+      "category": "Category",
+      "status": "Status",
+      "triedOn": "Tried on",
+      "city": "City",
+      "place": "Place",
+      "rating": "Rating",
+      "price": "Price",
+      "currency": "Currency",
+      "flags": "Flags",
+      "description": "Description",
+      "notes": "Notes",
+      "source": "Source"
+    },
+    "errors": {
+      "nameRequired": "Give the dish a name",
+      "countryRequired": "Pick a country",
+      "dateFormat": "Use a date like 2026-05-14",
+      "priceNegative": "The price can't be negative",
+      "currencyCode": "Use a 3-letter currency code",
+      "placeGone": "That place isn't available any more.",
+      "placeOtherCity": "That place is in another city.",
+      "cityGone": "That city isn't available any more.",
+      "dishGone": "That dish isn't available any more.",
+      "duplicate": "“{name}” looks like {other}, already on your {country} list.",
+      "dateRequired": "Pick the day you tried it",
+      "alreadyTried": "{name} is already on your list as tried. Open it on the Food page to change it.",
+      "alreadyTriedOn": "{name} is already on your list as tried ({date}). Open it on the Food page to change it.",
+      "tickOne": "Tick at least one dish"
     }
   }
 }

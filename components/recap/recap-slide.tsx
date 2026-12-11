@@ -5,7 +5,7 @@
  * finished slide (exports, reduced motion). Images go through `img()`, so an export can swap in data URLs.
  */
 import { forwardRef, useId } from "react";
-import { Award, Clock, Compass, Flag, Globe2, Navigation, Plane, Rocket, Snowflake, Thermometer, Train, User, type LucideIcon } from "lucide-react";
+import { Award, Clock, Compass, Flag, Globe2, Navigation, Plane, Rocket, Snowflake, Thermometer, Train, User, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { badgeIcon, type FirstItem, type RecapPhoto, type RecapSlide, type RecapStory } from "@/lib/recap";
 import { RECAP_BG, RECAP_INK, RECAP_MUTED } from "@/lib/recap-color";
 import { countryFlag, countryName } from "@/lib/countries";
@@ -38,6 +38,7 @@ const BG: Partial<Record<RecapSlide["key"], string>> = {
   distance: "#16161F",
   months: "#14202B",
   places: "#121A16",
+  food: "#1D1510",
   firsts: "#1A1612",
   extremes: "#0F1A24",
   moods: "#1A1420",
@@ -467,6 +468,56 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {`${slide.days === 1 ? "1 day" : `${int(countUp(slide.days, t, 0.6))} days`}${slide.places ? ` · ${slide.places === 1 ? "1 place visited" : `${slide.places} places visited`}` : ""}`}
             </T>
           </g>
+        </>
+      );
+    }
+
+    case "food": {
+      const gap = 24;
+      const w = slide.photos.length ? (SLIDE_W - M * 2 - gap * (slide.photos.length - 1)) / slide.photos.length : 0;
+      const h = Math.min(w * 1.25, 560);
+      const flags = slide.cuisines.map(countryFlag).join(" ");
+      return (
+        <>
+          {eyebrow(String(year))}
+          <g {...reveal(t, 0)}>
+            {!slide.photos.length && <Icon icon={UtensilsCrossed} x={SLIDE_W / 2 - 80} y={330} size={160} color={accent} />}
+            <T x={SLIDE_W / 2} anchor="middle" y={slide.photos.length ? 470 : 740} size={240} family={f.display} weight={600} fill={accent}>
+              {int(countUp(slide.count, t, 0.2, 1.1))}
+            </T>
+            <T x={SLIDE_W / 2} anchor="middle" y={slide.photos.length ? 570 : 840} size={64} family={f.display}>
+              {slide.count === 1 ? "dish tasted" : "dishes tasted"}
+            </T>
+          </g>
+          {slide.photos.map((p, i) => {
+            const x = M + i * (w + gap);
+            const p0 = pop(t, 0.5 + i * 0.12);
+            return (
+              <g key={p.id} opacity={p0.o} transform={`translate(${x + w / 2} ${680 + h / 2}) scale(${(0.85 + 0.15 * p0.s).toFixed(3)}) translate(${-(x + w / 2)} ${-(680 + h / 2)})`}>
+                <Photo id={`${uid}f${i}`} photo={p} x={x} y={680} w={w} h={h} r={22} zoom={1 + 0.04 * clamp01(t / duration)} img={assets.img} />
+              </g>
+            );
+          })}
+          <g {...reveal(t, 3, 0.5)}>
+            <T x={SLIDE_W / 2} anchor="middle" y={slide.photos.length ? 1360 : 1060} size={48} family={f.body} weight={400}>
+              {slide.cuisines.length === 1 ? "From 1 cuisine" : `From ${slide.cuisines.length} cuisines`}
+            </T>
+            <text x={SLIDE_W / 2} y={slide.photos.length ? 1450 : 1150} fontSize={64} fontFamily={f.flags} textAnchor="middle">
+              {flags.length > 40 ? `${slide.cuisines.slice(0, 10).map(countryFlag).join(" ")} …` : flags}
+            </text>
+          </g>
+          {slide.favorites.length > 0 && (
+            <g {...reveal(t, 5, 0.4)}>
+              <T x={SLIDE_W / 2} anchor="middle" y={slide.photos.length ? 1580 : 1320} size={38} family={f.body} fill={RECAP_MUTED} weight={500}>
+                Five stars
+              </T>
+              {slide.favorites.map((name, i) => (
+                <T key={name} x={SLIDE_W / 2} anchor="middle" y={(slide.photos.length ? 1660 : 1410) + i * 80} size={52} family={f.display}>
+                  {wrapText(name, 26, 1)[0]}
+                </T>
+              ))}
+            </g>
+          )}
         </>
       );
     }
@@ -1011,6 +1062,7 @@ export function slidePhoto(slide: RecapSlide): string | null {
   switch (slide.key) {
     case "cover":
     case "photos":
+    case "food":
       return pick(slide.photos[0]);
     case "topCity":
     case "memory":
@@ -1064,6 +1116,8 @@ export function slideSummary(slide: RecapSlide, story: RecapStory): string {
       return `Your busiest month: ${MONTH_NAMES[slide.busiest]}, with ${n(slide.months[slide.busiest]!, "day", "days")} on the road.`;
     case "topCity":
       return `Your top city: ${slide.name}, ${n(slide.days, "day", "days")}${slide.places ? `, ${n(slide.places, "place", "places")} visited` : ""}.${slide.photo?.caption ? ` Photo: ${slide.photo.caption}.` : ""}`;
+    case "food":
+      return `${n(slide.count, "dish", "dishes")} tasted, from ${n(slide.cuisines.length, "cuisine", "cuisines")}: ${slide.cuisines.map(countryName).join(", ")}.${slide.favorites.length ? ` Five stars: ${slide.favorites.join(", ")}.` : ""}`;
     case "places":
       return `${n(slide.count, "place", "places")} visited: ${slide.categories.map((c) => `${c.count} ${categoryLabel(c.category).toLowerCase()}`).join(", ")}.${slide.favorites.length ? ` Favourites: ${slide.favorites.map((p) => p.name).join(", ")}.` : ""}`;
     case "firsts":

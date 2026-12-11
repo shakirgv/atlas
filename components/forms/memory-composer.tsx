@@ -3,7 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState, useTransition } from "reac
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { AlertTriangle, CalendarDays, FilePen, Lock, PenLine, Send, Sparkles, X } from "lucide-react";
+import { AlertTriangle, CalendarDays, FilePen, Lock, PenLine, Send, Sparkles, UtensilsCrossed, X } from "lucide-react";
 import { createMemory, memoryLinkOptions, setMemoryPhotos, setPhotoDisplay, updateMemory } from "@/actions/memories";
 import { savePhotos } from "@/actions/photos";
 import { memorySchema, type z } from "@/lib/validation";
@@ -27,6 +27,7 @@ import { MemoryPhotosEditor } from "@/components/memories/memory-photos-editor";
 import { PhotoSuggestionNote } from "@/components/memories/photo-suggestion";
 import { useDefaultTripId, useWorkspace } from "@/components/shell/workspace";
 import { DatePicker } from "./date-picker";
+import { TriedSheet } from "@/components/food/tried-sheet";
 import { FormSection, SubmitButton } from "./form-bits";
 import { MoodPicker } from "@/components/memories/mood-picker";
 import { TripPhotoPicker, useTripPhotos } from "./trip-photo-picker";
@@ -91,6 +92,8 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   const [autofillDismissed, setAutofillDismissed] = useState(false);
   const [allPlaces, setAllPlaces] = useState(false);
   const [sectionOpen, setSectionOpen] = useState(false);
+  /** "Add a dish you tried": the Food log's sheet, on this memory's day and city. */
+  const [dishOpen, setDishOpen] = useState(false);
 
   const initial = useMemo<In>(() => {
     if (memory) {
@@ -552,7 +555,10 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
           </div>
         </Field>
       </FormSection>
-      <div className="flex justify-end gap-2">
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" onClick={() => setDishOpen(true)} disabled={pending} className="mr-auto">
+          <UtensilsCrossed /> Add a dish you tried
+        </Button>
         <Button variant="secondary" onClick={cancel} disabled={pending}>
           Cancel
         </Button>
@@ -580,6 +586,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
           )}
         </SubmitButton>
       </div>
+      {dishOpen && <TriedSheet dish={null} preset={{ date: date || null, cityId: cityId || null, countryCode: ws.cities.find((c) => c.id === cityId)?.country_code ?? null }} onClose={() => setDishOpen(false)} />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Backpack, Plane, Plus, Route, Ticket } from "lucide-react";
+import { Backpack, Plane, Plus, Route, Ticket, UtensilsCrossed } from "lucide-react";
 import type { CountryVM } from "@/lib/data";
 import { countdownLabel, daysBetween, fmtRange, todayIso } from "@/lib/dates";
 import { pluralize } from "@/lib/utils";
@@ -26,7 +26,8 @@ function PrepRing({ percent }: { percent: number }) {
   );
 }
 
-export function NextStopHero({ c, cityCount, prep }: { c: CountryVM | null; cityCount: number; prep: number | null }) {
+/** The trip card on the Dashboard. `toTry`: dishes of this country still on my must-try list (Food log). */
+export function NextStopHero({ c, cityCount, prep, toTry = 0 }: { c: CountryVM | null; cityCount: number; prep: number | null; toTry?: number }) {
   const ws = useWorkspace();
   if (!c) {
     return (
@@ -105,6 +106,11 @@ export function NextStopHero({ c, cityCount, prep }: { c: CountryVM | null; city
           <Link href="/packing" className={PILL}>
             <Backpack className="size-4" /> Packing
           </Link>
+          {toTry > 0 && (
+            <Link href={`/food?country=${c.code}&status=to_try`} className={PILL}>
+              <UtensilsCrossed className="size-4" /> {toTry === 1 ? "1 dish to try" : `${toTry} dishes to try`}
+            </Link>
+          )}
         </nav>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { readPrefs } from "@/lib/prefs";
 import { byNumber, selectInBatches } from "@/lib/in-batches";
 import { routesForTrips } from "@/lib/server/route-data";
 import { buildStatsInput } from "@/lib/server/stats-input";
+import { loadDishPhotos } from "@/lib/server/food";
 import { getClimate } from "@/lib/server/weather";
 import { signPhotoPaths, withPhotoUrls } from "@/lib/storage";
 import type { Scope } from "@/lib/scope";
@@ -31,12 +32,15 @@ export async function loadRecapInput(supabase: ServerSupabase, scope: RecapScope
   const placeIds = g.places.map((p) => p.id);
   const coverPaths = g.trips.flatMap((t) => (t.cover_path ? [t.cover_path] : []));
 
-  const [placePhotos, ownCovers] = await Promise.all([
+  const triedDishes = (stats.food ?? []).filter((d) => d.status === "tried").map((d) => d.id);
+  const [placePhotos, ownCovers, dishPhotos] = await Promise.all([
     // Place photos I added. Downloaded covers have another source or a provider credit.
     placeIds.length
       ? selectInBatches<Photo>(placeIds, (ids) => supabase.from("photos").select("*").eq("entity_type", "place").eq("source", "upload").in("entity_id", ids), byNumber((p) => p.order_index)).then((r) => (r.data ?? []).filter((p) => !p.attribution))
       : Promise.resolve([] as Photo[]),
     coverPaths.length ? supabase.from("photos").select("path, source, attribution").in("path", coverPaths) : Promise.resolve({ data: [] as { path: string; source: string; attribution: string | null }[] }),
+    // Photos of tried dishes: only my own uploads, never a downloaded picture.
+    loadDishPhotos(supabase, triedDishes).catch(() => ({}) as Awaited<ReturnType<typeof loadDishPhotos>>),
   ]);
   const signedPlaces = await withPhotoUrls(supabase, placePhotos);
   const mediumUrls = await signPhotoPaths(supabase, placePhotos.map((p) => p.medium_path ?? null));
@@ -133,6 +137,10 @@ export async function loadRecapInput(supabase: ServerSupabase, scope: RecapScope
     climate,
     cityModes,
     expenseCities: Object.fromEntries(g.expenses.map((e) => [e.id, e.city_id])),
+    dishPhotos: Object.values(dishPhotos)
+      .flat()
+      .filter((p) => p.source === "upload" && !p.attribution)
+      .map((p) => ({ id: p.id, dishId: p.entity_id, url: p.url, thumbUrl: p.thumb_url })),
     prefs,
   };
 }

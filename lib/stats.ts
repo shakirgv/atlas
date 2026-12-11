@@ -16,6 +16,7 @@ import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONT
 import { haversineKm } from "@/lib/utils";
 import { fmtDistance } from "@/lib/format";
 import type { CollectionVisit } from "@/lib/collections";
+import type { StatsDish } from "@/lib/food";
 
 export const WORLD_COUNTRIES = 195;
 export const EARTH_CIRCUMFERENCE_KM = 40_075;
@@ -65,6 +66,8 @@ export type StatsInput = {
   flights?: StatsFlight[];
   /** UNESCO sites, capitals and wonders I marked Visited (Stats → Collections); missing before 033_collections.sql. */
   collectionVisits?: CollectionVisit[];
+  /** The Food log (/food); missing before 034_food.sql. */
+  food?: StatsDish[];
 };
 
 export type Phase = "completed" | "planned";
@@ -462,6 +465,7 @@ export function statsYears(m: StatsModel): number[] {
   for (const d of m.days.keys()) ys.add(Number(d.slice(0, 4)));
   for (const t of m.trips) for (const d of [t.start, t.end]) if (d) ys.add(Number(d.slice(0, 4)));
   for (const f of m.input.flights ?? []) ys.add(Number(f.date.slice(0, 4)));
+  for (const d of m.input.food ?? []) if (d.status === "tried" && d.date) ys.add(Number(d.date.slice(0, 4)));
   return [...ys].sort((a, b) => b - a);
 }
 

@@ -9,6 +9,7 @@ import { selectInBatches } from "@/lib/in-batches";
 import { addDays, buildModel, DEFAULT_HOME, parseYear, statsYears, type StatsInput, type StatsMemory, type YearFilter } from "@/lib/stats";
 import { todayIso } from "@/lib/dates";
 import { loadFlights, syncBookingFlights } from "@/lib/server/flights";
+import { loadDishRows, statsDishes } from "@/lib/server/food";
 import { airMinutes, isNightFlight, routeLabel, viewFlight, type FlightRow } from "@/lib/flights";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { collectionVisits, loadCollectionRows } from "@/lib/server/collection-rows";
@@ -58,13 +59,14 @@ export async function loadStatsInput(rawYear: string | string[] | undefined): Pr
  */
 export async function buildStatsInput(supabase: Supa, scope: Pick<Scope, "userId" | "email" | "settings" | "baseCurrency" | "trips">, extra: Parameters<typeof loadGraph>[3] = {}) {
   const allIds = scope.trips.map((t) => t.id);
-  const [g, map, memories, flightLog, collectionRows] = await Promise.all([
+  const [g, map, memories, flightLog, collectionRows, dishRows] = await Promise.all([
     loadGraph(supabase, scope.trips, allIds, { places: true, expenses: true, days: true, ...extra }),
     loadMapData(supabase, { ...scope, tripIds: allIds, isAll: true, activeTrip: null }),
     loadMemoryCounts(supabase, allIds),
     loadFlights(supabase, { sync: false, userId: scope.userId }).catch(() => ({ missing: true, rows: [] as FlightRow[] })),
     // Stats → Collections: what I marked Visited counts for the badges. Empty before 033_collections.sql.
     loadCollectionRows(supabase).catch(() => ({ missing: true, items: [], collections: [] })),
+    loadDishRows(supabase).catch(() => ({ missing: true, rows: [] })),
   ]);
   // The flight log, cancelled flights and those of trips left out (sample trips) excluded.
   const tripSet = new Set(allIds);
@@ -138,6 +140,8 @@ export async function buildStatsInput(supabase: Supa, scope: Pick<Scope, "userId
     birthDate: (st as { birth_date?: string | null } | null)?.birth_date ?? null,
     flights,
     collectionVisits: collectionVisits(collectionRows.items),
+    // The Food log; dishes logged in a sample trip stay out like the trip.
+    food: statsDishes(dishRows.rows.filter((r) => !r.trip_id || tripSet.has(r.trip_id))),
   };
   return { input, g, map, collectionRows };
 }
