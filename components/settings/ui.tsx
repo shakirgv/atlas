@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { tr } from "@/lib/i18n";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
@@ -141,7 +142,7 @@ export function savedToast(undo?: () => void | Promise<void>) {
 export async function autosave(run: () => Promise<{ ok: boolean; error?: string }>, undo?: () => void | Promise<void>) {
   const res = await run();
   if (!res.ok) {
-    toast.error(res.error ?? "Couldn't save");
+    toast.error(res.error ?? tr("settings.ui.couldntSave"));
     return false;
   }
   savedToast(undo);
@@ -153,6 +154,7 @@ export async function autosave(run: () => Promise<{ ok: boolean; error?: string 
  * an error message or null; nothing is saved while it fails or when the value hasn't changed.
  */
 export function BlurField({ id, value, onCommit, validate, className, inputClassName, ...props }: Omit<React.ComponentProps<"input">, "value" | "onChange" | "onBlur"> & { id: string; value: string; onCommit: (v: string) => Promise<{ ok: boolean; error?: string }>; validate?: (v: string) => string | null; inputClassName?: string }) {
+  const tx = useTranslations();
   const [draft, setDraft] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(value);
@@ -170,7 +172,7 @@ export function BlurField({ id, value, onCommit, validate, className, inputClass
     if (problem) return;
     const before = saved;
     const res = await onCommit(next);
-    if (!res.ok) return setError(res.error ?? "Couldn't save");
+    if (!res.ok) return setError(res.error ?? tx("settings.ui.couldntSave"));
     setSaved(next);
     savedToast(async () => {
       const back = await onCommit(before);

@@ -301,6 +301,14 @@
       "docsAllSaved": "",
       "docsMissingOne": "",
       "docsMissingMany": ""
+    },
+    "overviewWidgets": {
+      "setTotal": "",
+      "startOne": "",
+      "writeFirstOne": ""
+    },
+    "tripCard": {
+      "showList": ""
     }
   },
   "common": {
@@ -1087,7 +1095,8 @@
       "hideDone": "",
       "doneCount": "",
       "checking": "",
-      "allClear": ""
+      "allClear": "",
+      "freezing2": ""
     },
     "alerts": {
       "passportTooSoon": "",
@@ -1157,7 +1166,13 @@
     "onThisDayYearsToday": "",
     "onThisDayPrevious": "",
     "onThisDayNext": "",
-    "onThisDayShow": ""
+    "onThisDayShow": "",
+    "budgetCard": {
+      "afterFlightsAccommodationOver": ""
+    },
+    "nextDestinationCard": {
+      "openItinerary": ""
+    }
   },
   "countries": {
     "countOnRoute": "",
@@ -1490,7 +1505,10 @@
       "noCityEstimates": "",
       "noCityMatch": "",
       "noCityEstimatesTitle": "",
-      "noCityEstimatesBody": ""
+      "noCityEstimatesBody": "",
+      "cap": "",
+      "showing": "",
+      "showAllCities": ""
     },
     "itineraryTab": {
       "anyTime": "",
@@ -1588,6 +1606,22 @@
       "slotVisa": "",
       "passportShort": "",
       "insuranceGap": ""
+    },
+    "closingNotes": {
+      "closing": "",
+      "stayed": ""
+    },
+    "countryDetail": {
+      "needsAttention": ""
+    },
+    "essentialsTab": {
+      "drive": ""
+    },
+    "routePasteDialog": {
+      "route": "",
+      "matched": "",
+      "notRecognisedPickRightCountry": "",
+      "notListTheyStayEnd": ""
     }
   },
   "cities": {
@@ -1828,6 +1862,27 @@
       "fromNotes": "",
       "fromNotesLine": "",
       "use": ""
+    },
+    "citiesView": {
+      "pinnedAcross": ""
+    },
+    "cityBudgetCard": {
+      "setCap": ""
+    },
+    "cityDaysCard": {
+      "planItinerary": ""
+    },
+    "cityLegsCard": {
+      "addNote": "",
+      "addArrivalPoint": ""
+    },
+    "cityMap": {
+      "notScheduled": "",
+      "arrivalDeparture": ""
+    },
+    "cityPlaces": {
+      "unscheduledPlaces": "",
+      "scheduledPlaces": ""
     }
   },
   "places": {
@@ -2117,7 +2172,22 @@
       "summarySkipped": "",
       "summaryNeedLocation": ""
     },
-    "savedFrom": ""
+    "savedFrom": "",
+    "duplicateReview": {
+      "theirPhotosMove": "",
+      "theirPhotosMove2": "",
+      "mergeInto": ""
+    },
+    "importDialog": {
+      "find": ""
+    },
+    "placeDrawer": {
+      "hasNoItineraryDaysYet": "",
+      "countryHasNoItineraryDays": ""
+    },
+    "placesView": {
+      "noneTheseHasCoordinates": ""
+    }
   },
   "itinerary": {
     "emptyTitle": "",
@@ -2386,7 +2456,9 @@
       "previous": "",
       "next": "",
       "locked": "",
-      "resize": ""
+      "resize": "",
+      "withoutTime": "",
+      "minTravel": ""
     },
     "dayInfo": {
       "label": "",
@@ -2401,6 +2473,16 @@
       "food": "",
       "withoutRate": "",
       "walkTip": ""
+    },
+    "dayCard": {
+      "itsStopSWillDeleted": ""
+    },
+    "generateDaysButton": {
+      "emptyDayNoDateTakes": "",
+      "emptyDaysNoDateTake": ""
+    },
+    "stopForm": {
+      "fromPlace": ""
     }
   },
   "dateShift": {
@@ -2569,6 +2651,10 @@
       "after": "",
       "afterText": "",
       "bigEast": ""
+    },
+    "jetlagCard": {
+      "add1Stop": "",
+      "addStops": ""
     }
   },
   "climate": {
@@ -2622,7 +2708,18 @@
     "rainAxisZero": "",
     "forecast": "",
     "typicalClimate": "",
-    "yourDatesBand": ""
+    "yourDatesBand": "",
+    "cityVerdicts": {
+      "n1RainSnowDay": "",
+      "rainSnowDays": ""
+    },
+    "climateCard": {
+      "dailyForecast": "",
+      "chancePrecipitation": "",
+      "highestWind": "",
+      "forecastUnavailableWillTryAgain": "",
+      "forecastDoesNotReachThese": ""
+    }
   },
   "bookings": {
     "subtitleCount": "",
@@ -3088,6 +3185,22 @@
         "deleteBooking": "",
         "pickDate": ""
       }
+    },
+    "bookingCard": {
+      "openAttachments": "",
+      "arrivesLaterLocalTime": "",
+      "arrivesEarlierLocalTime": "",
+      "openAttachments2": ""
+    },
+    "bookingsTable": {
+      "openAttachments": ""
+    },
+    "bookingsView": {
+      "showCancelled": ""
+    },
+    "flightsView": {
+      "cancelledNotCounted": "",
+      "flightMap": ""
     }
   },
   "packing": {
@@ -3127,7 +3240,10 @@
       "beach": "",
       "cold": "",
       "toiletries": "",
-      "beforeYouGo": ""
+      "beforeYouGo": "",
+      "items": "",
+      "editTemplate": "",
+      "myCopy": ""
     },
     "categories": {
       "general": "",
@@ -3304,7 +3420,10 @@
       "exists": "",
       "cantRenameBeforeYouGo": "",
       "cantDeleteGeneral": "",
-      "beforeYouGoHint": ""
+      "beforeYouGoHint": "",
+      "addCategory": "",
+      "itsItemsMoveGeneralCategory": "",
+      "deleteCategory": ""
     },
     "bags": {
       "carryOn": "",
@@ -3522,6 +3641,59 @@
         "packed": "",
         "toBuy": ""
       }
+    },
+    "bagTools": {
+      "newBag": "",
+      "flightHasNoBaggageAllowance": "",
+      "between0200Kg": "",
+      "renameFlightLimit": "",
+      "itsItemsStayListNo": "",
+      "deleteBag": ""
+    },
+    "itemDialogs": {
+      "between0100000G": ""
+    },
+    "itemRow": {
+      "estimatedWeight": ""
+    },
+    "packingList": {
+      "untickAll": "",
+      "markAllDone": "",
+      "checkAll": ""
+    },
+    "packingMode": {
+      "syncing": "",
+      "everythingPackedHaveGoodTrip": "",
+      "nothingList": ""
+    },
+    "packingView": {
+      "syncing": "",
+      "buy": "",
+      "ready": "",
+      "packed": "",
+      "everythingPacked": ""
+    },
+    "printPacking": {
+      "nothingBuy": "",
+      "nothingPrintTheseOptions": ""
+    },
+    "returnView": {
+      "dontForget": ""
+    },
+    "shareList": {
+      "turnOffLinkStopsWorking": "",
+      "turnMakeLink": ""
+    },
+    "shoppingList": {
+      "nothingBuyUseMarkBuy": ""
+    },
+    "store": {
+      "youreOfflineChangeNeedsConnection": "",
+      "deleted": "",
+      "itsListAlready": "",
+      "theyreAllListAlready": "",
+      "couldntSyncPackingList": "",
+      "synced": ""
     }
   },
   "budget": {
@@ -3618,7 +3790,8 @@
       "deleteTitle": "",
       "deleteAction": "",
       "none": "",
-      "view": ""
+      "view": "",
+      "receiptSCouldNotUploaded": ""
     },
     "expenseForm": {
       "rateRequired": "",
@@ -3752,7 +3925,8 @@
       "sortUsage": "",
       "sortName": "",
       "noMatch": "",
-      "linkExpenses": ""
+      "linkExpenses": "",
+      "all": ""
     },
     "timeline": {
       "title": "",
@@ -3935,6 +4109,29 @@
       "cashMore": "",
       "cashBring": "",
       "action": ""
+    },
+    "budgetView": {
+      "reviewChanges": ""
+    },
+    "countryCapsTexts": {
+      "cap": "",
+      "plannedCostsAreOutsideAny": ""
+    },
+    "expenseTable": {
+      "editNote": ""
+    },
+    "kpiCards": {
+      "tripBudgetSpentRemainingPlanned": "",
+      "tripBudgetCommittedTripDays": "",
+      "tripStarts": "",
+      "allAhead": ""
+    },
+    "legCostsCard": {
+      "gettingHereBack": ""
+    },
+    "tidyDialog": {
+      "savedTotalsAreSameAs": "",
+      "apply": ""
     }
   },
   "cash": {
@@ -4082,6 +4279,17 @@
       "fee": "",
       "effective": "",
       "market": ""
+    },
+    "cashDialogs": {
+      "approximate": "",
+      "betterThanMarketRate": "",
+      "whatGaveWhatGotDifference": ""
+    },
+    "cashTab": {
+      "balanceFrom": "",
+      "walletArchived": "",
+      "suggestedWallets": "",
+      "otherWallets": ""
     }
   },
   "documents": {
@@ -4383,6 +4591,9 @@
       "expiresIn": "",
       "expiresToday": "",
       "body": ""
+    },
+    "documentsView": {
+      "cantPreviewedHereDownloadOpen": ""
     }
   },
   "entry": {
@@ -4572,6 +4783,14 @@
       "visaTitle": "",
       "expenseTitle": "",
       "expenseReference": ""
+    },
+    "entryBulkBar": {
+      "updated": "",
+      "noMatch": "",
+      "change": ""
+    },
+    "entryTab": {
+      "notVerifiedYet": ""
     }
   },
   "vault": {
@@ -4867,6 +5086,19 @@
       "deleted": "",
       "shareBlocked": "",
       "migration": ""
+    },
+    "checkMemoriesDialog": {
+      "whereDateDayCityPlace": ""
+    },
+    "memoryCard": {
+      "openPhotos": "",
+      "itsWillDeletedToo": ""
+    },
+    "shareMemoriesDialog": {
+      "asFilteredPage": ""
+    },
+    "tripJournal": {
+      "numbers": ""
     }
   },
   "photos": {
@@ -4897,7 +5129,10 @@
       "placeNamed": "",
       "placePhoto": ""
     },
-    "tooLarge": ""
+    "tooLarge": "",
+    "photoGrid": {
+      "uploadSFailed": ""
+    }
   },
   "covers": {
     "updated": "",
@@ -4964,6 +5199,10 @@
       "newSelected": "",
       "cancelNew": "",
       "closePhoto": ""
+    },
+    "manageCoversDialog": {
+      "couldNotSaved": "",
+      "noYet": ""
     }
   },
   "map": {
@@ -5102,6 +5341,15 @@
         "boarding": "",
         "boardingHint": ""
       }
+    },
+    "mapSnapshot": {
+      "mapCouldNotDrawn": ""
+    },
+    "dateShiftDialog": {
+      "editedSinceThenStayedAs": "",
+      "hasNowUseGenerateDays": "",
+      "endsEverythingAfterFollows": "",
+      "everythingAfterMove": ""
     }
   },
   "video": {
@@ -5216,6 +5464,15 @@
       "title": "",
       "description": "",
       "open": ""
+    },
+    "collectionsView": {
+      "itsItemsGoPlacesStay": ""
+    },
+    "statsCollection": {
+      "allAchievements": ""
+    },
+    "statsView": {
+      "nextGoalGo": ""
     }
   },
   "achievements": {
@@ -5621,7 +5878,14 @@
     "fromCuisines": "",
     "fiveStars": "",
     "summaryFood": "",
-    "summaryFoodFavorites": ""
+    "summaryFoodFavorites": "",
+    "recapSlide": {
+      "from1Cuisine": "",
+      "fromCuisines": "",
+      "fromMoodsMemories": "",
+      "badgeUnlocked": "",
+      "badgesUnlocked": ""
+    }
   },
   "share": {
     "shareRecap": "",
@@ -5663,7 +5927,15 @@
     "includeTags": "",
     "privateMemory": "",
     "memoriesGone": "",
-    "yearPlanned": ""
+    "yearPlanned": "",
+    "packingView": {
+      "packed": "",
+      "notPackedYet": ""
+    },
+    "shareDialog": {
+      "moneyIsntIncluded": "",
+      "confirmSharingMoney": ""
+    }
   },
   "assistant": {
     "name": "",
@@ -5747,6 +6019,10 @@
       "packCold": "",
       "summarizeTrip": "",
       "lastTrip": ""
+    },
+    "chatView": {
+      "aiKeyMissingAddAnthropic": "",
+      "setMonthlyAiLimitStart": ""
     }
   },
   "language": {
@@ -5924,7 +6200,8 @@
       "translate": "",
       "literally": "",
       "translatePlaceholder": "",
-      "textToTranslate": ""
+      "textToTranslate": "",
+      "savePhrases2": ""
     },
     "flashcards": {
       "emptyTitle": "",
@@ -6205,7 +6482,8 @@
       "newWords": "",
       "newWordsDescription": "",
       "addToDeck": "",
-      "addedToDeck": ""
+      "addedToDeck": "",
+      "custom": ""
     },
     "print": {
       "back": "",
@@ -6221,6 +6499,15 @@
       "thankYou": "",
       "howMuch": "",
       "help": ""
+    },
+    "countryPhrasebook": {
+      "addedPhrasebook": ""
+    },
+    "languageDetail": {
+      "online": ""
+    },
+    "languageOverview": {
+      "newPhrasesDay": ""
     }
   },
   "settings": {
@@ -6470,7 +6757,8 @@
       "saved": "",
       "undo": "",
       "saveOnBlur": "",
-      "loading": ""
+      "loading": "",
+      "couldntSave": ""
     },
     "profileFields": {
       "baseCurrency": "",
@@ -7248,6 +7536,95 @@
       },
       "wikidataBy": "",
       "anthropicBy": ""
+    },
+    "accountSettings": {
+      "recalculatingTotals0": "",
+      "recalculatingTotals": "",
+      "recalculatingTotals2": "",
+      "budgetsCapsWereConvertedTodays": "",
+      "most80Characters": "",
+      "switching": ""
+    },
+    "aiSection": {
+      "tinyCallCheapestModelChecks": "",
+      "setAnthropicApiKeyVercel": "",
+      "above0NotAboveMonthly": "",
+      "featuresUsedMonth": ""
+    },
+    "backupSection": {
+      "filesCouldntDownloadedAreMissing": "",
+      "backedUpToday": ""
+    },
+    "cleanupSection": {
+      "didntWork": "",
+      "everythingDeletedToo": "",
+      "itsPhotosAreDeletedToo": ""
+    },
+    "dangerSection": {
+      "deleted": "",
+      "willDeleted": "",
+      "haveNo": ""
+    },
+    "dataSections": {
+      "includeDreamTripsSlide": ""
+    },
+    "documentPrivacySection": {
+      "offlinePassphraseSet": "",
+      "couldntChangePassphrase": "",
+      "changeOfflinePassphrase": "",
+      "setOfflinePassphrase": "",
+      "savePassphrase": "",
+      "setDeviceChangingReEncrypts": "",
+      "askedFirstTimeSaveCopy": "",
+      "measuring": ""
+    },
+    "enrichmentSection": {
+      "sample": ""
+    },
+    "homeSection": {
+      "searchHomeCity": ""
+    },
+    "languageSection": {
+      "addTextSpeechVoiceLanguage": "",
+      "hideOtherLanguages": ""
+    },
+    "notificationsSection": {
+      "howAtlasRemindersLookDevice": "",
+      "languageSettingsArentLoaded": "",
+      "days": "",
+      "up5Numbers1365": ""
+    },
+    "planningSection": {
+      "wholeNumber": ""
+    },
+    "safetySection": {
+      "sosPage": ""
+    },
+    "securitySection": {
+      "codesLeftEachSignsOnce": "",
+      "noneYetRegenerateThemCode": "",
+      "on": ""
+    },
+    "sessionsSection": {
+      "whereYoureSignedAtlasPrivate": ""
+    },
+    "settingsNav": {
+      "noSettingsMatch": ""
+    },
+    "shareLinksSection": {
+      "extendedUntil": "",
+      "neverExpires": "",
+      "n7DaysFromNow": "",
+      "n30DaysFromNow": "",
+      "n90DaysFromNow": "",
+      "emergencyActive": "",
+      "noActiveShareLinks": "",
+      "noLinksMatchTheseFilters": "",
+      "linksRevoked": ""
+    },
+    "storageSection": {
+      "originalsRemoved": "",
+      "nothingCleanUp": ""
     }
   },
   "notesEditor": {
@@ -7511,7 +7888,12 @@
       "policy": "",
       "medical": ""
     },
-    "migration030": ""
+    "migration030": "",
+    "sosSections": {
+      "settingsSafety": "",
+      "around": "",
+      "aroundLocation": ""
+    }
   },
   "clocks": {
     "title": "",
@@ -7695,7 +8077,22 @@
     "iosHow": "",
     "headsUpTitle": "",
     "headsUpDetail": "",
-    "review": ""
+    "review": "",
+    "addInspirationDialog": {
+      "screenshotSave": ""
+    },
+    "inspirationDetail": {
+      "openOriginal": ""
+    },
+    "inspirationStrip": {
+      "saveVideosArticlesScreenshotsHere": ""
+    },
+    "saveToAtlasTexts": {
+      "androidShareAtlas": ""
+    },
+    "suggestionList": {
+      "alreadyPlaces": ""
+    }
   },
   "events": {
     "title": "",
@@ -7829,7 +8226,10 @@
     "collapseAll": "",
     "noMatchSearch": "",
     "descriptionTrip": "",
-    "pickTripFirst": ""
+    "pickTripFirst": "",
+    "addToItineraryDialog": {
+      "findingDays": ""
+    }
   },
   "collections": {
     "description": "",
@@ -8075,7 +8475,9 @@
       "emptyAi": "",
       "empty": "",
       "suggest": "",
-      "suggestMore": ""
+      "suggestMore": "",
+      "n1Tried": "",
+      "tried": ""
     },
     "toTryHere": {
       "title": "",
@@ -8192,6 +8594,10 @@
       "alreadyTried": "",
       "alreadyTriedOn": "",
       "tickOne": ""
+    },
+    "suggestDialog": {
+      "add1Dish": "",
+      "addDishes": ""
     }
   },
   "i18n": {
@@ -8202,5 +8608,115 @@
   },
   "cards": {
     "estimatedAmount": ""
+  },
+  "pages": {
+    "language": {
+      "phrasesScript": ""
+    },
+    "root": {
+      "requiredDocumentsMissing": ""
+    },
+    "settingsAccount": {
+      "accountSettings": ""
+    },
+    "settingsTravel": {
+      "travelSettings": ""
+    }
+  },
+  "lib": {
+    "aiBudget": {
+      "setMonthlyAiLimitStart": "",
+      "monthlyAiLimitReached": "",
+      "dailyAiLimitReached": ""
+    },
+    "aiModels": {
+      "atlasAiChatItsPage": "",
+      "bookingParse": "",
+      "fillBookingFromPastedConfirmation": "",
+      "receiptScan": "",
+      "readExpenseFromReceiptPhoto": "",
+      "inspirationExtraction": "",
+      "turnLinksListsIntoPlaces": "",
+      "smartSuggestions": "",
+      "proactiveIdeasPages": "",
+      "webSearch": "",
+      "letsAssistantSearchWebCurrent": "",
+      "keepForever": "",
+      "n90Days": "",
+      "n30Days": ""
+    },
+    "alerts": {
+      "expires": "",
+      "hasNoDates": "",
+      "haveNoDates": "",
+      "notItinerary": ""
+    },
+    "badges": {
+      "finishTripMarkedTravellingSolo": ""
+    },
+    "bookingGaps": {
+      "notCovered": ""
+    },
+    "budgetAlerts": {
+      "committed": ""
+    },
+    "budget": {
+      "others": ""
+    },
+    "daySchedule": {
+      "minTravel": ""
+    },
+    "entry": {
+      "plannedAllowed": ""
+    },
+    "eventsHeadsUp": {
+      "placesNotReviewed": ""
+    },
+    "expiryNotices": {
+      "expires": ""
+    },
+    "googleImport": {
+      "notValidKmzFile": "",
+      "kmzUsesCompressionAtlasCant": "",
+      "noKmlFoundInsideKmz": ""
+    },
+    "languageSpeech": {
+      "noVoiceDeviceAddText": ""
+    },
+    "offlineVault": {
+      "enterCurrentPassphrase": ""
+    },
+    "packingReminders": {
+      "notPacked": "",
+      "startPackingLeft": ""
+    },
+    "packingTemplates": {
+      "long2WeeksMore": ""
+    },
+    "placeStatus": {
+      "plannedBecauseItsItinerary": "",
+      "plannedBecauseItsDay": ""
+    },
+    "poi": {
+      "daily": ""
+    },
+    "tripChecks": {
+      "leave": ""
+    },
+    "tripProgress": {
+      "endsBeforeStarts": "",
+      "outsideTripDates": "",
+      "hasNoCityYet": "",
+      "planned": "",
+      "planLeast": "",
+      "notYetDueCountsFrom": "",
+      "requiredDocumentsMissing": ""
+    },
+    "tripStatus": {
+      "ended": ""
+    },
+    "upload": {
+      "couldntProcessImage": ""
+    }
   }
 }

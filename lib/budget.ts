@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * All budget math in one place. Pure: server, browser and tests. Every amount is in the base currency
  * (amount_base) unless a name says otherwise.
@@ -468,7 +469,7 @@ export function topWithOthers(rows: BarRow[], n = TOP_COUNTRIES): { top: BarRow[
   if (rows.length <= n) return { top: rows, others: null };
   const rest = rows.slice(n);
   const add = (k: "planned" | "spent" | "committed") => round2(rest.reduce((s, r) => s + r[k], 0));
-  return { top: rows.slice(0, n), others: { key: "others", name: `Others (${rest.length})`, flag: "", planned: add("planned"), spent: add("spent"), committed: add("committed"), cap: 0, children: rest } };
+  return { top: rows.slice(0, n), others: { key: "others", name: tr("lib.budget.others", { restCount: rest.length }), flag: "", planned: add("planned"), spent: add("spent"), committed: add("committed"), cap: 0, children: rest } };
 }
 
 /** The countries rolled up into the seven continents, each with its countries inside. Empty continents left out. */

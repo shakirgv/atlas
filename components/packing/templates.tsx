@@ -214,7 +214,7 @@ function TemplateEditor({ draft, onChange }: { draft: Draft; onChange: (d: Draft
         <Input id="tpl-name" value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} maxLength={80} placeholder={t("packing.templateTools.namePlaceholder")} />
       </Field>
       <div className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-medium">Items ({draft.items.length})</span>
+        <span className="text-[13px] font-medium">{t("packing.templates.items", { itemsCount: draft.items.length })}</span>
         <ul className="flex flex-col gap-1.5">
           {draft.items.map((it, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2">
@@ -252,7 +252,7 @@ function ManageTemplates({ onClose }: { onClose: () => void }) {
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={draft ? (draft.id ? "Edit template" : tx("packing.templateTools.newTemplate")) : tx("packing.templateTools.manage")}
+      title={draft ? (draft.id ? tx("packing.templates.editTemplate") : tx("packing.templateTools.newTemplate")) : tx("packing.templateTools.manage")}
       className="sm:max-w-2xl"
       footer={
         draft ? (
@@ -315,7 +315,7 @@ function ManageTemplates({ onClose }: { onClose: () => void }) {
                     <span className="block truncate text-sm">{t.name}</span>
                     <span className="block text-xs text-muted">{tr("units.items", { count: t.items.length })}</span>
                   </span>
-                  <Button variant="ghost" size="sm" onClick={() => setDraft({ name: `${t.name} (my copy)`, items: t.items, conditions: t.conditions })}>
+                  <Button variant="ghost" size="sm" onClick={() => setDraft({ name: tx("packing.templates.myCopy", { name: t.name }), items: t.items, conditions: t.conditions })}>
                     <CopyPlus /> {tx("packing.templateTools.duplicateToEdit")}
                   </Button>
                 </li>

@@ -114,7 +114,7 @@ export function SettingsSearch() {
               </li>
             ))
           ) : (
-            <li className="px-2.5 py-2 text-sm text-muted">No settings match “{query}”.</li>
+            <li className="px-2.5 py-2 text-sm text-muted">{t("settings.settingsNav.noSettingsMatch", { query })}</li>
           )}
         </ul>
       ) : null}

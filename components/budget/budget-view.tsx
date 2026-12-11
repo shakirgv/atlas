@@ -35,6 +35,7 @@ export type BudgetCityOpt = { id: string; name: string; trip_country_id: string;
 export type TidyOffer = { tripId: string; count: number; transit: number; links: number; perDay: number; flags: number; items: TidyItem[] };
 
 function TidyBanner({ tidy, currency }: { tidy: TidyOffer; currency: string }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const parts = [
     tidy.transit ? `move ${tr("units.crossBorderCosts", { count: tidy.transit })} to Getting there & back` : null,
@@ -47,7 +48,7 @@ function TidyBanner({ tidy, currency }: { tidy: TidyOffer; currency: string }) {
       <Sparkles className="size-4 shrink-0 text-accent" />
       <span className="min-w-0 flex-1">Atlas can tidy up this budget: {parts.join(", ")}. Totals stay the same.</span>
       <Button size="sm" onClick={() => setOpen(true)}>
-        Review changes
+        {t("budget.budgetView.reviewChanges")}
       </Button>
       {open && <TidyDialog tripId={tidy.tripId} items={tidy.items} currency={currency} onOpenChange={setOpen} />}
     </div>

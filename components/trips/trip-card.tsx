@@ -18,11 +18,12 @@ const menuTrip = (t: TripListItem): MenuTrip => ({ id: t.id, title: t.title, dre
 
 /** Up to five flags and "+N", opening the full list of countries. */
 function Flags({ countries, onPhoto, className }: { countries: TripListItem["countries"]; onPhoto?: boolean; className?: string }) {
+  const t = useTranslations();
   if (!countries.length) return <span />;
   const more = countries.length - 5;
   return (
     <Hint
-      label={`${tr("units.countries", { count: countries.length })}. Show the list`}
+      label={t("trips.tripCard.showList", { countries: tr("units.countries", { count: countries.length }) })}
       className={cn("relative z-10 inline-flex h-8 shrink-0 items-center gap-1 text-base", onPhoto && "bg-black/45 px-2 backdrop-blur-md", className)}
       contentClassName="p-0"
       content={

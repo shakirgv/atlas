@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Turning a TomTom point of interest into what the Add place dialog fills in:
  * our category, opening hours as text, a website with a scheme. Pure, so every rule is tested.
@@ -55,7 +56,7 @@ export function formatOpeningHours(hours: TomTomHours | null | undefined): strin
     if (last && last.text === r.text && last.to === r.d - 1) last.to = r.d;
     else spans.push({ from: r.d, to: r.d, text: r.text });
   }
-  if (spans.length === 1 && spans[0]!.to - spans[0]!.from === 6) return `Daily ${spans[0]!.text}`;
+  if (spans.length === 1 && spans[0]!.to - spans[0]!.from === 6) return tr("lib.poi.daily", { text: spans[0]!.text });
   return spans.map((s) => `${s.from === s.to ? DAYS[s.from] : `${DAYS[s.from]}–${DAYS[s.to]}`} ${s.text}`).join(", ");
 }
 

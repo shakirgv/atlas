@@ -41,7 +41,7 @@ export default async function LanguageCodePage({ params, searchParams }: PagePro
   const aiOn = await languageAiOn(supabase);
   return (
     <div className="flex flex-col">
-      <PageHeader eyebrow={t("language.title")} title={meta.name} description={`${data.phrases.length} phrases · ${meta.script} script`} />
+      <PageHeader eyebrow={t("language.title")} title={meta.name} description={t("pages.language.phrasesScript", { phrasesCount: data.phrases.length, script: meta.script })} />
       <LanguageDetail language={data.language} phrases={data.phrases} cards={data.cards} settings={data.settings} newStartedToday={data.newStartedToday} aiOn={aiOn} tab={tab} />
     </div>
   );

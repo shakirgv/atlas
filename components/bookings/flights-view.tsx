@@ -183,7 +183,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
           </div>
 
           <section aria-label={t("bookings.flights.totalsLabel")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <StatTile icon={Plane} label={t("bookings.tabs.flights")} value={totals.flights} sub={cancelled ? `${cancelled} cancelled, not counted` : includeUpcoming ? t("bookings.flights.completedAndUpcoming") : t("bookings.flights.completedOnly")} />
+            <StatTile icon={Plane} label={t("bookings.tabs.flights")} value={totals.flights} sub={cancelled ? t("bookings.flightsView.cancelledNotCounted", { cancelled }) : includeUpcoming ? t("bookings.flights.completedAndUpcoming") : t("bookings.flights.completedOnly")} />
             <StatTile icon={Ruler} label={t("bookings.flights.statDistance")} value={totals.km} format={(n) => fmtDistance(n, { digits: 0 })} sub={t("bookings.flights.aroundEarth", { laps: fmtNumber(totals.laps, 2) })} />
             <StatTile icon={Clock} label={t("bookings.flights.statInAir")} value={Math.round(totals.minutes / 6) / 10} format={(n) => `${fmtNumber(n, 1)} h`} sub={totals.flights ? t("bookings.flights.perFlight", { duration: fmtMinutes(totals.minutes / Math.max(1, totals.flights)) }) : " "} />
             <StatTile icon={PlaneTakeoff} label={t("bookings.flights.statAirports")} value={totals.airports} sub=" " />
@@ -197,7 +197,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
             <Fact label={t("bookings.flights.seatPreference")} value={seat ? `${seat.window}% window · ${seat.aisle}% aisle` : "—"} sub={seat ? `From ${seat.known} ${seat.known === 1 ? "flight" : "flights"} with a seat position${seat.middle ? ` · ${seat.middle}% middle` : ""}` : t("bookings.flights.seatNone")} />
           </section>
 
-          <section aria-label="Flight map" className="card overflow-hidden p-0">
+          <section aria-label={t("bookings.flightsView.flightMap")} className="card overflow-hidden p-0">
             <div className="relative h-[360px] max-md:h-[280px]">
               <FlightsMap flights={counted.length ? counted : flights.filter((f) => f.shown !== "cancelled")} selected={picked?.key ?? null} onPick={setPicked} label={t("bookings.flights.mapLabel")} />
               {picked ? (

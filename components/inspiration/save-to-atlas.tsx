@@ -69,7 +69,7 @@ export function SaveToAtlas() {
           <section className="flex flex-col gap-1.5 border-t border-border pt-3">
             <h3 className="flex items-center gap-1.5 font-semibold">
               <Share2 className="size-3.5" />
-              On Android: share to Atlas
+              {tx("inspiration.saveToAtlasTexts.androidShareAtlas")}
             </h3>
             <p className="text-muted">{tx("inspiration.androidHow")}</p>
             <p className="text-muted">iPhone and iPad don&apos;t let web apps appear in the share sheet: copy the link and paste it here (Ctrl/⌘+V on this page opens “Add inspiration”).</p>

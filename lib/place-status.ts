@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Place status follows the itinerary. Pure rules, so they are tested:
  * a place on at least one day is Planned, a place on none is Want to go, and Visited is only ever set by the person.
@@ -27,8 +28,8 @@ export function scheduleLabel(days: PlaceDayRef[]): string | null {
 /** "Planned because it's on Day 2" (or "Days 2 and 5"). */
 export function plannedBecause(days: PlaceDayRef[]): string {
   const nums = [...new Set(days.map((d) => d.dayNumber))].sort((a, b) => a - b);
-  if (!nums.length) return "Planned because it's on your itinerary";
-  if (nums.length === 1) return `Planned because it's on Day ${nums[0]}`;
+  if (!nums.length) return tr("lib.placeStatus.plannedBecauseItsItinerary");
+  if (nums.length === 1) return tr("lib.placeStatus.plannedBecauseItsDay", { nums: nums[0] });
   return `Planned because it's on Days ${nums.slice(0, -1).join(", ")} and ${nums.at(-1)}`;
 }
 

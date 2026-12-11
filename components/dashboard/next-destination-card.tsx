@@ -82,7 +82,7 @@ export function NextDestinationCard({ destination }: { destination: NextDestinat
         <p className="border-t border-border pt-3 text-sm text-muted">
           No upcoming destination.{" "}
           <Link href="/itinerary" className="font-medium text-accent">
-            Open the itinerary
+            {t("dashboard.nextDestinationCard.openItinerary")}
           </Link>
         </p>
       )}

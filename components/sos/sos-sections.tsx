@@ -246,7 +246,7 @@ export function ContactsCard({ contacts }: { contacts: EmergencyContact[] }) {
         <SosHint>
           No contacts yet. Add the people to call at home in{" "}
           <a href="/settings/travel#safety" className="font-medium text-accent">
-            Settings → Safety
+            {t("sos.sosSections.settingsSafety")}
           </a>
           .
         </SosHint>
@@ -409,7 +409,7 @@ export function NearbyHelp({ online, stay, here }: { online: boolean; stay: SosS
       ) : (
         <>
           <SosHint>
-            {lists.origin === "stay" ? `Around ${lists.label}` : "Around your location"} · {lists.origin === "stay" ? `cached on ${fmtDate(lists.at.slice(0, 10))}` : "just now"}
+            {lists.origin === "stay" ? t("sos.sosSections.around", { label: lists.label }) : t("sos.sosSections.aroundLocation")} · {lists.origin === "stay" ? `cached on ${fmtDate(lists.at.slice(0, 10))}` : "just now"}
           </SosHint>
           {empty && <SosHint>{t("sos.nearby.nothing")}</SosHint>}
           {(Object.keys(HELP_META) as HelpKind[]).map((k) => {

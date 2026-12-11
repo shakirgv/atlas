@@ -145,7 +145,7 @@ export function DocumentPreview({
         ) : (
           <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-2 px-6 py-12 text-center text-sm text-muted">
             <FileText className="size-6 text-accent" />
-            {doc.file_name} can’t be previewed here. Download it to open.
+            {t("documents.documentsView.cantPreviewedHereDownloadOpen", { file_name: doc.file_name ?? "" })}
           </div>
         )}
         {!locked && doc.notes && <p className="mt-4 whitespace-pre-wrap text-sm text-muted">{doc.notes}</p>}

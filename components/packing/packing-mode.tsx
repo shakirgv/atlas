@@ -144,13 +144,13 @@ export function PackingMode({ onClose, onDetails, onMove }: { onClose: () => voi
           </div>
           {(!online || queued > 0) && (
             <p role="status" className="mt-2 flex items-center gap-1.5 rounded-lg bg-planned-soft px-2 py-1 text-xs">
-              <CloudOff className="size-3.5" aria-hidden /> {online ? `Syncing ${tr("units.changes", { count: queued })}…` : t("packing.offlineBanner")}
+              <CloudOff className="size-3.5" aria-hidden /> {online ? t("packing.packingMode.syncing", { changes: tr("units.changes", { count: queued }) }) : t("packing.offlineBanner")}
             </p>
           )}
         </div>
       </div>
       <div className="mx-auto flex max-w-xl flex-col gap-5 px-3 py-4 pb-[max(env(safe-area-inset-bottom),24px)]">
-        {!groups.length && <p className="py-12 text-center text-muted">{hidePacked ? "Everything is packed. Have a good trip!" : "Nothing on the list."}</p>}
+        {!groups.length && <p className="py-12 text-center text-muted">{hidePacked ? t("packing.packingMode.everythingPackedHaveGoodTrip") : t("packing.packingMode.nothingList")}</p>}
         {groups.map((g) => {
           const Icon = g.icon;
           return (

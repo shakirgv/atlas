@@ -172,7 +172,7 @@ export function DetailsDialog({ item, categories, onClose }: { item: PackingItem
           )}
         </div>
         {!byg && (
-          <Field label={t("packing.details.weight")} htmlFor="it-weight" error={weightBad ? "Between 0 and 100,000 g" : undefined}>
+          <Field label={t("packing.details.weight")} htmlFor="it-weight" error={weightBad ? t("packing.itemDialogs.between0100000G") : undefined}>
             <div className="flex flex-col gap-2">
               <Input id="it-weight" inputMode="numeric" value={f.weight} onChange={(e) => setF({ ...f, weight: e.target.value.replace(/[^\d]/g, "") })} placeholder={preset ? t("packing.details.weightAbout", { grams: preset }) : t("common.optional")} />
               <div className="flex flex-wrap gap-1.5">

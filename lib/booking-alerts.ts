@@ -56,7 +56,7 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string, le
           level: n <= 2 ? "warning" : "info",
           kind: "booking",
           title: n < 0 ? tr("bookings.alerts.paymentOverdue", { name, date: fmtDate(due.due, "d MMM") }) : `Pay ${amount ? `${amount} ` : ""}for ${name} ${inDays(n)}`,
-          detail: tr("bookings.alerts.paymentDetail", { status: extrasOf(b).paymentStatus === "pay_at_property" ? "Pay at property" : "Deposit paid", date: fmtDate(due.due, "EEE d MMM") }),
+          detail: tr("bookings.alerts.paymentDetail", { status: extrasOf(b).paymentStatus === "pay_at_property" ? tr("enums.paymentStatus.pay_at_property") : tr("enums.paymentStatus.deposit"), date: fmtDate(due.due, "EEE d MMM") }),
           href: "/bookings",
           action: tr("common.bookings"),
         });

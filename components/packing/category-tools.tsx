@@ -65,7 +65,7 @@ export function CategoryDialog({ mode, from, onClose }: { mode: "new" | "rename"
             {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={!name.trim()}>
-            {mode === "new" ? "Add category" : t("common.save")}
+            {mode === "new" ? t("packing.categoryTools.addCategory") : t("common.save")}
           </Button>
         </>
       }
@@ -188,7 +188,7 @@ export function CategoryMenu({ name, onRename, onReorder }: { name: string; onRe
             <DropdownMenuItem
               destructive
               onSelect={async () => {
-                if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name }), description: builtin ? "Its items move to General. The category comes back when an item uses it." : t("packing.categoryTools.deleteDescription"), confirmLabel: "Delete category" }))
+                if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name }), description: builtin ? t("packing.categoryTools.itsItemsMoveGeneralCategory") : t("packing.categoryTools.deleteDescription"), confirmLabel: t("packing.categoryTools.deleteCategory") }))
                   run(() => deleteCategory(data.trip.id, name), "Category deleted");
               }}
             >

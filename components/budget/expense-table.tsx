@@ -388,7 +388,7 @@ export function ExpenseTable({
                         <Input autoFocus value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="h-8" />
                       ) : (
                         <div className="flex items-start gap-1.5">
-                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "title" }), setDraft(e.title ?? ""))} className="flex min-w-0 flex-col text-left" aria-label="Edit note">
+                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "title" }), setDraft(e.title ?? ""))} className="flex min-w-0 flex-col text-left" aria-label={t("budget.expenseTable.editNote")}>
                             <span className={cn("flex items-center gap-1.5 font-medium", cancelled && "line-through")}>
                               <span className="line-clamp-1 whitespace-pre-line">{e.title || EXPENSE_CATEGORY_META[cat]?.label}</span>
                               {e.payment_method === "cash" && (
@@ -451,7 +451,7 @@ export function ExpenseTable({
                           <VarianceChip value={varianceOf(e)} currency={base} />
                         </span>
                       ) : onMarkPaid ? (
-                        <button type="button" onClick={() => onMarkPaid(e)} className="group/paid inline-flex items-center gap-1 rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink hover:ring-1 hover:ring-planned" aria-label={t("budget.markPaid.markNamed", { title: e.title || "this estimate" })}>
+                        <button type="button" onClick={() => onMarkPaid(e)} className="group/paid inline-flex items-center gap-1 rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink hover:ring-1 hover:ring-planned" aria-label={t("budget.markPaid.markNamed", { title: e.title || t("budget.markPaid.thisEstimate") })}>
                           {t("budget.planned")} <CircleCheck className="size-3 opacity-50 group-hover/paid:opacity-100" />
                         </button>
                       ) : (

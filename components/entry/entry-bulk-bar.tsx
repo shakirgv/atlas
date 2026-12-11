@@ -54,7 +54,7 @@ export function EntryBulkBar({ rows, onClear }: { rows: EntryRow[]; onClear: () 
       onClear();
       const { before, skipped } = res.data;
       if (skipped.length) toast.warning(tx("entry.bulk.skipped", { countries: skipped.join(", ") }));
-      toast.success(`Updated ${tr("units.countries", { count: before.length })}`, {
+      toast.success(tx("entry.entryBulkBar.updated", { countries: tr("units.countries", { count: before.length }) }), {
         action: {
           label: tx("common.undo"),
           onClick: async () => {
@@ -93,13 +93,13 @@ export function EntryBulkBar({ rows, onClear }: { rows: EntryRow[]; onClear: () 
         >
           <div className="grid gap-3 pb-2 sm:grid-cols-2">
             <Field label={tx("entry.requirementLabel")} htmlFor="bulk-type">
-              <Combobox id="bulk-type" value={type} onChange={setType} options={[{ value: KEEP, label: tx("entry.bulk.keep") }, ...REQUIREMENT_TYPES.map((t) => ({ value: t, label: REQUIREMENT_META[t].label }))]} placeholder={tx("entry.bulk.keep")} searchPlaceholder={tx("common.search")} emptyText="No match" />
+              <Combobox id="bulk-type" value={type} onChange={setType} options={[{ value: KEEP, label: tx("entry.bulk.keep") }, ...REQUIREMENT_TYPES.map((t) => ({ value: t, label: REQUIREMENT_META[t].label }))]} placeholder={tx("entry.bulk.keep")} searchPlaceholder={tx("common.search")} emptyText={tx("entry.entryBulkBar.noMatch")} />
             </Field>
             <Field label={tx("entry.allowedStay")} htmlFor="bulk-stay">
               <Input id="bulk-stay" type="number" min={1} inputMode="numeric" placeholder={tx("entry.bulk.keep")} value={stay} onChange={(e) => setStay(e.target.value)} />
             </Field>
             <Field label={tx("entry.table.colStatus")} htmlFor="bulk-status">
-              <Combobox id="bulk-status" value={status} onChange={setStatus} options={[{ value: KEEP, label: tx("entry.bulk.keep") }, ...ENTRY_STATUSES.map((s) => ({ value: s, label: ENTRY_STATUS_META[s].label }))]} placeholder={tx("entry.bulk.keep")} searchPlaceholder={tx("common.search")} emptyText="No match" />
+              <Combobox id="bulk-status" value={status} onChange={setStatus} options={[{ value: KEEP, label: tx("entry.bulk.keep") }, ...ENTRY_STATUSES.map((s) => ({ value: s, label: ENTRY_STATUS_META[s].label }))]} placeholder={tx("entry.bulk.keep")} searchPlaceholder={tx("common.search")} emptyText={tx("entry.entryBulkBar.noMatch")} />
             </Field>
             <Field label={tx("entry.officialSource")} htmlFor="bulk-url">
               <Input id="bulk-url" type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
@@ -115,7 +115,7 @@ export function EntryBulkBar({ rows, onClear }: { rows: EntryRow[]; onClear: () 
         <ResponsiveDialog
           open
           onOpenChange={setConfirming}
-          title={`Change ${tr("units.countries", { count: rows.length })}?`}
+          title={tx("entry.entryBulkBar.change", { countries: tr("units.countries", { count: rows.length }) })}
           description={changes.join(" · ")}
           footer={
             <>

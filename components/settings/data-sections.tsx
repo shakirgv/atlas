@@ -44,7 +44,7 @@ export function RecapSection({ years, initial }: { years: RecapYear[]; initial: 
         <Switch checked={r.includeMoney} onCheckedChange={(v) => set("includeMoney", v)} aria-label={t("settings.recapFields.includeMoney")} />
       </SettingRow>
       <SettingRow label={t("settings.recapFields.includeDreams")} hint={t("settings.recapFields.includeDreamsHint")}>
-        <Switch checked={r.includeDreams} onCheckedChange={(v) => set("includeDreams", v)} aria-label="Include dream trips slide" />
+        <Switch checked={r.includeDreams} onCheckedChange={(v) => set("includeDreams", v)} aria-label={t("settings.dataSections.includeDreamTripsSlide")} />
       </SettingRow>
       <SettingRow label={t("settings.recapFields.includeFlights")} hint={t("settings.recapFields.includeFlightsHint")}>
         <Switch checked={r.includeFlights} onCheckedChange={(v) => set("includeFlights", v)} aria-label={t("settings.recapFields.includeFlightsLabel")} />

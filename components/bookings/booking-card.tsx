@@ -163,7 +163,7 @@ function CardMenu({ view: v, links, onEdit, onDuplicate, onDelete, onAttachments
         ) : null}
         {n ? (
           <DropdownMenuItem onSelect={onAttachments}>
-            <Paperclip /> {n === 1 ? t("bookings.card.openAttachment") : `Open attachments (${n})`}
+            <Paperclip /> {n === 1 ? t("bookings.card.openAttachment") : t("bookings.bookingCard.openAttachments", { n })}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />
@@ -253,9 +253,10 @@ function Body({ view: v, layout, minutes }: { view: BookingView; layout: Booking
 
 /** "+1" next to an arrival on a later local day. */
 function Shift({ n }: { n: number }) {
+  const t = useTranslations();
   if (!n) return null;
   return (
-    <sup className="ml-0.5 text-[10px] font-semibold text-accent" title={n > 0 ? `Arrives ${tr("units.days", { count: n })} later, local time` : `Arrives ${tr("units.days", { count: -n })} earlier, local time`}>
+    <sup className="ml-0.5 text-[10px] font-semibold text-accent" title={n > 0 ? t("bookings.bookingCard.arrivesLaterLocalTime", { days: tr("units.days", { count: n }) }) : t("bookings.bookingCard.arrivesEarlierLocalTime", { days: tr("units.days", { count: -n }) })}>
       {n > 0 ? `+${n}` : n}
     </sup>
   );
@@ -543,7 +544,7 @@ function Footer({
         ) : null}
         {n ? (
           <Tooltip content={n === 1 ? v.attachments[0]!.title : `${n} attachments`}>
-            <button type="button" onClick={onAttachments} className={cn(icon, "w-auto gap-1 px-1.5 text-xs font-medium")} aria-label={n === 1 ? t("common.openNamed", { name: v.attachments[0]!.title }) : `Open ${n} attachments`}>
+            <button type="button" onClick={onAttachments} className={cn(icon, "w-auto gap-1 px-1.5 text-xs font-medium")} aria-label={n === 1 ? t("common.openNamed", { name: v.attachments[0]!.title }) : t("bookings.bookingCard.openAttachments2", { n })}>
               <Paperclip /> {n}
             </button>
           </Tooltip>

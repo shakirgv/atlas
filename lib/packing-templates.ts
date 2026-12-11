@@ -20,7 +20,7 @@ export const TRIP_TYPE_LABEL: Record<TripType, string> = {
   solo: "Solo",
   with_others: "With others",
   get short() { return tr("packing.templateTools.tripTypes.short"); },
-  long: "Long (2 weeks or more)",
+  get long() { return tr("lib.packingTemplates.long2WeeksMore"); },
   multi_country: "Several countries",
 };
 

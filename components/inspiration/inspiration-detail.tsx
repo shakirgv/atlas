@@ -114,7 +114,7 @@ export function InspirationDetail({
         {item.author ? <span>· {item.author}</span> : null}
         {item.url ? (
           <a href={item.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex items-center gap-1 text-accent hover:underline">
-            Open original <ExternalLink className="size-3.5" />
+            {tx("inspiration.inspirationDetail.openOriginal")} <ExternalLink className="size-3.5" />
           </a>
         ) : null}
       </div>

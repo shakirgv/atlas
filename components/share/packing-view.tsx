@@ -16,7 +16,7 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
         {view.dateLine ? <p className="num mt-2 text-sm text-white/85">{view.dateLine}</p> : null}
         {view.subtitle === "Packing list" && view.total > 0 ? (
           <p className="num mt-3 text-sm text-white/90">
-            {percent}% packed · {view.packed} of {view.total}
+            {t("share.packingView.packed", { percent, packed: view.packed, total: view.total })}
           </p>
         ) : null}
       </header>
@@ -31,7 +31,7 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
                   <span
                     className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded border", i.state === "packed" ? "border-visited bg-visited text-white" : "border-border")}
                     role="img"
-                    aria-label={i.state === "packed" ? t("packing.states.packed") : i.state === "to_buy" ? t("packing.states.toBuy") : "Not packed yet"}
+                    aria-label={i.state === "packed" ? t("packing.states.packed") : i.state === "to_buy" ? t("packing.states.toBuy") : t("share.packingView.notPackedYet")}
                   >
                     {i.state === "packed" ? <Check className="size-3" /> : null}
                   </span>

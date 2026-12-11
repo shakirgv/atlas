@@ -81,7 +81,7 @@ function Section({
             variant="ghost"
             size="icon-sm"
             aria-label={done ? t("packing.list.untickAll", { group: group.title }) : t("packing.list.tickAll", { group: group.title })}
-            title={done ? "Untick all" : group.tasks ? "Mark all done" : "Check all"}
+            title={done ? t("packing.packingList.untickAll") : group.tasks ? t("packing.packingList.markAllDone") : t("packing.packingList.checkAll")}
             onClick={() => setState(group.items.filter((i) => (done ? true : itemState(i) !== "packed")).map((i) => i.id), done ? "ready" : "packed")}
           >
             <CheckCheck />

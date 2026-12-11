@@ -437,7 +437,7 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
                 <DropdownMenuItem
                   className="text-danger"
                   onSelect={async () => {
-                    if (!(await confirm({ title: t("collections.custom.deleteTitle", { name: collection.name }), description: `Its ${collection.items.length} items go with it. Your places stay.`, confirmLabel: t("collections.custom.delete") }))) return;
+                    if (!(await confirm({ title: t("collections.custom.deleteTitle", { name: collection.name }), description: t("stats.collectionsView.itsItemsGoPlacesStay", { itemsCount: collection.items.length }), confirmLabel: t("collections.custom.delete") }))) return;
                     start(async () => {
                       const res = await deleteCollection(collection.id);
                       if (!res.ok) return void toast.error(res.error);

@@ -116,7 +116,7 @@ export function MemoryCard({
   return (
     <article id={`memory-${m.id}`} className={cn("card scroll-mt-28 overflow-hidden transition-shadow", highlighted && "ring-2 ring-accent")}>
       {main && (
-        <CardPhoto photo={main} alt={main.caption ?? m.title ?? ""} onClick={onPhotos} label={photos.length > 1 ? `Open ${photos.length} photos` : tx("memories.card.openPhoto")}>
+        <CardPhoto photo={main} alt={main.caption ?? m.title ?? ""} onClick={onPhotos} label={photos.length > 1 ? tx("memories.memoryCard.openPhotos", { photosCount: photos.length }) : tx("memories.card.openPhoto")}>
           {photos.length > 1 && (
             <span className="absolute bottom-3 right-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur" data-testid="more-photos">
               <Images className="size-3.5" /> +{tr("units.photos", { count: photos.length - 1 })}
@@ -175,7 +175,7 @@ export function MemoryCard({
                   destructive
                   onSelect={async () => {
                     const own = m.photos.filter((p) => p.entity_type === "memory").length;
-                    if (!(await confirm({ title: tx("memories.card.deleteTitle"), description: own ? `Its ${tr("units.photos", { count: own })} will be deleted too.` : undefined, confirmLabel: tx("memories.card.deleteAction") }))) return;
+                    if (!(await confirm({ title: tx("memories.card.deleteTitle"), description: own ? tx("memories.memoryCard.itsWillDeletedToo", { photos: tr("units.photos", { count: own }) }) : undefined, confirmLabel: tx("memories.card.deleteAction") }))) return;
                     start(async () => {
                       const res = await deleteMemory(m.id);
                       if (!res.ok) toast.error(res.error);

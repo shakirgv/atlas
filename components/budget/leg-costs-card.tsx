@@ -53,7 +53,7 @@ export function LegCostsCard({ legs, money, tripId, tripCountryId, baseCurrency,
   if (!legs.length) return null;
   const warning = unpricedWarning(unpricedLegs(legs));
   return (
-    <section className="card p-4" aria-label="Getting here and back">
+    <section className="card p-4" aria-label={t("budget.legCostsCard.gettingHereBack")}>
       <div className="flex items-center gap-2">
         <Route className="size-4 text-accent" />
         <h3 className="font-semibold">Getting here &amp; back</h3>

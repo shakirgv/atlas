@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 /**
  * TomTom map pictures for the exports (poster, recap, stats card, slideshow outro): a hidden MapLibre map is set to
  * a camera, waits until every tile is drawn, and hands back its canvas as an image. Pictures are made one at a time
@@ -141,7 +142,7 @@ async function render(req: SnapshotRequest): Promise<string> {
     if (req.fills) await addCountryFills(map, req.fills, req.fillOpacity ?? 0.5);
     await mapFrameReady(map, undefined, 15_000, 0);
     const blob = await new Promise<Blob | null>((resolve) => map.getCanvas().toBlob(resolve, "image/jpeg", 0.92));
-    if (!blob) throw new Error("The map could not be drawn.");
+    if (!blob) throw new Error(tr("map.mapSnapshot.mapCouldNotDrawn"));
     return URL.createObjectURL(blob);
   } finally {
     map.remove();

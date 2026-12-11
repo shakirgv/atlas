@@ -151,6 +151,7 @@ export function WithdrawDialog({ wallet, baseCurrency, trips, defaultTripId, ...
 
 /** The exchange against the market rate: the effective rate, the market one, and what the difference cost. */
 function ExchangeNote({ given, givenCurrency, received, receivedCurrency, baseCurrency }: { given: number; givenCurrency: string; received: number; receivedCurrency: string; baseCurrency: string }) {
+  const t = useTranslations();
   const { rates } = useRates(givenCurrency, givenCurrency !== receivedCurrency);
   const { rates: baseRates } = useRates(baseCurrency, givenCurrency !== baseCurrency);
   const market = rateToBase(rates, receivedCurrency);
@@ -176,7 +177,7 @@ function ExchangeNote({ given, givenCurrency, received, receivedCurrency, baseCu
               Exchange fee ≈ {fee.feeBase !== null ? formatMoney(fee.feeBase, baseCurrency) : formatMoney(fee.feeGiven, givenCurrency)} ({fee.pct}%)
             </span>
           ) : (
-            <span className="font-medium text-visited">At or better than the market rate.</span>
+            <span className="font-medium text-visited">{t("cash.cashDialogs.betterThanMarketRate")}</span>
           )}
         </>
       ) : (
@@ -211,7 +212,7 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurr
   };
 
   return (
-    <Shell {...common} title={t("cash.exchangeTitle")} description="What you gave and what you got: the difference from the market rate is the real fee." formId="exchange-form" pending={pending} submit={t("cash.saveExchange")}>
+    <Shell {...common} title={t("cash.exchangeTitle")} description={t("cash.cashDialogs.whatGaveWhatGotDifference")} formId="exchange-form" pending={pending} submit={t("cash.saveExchange")}>
       <form id="exchange-form" onSubmit={submit} className="flex flex-col gap-4 pb-2">
         <div className="grid grid-cols-[1fr_7rem] gap-2">
           <Field label={t("cash.iGave")} htmlFor="x-from" hint={overdraw ? t("cash.moreThanWallet", { amount: formatMoney(from.balance, from.currency) }) : undefined}>

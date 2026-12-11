@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Reading a Google Maps export in the browser: Takeout "Saved Places.json" (GeoJSON), My Maps KML or KMZ, and the
  * CSV of a saved list. Nothing here sends the file anywhere. Pure, so every format and edge is tested.
@@ -132,7 +133,7 @@ export async function kmlFromKmz(buffer: ArrayBuffer): Promise<string> {
       break;
     }
   }
-  if (eocd < 0) throw new Error("This is not a valid KMZ file.");
+  if (eocd < 0) throw new Error(tr("lib.googleImport.notValidKmzFile"));
   const entries = view.getUint16(eocd + 10, true);
   let p = view.getUint32(eocd + 16, true);
   for (let n = 0; n < entries; n++) {
@@ -149,11 +150,11 @@ export async function kmlFromKmz(buffer: ArrayBuffer): Promise<string> {
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     const data = bytes.subarray(start, start + compressed);
     if (method === 0) return new TextDecoder().decode(data);
-    if (method !== 8) throw new Error("This KMZ uses a compression Atlas can't read.");
+    if (method !== 8) throw new Error(tr("lib.googleImport.kmzUsesCompressionAtlasCant"));
     const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     return new TextDecoder().decode(await new Response(stream).arrayBuffer());
   }
-  throw new Error("No KML found inside this KMZ.");
+  throw new Error(tr("lib.googleImport.noKmlFoundInsideKmz"));
 }
 
 /* --------------------------------------------------------------- CSV */

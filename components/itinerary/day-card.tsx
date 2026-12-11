@@ -216,7 +216,7 @@ export function DayCard({
                 <DropdownMenuItem
                   destructive
                   onSelect={async () => {
-                    if (!(await confirm({ title: tx("itinerary.day.deleteTitle", { number: day.day_number }), description: items.length ? `Its ${items.length} stop(s) will be deleted too.` : undefined, confirmLabel: tx("itinerary.day.delete") }))) return;
+                    if (!(await confirm({ title: tx("itinerary.day.deleteTitle", { number: day.day_number }), description: items.length ? tx("itinerary.dayCard.itsStopSWillDeleted", { itemsCount: items.length }) : undefined, confirmLabel: tx("itinerary.day.delete") }))) return;
                     start(async () => {
                       const r = await deleteDay(day.id);
                       if (!r.ok) toast.error(r.error);

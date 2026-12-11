@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -24,7 +25,7 @@ export async function addReceipts(userId: string, expenseId: string, files: File
       return 0;
     }
   }
-  if (metas.length < files.length) toast.error(`${files.length - metas.length} receipt(s) could not be uploaded`);
+  if (metas.length < files.length) toast.error(tr("budget.receipts.receiptSCouldNotUploaded", { metasCount: files.length - metas.length }));
   return metas.length;
 }
 

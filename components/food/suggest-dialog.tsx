@@ -70,7 +70,7 @@ export function SuggestDishesDialog({ countryCode, onClose }: { countryCode: str
             {t("common.discard")}
           </Button>
           <Button onClick={save} disabled={pending || !list || count === 0}>
-            {pending ? t("food.suggest.adding") : count === 1 ? "Add 1 dish" : `Add ${count} dishes`}
+            {pending ? t("food.suggest.adding") : count === 1 ? t("food.suggestDialog.add1Dish") : t("food.suggestDialog.addDishes", { count })}
           </Button>
         </>
       }

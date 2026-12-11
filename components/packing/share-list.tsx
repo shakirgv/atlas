@@ -45,7 +45,7 @@ function ShareDialog({ onClose, shopping }: { onClose: () => void; shopping?: bo
         <label className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
           <span>
             Link is {share ? "on" : "off"}
-            <span className="block text-xs text-muted">{share ? "Turn it off and the link stops working at once." : "Turn it on to make a link."}</span>
+            <span className="block text-xs text-muted">{share ? t("packing.shareList.turnOffLinkStopsWorking") : t("packing.shareList.turnMakeLink")}</span>
           </span>
           <Switch checked={Boolean(share)} disabled={pending} onCheckedChange={(v) => save(v ? "new" : "off")} aria-label={t("packing.share.on")} />
         </label>

@@ -130,7 +130,7 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [], tabs 
             {tx("stats.worldSummary", { countries: c.visited, continents: v.continentsVisited })}
           </p>
           <p className="rounded-full bg-accent-soft px-3 py-1 text-sm font-medium text-accent">
-            {v.milestone ? `Next goal: ${tr("units.countries", { count: v.milestone.target })} · ${v.milestone.toGo} to go` : tx("stats.everyCountry")}
+            {v.milestone ? tx("stats.statsView.nextGoalGo", { countries: tr("units.countries", { count: v.milestone.target }), toGo: v.milestone.toGo }) : tx("stats.everyCountry")}
           </p>
         </section>
       </div>

@@ -119,13 +119,13 @@ export function CityPlaces({ places, links, dayOf, days, onSchedule }: { places:
         {rows.length ? (
           <div id="city-places" data-testid="city-places" className={cn("card flex flex-col gap-2 p-2", long && expanded && "max-h-[min(60vh,36rem)] overflow-y-auto overscroll-contain")}>
             {unscheduled.length > 0 && (
-              <div role="group" aria-label="Unscheduled places" data-testid="unscheduled-places">
+              <div role="group" aria-label={t("cities.cityPlaces.unscheduledPlaces")} data-testid="unscheduled-places">
                 <h3 className="num px-2 pb-1 pt-1.5 text-xs font-medium uppercase tracking-wide text-muted">{t("cities.places.unscheduled", { count: unscheduledTotal })}</h3>
                 <div className="flex flex-col">{unscheduled.map(row)}</div>
               </div>
             )}
             {scheduled.length > 0 && (
-              <div role="group" aria-label="Scheduled places">
+              <div role="group" aria-label={t("cities.cityPlaces.scheduledPlaces")}>
                 {unscheduled.length > 0 && <h3 className="num px-2 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-muted">Scheduled ({visible.length - unscheduledTotal})</h3>}
                 <div className="flex flex-col">{scheduled.map(row)}</div>
               </div>

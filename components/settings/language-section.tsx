@@ -178,7 +178,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
                   </button>
                 </p>
               ) : null}
-              {help ? <p className="mb-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">{isWindows() ? "Windows: Settings → Time & language → Speech → Add voices, pick the language, then reload Atlas." : "Add a text-to-speech voice for the language in your system's language or accessibility settings, then reload Atlas."}</p> : null}
+              {help ? <p className="mb-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">{isWindows() ? "Windows: Settings → Time & language → Speech → Add voices, pick the language, then reload Atlas." : t("settings.languageSection.addTextSpeechVoiceLanguage")}</p> : null}
               {mine.length ? (
                 <ul className="divide-y divide-border">
                   {mine.map((c) => (
@@ -189,7 +189,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
                 <EmptyState>{t("settings.languageFields.noLanguages")}</EmptyState>
               )}
               <Button variant="link" size="sm" className="mt-1 px-0" onClick={() => setShowAll((s) => !s)} aria-expanded={showAll}>
-                {showAll ? "Hide other languages" : t("settings.languageFields.showAllLanguages", { count: others.length })}
+                {showAll ? t("settings.languageSection.hideOtherLanguages") : t("settings.languageFields.showAllLanguages", { count: others.length })}
               </Button>
               {showAll ? (
                 <ul className="divide-y divide-border">

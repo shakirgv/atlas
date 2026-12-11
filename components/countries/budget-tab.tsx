@@ -315,7 +315,7 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
           <Local amount={estimated} fx={fx} />
           {legWarning && <p className="mt-1 text-xs text-[#b57a14] dark:text-planned">{legWarning}</p>}
         </Tile>
-        <Tile label={t("countries.detail.spent")} value={money(spentTotal)} note={cap ? `${Math.round((spentTotal / cap) * 100)}% of the cap` : undefined}>
+        <Tile label={t("countries.detail.spent")} value={money(spentTotal)} note={cap ? t("countries.budgetTab.cap", { round: Math.round((spentTotal / cap) * 100) }) : undefined}>
           <Local amount={spentTotal} fx={fx} />
           {cap > 0 && <Progress className="mt-2" value={(spentTotal / cap) * 100} color={spentTotal > cap ? "var(--danger)" : "var(--visited)"} />}
         </Tile>
@@ -357,9 +357,9 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
         </div>
         {onlyCity && (
           <p className="mt-4 flex flex-wrap items-center gap-2 text-sm" data-testid="budget-city-filter">
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 font-medium">Showing {cities.find((c) => c.id === onlyCity)?.name}</span>
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 font-medium">{t("countries.budgetTab.showing", { find: cities.find((c) => c.id === onlyCity)?.name ?? "" })}</span>
             <button type="button" onClick={() => setOnlyCity(null)} className="font-medium text-accent">
-              Show all cities
+              {t("countries.budgetTab.showAllCities")}
             </button>
           </p>
         )}

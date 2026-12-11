@@ -68,7 +68,7 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input
               id="home-search"
-              aria-label="Search your home city"
+              aria-label={tx("settings.homeSection.searchHomeCity")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onFocus={() => setFocused(true)}

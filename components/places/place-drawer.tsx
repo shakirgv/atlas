@@ -72,7 +72,7 @@ function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days
   if (!country || !days.length) {
     return (
       <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3 text-sm" data-testid="add-to-itinerary">
-        <p className="text-muted">{country?.name ? `${country.name} has no itinerary days yet.` : "This country has no itinerary days yet."} Create them in the planner, then schedule this place.</p>
+        <p className="text-muted">{country?.name ? t("places.placeDrawer.hasNoItineraryDaysYet", { name: country.name }) : t("places.placeDrawer.countryHasNoItineraryDays")} Create them in the planner, then schedule this place.</p>
         {country && (
           <Button asChild size="sm" variant="secondary" className="self-start">
             <Link href={`/itinerary?country=${country.id}`}>

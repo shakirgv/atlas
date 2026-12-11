@@ -49,7 +49,7 @@ async function reencode(blob: Blob, side: number, quality: number): Promise<Blob
   canvas.height = h;
   canvas.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
   bmp.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't process this image"))), "image/webp", quality));
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr("lib.upload.couldntProcessImage")))), "image/webp", quality));
 }
 
 /** Compression may hand back the input untouched (when it's already small): then it is re-encoded, so no metadata survives. */

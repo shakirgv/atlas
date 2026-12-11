@@ -174,7 +174,7 @@ export function ToTryHere({ countryCode, cityId, cityName, dishes, photos, aiOn,
         <h2 className="flex items-center gap-2 text-xl font-semibold">
           <UtensilsCrossed className="size-5 text-accent" aria-hidden /> {t("food.toTryHere.title")}
         </h2>
-        {triedHere.length > 0 && <span className="text-sm text-muted">{triedHere.length === 1 ? `1 tried in ${cityName}` : `${triedHere.length} tried in ${cityName}`}</span>}
+        {triedHere.length > 0 && <span className="text-sm text-muted">{triedHere.length === 1 ? t("food.mustTry.n1Tried", { cityName }) : t("food.mustTry.tried", { triedHereCount: triedHere.length, cityName })}</span>}
       </div>
       {toTry.length === 0 ? (
         <div className="flex flex-col items-start gap-3">

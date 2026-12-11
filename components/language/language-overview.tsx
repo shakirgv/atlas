@@ -42,7 +42,7 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
       </div>
       {plan.status !== "done" && (
         <p className="text-sm">
-          Plan: <span className="font-semibold">{plan.perDay} new phrases a day</span>
+          Plan: <span className="font-semibold">{t("language.languageOverview.newPhrasesDay", { perDay: plan.perDay })}</span>
           {l.phraseCount < plan.target ? ` · add ${plan.target - l.phraseCount} more phrases to the phrasebook first` : ""}
         </p>
       )}

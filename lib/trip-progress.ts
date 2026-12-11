@@ -74,8 +74,8 @@ export function dateProblems(countries: DateCountry[], start: string, end: strin
   const valid: (DateCountry & { arrive_date: string; depart_date: string })[] = [];
   for (const c of sorted) {
     if (!c.arrive_date || !c.depart_date) issues.push({ text: `${c.flag} ${c.name} has no ${!c.arrive_date && !c.depart_date ? "dates" : !c.arrive_date ? "arrival date" : "departure date"}`, countryId: c.id });
-    else if (c.depart_date < c.arrive_date) issues.push({ text: `${c.flag} ${c.name} ends before it starts`, countryId: c.id });
-    else if (c.arrive_date < start || c.depart_date > end) issues.push({ text: `${c.flag} ${c.name} is outside the trip dates`, countryId: c.id });
+    else if (c.depart_date < c.arrive_date) issues.push({ text: tr("lib.tripProgress.endsBeforeStarts", { flag: c.flag, name: c.name }), countryId: c.id });
+    else if (c.arrive_date < start || c.depart_date > end) issues.push({ text: tr("lib.tripProgress.outsideTripDates", { flag: c.flag, name: c.name }), countryId: c.id });
     else {
       valid.push(c as DateCountry & { arrive_date: string; depart_date: string });
       continue;
@@ -164,7 +164,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
     key: "cities",
     label: tr("common.addCities"),
     state: stateOf(covered, sorted.length),
-    hint: !sorted.length ? tr("trips.steps.cities.needCountry") : bare ? `${bare.flag} ${bare.name} has no city yet` : tr("trips.steps.cities.complete"),
+    hint: !sorted.length ? tr("trips.steps.cities.needCountry") : bare ? tr("lib.tripProgress.hasNoCityYet", { flag: bare.flag, name: bare.name }) : tr("trips.steps.cities.complete"),
     count: sorted.length ? { done: covered, total: sorted.length } : null,
     href: bare ? `/countries/${bare.id}` : base,
   });
@@ -194,7 +194,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
     key: "days",
     label: tr("trips.steps.days.label"),
     state: !tripDays ? "todo" : planned >= needed ? "done" : planned ? "partial" : "todo",
-    hint: !tripDays ? tr("trips.steps.days.needDates") : planned >= needed ? `${planned} of ${tr("units.days", { count: tripDays })} planned` : `Plan at least ${needed} of ${tr("units.days", { count: tripDays })}`,
+    hint: !tripDays ? tr("trips.steps.days.needDates") : planned >= needed ? tr("lib.tripProgress.planned", { planned, days: tr("units.days", { count: tripDays }) }) : tr("lib.tripProgress.planLeast", { needed, days: tr("units.days", { count: tripDays }) }),
     count: tripDays ? { done: planned, total: tripDays } : null,
     href: `${base}?tab=itinerary${unplanned ? `&country=${unplanned.id}` : ""}`,
   });
@@ -243,7 +243,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
       label: tr("trips.steps.packing.label"),
       state: !due ? "not_due" : ratio >= PACKED_SHARE ? "done" : packed ? "partial" : "todo",
       hint: !due
-        ? `Not yet due: counts from ${tr("units.days", { count: PACKING_DUE_DAYS })} before you leave`
+        ? tr("lib.tripProgress.notYetDueCountsFrom", { days: tr("units.days", { count: PACKING_DUE_DAYS }) })
         : packing.length
           ? `${ps.packed} of ${ps.total} packed${ps.beforeYouGo.total ? `, ${ps.beforeYouGo.done} of ${ps.beforeYouGo.total} “Before you go” done` : ""}`
           : tr("trips.steps.packing.start"),
@@ -263,7 +263,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
         key: "documents",
         label: tr("trips.steps.documents.label"),
         state: stateOf(filled, total),
-        hint: !missing.length ? tr("trips.progress.docsAllSaved") : missing.length === 1 ? tr("trips.progress.docsMissingOne", { document: missing[0]!.label }) : `${missing.length} required documents missing`,
+        hint: !missing.length ? tr("trips.progress.docsAllSaved") : missing.length === 1 ? tr("trips.progress.docsMissingOne", { document: missing[0]!.label }) : tr("lib.tripProgress.requiredDocumentsMissing", { missingCount: missing.length }),
         count: { done: filled, total },
         href: `${base}?tab=documents`,
         issues: missing.slice(0, 6).map((x) => x.label),

@@ -218,7 +218,7 @@ export default async function DashboardPage() {
         id: `docs-missing-${trip.id}`,
         level: "warning",
         kind: "document",
-        title: missing.length === 1 ? tx("dashboard.alerts.docsMissingOne", { trip: trip.title, document: missing[0]!.label }) : `${missing.length} required documents missing for ${trip.title}`,
+        title: missing.length === 1 ? tx("dashboard.alerts.docsMissingOne", { trip: trip.title, document: missing[0]!.label }) : tx("pages.root.requiredDocumentsMissing", { missingCount: missing.length, title: trip.title }),
         detail: [...new Set(missing.map((x) => x.label.replace(/:.*$/, "")))].slice(0, 4).join(", "),
         href: countryTabHref(missing[0]!.countryId, "documents"),
         action: tx("dashboard.alerts.openDocuments"),

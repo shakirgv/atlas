@@ -81,7 +81,7 @@ function AllCountries({ rows, currency, onOpenChange }: { rows: BarRow[]; curren
   const offsets = useMemo(() => offsetsOf(list.map(() => ROW_HEIGHT)), [list]);
   const { from, to } = visibleRange(offsets, scrollTop, viewHeight);
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} title={`All ${tr("units.countries", { count: rows.length })}`} description={t("budget.countryChart.allDescription")}>
+    <ResponsiveDialog open onOpenChange={onOpenChange} title={t("budget.countryChart.all", { countries: tr("units.countries", { count: rows.length }) })} description={t("budget.countryChart.allDescription")}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-40 flex-1">

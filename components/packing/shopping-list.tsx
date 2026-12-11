@@ -31,7 +31,7 @@ export function ShoppingList() {
       {!groups.length ? (
         <div className="card flex flex-col items-center gap-2 p-8 text-center">
           <ShoppingCart className="size-6 text-muted" aria-hidden />
-          <p className="text-sm text-muted">Nothing to buy. Use “Mark ‘To buy’” in an item’s menu (or long-press it on a phone).</p>
+          <p className="text-sm text-muted">{t("packing.shoppingList.nothingBuyUseMarkBuy")}</p>
         </div>
       ) : (
         <div className="columns-1 gap-4 md:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">

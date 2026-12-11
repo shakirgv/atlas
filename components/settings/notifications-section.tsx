@@ -47,7 +47,7 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
   };
   const test = async () => {
     const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
-    const opts = { body: "This is how Atlas reminders look on this device.", tag: "atlas-test" };
+    const opts = { body: tx("settings.notificationsSection.howAtlasRemindersLookDevice"), tag: "atlas-test" };
     if (reg) await reg.showNotification("Atlas test notification", opts);
     else new Notification("Atlas test notification", opts);
   };
@@ -59,7 +59,7 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
   };
   /** Language practice is stored with the Language settings, where the reminder has always lived. */
   const savePractice = (patch: Partial<LanguageSettings>) => {
-    if (!practice) return Promise.resolve({ ok: false, error: "Language settings aren't loaded" });
+    if (!practice) return Promise.resolve({ ok: false, error: tx("settings.notificationsSection.languageSettingsArentLoaded") });
     const before = practice;
     const next = { ...practice, ...patch };
     setPractice(next);
@@ -119,7 +119,7 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
                   <div className="text-xs text-muted">{meta.hint}</div>
                   {notifyOn && meta.timing?.unit === "days" ? (
                     <label className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
-                      <BlurField id={`s-lead-${t}`} inputMode="numeric" aria-label={tx("settings.notifications.daysBeforeAria", { type: meta.label })} value={String(pref.lead ?? 3)} className="w-[72px]" inputClassName="h-8 max-md:h-9" validate={(v) => (/^\d+$/.test(v) && Number(v) >= meta.timing!.min && Number(v) <= meta.timing!.max ? null : `${meta.timing!.min}–${meta.timing!.max} days`)} onCommit={(v) => commit({ notify: { [t]: { lead: Number(v) } } })} />
+                      <BlurField id={`s-lead-${t}`} inputMode="numeric" aria-label={tx("settings.notifications.daysBeforeAria", { type: meta.label })} value={String(pref.lead ?? 3)} className="w-[72px]" inputClassName="h-8 max-md:h-9" validate={(v) => (/^\d+$/.test(v) && Number(v) >= meta.timing!.min && Number(v) <= meta.timing!.max ? null : tx("settings.notificationsSection.days", { min: meta.timing!.min, max: meta.timing!.max }))} onCommit={(v) => commit({ notify: { [t]: { lead: Number(v) } } })} />
                       days before
                     </label>
                   ) : null}
@@ -133,7 +133,7 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
                         inputClassName="h-8 max-md:h-9"
                         validate={(v) => {
                           const n = v.split(/[,\s]+/).filter(Boolean);
-                          return n.length >= 1 && n.length <= 5 && n.every((x) => /^\d+$/.test(x) && Number(x) >= 1 && Number(x) <= 365) ? null : "Up to 5 numbers, 1–365";
+                          return n.length >= 1 && n.length <= 5 && n.every((x) => /^\d+$/.test(x) && Number(x) >= 1 && Number(x) <= 365) ? null : tx("settings.notificationsSection.up5Numbers1365");
                         }}
                         onCommit={(v) => commit({ notify: { [t]: { leads: [...new Set(v.split(/[,\s]+/).filter(Boolean).map(Number))].sort((a, b) => b - a) } } })}
                       />

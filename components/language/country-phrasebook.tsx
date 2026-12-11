@@ -120,7 +120,7 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
     start(async () => {
       const res = await addEssentialPhrases(g.code);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${tr("units.phrases", { count: res.data.added })} to the ${g.name} phrasebook`);
+      toast.success(t("language.countryPhrasebook.addedPhrasebook", { phrases: tr("units.phrases", { count: res.data.added }), name: g.name }));
       await onChanged();
     });
 

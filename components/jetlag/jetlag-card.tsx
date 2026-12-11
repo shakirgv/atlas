@@ -363,7 +363,7 @@ function ProposalsDialog({ plan, tripId, dayDates, onClose }: { plan: Plan; trip
             {t("common.cancel")}
           </Button>
           <Button onClick={apply} disabled={pending || !count}>
-            {pending && <Loader2 className="animate-spin" />} {count === 1 ? "Add 1 stop" : `Add ${count} stops`}
+            {pending && <Loader2 className="animate-spin" />} {count === 1 ? t("jetlag.jetlagCard.add1Stop") : t("jetlag.jetlagCard.addStops", { count })}
           </Button>
         </>
       }

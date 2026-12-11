@@ -76,7 +76,7 @@ export function AchievementsCard({ badges, year, yearLabel }: { badges: BadgeSta
         <p className="text-sm text-muted">
           {earned} of {badges.length} earned{yearLabel === "All time" ? "" : ` by the end of ${yearLabel}`} ·{" "}
           <Link href={achievementsHref(year)} className="font-medium text-accent hover:underline">
-            All achievements →
+            {t("stats.statsCollection.allAchievements")}
           </Link>
         </p>
       </div>

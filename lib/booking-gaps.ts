@@ -100,7 +100,7 @@ export function bookingGaps({
         kind: "stay",
         key: `stay-${s.key}-${first}`,
         title: s.name,
-        detail: `${tr("units.nights", { count: run.length })} not covered (${fmtRangeCompact(first, end)})`,
+        detail: tr("lib.bookingGaps.notCovered", { nights: tr("units.nights", { count: run.length }), range: fmtRangeCompact(first, end) }),
         date: first,
         end,
         nights: run.length,

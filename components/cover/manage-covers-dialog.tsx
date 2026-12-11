@@ -225,7 +225,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
     if (savedCount) await api.refresh().catch(() => undefined);
     setSaving(false);
     if (savedCount === items.length) toast.success(`${tr("units.covers", { count: savedCount })} updated`);
-    else toast.error(`${tr("units.covers", { count: items.length - savedCount })} could not be saved`, { description: t("covers.manage.retryRows") });
+    else toast.error(t("covers.manageCoversDialog.couldNotSaved", { covers: tr("units.covers", { count: items.length - savedCount }) }), { description: t("covers.manage.retryRows") });
   };
 
   const openItems = () => allRows.flatMap((row) => {
@@ -387,7 +387,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
               ))}
             </div>
           ) : !visible.length ? (
-            <p className="py-10 text-center text-sm text-muted">{rows[tab].length ? t("covers.manage.nothingMatches") : tab === "country" ? t("covers.manage.noCountries") : `No ${kindMeta.plural} yet.`}</p>
+            <p className="py-10 text-center text-sm text-muted">{rows[tab].length ? t("covers.manage.nothingMatches") : tab === "country" ? t("covers.manage.noCountries") : t("covers.manageCoversDialog.noYet", { plural: kindMeta.plural })}</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {visible.map((row) => {

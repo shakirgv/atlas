@@ -144,7 +144,7 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
           if (!res.ok) return void toast.error(res.error ?? t("packing.somethingWrong"));
           if (done) toast.success(done);
         } catch (e) {
-          toast.error(isNetworkError(e) ? "You're offline. This change needs a connection." : t("packing.somethingWrong"));
+          toast.error(isNetworkError(e) ? t("packing.store.youreOfflineChangeNeedsConnection") : t("packing.somethingWrong"));
         }
       }),
     [],
@@ -214,7 +214,7 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
             return void toast.error(res.error ?? t("packing.somethingWrong"));
           }
           const rows = res.data.rows;
-          toast.success(rows.length === 1 ? t("packing.deletedOne", { name: rows[0]!.label }) : `Deleted ${tr("units.items", { count: rows.length })}`, {
+          toast.success(rows.length === 1 ? t("packing.deletedOne", { name: rows[0]!.label }) : t("packing.store.deleted", { items: tr("units.items", { count: rows.length }) }), {
             action: { label: t("common.undo"), onClick: () => run(() => restorePackingItems(rows), rows.length === 1 ? "Item restored" : "Items restored") },
           });
         } catch {
@@ -233,7 +233,7 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
           const res = await addPackingItems(tripId, list);
           if (!res.ok) return void toast.error(res.error ?? t("packing.somethingWrong"));
           if (res.data.warning) toast.warning(res.data.warning);
-          else if (res.data.added === 0) toast.info(list.length === 1 ? "It's on the list already" : "They're all on the list already");
+          else if (res.data.added === 0) toast.info(list.length === 1 ? t("packing.store.itsListAlready") : t("packing.store.theyreAllListAlready"));
         } catch {
           toast.error(t("packing.offlineAdd"));
         }
@@ -249,10 +249,10 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
     const sent = queue;
     syncPackingChanges(sent)
       .then((res) => {
-        if (!res.ok) return void toast.error(res.error ?? "Couldn't sync the packing list");
+        if (!res.ok) return void toast.error(res.error ?? t("packing.store.couldntSyncPackingList"));
         const left = readQueue(tripId).filter((c) => !sent.some((s) => s.id === c.id && s.field === c.field && s.at === c.at));
         writeQueue(tripId, left);
-        toast.success(`Synced ${tr("units.offlineChanges", { count: sent.length })}`);
+        toast.success(t("packing.store.synced", { offlineChanges: tr("units.offlineChanges", { count: sent.length }) }));
         router.refresh();
       })
       .catch(() => {

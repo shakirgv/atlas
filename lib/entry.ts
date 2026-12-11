@@ -164,7 +164,7 @@ export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive:
 
   const allowed = req?.allowed_stay_days;
   const planned = daysBetween(arrive, depart);
-  if (allowed && planned > allowed) out.push({ id: "stay", level: "danger", label: `Planned ${tr("units.days", { count: planned })}, allowed ${allowed}` });
+  if (allowed && planned > allowed) out.push({ id: "stay", level: "danger", label: tr("lib.entry.plannedAllowed", { days: tr("units.days", { count: planned }), allowed }) });
 
   if (status === "rejected" && upcoming) out.push({ id: "rejected", level: "danger", label: tr("entry.warnings.rejected") });
 

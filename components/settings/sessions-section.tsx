@@ -21,7 +21,7 @@ export function SessionsSection() {
   const others = data?.sessions.filter((s) => !s.current) ?? [];
 
   return (
-    <SettingsSection id="sessions" icon={MonitorSmartphone} title={t("settings.sessions.title")} description="Where you're signed in. Atlas is a private, single-account app: sign-ups are disabled." status={data && !data.migrationNeeded ? <StatusChip>{t("settings.sessions.activeCount", { count: data.sessions.length })}</StatusChip> : null}>
+    <SettingsSection id="sessions" icon={MonitorSmartphone} title={t("settings.sessions.title")} description={t("settings.sessionsSection.whereYoureSignedAtlasPrivate")} status={data && !data.migrationNeeded ? <StatusChip>{t("settings.sessions.activeCount", { count: data.sessions.length })}</StatusChip> : null}>
       <SettingRow full label={t("settings.sessions.devices")} hint={t("settings.sessions.devicesHint")}>
         {!data ? (
           <Loader2 className="size-4 animate-spin text-muted" />

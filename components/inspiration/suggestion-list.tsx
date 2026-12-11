@@ -153,7 +153,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
             ) : null}
             {s.status === "pending" && !s.cityId ? <span className="rounded-full bg-ink/5 px-2 py-0.5 font-medium text-muted">{t("inspiration.notInTrip")}</span> : null}
             {s.status === "pending" && city ? <span className="rounded-full bg-ink/5 px-2 py-0.5 font-medium text-muted">{city.tripTitle}</span> : null}
-            {s.status === "pending" && match ? <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium">Already in your places: {match.name}</span> : null}
+            {s.status === "pending" && match ? <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium">{t("inspiration.suggestionList.alreadyPlaces", { name: match.name })}</span> : null}
             {s.status === "added" || s.status === "linked" ? (
               <a href={`/places?open=${s.placeId}`} className="rounded-full bg-success/10 px-2 py-0.5 font-medium text-success hover:underline">
                 {STATUS_TEXT[s.status]}

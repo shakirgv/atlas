@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import "server-only";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
@@ -18,7 +19,7 @@ function ok<T>(r: ActionResult<T>): T {
 
 function one<T>(r: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (r.error) throw new Error(r.error.message);
-  if (r.data == null) throw new Error("Not found");
+  if (r.data == null) throw new Error(tr("errors.notFound"));
   return r.data;
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { CalendarCog } from "lucide-react";
 import { updateSettings } from "@/actions/settings";
@@ -12,7 +13,7 @@ import { usePrefs } from "./use-prefs";
 import { VisaSuggestionsToggle } from "./visa-suggestions-toggle";
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-const wholeIn = (min: number, max: number, unit: string) => (v: string) => (/^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max ? null : `A whole number of ${unit}, ${min}–${max}`);
+const wholeIn = (min: number, max: number, unit: string) => (v: string) => (/^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max ? null : tr("settings.planningSection.wholeNumber", { unit, min, max }));
 
 /** Settings → Planning defaults: values the planner, packing, visas and memories start from. */
 export function PlanningSection({ initial, margin, visaOn, passportCountry }: { initial: Prefs; margin: number; visaOn: boolean; passportCountry: string | null }) {

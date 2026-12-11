@@ -101,7 +101,7 @@ export async function changeOfflinePassphrase(current: string | null, next: stri
   if (next.length < OFFLINE_MIN_PASSPHRASE) throw new Error(tr("documents.offline.tooShort", { min: OFFLINE_MIN_PASSPHRASE }));
   const existing = await run<Verifier | undefined>(META, "readonly", (s) => s.get("verifier"));
   if (!existing) return void (await unlockOffline(next));
-  if (!current) throw new Error("Enter the current passphrase.");
+  if (!current) throw new Error(tr("lib.offlineVault.enterCurrentPassphrase"));
   const oldKey = await unlockOffline(current);
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const newKey = await deriveKey(next, salt, OFFLINE_ITERATIONS);

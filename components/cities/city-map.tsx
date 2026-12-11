@@ -80,7 +80,7 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
             id: p.id,
             lat: p.lat,
             lng: p.lng,
-            label: on.length ? `${p.name} · Day ${on.join(", ")}` : `${p.name} · not scheduled`,
+            label: on.length ? `${p.name} · Day ${on.join(", ")}` : t("cities.cityMap.notScheduled", { name: p.name }),
             color: on.length ? dayColor(on[0]!) : UNSCHEDULED_COLOR,
             badge: <meta.icon />,
             popup: (
@@ -181,7 +181,7 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
           <BedDouble className="size-3.5" /> {t("enums.bookingType.hotel")}
         </li>
         <li className="flex items-center gap-1.5">
-          <Plane className="size-3.5" /> Arrival and departure
+          <Plane className="size-3.5" /> {t("cities.cityMap.arrivalDeparture")}
         </li>
       </ul>
       {pinPhotos.length > 0 && <PhotoLightbox photos={pinPhotos} index={photoIndex} onClose={() => setPhotoIndex(-1)} />}

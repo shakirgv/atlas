@@ -231,9 +231,10 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
 
 /** The stay's daily forecast: icon, low and high, chance of rain and wind. Presentational. */
 export function ForecastList({ days, reachesTo }: { days: ForecastDay[]; reachesTo: string | null }) {
+  const t = useTranslations();
   return (
     <div>
-      <ul className="flex flex-col divide-y divide-border" aria-label="Daily forecast">
+      <ul className="flex flex-col divide-y divide-border" aria-label={t("climate.climateCard.dailyForecast")}>
         {days.map((d) => {
           const w = weatherFromCode(d.code);
           return (
@@ -244,10 +245,10 @@ export function ForecastList({ days, reachesTo }: { days: ForecastDay[]; reaches
               </span>
               <w.icon className="size-5 text-accent" aria-label={w.label} />
               <span className="num text-xs text-muted">
-                <span className="inline-flex items-center gap-1" title="Chance of precipitation">
+                <span className="inline-flex items-center gap-1" title={t("climate.climateCard.chancePrecipitation")}>
                   <Droplets className="size-3" /> {d.rainChance != null ? `${Math.round(d.rainChance)}%` : "–"}
                 </span>
-                <span className="ml-3 inline-flex items-center gap-1" title="Highest wind">
+                <span className="ml-3 inline-flex items-center gap-1" title={t("climate.climateCard.highestWind")}>
                   <Wind className="size-3" /> {d.wind != null ? `${Math.round(d.wind)} km/h` : "–"}
                 </span>
               </span>
@@ -295,7 +296,7 @@ export function CityClimateCard({ lat, lng, arrive, depart, className }: { lat: 
         <ForecastList days={inStay} reachesTo={reaches} />
       ) : (
         <p className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-6 text-sm text-muted">
-          <CloudOff className="size-4 shrink-0" /> {forecast.failed ? "Forecast unavailable. It will try again next time." : "The forecast does not reach these dates yet."}
+          <CloudOff className="size-4 shrink-0" /> {forecast.failed ? t("climate.climateCard.forecastUnavailableWillTryAgain") : t("climate.climateCard.forecastDoesNotReachThese")}
         </p>
       )}
     </section>

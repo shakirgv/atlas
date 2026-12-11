@@ -52,7 +52,7 @@ function ago(end: string, today: string) {
 /** "64 days to go", "Day 3 of 14" or "Ended 2 months ago". Null without the dates to say it. */
 export function tripCountdown(trip: Pick<Dated, "start_date" | "end_date">, today: string): string | null {
   const { start_date: start, end_date: end } = trip;
-  if (end && end < today) return `Ended ${ago(end, today)}`;
+  if (end && end < today) return tr("lib.tripStatus.ended", { ago: ago(end, today) });
   if (!start) return null;
   if (start > today) {
     const left = differenceInCalendarDays(toDate(start)!, toDate(today)!);

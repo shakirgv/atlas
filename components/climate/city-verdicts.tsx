@@ -64,7 +64,7 @@ export function CityVerdicts({ stops }: { stops: ClimateStop[] }) {
                           <Thermometer className="size-3.5 text-muted" /> {fmtTemp(n.tmin, { unit: false })} to {fmtTemp(n.tmax)}
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <CloudRain className="size-3.5 text-muted" /> {n.wetDays === 1 ? "≈1 rain or snow day" : `≈${n.wetDays} rain or snow days`}
+                          <CloudRain className="size-3.5 text-muted" /> {n.wetDays === 1 ? t("climate.cityVerdicts.n1RainSnowDay") : t("climate.cityVerdicts.rainSnowDays", { wetDays: n.wetDays })}
                         </span>
                       </>
                     )}

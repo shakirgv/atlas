@@ -68,7 +68,7 @@ export function missingVoiceHint(code: string) {
   const name = languageName(code);
   return isWindows()
     ? tr("language.speechPack", { language: name })
-    : `No ${name} voice on this device. Add a ${name} text-to-speech voice in your system's language or accessibility settings, then reload.`;
+    : tr("lib.languageSpeech.noVoiceDeviceAddText", { name });
 }
 
 export const RATE_KEY = "atlas-tts-rate";

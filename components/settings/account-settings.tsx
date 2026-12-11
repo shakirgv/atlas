@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -17,19 +18,20 @@ import { autosave, BlurField, Segmented, SELECT_W, SettingRow, SettingsSection, 
 
 /** Expenses are recalculated in batches after a base currency change, with progress in one toast. */
 async function recalcWithProgress(total: number) {
-  const id = toast.loading(total ? `Recalculating totals… 0 of ${total}` : "Recalculating totals…");
+  const id = toast.loading(total ? tr("settings.accountSettings.recalculatingTotals0", { total }) : tr("settings.accountSettings.recalculatingTotals"));
   let offset = 0;
   for (let guard = 0; guard < 10_000; guard++) {
     const res = await recalcBaseAmounts(offset);
-    if (!res.ok) return void toast.error(`Recalculation stopped: ${res.error}`, { id });
+    if (!res.ok) return void toast.error(tr("settings.profileFields.recalcStopped", { error: res.error }), { id });
     offset = res.data.done;
     if (res.data.finished) break;
-    toast.loading(`Recalculating totals… ${res.data.done} of ${res.data.total}`, { id });
+    toast.loading(tr("settings.accountSettings.recalculatingTotals2", { done: res.data.done, total: res.data.total }), { id });
   }
-  toast.success("Totals recalculated ✓", { id });
+  toast.success(tr("settings.profileFields.recalculated"), { id });
 }
 
 function Profile({ settings }: { settings: Settings | null }) {
+  const t = useTranslations();
   const router = useRouter();
   const [base, setBase] = useState(settings?.base_currency ?? "USD");
   const [pending, setPending] = useState<string | null>(null);
@@ -43,17 +45,17 @@ function Profile({ settings }: { settings: Settings | null }) {
     if (!res.ok) return void toast.error(res.error);
     setBase(pending);
     setPending(null);
-    toast.success(`Base currency is ${pending} ✓`, { description: res.data.capsConverted ? "Budgets and caps were converted at today's rate." : undefined });
+    toast.success(t("settings.profileFields.baseCurrencyIs", { currency: pending }), { description: res.data.capsConverted ? t("settings.accountSettings.budgetsCapsWereConvertedTodays") : undefined });
     router.refresh();
     void recalcWithProgress(res.data.total).then(() => router.refresh());
   };
 
   return (
-    <SettingsSection id="profile" icon={User} title="Profile" description="How Atlas greets you, and the currency used for every total.">
-      <SettingRow id="s-display-name" label="Display name" htmlFor="s-name" hint="Saved when you leave the field or press Enter.">
-        <BlurField id="s-name" value={settings?.display_name ?? ""} placeholder="Your name" className={SELECT_W} maxLength={80} validate={(v) => (v.trim().length > 80 ? "At most 80 characters" : null)} onCommit={(v) => updateSettings({ display_name: v })} />
+    <SettingsSection id="profile" icon={User} title={t("settings.profile")} description={t("settings.profileDescription")}>
+      <SettingRow id="s-display-name" label={t("settings.displayName")} htmlFor="s-name" hint={t("settings.ui.saveOnBlur")}>
+        <BlurField id="s-name" value={settings?.display_name ?? ""} placeholder={t("settings.yourName")} className={SELECT_W} maxLength={80} validate={(v) => (v.trim().length > 80 ? t("settings.accountSettings.most80Characters") : null)} onCommit={(v) => updateSettings({ display_name: v })} />
       </SettingRow>
-      <SettingRow id="s-base-currency" label="Base currency" htmlFor="s-cur" hint="Budgets, charts and totals are shown in this currency.">
+      <SettingRow id="s-base-currency" label={t("settings.profileFields.baseCurrency")} htmlFor="s-cur" hint={t("settings.currencyHint")}>
         <NativeSelect id="s-cur" value={base} onChange={(e) => e.target.value !== base && setPending(e.target.value)} className={SELECT_W}>
           {CURRENCIES.map((c) => (
             <option key={c}>{c}</option>
@@ -64,15 +66,15 @@ function Profile({ settings }: { settings: Settings | null }) {
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && !busy && setPending(null)}
-          title={`Switch the base currency to ${pending}?`}
-          description={`All totals will be shown in ${pending}. Existing expenses keep their original currency and are converted at the rate of their own date (or today's rate if that's missing).`}
+          title={t("settings.switchCurrencyTitle", { currency: pending })}
+          description={t("settings.switchCurrencyBody", { currency: pending })}
           footer={
             <>
               <Button variant="secondary" onClick={() => setPending(null)} disabled={busy}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button onClick={() => void confirmSwitch()} disabled={busy}>
-                {busy ? "Switching…" : `Switch to ${pending}`}
+                {busy ? t("settings.accountSettings.switching") : t("settings.switchCurrency", { currency: pending })}
               </Button>
             </>
           }
@@ -126,13 +128,14 @@ function Appearance() {
 }
 
 export function AccountSettings({ settings, unitsSection }: { settings: Settings | null; unitsSection?: React.ReactNode }) {
+  const t = useTranslations();
   const homeSet = Boolean(settings?.home_city && settings?.home_timezone);
   return (
     <>
       <Profile settings={settings} />
       <Appearance />
       {unitsSection}
-      <SettingsSection id="home" icon={House} title="Home & passport" description="Unlocks jet lag (first leg from home), the home-time clock and visa checks for your passport." status={homeSet ? <StatusChip tone="ok">Home set ✓</StatusChip> : <StatusChip tone="warn">Home not set</StatusChip>}>
+      <SettingsSection id="home" icon={House} title={t("settings.homeTitle")} description={t("settings.homeDescription")} status={homeSet ? <StatusChip tone="ok">{t("settings.homeFields.homeSet")}</StatusChip> : <StatusChip tone="warn">{t("settings.homeFields.homeNotSet")}</StatusChip>}>
         <HomeSection settings={settings} />
       </SettingsSection>
     </>

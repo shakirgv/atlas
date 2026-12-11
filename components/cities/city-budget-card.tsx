@@ -99,7 +99,7 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
             </>
           ) : (
             <button type="button" onClick={() => setEditing(true)} className="text-sm font-medium text-accent">
-              Set a cap
+              {tx("cities.cityBudgetCard.setCap")}
             </button>
           )}
         </div>

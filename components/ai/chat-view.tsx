@@ -153,17 +153,17 @@ function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { ite
 
 function StatusBanner({ status, error, budgetState, ratio }: { status: AiStatus | null; error: { code: string; message: string } | null; budgetState?: string; ratio: number | null }) {
   const t = useTranslations();
-  const settingsLink = (
+  const link = (chunks: React.ReactNode) => (
     <Link href="/settings/services#ai" className="font-medium text-accent">
-      {t("assistant.settingsLink")}
+      {chunks}
     </Link>
   );
   if (status && !status.keyConfigured)
-    return <Banner icon={KeyRound} tone="danger">AI key missing. Add ANTHROPIC_API_KEY in Vercel, then redeploy. See {settingsLink}.</Banner>;
-  if (status?.migrationNeeded) return <Banner icon={AlertTriangle} tone="danger">AI needs one SQL step: run supabase/migrations/009_ai.sql in Supabase.</Banner>;
-  if (status?.budget?.state === "unset" || error?.code === "unset") return <Banner icon={AlertTriangle} tone="info">Set your monthly AI limit to start: {settingsLink}.</Banner>;
+    return <Banner icon={KeyRound} tone="danger">{t.rich("assistant.chatView.aiKeyMissingAddAnthropic", { link })}</Banner>;
+  if (status?.migrationNeeded) return <Banner icon={AlertTriangle} tone="danger">{t("assistant.sqlStep", { file: "supabase/migrations/009_ai.sql" })}</Banner>;
+  if (status?.budget?.state === "unset" || error?.code === "unset") return <Banner icon={AlertTriangle} tone="info">{t.rich("assistant.chatView.setMonthlyAiLimitStart", { link })}</Banner>;
   if (status?.budget?.state === "blocked" || error?.code === "limit")
-    return <Banner icon={AlertTriangle} tone="danger">{error?.code === "limit" ? error.message : status?.budget?.reason} AI is paused; the rest of Atlas works. Raise the limit in {settingsLink}.</Banner>;
+    return <Banner icon={AlertTriangle} tone="danger">{t.rich("assistant.paused", { reason: (error?.code === "limit" ? error.message : status?.budget?.reason) ?? "", link })}</Banner>;
   if (error) return <Banner icon={AlertTriangle} tone="danger">{error.message}</Banner>;
   if (budgetState === "warn") return <Banner icon={AlertTriangle} tone="info">You&apos;ve used {ratio != null ? Math.round(ratio * 100) : 80}% of this month&apos;s AI limit.</Banner>;
   return null;

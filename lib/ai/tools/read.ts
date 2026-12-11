@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { tripProgress } from "@/lib/trip-progress";
 import { effectiveTripStatus, withEffectiveStatus } from "@/lib/trip-status";
@@ -265,7 +266,7 @@ export const readTools = [
         const s = i.query.replace(/[%_,()]/g, "");
         q = q.or(`english.ilike.%${s}%,local_text.ilike.%${s}%`);
       }
-      return read(must(await q).map((p) => ({ ...p, label: p.verified ? "Verified" : p.source === "ai" ? "AI · not verified" : "Manual" })));
+      return read(must(await q).map((p) => ({ ...p, label: p.verified ? tr("entry.table.colVerified") : p.source === "ai" ? tr("language.sources.aiUnverified") : tr("language.sources.manual") })));
     },
   }),
 
@@ -369,7 +370,7 @@ export const readTools = [
       const cityRows = cities.filter((c) => stayOf.has(c.trip_country_id));
       const cityOf = new Map(cityRows.map((c) => [c.id, c]));
       const st = ctx.settings;
-      const home = st?.home_lat != null && st?.home_lng != null ? { name: st.home_city ?? "Home", lat: st.home_lat, lng: st.home_lng } : DEFAULT_HOME;
+      const home = st?.home_lat != null && st?.home_lng != null ? { name: st.home_city ?? tr("nav.home"), lat: st.home_lat, lng: st.home_lng } : DEFAULT_HOME;
       // Straight lines home → cities → home; the stats page refines these with real routes.
       const legs: StatsLeg[] = trips.flatMap((t) => {
         const stops = cityRows

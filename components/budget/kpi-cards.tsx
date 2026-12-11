@@ -111,12 +111,12 @@ export function KpiCards({ summary: s, currency }: { summary: BudgetSummary; cur
       hint: s.perDayRemaining === null ? (phase === "after" ? t("budget.kpi.tripOver") : phase === "undated" ? t("budget.kpi.addTripDates") : t("budget.kpi.setBudget")) : t("budget.table.over", { currency: tr("units.days", { count: daysLeft }) }),
       info:
         phase === "during"
-          ? "(Trip budget − spent − remaining planned) ÷ days left, today included."
-          : "(Trip budget − committed) ÷ trip days. What is free to spend each day once the plan is paid.",
+          ? t("budget.kpiCards.tripBudgetSpentRemainingPlanned")
+          : t("budget.kpiCards.tripBudgetCommittedTripDays"),
     },
     phase === "during" || phase === "after"
       ? { key: "avg", label: t("budget.kpi.avgSpentPerDay"), value: s.avgSpentPerDay, icon: TrendingUp, tone: "var(--wishlist)", hint: t("budget.table.over", { currency: tr("units.days", { count: daysElapsed }) }) }
-      : { key: "avg", label: t("budget.kpi.avgSpentPerDay"), value: null, text: phase === "before" ? tr("units.days", { count: daysUntilStart }) : "—", icon: CalendarClock, tone: "var(--wishlist)", hint: phase === "before" ? `Trip starts in ${tr("units.days", { count: daysUntilStart })}` : t("budget.kpi.addTripDates") },
+      : { key: "avg", label: t("budget.kpi.avgSpentPerDay"), value: null, text: phase === "before" ? tr("units.days", { count: daysUntilStart }) : "—", icon: CalendarClock, tone: "var(--wishlist)", hint: phase === "before" ? t("budget.kpiCards.tripStarts", { days: tr("units.days", { count: daysUntilStart }) }) : t("budget.kpi.addTripDates") },
     {
       key: "days",
       label: t("budget.kpi.daysLeft"),
@@ -124,7 +124,7 @@ export function KpiCards({ summary: s, currency }: { summary: BudgetSummary; cur
       text: phase === "undated" ? "—" : String(daysLeft),
       icon: phase === "during" ? CalendarDays : Flag,
       tone: "var(--accent)",
-      hint: phase === "before" ? `All ${tr("units.tripDays", { count: s.span.tripDays })} ahead` : phase === "during" ? t("budget.kpi.dayOf", { day: daysElapsed, total: s.span.tripDays }) : phase === "after" ? t("budget.kpi.tripOver") : t("budget.kpi.addTripDates"),
+      hint: phase === "before" ? t("budget.kpiCards.allAhead", { tripDays: tr("units.tripDays", { count: s.span.tripDays }) }) : phase === "during" ? t("budget.kpi.dayOf", { day: daysElapsed, total: s.span.tripDays }) : phase === "after" ? t("budget.kpi.tripOver") : t("budget.kpi.addTripDates"),
     },
   ];
   const longest = Math.max(...[...row1, ...row2].map((c) => (c.value === null ? (c.text ?? "—").length : money(c.value).length)));

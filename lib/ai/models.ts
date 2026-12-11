@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The one place for Claude model ids and prices. Safe to import on the client (Settings selects).
  *
@@ -58,18 +59,18 @@ export const AI_FEATURES = ["assistant", "booking_parse", "receipt_scan", "inspi
 export type AiFeature = (typeof AI_FEATURES)[number];
 
 export const AI_FEATURE_META: Record<AiFeature, { label: string; hint: string; default: boolean }> = {
-  assistant: { label: "Assistant", hint: "Atlas AI chat, on its page and in the side panel.", default: true },
-  booking_parse: { label: "Booking parse", hint: "Fill a booking from pasted confirmation text.", default: true },
-  receipt_scan: { label: "Receipt scan", hint: "Read an expense from a receipt photo.", default: true },
-  inspiration: { label: "Inspiration extraction", hint: "Turn links and lists into places.", default: true },
-  suggestions: { label: "Smart suggestions", hint: "Proactive ideas on pages.", default: true },
-  language: { label: "Language AI", hint: "Translate & add, starter packs and conversation practice on the Language page.", default: true },
-  web_search: { label: "Web search", hint: "Lets the assistant search the web for current info. Adds $10 per 1,000 searches.", default: false },
+  assistant: { get label() { return tr("pageTitles.assistant"); }, get hint() { return tr("lib.aiModels.atlasAiChatItsPage"); }, default: true },
+  booking_parse: { get label() { return tr("lib.aiModels.bookingParse"); }, get hint() { return tr("lib.aiModels.fillBookingFromPastedConfirmation"); }, default: true },
+  receipt_scan: { get label() { return tr("lib.aiModels.receiptScan"); }, get hint() { return tr("lib.aiModels.readExpenseFromReceiptPhoto"); }, default: true },
+  inspiration: { get label() { return tr("lib.aiModels.inspirationExtraction"); }, get hint() { return tr("lib.aiModels.turnLinksListsIntoPlaces"); }, default: true },
+  suggestions: { get label() { return tr("lib.aiModels.smartSuggestions"); }, get hint() { return tr("lib.aiModels.proactiveIdeasPages"); }, default: true },
+  language: { get label() { return tr("settings.language.ai"); }, hint: "Translate & add, starter packs and conversation practice on the Language page.", default: true },
+  web_search: { get label() { return tr("lib.aiModels.webSearch"); }, get hint() { return tr("lib.aiModels.letsAssistantSearchWebCurrent"); }, default: false },
 };
 
 export const RETENTION_OPTIONS = [
-  { value: "forever", label: "Keep forever" },
-  { value: "90", label: "90 days" },
-  { value: "30", label: "30 days" },
+  { value: "forever", get label() { return tr("lib.aiModels.keepForever"); } },
+  { value: "90", get label() { return tr("lib.aiModels.n90Days"); } },
+  { value: "30", get label() { return tr("lib.aiModels.n30Days"); } },
 ] as const;
 export type Retention = (typeof RETENTION_OPTIONS)[number]["value"];

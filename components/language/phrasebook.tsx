@@ -260,7 +260,7 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
                   })
                 }
               >
-                Save {starter.selected.filter(Boolean).length} phrases
+                {t("language.phrasebook.savePhrases2", { filter: starter.selected.filter(Boolean).length })}
               </Button>
             </>
           }

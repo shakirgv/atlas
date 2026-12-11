@@ -57,7 +57,7 @@ export function BudgetWidget({ tripId, total, spent, planned, onSetTotal }: { tr
         <p className="text-sm text-muted">
           No budget yet.{" "}
           <button type="button" className="font-medium text-accent" onClick={onSetTotal}>
-            Set a total
+            {t("trips.overviewWidgets.setTotal")}
           </button>{" "}
           or{" "}
           <button type="button" className="font-medium text-accent" onClick={() => ws.openQuickAdd("expense")}>
@@ -143,7 +143,7 @@ export function PackingWidget({ tripId, packed, total }: { tripId: string; packe
         <p className="text-sm text-muted">
           No list yet.{" "}
           <Link href={`/trips/${tripId}?tab=packing`} className="font-medium text-accent">
-            Start one
+            {t("trips.overviewWidgets.startOne")}
           </Link>
           .
         </p>
@@ -177,7 +177,7 @@ export function MemoriesWidget({ tripId, memories }: { tripId: string; memories:
         <p className="text-sm text-muted">
           {t("common.nothingYet")}{" "}
           <button type="button" className="font-medium text-accent" onClick={() => ws.openQuickAdd("memory")}>
-            Write the first one
+            {t("trips.overviewWidgets.writeFirstOne")}
           </button>
           .
         </p>

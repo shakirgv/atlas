@@ -39,10 +39,10 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
     setBusy(true);
     try {
       await changeOfflinePassphrase(hasOne ? current : null, next);
-      toast.success(hasOne ? t("settings.offline.passphraseChanged") : "Offline passphrase set ✓");
+      toast.success(hasOne ? t("settings.offline.passphraseChanged") : t("settings.documentPrivacySection.offlinePassphraseSet"));
       onDone(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't change the passphrase");
+      toast.error(err instanceof Error ? err.message : t("settings.documentPrivacySection.couldntChangePassphrase"));
     } finally {
       setBusy(false);
     }
@@ -51,11 +51,11 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onDone(false)}
-      title={hasOne ? "Change the offline passphrase" : "Set an offline passphrase"}
+      title={hasOne ? t("settings.documentPrivacySection.changeOfflinePassphrase") : t("settings.documentPrivacySection.setOfflinePassphrase")}
       description={t("settings.offline.passphraseHint")}
       footer={
         <Button type="submit" form="offline-pass" disabled={!valid || busy}>
-          {busy ? t("common.saving") : "Save passphrase"}
+          {busy ? t("common.saving") : t("settings.documentPrivacySection.savePassphrase")}
         </Button>
       }
     >
@@ -185,13 +185,13 @@ export function DocumentPrivacySection() {
           </a>
         </Button>
       </SettingRow>
-      <SettingRow id="s-offline-passphrase" label={tx("settings.offline.passphrase")} hint={hasPass ? "Set on this device. Changing it re-encrypts every copy here." : `Asked the first time you save a copy. At least ${OFFLINE_MIN_PASSPHRASE} characters.`}>
+      <SettingRow id="s-offline-passphrase" label={tx("settings.offline.passphrase")} hint={hasPass ? tx("settings.documentPrivacySection.setDeviceChangingReEncrypts") : tx("settings.documentPrivacySection.askedFirstTimeSaveCopy", { OFFLINE_MIN_PASSPHRASE })}>
         {hasPass ? <StatusChip tone="ok">{tx("settings.offline.set")}</StatusChip> : <StatusChip>{tx("settings.homeFields.notSet")}</StatusChip>}
         <Button size="sm" variant="secondary" disabled={!supported} onClick={() => setEditing(true)}>
           {hasPass ? tx("common.change") : "Set"}
         </Button>
       </SettingRow>
-      <SettingRow id="s-offline-storage" label={tx("settings.offline.storage")} hint={usage ? `Atlas uses ${bytes(usage.used)}${usage.quota ? ` of ${bytes(usage.quota)} allowed` : ""}: encrypted copies (IndexedDB) and ${bytes(usage.cache)} of offline pages and files (cache).` : "Measuring…"}>
+      <SettingRow id="s-offline-storage" label={tx("settings.offline.storage")} hint={usage ? `Atlas uses ${bytes(usage.used)}${usage.quota ? ` of ${bytes(usage.quota)} allowed` : ""}: encrypted copies (IndexedDB) and ${bytes(usage.cache)} of offline pages and files (cache).` : tx("settings.documentPrivacySection.measuring")}>
         <Button size="sm" variant="secondary" onClick={() => void clearCache()}>
           {tx("settings.offline.clearCache")}
         </Button>

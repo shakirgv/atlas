@@ -55,7 +55,7 @@ export function TidyDialog({ tripId, items, currency, onOpenChange }: { tripId: 
       open
       onOpenChange={onOpenChange}
       title={saved ? t("budget.tidy.doneTitle") : t("budget.tidy.title")}
-      description={saved ? `${tr("units.changes", { count: saved.length })} saved. Totals are the same as before.` : t("budget.tidy.dialogHint")}
+      description={saved ? t("budget.tidyDialog.savedTotalsAreSameAs", { changes: tr("units.changes", { count: saved.length }) }) : t("budget.tidy.dialogHint")}
       footer={
         saved ? (
           <Button onClick={() => onOpenChange(false)}>{t("common.done")}</Button>
@@ -65,7 +65,7 @@ export function TidyDialog({ tripId, items, currency, onOpenChange }: { tripId: 
               {t("common.cancel")}
             </Button>
             <SubmitButton pending={pending} disabled={!picked.size} onClick={apply}>
-              {picked.size ? `Apply ${tr("units.changes", { count: picked.size })}` : t("budget.tidy.nothingPicked")}
+              {picked.size ? t("budget.tidyDialog.apply", { changes: tr("units.changes", { count: picked.size }) }) : t("budget.tidy.nothingPicked")}
             </SubmitButton>
           </>
         )

@@ -94,7 +94,7 @@ export function CityDaysCard({ rows, cityName, countryId, next, canDrop }: { row
         <p className="text-sm text-muted">
           No days assigned to {cityName}.{" "}
           <Link href={`/itinerary?country=${countryId}`} className="font-medium text-accent">
-            Plan the itinerary
+            {t("cities.cityDaysCard.planItinerary")}
           </Link>
         </p>
       )}

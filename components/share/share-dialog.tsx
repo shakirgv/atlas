@@ -222,7 +222,7 @@ export function ShareDialog({
                 <Option label={t("recap.includeMoney")} hint={t("recap.includeMoneyHint")} checked={money} onChange={(v) => { setMoney(v); if (!v) setMoneyOk(false); }} />
                 {money && (
                   <label className="flex items-start gap-2.5 py-1.5 text-xs">
-                    <Checkbox checked={moneyOk} onCheckedChange={(v) => setMoneyOk(v === true)} aria-label="Confirm sharing money" className="mt-0.5" />
+                    <Checkbox checked={moneyOk} onCheckedChange={(v) => setMoneyOk(v === true)} aria-label={t("share.shareDialog.confirmSharingMoney")} className="mt-0.5" />
                     <span>{t("recap.confirmMoney")}</span>
                   </label>
                 )}

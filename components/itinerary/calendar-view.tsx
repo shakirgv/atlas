@@ -150,7 +150,7 @@ export function CalendarView({
                 {t("itinerary.day.number", { number: d.day_number })}
                 {dayLabel(d) ? ` · ${dayLabel(d)}` : ""}
               </span>
-              {untimed.length > 0 && <span className="mt-1 block truncate text-[10px] text-muted">{untimed.length} without a time</span>}
+              {untimed.length > 0 && <span className="mt-1 block truncate text-[10px] text-muted">{t("itinerary.calendarView.withoutTime", { untimedCount: untimed.length })}</span>}
             </button>
           );
         })}
@@ -225,7 +225,7 @@ export function CalendarView({
                       <span
                         className="absolute inset-x-1 rounded-sm opacity-50"
                         style={{ top: gap.top, height: gap.h, background: "repeating-linear-gradient(135deg, var(--muted) 0 2px, transparent 2px 6px)" }}
-                        title={`${travel} min travel`}
+                        title={t("itinerary.calendarView.minTravel", { travel: travel ?? 0 })}
                         aria-hidden
                       />
                     )}

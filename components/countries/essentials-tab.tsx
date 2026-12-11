@@ -340,7 +340,7 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
 
         <SectionCard icon={Car} title={t("countries.essentials.gettingAround")}>
           <Row label={t("countries.essentials.drivingSide")}>
-            <span className="text-sm">{merged.driving ? `Drive on the ${merged.driving}` : t("common.unknown")}</span>
+            <span className="text-sm">{merged.driving ? t("countries.essentialsTab.drive", { driving: merged.driving }) : t("common.unknown")}</span>
           </Row>
           <Row label={t("countries.essentials.tapWater")}>{field("tap_water", "Tap water", { render: (v) => tapWaterLabel(v) })}</Row>
         </SectionCard>

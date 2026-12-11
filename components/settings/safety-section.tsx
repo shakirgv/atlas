@@ -45,7 +45,7 @@ export function SafetySection({ initial }: { initial: Prefs }) {
           onChange={(v) => void save({ sleep: { adapt: v } }, { sleep: { adapt: s.adapt } })}
         />
       </SettingRow>
-      <p className="mt-2 text-xs text-muted">Medical card and insurance details live on the <Link href="/sos" className="underline underline-offset-2">SOS page</Link>, behind your PIN.</p>
+      <p className="mt-2 text-xs text-muted">Medical card and insurance details live on the <Link href="/sos" className="underline underline-offset-2">{t("settings.safetySection.sosPage")}</Link>, behind your PIN.</p>
     </SettingsSection>
   );
 }

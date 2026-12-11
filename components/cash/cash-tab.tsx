@@ -42,6 +42,7 @@ const DELETE_NOTE: Record<CashTxType, string> = {
 
 /** A small line of the balance over time. */
 function Sparkline({ points, className }: { points: { date: string; balance: number }[]; className?: string }) {
+  const t = useTranslations();
   if (points.length < 2) return null;
   const w = 120;
   const h = 32;
@@ -50,7 +51,7 @@ function Sparkline({ points, className }: { points: { date: string; balance: num
   const max = Math.max(...values, min + 1);
   const xy = points.map((p, i) => `${((i / (points.length - 1)) * w).toFixed(1)},${(h - ((p.balance - min) / (max - min)) * h).toFixed(1)}`);
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className={cn("overflow-visible", className)} role="img" aria-label={`Balance from ${fmtDate(points[0]!.date)} to ${fmtDate(points.at(-1)!.date)}`}>
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className={cn("overflow-visible", className)} role="img" aria-label={t("cash.cashTab.balanceFrom", { date: fmtDate(points[0]!.date), date2: fmtDate(points.at(-1)!.date) })}>
       {min < 0 && <line x1={0} x2={w} y1={h - ((0 - min) / (max - min)) * h} y2={h - ((0 - min) / (max - min)) * h} stroke="var(--border)" strokeDasharray="2 3" />}
       <polyline points={xy.join(" ")} fill="none" stroke="var(--visited)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
     </svg>
@@ -212,7 +213,7 @@ function WalletCard({ wallet, wallets, expenses, baseCurrency, onAction, onSpend
                 start(async () => {
                   const res = await archiveWallet(wallet.id);
                   if (!res.ok) return void toast.error(res.error);
-                  toast.success(`${wallet.currency} wallet archived`, { action: { label: tl("cash.wallets.undo"), onClick: () => void archiveWallet(wallet.id, false) } });
+                  toast.success(tl("cash.cashTab.walletArchived", { currency: wallet.currency }), { action: { label: tl("cash.wallets.undo"), onClick: () => void archiveWallet(wallet.id, false) } });
                 })
               }
             >
@@ -444,7 +445,7 @@ export function CashTab({
         </div>
       )}
       {cash.fit.missing.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label="Suggested wallets">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label={t("cash.cashTab.suggestedWallets")}>
           <span className="text-muted">{t("cash.wallets.suggested")}</span>
           {cash.fit.missing.map((c) => (
             <FilterChip key={c} disabled={pending} onClick={() => addWallet(c)}>
@@ -466,7 +467,7 @@ export function CashTab({
       {cash.fit.other.length > 0 && (
         <section className="flex flex-col gap-2" aria-label={t("cash.wallets.otherLabel")}>
           <button type="button" onClick={() => setShowOther((o) => !o)} aria-expanded={showOther} className="flex items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-ink">
-            <ChevronDown className={cn("size-4 transition-transform", showOther && "rotate-180")} /> Other wallets ({cash.fit.other.length})
+            <ChevronDown className={cn("size-4 transition-transform", showOther && "rotate-180")} /> {t("cash.cashTab.otherWallets", { otherCount: cash.fit.other.length })}
           </button>
           {showOther && (
             <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">

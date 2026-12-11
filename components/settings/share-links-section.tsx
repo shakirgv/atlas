@@ -35,7 +35,7 @@ function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
   const extend = async (days: 7 | 30 | 90 | null) => {
     const r = await extendShareLink(l.id, l.source, days);
     if (!r.ok) return void toast.error(r.error);
-    toast.success(r.data.expiresAt ? `Extended until ${fmtDate(r.data.expiresAt)} ✓` : "Never expires ✓");
+    toast.success(r.data.expiresAt ? t("settings.shareLinksSection.extendedUntil", { date: fmtDate(r.data.expiresAt) }) : t("settings.shareLinksSection.neverExpires"));
     onChanged();
   };
   return (
@@ -77,9 +77,9 @@ function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
                 <DropdownMenuItem onSelect={() => void extend(7)}>{t("settings.shareLinks.toLimit")}</DropdownMenuItem>
               ) : (
                 <>
-                  <DropdownMenuItem onSelect={() => void extend(7)}>7 days from now</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void extend(30)}>30 days from now</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void extend(90)}>90 days from now</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void extend(7)}>{t("settings.shareLinksSection.n7DaysFromNow")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void extend(30)}>{t("settings.shareLinksSection.n30DaysFromNow")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void extend(90)}>{t("settings.shareLinksSection.n90DaysFromNow")}</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void extend(null)}>{t("settings.shareLinks.neverExpire")}</DropdownMenuItem>
                 </>
               )}
@@ -119,7 +119,7 @@ export function ShareLinksSettings({ enabled }: { enabled: boolean }) {
   const emergency = (links ?? []).filter((l) => l.type === "emergency" && l.status === "active").length;
 
   return (
-    <SettingsSection id="sharing" icon={Link2} title={tx("settings.shareLinksTitle")} description={tx("settings.shareLinksDescription")} status={emergency ? <StatusChip tone="danger">{emergency} emergency active</StatusChip> : links ? <StatusChip tone={activeCount ? "ok" : "muted"}>{tx("settings.sessions.activeCount", { count: activeCount })}</StatusChip> : null}>
+    <SettingsSection id="sharing" icon={Link2} title={tx("settings.shareLinksTitle")} description={tx("settings.shareLinksDescription")} status={emergency ? <StatusChip tone="danger">{tx("settings.shareLinksSection.emergencyActive", { emergency })}</StatusChip> : links ? <StatusChip tone={activeCount ? "ok" : "muted"}>{tx("settings.sessions.activeCount", { count: activeCount })}</StatusChip> : null}>
       {!enabled ? <EmptyState className="mb-3">{tx("settings.shareLinks.noServerKey")}</EmptyState> : null}
       <SettingRow full label={tx("settings.shareLinks.filters")}>
         <div className="grid gap-2 sm:grid-cols-2">
@@ -160,7 +160,7 @@ export function ShareLinksSettings({ enabled }: { enabled: boolean }) {
             ) : null}
           </>
         ) : (
-          <EmptyState>{status === "active" ? "No active share links." : "No links match these filters."}</EmptyState>
+          <EmptyState>{status === "active" ? tx("settings.shareLinksSection.noActiveShareLinks") : tx("settings.shareLinksSection.noLinksMatchTheseFilters")}</EmptyState>
         )}
       </SettingRow>
       <DangerRow label={tx("settings.shareLinks.revokeAllLabel")} hint={tx("settings.shareLinks.revokeAllHint")}>
@@ -173,7 +173,7 @@ export function ShareLinksSettings({ enabled }: { enabled: boolean }) {
             if (!(await confirm({ title: tx("settings.shareLinks.revokeAllTitle", { count: activeCount }), description: tx("settings.shareLinks.revokeAllBody"), confirmLabel: tx("settings.shareLinks.revokeAll") }))) return;
             const r = await revokeAllShareLinks();
             if (!r.ok) return void toast.error(r.error);
-            toast.success(`${r.data.count} links revoked`);
+            toast.success(tx("settings.shareLinksSection.linksRevoked", { count: r.data.count }));
             load();
           }}
         >

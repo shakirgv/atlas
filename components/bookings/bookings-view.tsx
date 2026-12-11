@@ -232,7 +232,7 @@ export function BookingsView({
               {cancelledCount ? (
                 <label className="flex items-center gap-2 text-sm text-muted">
                   <Switch checked={showCancelled} onCheckedChange={setShowCancelled} aria-label={tx("bookings.showCancelled")} />
-                  Show cancelled ({cancelledCount})
+                  {tx("bookings.bookingsView.showCancelled", { cancelledCount })}
                 </label>
               ) : null}
               <Segmented

@@ -51,7 +51,7 @@ export function InspirationStrip({ items, suggestions, filter }: { items: Inspir
       ) : (
         <Link href={`/inspiration${query ? `?${query}` : ""}`} className="flex items-center gap-2 rounded-[12px] border border-dashed border-border p-3 text-sm text-muted hover:text-ink">
           <Lightbulb className="size-4" />
-          Save videos, articles and screenshots for here
+          {t("inspiration.inspirationStrip.saveVideosArticlesScreenshotsHere")}
           <Plus className="ml-auto size-4" />
         </Link>
       )}

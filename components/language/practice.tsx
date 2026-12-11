@@ -107,7 +107,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
             {SCENARIOS.map((s) => (
               <option key={s}>{s}</option>
             ))}
-            <option value="custom">Custom…</option>
+            <option value="custom">{tx("language.practice.custom")}</option>
           </NativeSelect>
         </label>
         {scenario === "custom" && <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={tx("language.scenarios.sim")} maxLength={200} aria-label={tx("language.practice.customScenario")} />}

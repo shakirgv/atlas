@@ -194,7 +194,7 @@ export function BudgetCard({ budget, currency, cash, extras }: { budget: BudgetS
               <span className="text-muted">{t("dashboard.budget.perDay")}{tripLabel ? ` · ${tripLabel}` : ""}</span>
               <span className={cn("num font-display text-lg font-semibold", daily.short && "text-danger")}>{formatMoney(daily.perDay, currency)}</span>
             </p>
-            <p className="text-xs text-muted">{daily.short ? t("dashboard.budget.alreadyExceeded") : `After flights and accommodation, over ${tr("units.days", { count: daily.days })}`}</p>
+            <p className="text-xs text-muted">{daily.short ? t("dashboard.budget.alreadyExceeded") : t("dashboard.budgetCard.afterFlightsAccommodationOver", { days: tr("units.days", { count: daily.days }) })}</p>
           </div>
         )}
         <Breakdown budget={budget} currency={currency} />

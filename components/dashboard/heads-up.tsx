@@ -45,7 +45,7 @@ function useColdAlert(stop: WeatherStop | null): { alert: Alert | null; loading:
   const low = day?.tmin ?? month?.tmin;
   const alert: Alert | null =
     low !== undefined && low < 0
-      ? { id: "cold", level: "info", kind: "weather", title: `Freezing in ${stop.name}: ${fmtTemp(low)}`, detail: day ? tr("dashboard.headsUp.forecastLow") : tr("dashboard.headsUp.typicalLow"), href: "/packing" }
+      ? { id: "cold", level: "info", kind: "weather", title: tr("dashboard.headsUp.freezing2", { name: stop.name, fmtTemp: fmtTemp(low) }), detail: day ? tr("dashboard.headsUp.forecastLow") : tr("dashboard.headsUp.typicalLow"), href: "/packing" }
       : null;
   return { alert, loading: climate.loading || forecast.loading };
 }

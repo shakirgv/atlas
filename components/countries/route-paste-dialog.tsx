@@ -134,7 +134,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
               </NativeSelect>
             </Field>
           )}
-          <Field label={tx("countries.routePaste.yourRoute")} htmlFor="paste-route" hint={`${tr("units.countries", { count: route.length })} on this route.`}>
+          <Field label={tx("countries.routePaste.yourRoute")} htmlFor="paste-route" hint={tx("countries.routePasteDialog.route", { countries: tr("units.countries", { count: route.length }) })}>
             <Textarea
               id="paste-route"
               autoFocus
@@ -156,10 +156,10 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
           </div>
         ) : (
           <div className="flex min-w-0 flex-col gap-2.5" aria-live="polite">
-            <Group icon={CheckCircle2} tone="var(--visited)" title={`Matched: ${tr("units.countries", { count: preview.matched.length })}`} />
+            <Group icon={CheckCircle2} tone="var(--visited)" title={tx("countries.routePasteDialog.matched", { countries: tr("units.countries", { count: preview.matched.length }) })} />
 
             {open > 0 && (
-              <Group icon={CircleHelp} tone="var(--danger)" title={`Not recognised: ${tr("units.names", { count: open })}. Pick the right country.`}>
+              <Group icon={CircleHelp} tone="var(--danger)" title={tx("countries.routePasteDialog.notRecognisedPickRightCountry", { names: tr("units.names", { count: open }) })}>
                 <ul className="flex flex-col gap-2.5">
                   {preview.unresolved.map((u) => {
                     const suggested = u.suggestions.map((id) => route.find((r) => r.id === id)).filter((r): r is RouteCountry => Boolean(r));
@@ -224,7 +224,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
             )}
 
             {preview.missing.length > 0 && (
-              <Group icon={AlertTriangle} tone="var(--muted)" title={`Not in your list: ${tr("units.countries", { count: preview.missing.length })}. They stay, at the end, in their current order.`}>
+              <Group icon={AlertTriangle} tone="var(--muted)" title={tx("countries.routePasteDialog.notListTheyStayEnd", { countries: tr("units.countries", { count: preview.missing.length }) })}>
                 <Names stops={preview.missing.map((r) => ({ key: r.id, label: r.name }))} />
               </Group>
             )}

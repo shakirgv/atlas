@@ -192,7 +192,7 @@ export function AddInspirationDialog({
           <div className="flex flex-col gap-2">
             {preview ? (
               <div className="relative overflow-hidden rounded-[12px] border border-border">
-                <img src={preview} alt="Screenshot to save" className="max-h-72 w-full object-contain" />
+                <img src={preview} alt={tx("inspiration.addInspirationDialog.screenshotSave")} className="max-h-72 w-full object-contain" />
                 <Button size="icon" variant="secondary" className="absolute right-2 top-2" onClick={() => setFile(null)} aria-label={tx("inspiration.removeScreenshot")}>
                   <X />
                 </Button>

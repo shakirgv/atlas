@@ -78,7 +78,7 @@ function TransitCapEditor({ tripId, cap, currency }: { tripId: string; cap: numb
         });
       }}
     >
-      <Input autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={`Cap in ${currency}`} aria-label={t("budget.capsCard.transitCapLabel", { currency })} className="h-8 w-32" />
+      <Input autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={t("budget.countryCapsTexts.cap", { currency })} aria-label={t("budget.capsCard.transitCapLabel", { currency })} className="h-8 w-32" />
       <Button type="submit" size="sm" disabled={pending}>
         {t("common.save")}
       </Button>
@@ -131,7 +131,7 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
       )}
       {caps.note && (
         <p className="rounded-lg bg-planned-soft px-2.5 py-1.5 text-xs">
-          {caps.note.kind === "capsOverBudget" ? t("budget.capsCard.capsOverBudget", { amount: money(caps.note.amount) }) : `${money(caps.note.amount)} of planned costs are outside any cap.`}
+          {caps.note.kind === "capsOverBudget" ? t("budget.capsCard.capsOverBudget", { amount: money(caps.note.amount) }) : t("budget.countryCapsTexts.plannedCostsAreOutsideAny", { amount: money(caps.note.amount) })}
         </p>
       )}
       {!caps.rows.length ? (

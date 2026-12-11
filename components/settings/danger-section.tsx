@@ -82,7 +82,7 @@ export function DangerSection({ mfaEnabled }: { mfaEnabled: boolean }) {
     setBusy(false);
     if (!r.ok) return setError(r.error);
     setTarget(null);
-    toast.success(`Deleted ${r.data.count} ${target}`);
+    toast.success(tx("settings.dangerSection.deleted", { count: r.data.count, target }));
   };
 
   const n = counts && target && target !== "all" ? counts[target] : null;
@@ -148,7 +148,7 @@ export function DangerSection({ mfaEnabled }: { mfaEnabled: boolean }) {
               </>
             ) : (
               <>
-                {target !== "all" ? <p>{n === null ? <Loader2 className="size-4 animate-spin text-muted" /> : n ? `${n.toLocaleString()} ${target} will be deleted.` : `You have no ${target}.`}</p> : null}
+                {target !== "all" ? <p>{n === null ? <Loader2 className="size-4 animate-spin text-muted" /> : n ? tx("settings.dangerSection.willDeleted", { toLocaleString: n.toLocaleString(), target }) : tx("settings.dangerSection.haveNo", { target })}</p> : null}
                 <div className="flex flex-col gap-1">
                   <label htmlFor="danger-password" className="font-medium">
                     {tx("settings.danger.password")}

@@ -22,7 +22,7 @@ export function CheckMemoriesDialog({ rows, onOpenChange, onOpen, onEdit }: { ro
       else toast.success(t("memories.composer.updated"));
     });
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} title={t("memories.checks.menu")} description={rows.length ? `${tr("units.memories", { count: rows.length })} where the date, day, city or place disagree.` : undefined} className="max-w-xl">
+    <ResponsiveDialog open onOpenChange={onOpenChange} title={t("memories.checks.menu")} description={rows.length ? t("memories.checkMemoriesDialog.whereDateDayCityPlace", { memories: tr("units.memories", { count: rows.length }) }) : undefined} className="max-w-xl">
       {!rows.length ? (
         <p className="flex items-center gap-2 rounded-xl bg-visited-soft p-4 text-sm">
           <CheckCircle2 className="size-4 text-visited" /> Every memory&rsquo;s date, day, city and place agree.

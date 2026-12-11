@@ -82,7 +82,7 @@ export function CitiesView({
       <PageHeader
         eyebrow={tx("nav.groupPlan")}
         title={tx("common.cities")}
-        description={cities.length ? `${tr("units.cities", { count: cities.length })} pinned across ${tr("units.countries", { count: countries.length })}.` : tx("cities.subtitle")}
+        description={cities.length ? tx("cities.citiesView.pinnedAcross", { cities: tr("units.cities", { count: cities.length }), countries: tr("units.countries", { count: countries.length }) }) : tx("cities.subtitle")}
         actions={
           <>
             {cities.length > 0 && (

@@ -503,7 +503,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           })}
           <g {...reveal(t, 3, 0.5)}>
             <T x={SLIDE_W / 2} anchor="middle" y={slide.photos.length ? 1360 : 1060} size={48} family={f.body} weight={400}>
-              {slide.cuisines.length === 1 ? "From 1 cuisine" : `From ${slide.cuisines.length} cuisines`}
+              {slide.cuisines.length === 1 ? tx("recap.recapSlide.from1Cuisine") : tx("recap.recapSlide.fromCuisines", { cuisinesCount: slide.cuisines.length })}
             </T>
             <text x={SLIDE_W / 2} y={slide.photos.length ? 1450 : 1150} fontSize={64} fontFamily={f.flags} textAnchor="middle">
               {flags.length > 40 ? `${slide.cuisines.slice(0, 10).map(countryFlag).join(" ")} …` : flags}
@@ -681,7 +681,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {tx("recap.howItFelt")}
             </T>
             <T y={480} size={42} family={f.body} fill={RECAP_MUTED} weight={400}>
-              {`From ${slide.total} moods in your memories`}
+              {tx("recap.recapSlide.fromMoodsMemories", { total: slide.total })}
             </T>
           </g>
           {slide.moods.map((m, i) => {
@@ -784,7 +784,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {eyebrow(String(year))}
           <g {...reveal(t, 0)}>
             <T y={400} size={110} family={f.display} weight={600}>
-              {slide.badges.length === 1 ? "Badge unlocked" : "Badges unlocked"}
+              {slide.badges.length === 1 ? tx("recap.recapSlide.badgeUnlocked") : tx("recap.recapSlide.badgesUnlocked")}
             </T>
           </g>
           {slide.badges.map((b, i) => {

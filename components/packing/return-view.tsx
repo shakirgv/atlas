@@ -49,7 +49,7 @@ export function ReturnView() {
         )}
       </div>
 
-      <section className="card border-planned/50 bg-planned-soft/40 p-4" aria-label="Don't forget">
+      <section className="card border-planned/50 bg-planned-soft/40 p-4" aria-label={t("packing.returnView.dontForget")}>
         <h2 className="mb-2 text-lg font-semibold">{t("packing.returnTrip.dontForget")}</h2>
         <ul className="flex flex-col">
           {checks.map((c) => {

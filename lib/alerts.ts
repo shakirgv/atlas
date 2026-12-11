@@ -89,7 +89,7 @@ export function documentExpiryAlerts(documents: ExpiringDoc[], today = todayIso(
     id: `doc-${d.id}`,
     level: d.daysLeft < EXPIRY_URGENT_DAYS ? "danger" : "warning",
     kind: "document",
-    title: d.daysLeft < 0 ? tr("dashboard.alerts.documentExpired", { document: d.title }) : d.daysLeft === 0 ? tr("dashboard.alerts.documentExpiresToday", { document: d.title }) : `${d.title} expires in ${tr("units.days", { count: d.daysLeft })}`,
+    title: d.daysLeft < 0 ? tr("dashboard.alerts.documentExpired", { document: d.title }) : d.daysLeft === 0 ? tr("dashboard.alerts.documentExpiresToday", { document: d.title }) : tr("lib.alerts.expires", { title: d.title, days: tr("units.days", { count: d.daysLeft }) }),
     detail: tr("dashboard.alerts.expiryDate", { date: fmtDate(d.expiry_date) }),
     href: `/documents?open=${d.id}`,
   }));
@@ -107,7 +107,7 @@ export function buildAlerts({ documents, trips, countries, expenses, entries = [
       id: "undated",
       level: "info",
       kind: "dates",
-      title: undated.length === 1 ? `${undated[0]!.flag} ${undated[0]!.name} has no dates` : `${tr("units.countries", { count: undated.length })} have no dates`,
+      title: undated.length === 1 ? tr("lib.alerts.hasNoDates", { flag: undated[0]!.flag, name: undated[0]!.name }) : tr("lib.alerts.haveNoDates", { countries: tr("units.countries", { count: undated.length }) }),
       detail: undated.slice(0, 4).map((c) => c.name).join(", ") + (undated.length > 4 ? "…" : ""),
       href: `/countries/${undated[0]!.id}?edit=1`,
     });
@@ -183,7 +183,7 @@ export function mustSeeAlerts(places: TicketPlace[], scheduled: Set<string>): Al
       id: "must-see-unscheduled",
       level: "info",
       kind: "places",
-      title: `${tr("units.mustSeePlaces", { count: open.length })} not on your itinerary`,
+      title: tr("lib.alerts.notItinerary", { mustSeePlaces: tr("units.mustSeePlaces", { count: open.length }) }),
       detail: open.slice(0, 4).map((p) => p.name).join(", ") + (open.length > 4 ? "…" : ""),
       href: "/places?must=1&unscheduled=1",
       action: tr("cities.places.addToDay"),

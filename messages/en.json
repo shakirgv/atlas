@@ -301,6 +301,14 @@
       "docsAllSaved": "Every required document is saved",
       "docsMissingOne": "Missing: {document}",
       "docsMissingMany": "{count, plural, one {# required document missing} other {# required documents missing}}"
+    },
+    "overviewWidgets": {
+      "setTotal": "Set a total",
+      "startOne": "Start one",
+      "writeFirstOne": "Write the first one"
+    },
+    "tripCard": {
+      "showList": "{countries}. Show the list"
     }
   },
   "common": {
@@ -1087,7 +1095,8 @@
       "hideDone": "Hide done",
       "doneCount": "{count} done",
       "checking": "Checking…",
-      "allClear": "All clear. Nothing needs your attention."
+      "allClear": "All clear. Nothing needs your attention.",
+      "freezing2": "Freezing in {name}: {fmtTemp}"
     },
     "alerts": {
       "passportTooSoon": "{document} expires too soon for {trip}",
@@ -1157,7 +1166,13 @@
     "onThisDayYearsToday": "{count, plural, one {# year ago today} other {# years ago today}}",
     "onThisDayPrevious": "Previous",
     "onThisDayNext": "Next",
-    "onThisDayShow": "Show {number} of {total}"
+    "onThisDayShow": "Show {number} of {total}",
+    "budgetCard": {
+      "afterFlightsAccommodationOver": "After flights and accommodation, over {days}"
+    },
+    "nextDestinationCard": {
+      "openItinerary": "Open the itinerary"
+    }
   },
   "countries": {
     "countOnRoute": "{count} on your route.",
@@ -1490,7 +1505,10 @@
       "noCityEstimates": "No estimates for {city} yet.",
       "noCityMatch": "No city matches “{query}”.",
       "noCityEstimatesTitle": "No city estimates yet",
-      "noCityEstimatesBody": "Add an estimate to a city to see it here."
+      "noCityEstimatesBody": "Add an estimate to a city to see it here.",
+      "cap": "{round}% of the cap",
+      "showing": "Showing {find}",
+      "showAllCities": "Show all cities"
     },
     "itineraryTab": {
       "anyTime": "Any time",
@@ -1588,6 +1606,22 @@
       "slotVisa": "Visa",
       "passportShort": "Expires less than 6 months after the trip ends",
       "insuranceGap": "Doesn't cover all trip dates"
+    },
+    "closingNotes": {
+      "closing": "Closing {name} {flag}",
+      "stayed": "You stayed {days}."
+    },
+    "countryDetail": {
+      "needsAttention": "(needs attention)"
+    },
+    "essentialsTab": {
+      "drive": "Drive on the {driving}"
+    },
+    "routePasteDialog": {
+      "route": "{countries} on this route.",
+      "matched": "Matched: {countries}",
+      "notRecognisedPickRightCountry": "Not recognised: {names}. Pick the right country.",
+      "notListTheyStayEnd": "Not in your list: {countries}. They stay, at the end, in their current order."
     }
   },
   "cities": {
@@ -1828,6 +1862,27 @@
       "fromNotes": "From your notes",
       "fromNotesLine": "From your notes: “{line}”",
       "use": "Use"
+    },
+    "citiesView": {
+      "pinnedAcross": "{cities} pinned across {countries}."
+    },
+    "cityBudgetCard": {
+      "setCap": "Set a cap"
+    },
+    "cityDaysCard": {
+      "planItinerary": "Plan the itinerary"
+    },
+    "cityLegsCard": {
+      "addNote": "Add a note for {unused}",
+      "addArrivalPoint": "Add arrival point"
+    },
+    "cityMap": {
+      "notScheduled": "{name} · not scheduled",
+      "arrivalDeparture": "Arrival and departure"
+    },
+    "cityPlaces": {
+      "unscheduledPlaces": "Unscheduled places",
+      "scheduledPlaces": "Scheduled places"
     }
   },
   "places": {
@@ -2117,7 +2172,22 @@
       "summarySkipped": "{count, plural, one {# place} other {# places}} skipped as duplicates",
       "summaryNeedLocation": "{count, plural, one {# place} other {# places}} need a location. Open them in Places with the Missing pin filter."
     },
-    "savedFrom": "Saved from: {title}"
+    "savedFrom": "Saved from: {title}",
+    "duplicateReview": {
+      "theirPhotosMove": "{moving} and their photos move to it",
+      "theirPhotosMove2": "Their photos move to it",
+      "mergeInto": "Merge {places} into {name}"
+    },
+    "importDialog": {
+      "find": "Find {locations}"
+    },
+    "placeDrawer": {
+      "hasNoItineraryDaysYet": "{name} has no itinerary days yet.",
+      "countryHasNoItineraryDays": "This country has no itinerary days yet."
+    },
+    "placesView": {
+      "noneTheseHasCoordinates": "None of these {places} has coordinates."
+    }
   },
   "itinerary": {
     "emptyTitle": "Add a country to start planning",
@@ -2386,7 +2456,9 @@
       "previous": "Previous days",
       "next": "Next days",
       "locked": "Booking: locked",
-      "resize": "Drag to change how long it lasts"
+      "resize": "Drag to change how long it lasts",
+      "withoutTime": "{untimedCount} without a time",
+      "minTravel": "{travel} min travel"
     },
     "dayInfo": {
       "label": "Day info",
@@ -2401,6 +2473,16 @@
       "food": "food {amount}",
       "withoutRate": "{count, plural, one {# without a rate} other {# without a rate}}",
       "walkTip": "About {distance} on foot"
+    },
+    "dayCard": {
+      "itsStopSWillDeleted": "Its {itemsCount} stop(s) will be deleted too."
+    },
+    "generateDaysButton": {
+      "emptyDayNoDateTakes": "An empty day with no date takes the first of these dates.",
+      "emptyDaysNoDateTake": "{filled} empty days with no date take the first of these dates."
+    },
+    "stopForm": {
+      "fromPlace": "(from place)"
     }
   },
   "dateShift": {
@@ -2569,6 +2651,10 @@
       "after": "After you land",
       "afterText": "Live on local time. Avoid naps over 30 min.",
       "bigEast": "First 2 days: no bright light for 3 h after waking, then daylight."
+    },
+    "jetlagCard": {
+      "add1Stop": "Add 1 stop",
+      "addStops": "Add {count} stops"
     }
   },
   "climate": {
@@ -2622,7 +2708,18 @@
     "rainAxisZero": "0 mm",
     "forecast": "Forecast",
     "typicalClimate": "Typical climate",
-    "yourDatesBand": "Your dates: {months}"
+    "yourDatesBand": "Your dates: {months}",
+    "cityVerdicts": {
+      "n1RainSnowDay": "≈1 rain or snow day",
+      "rainSnowDays": "≈{wetDays} rain or snow days"
+    },
+    "climateCard": {
+      "dailyForecast": "Daily forecast",
+      "chancePrecipitation": "Chance of precipitation",
+      "highestWind": "Highest wind",
+      "forecastUnavailableWillTryAgain": "Forecast unavailable. It will try again next time.",
+      "forecastDoesNotReachThese": "The forecast does not reach these dates yet."
+    }
   },
   "bookings": {
     "subtitleCount": "{count, plural, one {# booking · shown in the itinerary on its date} other {# bookings · shown in the itinerary on their dates}}",
@@ -3088,6 +3185,22 @@
         "deleteBooking": "This flight comes from a booking: delete or cancel the booking instead.",
         "pickDate": "Pick a date"
       }
+    },
+    "bookingCard": {
+      "openAttachments": "Open attachments ({n})",
+      "arrivesLaterLocalTime": "Arrives {days} later, local time",
+      "arrivesEarlierLocalTime": "Arrives {days} earlier, local time",
+      "openAttachments2": "Open {n} attachments"
+    },
+    "bookingsTable": {
+      "openAttachments": "Open {attachmentsCount} attachments"
+    },
+    "bookingsView": {
+      "showCancelled": "Show cancelled ({cancelledCount})"
+    },
+    "flightsView": {
+      "cancelledNotCounted": "{cancelled} cancelled, not counted",
+      "flightMap": "Flight map"
     }
   },
   "packing": {
@@ -3127,7 +3240,10 @@
       "beach": "Beach & heat",
       "cold": "Cold weather",
       "toiletries": "Toiletries kit",
-      "beforeYouGo": "Before you go"
+      "beforeYouGo": "Before you go",
+      "items": "Items ({itemsCount})",
+      "editTemplate": "Edit template",
+      "myCopy": "{name} (my copy)"
     },
     "categories": {
       "general": "General",
@@ -3304,7 +3420,10 @@
       "exists": "There is a category with this name already.",
       "cantRenameBeforeYouGo": "“Before you go” can't be renamed.",
       "cantDeleteGeneral": "General can't be deleted: other categories' items move there.",
-      "beforeYouGoHint": "Tasks for before you leave. They count toward trip prep, not “% packed”."
+      "beforeYouGoHint": "Tasks for before you leave. They count toward trip prep, not “% packed”.",
+      "addCategory": "Add category",
+      "itsItemsMoveGeneralCategory": "Its items move to General. The category comes back when an item uses it.",
+      "deleteCategory": "Delete category"
     },
     "bags": {
       "carryOn": "Carry-on",
@@ -3522,6 +3641,59 @@
         "packed": "{packed} of {total} packed",
         "toBuy": "To buy"
       }
+    },
+    "bagTools": {
+      "newBag": "New bag",
+      "flightHasNoBaggageAllowance": "This flight has no baggage allowance in kg yet. Add it on the booking, or type a limit below.",
+      "between0200Kg": "Between 0 and 200 kg",
+      "renameFlightLimit": "Rename, flight and limit",
+      "itsItemsStayListNo": "Its items stay on the list, in no bag.",
+      "deleteBag": "Delete bag"
+    },
+    "itemDialogs": {
+      "between0100000G": "Between 0 and 100,000 g"
+    },
+    "itemRow": {
+      "estimatedWeight": "Estimated weight"
+    },
+    "packingList": {
+      "untickAll": "Untick all",
+      "markAllDone": "Mark all done",
+      "checkAll": "Check all"
+    },
+    "packingMode": {
+      "syncing": "Syncing {changes}…",
+      "everythingPackedHaveGoodTrip": "Everything is packed. Have a good trip!",
+      "nothingList": "Nothing on the list."
+    },
+    "packingView": {
+      "syncing": "Syncing {changes}…",
+      "buy": "To buy {toBuy}",
+      "ready": "Ready {ready}",
+      "packed": "Packed {packed}",
+      "everythingPacked": "Everything is packed."
+    },
+    "printPacking": {
+      "nothingBuy": "Nothing to buy.",
+      "nothingPrintTheseOptions": "Nothing to print with these options."
+    },
+    "returnView": {
+      "dontForget": "Don't forget"
+    },
+    "shareList": {
+      "turnOffLinkStopsWorking": "Turn it off and the link stops working at once.",
+      "turnMakeLink": "Turn it on to make a link."
+    },
+    "shoppingList": {
+      "nothingBuyUseMarkBuy": "Nothing to buy. Use “Mark ‘To buy’” in an item’s menu (or long-press it on a phone)."
+    },
+    "store": {
+      "youreOfflineChangeNeedsConnection": "You're offline. This change needs a connection.",
+      "deleted": "Deleted {items}",
+      "itsListAlready": "It's on the list already",
+      "theyreAllListAlready": "They're all on the list already",
+      "couldntSyncPackingList": "Couldn't sync the packing list",
+      "synced": "Synced {offlineChanges}"
     }
   },
   "budget": {
@@ -3618,7 +3790,8 @@
       "deleteTitle": "Delete this receipt?",
       "deleteAction": "Delete receipt",
       "none": "No receipts yet.",
-      "view": "{count, plural, one {View # receipt} other {View # receipts}}"
+      "view": "{count, plural, one {View # receipt} other {View # receipts}}",
+      "receiptSCouldNotUploaded": "{metasCount} receipt(s) could not be uploaded"
     },
     "expenseForm": {
       "rateRequired": "Enter a rate for {from} → {to}",
@@ -3752,7 +3925,8 @@
       "sortUsage": "Cap usage",
       "sortName": "Name",
       "noMatch": "No country in this budget has that name.",
-      "linkExpenses": "Link expenses to countries to compare."
+      "linkExpenses": "Link expenses to countries to compare.",
+      "all": "All {countries}"
     },
     "timeline": {
       "title": "Spending over time",
@@ -3935,6 +4109,29 @@
       "cashMore": "≈ {amount} more cash needed.",
       "cashBring": "Bring ≈ {amounts} to exchange.",
       "action": "Budget"
+    },
+    "budgetView": {
+      "reviewChanges": "Review changes"
+    },
+    "countryCapsTexts": {
+      "cap": "Cap in {currency}",
+      "plannedCostsAreOutsideAny": "{amount} of planned costs are outside any cap."
+    },
+    "expenseTable": {
+      "editNote": "Edit note"
+    },
+    "kpiCards": {
+      "tripBudgetSpentRemainingPlanned": "(Trip budget − spent − remaining planned) ÷ days left, today included.",
+      "tripBudgetCommittedTripDays": "(Trip budget − committed) ÷ trip days. What is free to spend each day once the plan is paid.",
+      "tripStarts": "Trip starts in {days}",
+      "allAhead": "All {tripDays} ahead"
+    },
+    "legCostsCard": {
+      "gettingHereBack": "Getting here and back"
+    },
+    "tidyDialog": {
+      "savedTotalsAreSameAs": "{changes} saved. Totals are the same as before.",
+      "apply": "Apply {changes}"
     }
   },
   "cash": {
@@ -4082,6 +4279,17 @@
       "fee": "Exchange fee ≈ {amount} ({percent}%)",
       "effective": "You got 1 {from} = {rate} {to}",
       "market": "Market rate: 1 {from} = {rate} {to}"
+    },
+    "cashDialogs": {
+      "approximate": "(approximate)",
+      "betterThanMarketRate": "At or better than the market rate.",
+      "whatGaveWhatGotDifference": "What you gave and what you got: the difference from the market rate is the real fee."
+    },
+    "cashTab": {
+      "balanceFrom": "Balance from {date} to {date2}",
+      "walletArchived": "{currency} wallet archived",
+      "suggestedWallets": "Suggested wallets",
+      "otherWallets": "Other wallets ({otherCount})"
     }
   },
   "documents": {
@@ -4383,6 +4591,9 @@
       "expiresIn": "{count, plural, one {{name} expires in # day} other {{name} expires in # days}}",
       "expiresToday": "{name} expires today",
       "body": "Expiry date {date}. Open Atlas to renew or replace it."
+    },
+    "documentsView": {
+      "cantPreviewedHereDownloadOpen": "{file_name} can’t be previewed here. Download it to open."
     }
   },
   "entry": {
@@ -4572,6 +4783,14 @@
       "visaTitle": "{country} visa",
       "expenseTitle": "{country} {requirement}",
       "expenseReference": "Application {reference}"
+    },
+    "entryBulkBar": {
+      "updated": "Updated {countries}",
+      "noMatch": "No match",
+      "change": "Change {countries}?"
+    },
+    "entryTab": {
+      "notVerifiedYet": "Not verified yet."
     }
   },
   "vault": {
@@ -4867,6 +5086,19 @@
       "deleted": "Draft deleted",
       "shareBlocked": "This memory is a draft. Publish it to share it.",
       "migration": "Drafts need one more SQL step: run supabase/migrations/026_memory_drafts.sql in the Supabase SQL editor, then try again."
+    },
+    "checkMemoriesDialog": {
+      "whereDateDayCityPlace": "{memories} where the date, day, city or place disagree."
+    },
+    "memoryCard": {
+      "openPhotos": "Open {photosCount} photos",
+      "itsWillDeletedToo": "Its {photos} will be deleted too."
+    },
+    "shareMemoriesDialog": {
+      "asFilteredPage": "{memories}, as filtered on the page."
+    },
+    "tripJournal": {
+      "numbers": "In numbers"
     }
   },
   "photos": {
@@ -4897,7 +5129,10 @@
       "placeNamed": "Place {name} on the map",
       "placePhoto": "Place photo on the map"
     },
-    "tooLarge": "{name} is over 25 MB. Export a smaller copy (or a JPEG instead of RAW) and try again."
+    "tooLarge": "{name} is over 25 MB. Export a smaller copy (or a JPEG instead of RAW) and try again.",
+    "photoGrid": {
+      "uploadSFailed": "{metasCount} upload(s) failed"
+    }
   },
   "covers": {
     "updated": "Cover updated",
@@ -4964,6 +5199,10 @@
       "newSelected": "New photo selected",
       "cancelNew": "Cancel the new photo of {name}",
       "closePhoto": "Close the photo"
+    },
+    "manageCoversDialog": {
+      "couldNotSaved": "{covers} could not be saved",
+      "noYet": "No {plural} yet."
     }
   },
   "map": {
@@ -5102,6 +5341,15 @@
         "boarding": "Boarding pass",
         "boardingHint": "A ticket with a row per leg, over the map."
       }
+    },
+    "mapSnapshot": {
+      "mapCouldNotDrawn": "The map could not be drawn."
+    },
+    "dateShiftDialog": {
+      "editedSinceThenStayedAs": "{dates} edited since then stayed as you left them.",
+      "hasNowUseGenerateDays": "{name} has {moreDays} now. Use Generate days in its itinerary to add them.",
+      "endsEverythingAfterFollows": "{stopName} ends {howMany} {when}, and everything after it follows.",
+      "everythingAfterMove": "{stopName} and everything after it move {howMany} {when}."
     }
   },
   "video": {
@@ -5216,6 +5464,15 @@
       "title": "Collections",
       "description": "Your flags, UNESCO World Heritage sites, capitals, the Seven Wonders and your own lists.",
       "open": "Open →"
+    },
+    "collectionsView": {
+      "itsItemsGoPlacesStay": "Its {itemsCount} items go with it. Your places stay."
+    },
+    "statsCollection": {
+      "allAchievements": "All achievements →"
+    },
+    "statsView": {
+      "nextGoalGo": "Next goal: {countries} · {toGo} to go"
     }
   },
   "achievements": {
@@ -5621,7 +5878,14 @@
     "fromCuisines": "{count, plural, one {From # cuisine} other {From # cuisines}}",
     "fiveStars": "Five stars",
     "summaryFood": "{count, plural, one {# dish} other {# dishes}} tasted, from {cuisines, plural, one {# cuisine} other {# cuisines}}: {countries}.{favorites}",
-    "summaryFoodFavorites": " Five stars: {names}."
+    "summaryFoodFavorites": " Five stars: {names}.",
+    "recapSlide": {
+      "from1Cuisine": "From 1 cuisine",
+      "fromCuisines": "From {cuisinesCount} cuisines",
+      "fromMoodsMemories": "From {total} moods in your memories",
+      "badgeUnlocked": "Badge unlocked",
+      "badgesUnlocked": "Badges unlocked"
+    }
   },
   "share": {
     "shareRecap": "Share this recap",
@@ -5663,7 +5927,15 @@
     "includeTags": "Include tags",
     "privateMemory": "This memory is private. Turn Private off to share it.",
     "memoriesGone": "Some of these memories are no longer there.",
-    "yearPlanned": "{year}: the year I planned"
+    "yearPlanned": "{year}: the year I planned",
+    "packingView": {
+      "packed": "{percent}% packed · {packed} of {total}",
+      "notPackedYet": "Not packed yet"
+    },
+    "shareDialog": {
+      "moneyIsntIncluded": "Money isn't included.",
+      "confirmSharingMoney": "Confirm sharing money"
+    }
   },
   "assistant": {
     "name": "Atlas AI",
@@ -5747,6 +6019,10 @@
       "packCold": "What should I pack for −10°C?",
       "summarizeTrip": "Summarize my {trip} trip",
       "lastTrip": "What did I do on my last trip?"
+    },
+    "chatView": {
+      "aiKeyMissingAddAnthropic": "AI key missing. Add ANTHROPIC_API_KEY in Vercel, then redeploy. See <link>Settings → AI</link>.",
+      "setMonthlyAiLimitStart": "Set your monthly AI limit to start: <link>Settings → AI</link>."
     }
   },
   "language": {
@@ -5924,7 +6200,8 @@
       "translate": "Translate",
       "literally": "Literally: {text}",
       "translatePlaceholder": "Where is the nearest metro station?",
-      "textToTranslate": "Text to translate"
+      "textToTranslate": "Text to translate",
+      "savePhrases2": "Save {filter} phrases"
     },
     "flashcards": {
       "emptyTitle": "No flashcards yet",
@@ -6205,7 +6482,8 @@
       "newWords": "New words and phrases",
       "newWordsDescription": "Written by AI and not verified. Untick what you don't want, then confirm to save them and add them to your flashcards.",
       "addToDeck": "Add {count} to deck",
-      "addedToDeck": "Added {count} to the phrasebook and deck"
+      "addedToDeck": "Added {count} to the phrasebook and deck",
+      "custom": "Custom…"
     },
     "print": {
       "back": "Back to {language}",
@@ -6221,6 +6499,15 @@
       "thankYou": "Thank you",
       "howMuch": "How much?",
       "help": "Help!"
+    },
+    "countryPhrasebook": {
+      "addedPhrasebook": "Added {phrases} to the {name} phrasebook"
+    },
+    "languageDetail": {
+      "online": "(online)"
+    },
+    "languageOverview": {
+      "newPhrasesDay": "{perDay} new phrases a day"
     }
   },
   "settings": {
@@ -6470,7 +6757,8 @@
       "saved": "Saved ✓",
       "undo": "Undo",
       "saveOnBlur": "Saved when you leave the field or press Enter.",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "couldntSave": "Couldn't save"
     },
     "profileFields": {
       "baseCurrency": "Base currency",
@@ -7248,6 +7536,95 @@
       },
       "wikidataBy": "Wikidata contributors",
       "anthropicBy": "Anthropic (Claude)"
+    },
+    "accountSettings": {
+      "recalculatingTotals0": "Recalculating totals… 0 of {total}",
+      "recalculatingTotals": "Recalculating totals…",
+      "recalculatingTotals2": "Recalculating totals… {done} of {total}",
+      "budgetsCapsWereConvertedTodays": "Budgets and caps were converted at today's rate.",
+      "most80Characters": "At most 80 characters",
+      "switching": "Switching…"
+    },
+    "aiSection": {
+      "tinyCallCheapestModelChecks": "A tiny call to the cheapest model checks the key. It counts toward usage.",
+      "setAnthropicApiKeyVercel": "Set ANTHROPIC_API_KEY in Vercel. The key is never shown here.",
+      "above0NotAboveMonthly": "Above 0 and not above the monthly limit",
+      "featuresUsedMonth": "{byFeatureCount} features used this month"
+    },
+    "backupSection": {
+      "filesCouldntDownloadedAreMissing": "{failed} files couldn't be downloaded and are missing.",
+      "backedUpToday": "Backed up today"
+    },
+    "cleanupSection": {
+      "didntWork": "That didn't work.",
+      "everythingDeletedToo": "Everything in it ({kind}) is deleted too.",
+      "itsPhotosAreDeletedToo": "Its photos are deleted too."
+    },
+    "dangerSection": {
+      "deleted": "Deleted {count} {target}",
+      "willDeleted": "{toLocaleString} {target} will be deleted.",
+      "haveNo": "You have no {target}."
+    },
+    "dataSections": {
+      "includeDreamTripsSlide": "Include dream trips slide"
+    },
+    "documentPrivacySection": {
+      "offlinePassphraseSet": "Offline passphrase set ✓",
+      "couldntChangePassphrase": "Couldn't change the passphrase",
+      "changeOfflinePassphrase": "Change the offline passphrase",
+      "setOfflinePassphrase": "Set an offline passphrase",
+      "savePassphrase": "Save passphrase",
+      "setDeviceChangingReEncrypts": "Set on this device. Changing it re-encrypts every copy here.",
+      "askedFirstTimeSaveCopy": "Asked the first time you save a copy. At least {OFFLINE_MIN_PASSPHRASE} characters.",
+      "measuring": "Measuring…"
+    },
+    "enrichmentSection": {
+      "sample": "(Sample)"
+    },
+    "homeSection": {
+      "searchHomeCity": "Search your home city"
+    },
+    "languageSection": {
+      "addTextSpeechVoiceLanguage": "Add a text-to-speech voice for the language in your system's language or accessibility settings, then reload Atlas.",
+      "hideOtherLanguages": "Hide other languages"
+    },
+    "notificationsSection": {
+      "howAtlasRemindersLookDevice": "This is how Atlas reminders look on this device.",
+      "languageSettingsArentLoaded": "Language settings aren't loaded",
+      "days": "{min}–{max} days",
+      "up5Numbers1365": "Up to 5 numbers, 1–365"
+    },
+    "planningSection": {
+      "wholeNumber": "A whole number of {unit}, {min}–{max}"
+    },
+    "safetySection": {
+      "sosPage": "SOS page"
+    },
+    "securitySection": {
+      "codesLeftEachSignsOnce": "{left} of {total} codes left. Each signs you in once if you lose your phone.",
+      "noneYetRegenerateThemCode": "None yet. Regenerate them with a code from your app (if the app was set up before recovery codes existed, turn two-factor off and on again).",
+      "on": "On ✓"
+    },
+    "sessionsSection": {
+      "whereYoureSignedAtlasPrivate": "Where you're signed in. Atlas is a private, single-account app: sign-ups are disabled."
+    },
+    "settingsNav": {
+      "noSettingsMatch": "No settings match “{query}”."
+    },
+    "shareLinksSection": {
+      "extendedUntil": "Extended until {date} ✓",
+      "neverExpires": "Never expires ✓",
+      "n7DaysFromNow": "7 days from now",
+      "n30DaysFromNow": "30 days from now",
+      "n90DaysFromNow": "90 days from now",
+      "emergencyActive": "{emergency} emergency active",
+      "noActiveShareLinks": "No active share links.",
+      "noLinksMatchTheseFilters": "No links match these filters.",
+      "linksRevoked": "{count} links revoked"
+    },
+    "storageSection": {
+      "originalsRemoved": "{count} originals removed",
+      "nothingCleanUp": "Nothing to clean up"
     }
   },
   "notesEditor": {
@@ -7511,7 +7888,12 @@
       "policy": "Policy {number}",
       "medical": "Medical"
     },
-    "migration030": "One more SQL step: run supabase/migrations/030_safety.sql in Supabase to save this."
+    "migration030": "One more SQL step: run supabase/migrations/030_safety.sql in Supabase to save this.",
+    "sosSections": {
+      "settingsSafety": "Settings → Safety",
+      "around": "Around {label}",
+      "aroundLocation": "Around your location"
+    }
   },
   "clocks": {
     "title": "World clocks",
@@ -7695,7 +8077,22 @@
     "iosHow": "iPhone and iPad don't let web apps appear in the share sheet: copy the link and paste it here (Ctrl/⌘+V on this page opens “Add inspiration”).",
     "headsUpTitle": "{count, plural, one {# inspiration item} other {# inspiration items}} with places not reviewed for {trip}",
     "headsUpDetail": "Saved links and screenshots with place suggestions waiting",
-    "review": "Review"
+    "review": "Review",
+    "addInspirationDialog": {
+      "screenshotSave": "Screenshot to save"
+    },
+    "inspirationDetail": {
+      "openOriginal": "Open original"
+    },
+    "inspirationStrip": {
+      "saveVideosArticlesScreenshotsHere": "Save videos, articles and screenshots for here"
+    },
+    "saveToAtlasTexts": {
+      "androidShareAtlas": "On Android: share to Atlas"
+    },
+    "suggestionList": {
+      "alreadyPlaces": "Already in your places: {name}"
+    }
   },
   "events": {
     "title": "Events",
@@ -7829,7 +8226,10 @@
     "collapseAll": "Collapse all",
     "noMatchSearch": "Try a shorter search or other filters.",
     "descriptionTrip": "Public holidays, festivals, concerts and markets during {trip}.",
-    "pickTripFirst": "Pick a trip first…"
+    "pickTripFirst": "Pick a trip first…",
+    "addToItineraryDialog": {
+      "findingDays": "Finding the days…"
+    }
   },
   "collections": {
     "description": "Collections to tick off: flags, World Heritage sites, capitals, wonders and your own lists.",
@@ -8075,7 +8475,9 @@
       "emptyAi": "No dishes for {country} yet. Let AI suggest the iconic ones, or add your own.",
       "empty": "No dishes for {country} yet. Add the ones you want to try.",
       "suggest": "Suggest dishes with AI",
-      "suggestMore": "Suggest more with AI"
+      "suggestMore": "Suggest more with AI",
+      "n1Tried": "1 tried in {cityName}",
+      "tried": "{triedHereCount} tried in {cityName}"
     },
     "toTryHere": {
       "title": "To try here",
@@ -8192,6 +8594,10 @@
       "alreadyTried": "{name} is already on your list as tried. Open it on the Food page to change it.",
       "alreadyTriedOn": "{name} is already on your list as tried ({date}). Open it on the Food page to change it.",
       "tickOne": "Tick at least one dish"
+    },
+    "suggestDialog": {
+      "add1Dish": "Add 1 dish",
+      "addDishes": "Add {count} dishes"
     }
   },
   "i18n": {
@@ -8202,5 +8608,115 @@
   },
   "cards": {
     "estimatedAmount": "{amount} estimated"
+  },
+  "pages": {
+    "language": {
+      "phrasesScript": "{phrasesCount} phrases · {script} script"
+    },
+    "root": {
+      "requiredDocumentsMissing": "{missingCount} required documents missing for {title}"
+    },
+    "settingsAccount": {
+      "accountSettings": "Account settings"
+    },
+    "settingsTravel": {
+      "travelSettings": "Travel settings"
+    }
+  },
+  "lib": {
+    "aiBudget": {
+      "setMonthlyAiLimitStart": "Set your monthly AI limit to start.",
+      "monthlyAiLimitReached": "Monthly AI limit reached.",
+      "dailyAiLimitReached": "Daily AI limit reached."
+    },
+    "aiModels": {
+      "atlasAiChatItsPage": "Atlas AI chat, on its page and in the side panel.",
+      "bookingParse": "Booking parse",
+      "fillBookingFromPastedConfirmation": "Fill a booking from pasted confirmation text.",
+      "receiptScan": "Receipt scan",
+      "readExpenseFromReceiptPhoto": "Read an expense from a receipt photo.",
+      "inspirationExtraction": "Inspiration extraction",
+      "turnLinksListsIntoPlaces": "Turn links and lists into places.",
+      "smartSuggestions": "Smart suggestions",
+      "proactiveIdeasPages": "Proactive ideas on pages.",
+      "webSearch": "Web search",
+      "letsAssistantSearchWebCurrent": "Lets the assistant search the web for current info. Adds $10 per 1,000 searches.",
+      "keepForever": "Keep forever",
+      "n90Days": "90 days",
+      "n30Days": "30 days"
+    },
+    "alerts": {
+      "expires": "{title} expires in {days}",
+      "hasNoDates": "{flag} {name} has no dates",
+      "haveNoDates": "{countries} have no dates",
+      "notItinerary": "{mustSeePlaces} not on your itinerary"
+    },
+    "badges": {
+      "finishTripMarkedTravellingSolo": "Finish a trip marked \"Travelling solo\"."
+    },
+    "bookingGaps": {
+      "notCovered": "{nights} not covered ({range})"
+    },
+    "budgetAlerts": {
+      "committed": "{amount} committed of {amount2}"
+    },
+    "budget": {
+      "others": "Others ({restCount})"
+    },
+    "daySchedule": {
+      "minTravel": "{travel} min travel"
+    },
+    "entry": {
+      "plannedAllowed": "Planned {days}, allowed {allowed}"
+    },
+    "eventsHeadsUp": {
+      "placesNotReviewed": "{inspirationItems} with places not reviewed for {title}"
+    },
+    "expiryNotices": {
+      "expires": "{name} expires in {days}"
+    },
+    "googleImport": {
+      "notValidKmzFile": "This is not a valid KMZ file.",
+      "kmzUsesCompressionAtlasCant": "This KMZ uses a compression Atlas can't read.",
+      "noKmlFoundInsideKmz": "No KML found inside this KMZ."
+    },
+    "languageSpeech": {
+      "noVoiceDeviceAddText": "No {name} voice on this device. Add a {name} text-to-speech voice in your system's language or accessibility settings, then reload."
+    },
+    "offlineVault": {
+      "enterCurrentPassphrase": "Enter the current passphrase."
+    },
+    "packingReminders": {
+      "notPacked": "{items} not packed",
+      "startPackingLeft": "Start packing: {items} left"
+    },
+    "packingTemplates": {
+      "long2WeeksMore": "Long (2 weeks or more)"
+    },
+    "placeStatus": {
+      "plannedBecauseItsItinerary": "Planned because it's on your itinerary",
+      "plannedBecauseItsDay": "Planned because it's on Day {nums}"
+    },
+    "poi": {
+      "daily": "Daily {text}"
+    },
+    "tripChecks": {
+      "leave": "You leave in {days}, on {date}."
+    },
+    "tripProgress": {
+      "endsBeforeStarts": "{flag} {name} ends before it starts",
+      "outsideTripDates": "{flag} {name} is outside the trip dates",
+      "hasNoCityYet": "{flag} {name} has no city yet",
+      "planned": "{planned} of {days} planned",
+      "planLeast": "Plan at least {needed} of {days}",
+      "notYetDueCountsFrom": "Not yet due: counts from {days} before you leave",
+      "requiredDocumentsMissing": "{missingCount} required documents missing"
+    },
+    "tripStatus": {
+      "ended": "Ended {ago}"
+    },
+    "upload": {
+      "couldntProcessImage": "Couldn't process this image"
+    }
   }
 }

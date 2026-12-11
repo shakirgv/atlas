@@ -77,7 +77,7 @@ export function AiSection() {
       ) : (
         <>
           <SettingsSubheading first>{t("settings.shareLinks.status")}</SettingsSubheading>
-          <SettingRow label={t("settings.aiFields.claudeApi")} hint={status.keyConfigured ? (limit ? "A tiny call to the cheapest model checks the key. It counts toward usage." : t("settings.ai.limitToEnable")) : "Set ANTHROPIC_API_KEY in Vercel. The key is never shown here."}>
+          <SettingRow label={t("settings.aiFields.claudeApi")} hint={status.keyConfigured ? (limit ? t("settings.aiSection.tinyCallCheapestModelChecks") : t("settings.ai.limitToEnable")) : t("settings.aiSection.setAnthropicApiKeyVercel")}>
             <Button
               variant="secondary"
               size="sm"
@@ -100,12 +100,12 @@ export function AiSection() {
             <BlurField id="ai-month" inputMode="decimal" placeholder={t("settings.aiFields.limitPlaceholder")} value={form.monthlyLimit} className={NUMBER_W} validate={(v) => (Number(v) > 0 && Number(v) <= 10000 ? null : t("settings.ai.enterMonthlyLimit"))} onCommit={(v) => commit({ monthlyLimit: v })} />
           </SettingRow>
           <SettingRow label={t("settings.ai.dailyLimit")} htmlFor="ai-day" hint={t("settings.ai.noDailyLimit")}>
-            <BlurField id="ai-day" inputMode="decimal" placeholder={t("common.none")} value={form.dailyLimit} className={NUMBER_W} validate={(v) => (v === "" || (Number(v) > 0 && (!form.monthlyLimit || Number(v) <= Number(form.monthlyLimit))) ? null : "Above 0 and not above the monthly limit")} onCommit={(v) => commit({ dailyLimit: v })} />
+            <BlurField id="ai-day" inputMode="decimal" placeholder={t("common.none")} value={form.dailyLimit} className={NUMBER_W} validate={(v) => (v === "" || (Number(v) > 0 && (!form.monthlyLimit || Number(v) <= Number(form.monthlyLimit))) ? null : t("settings.aiSection.above0NotAboveMonthly"))} onCommit={(v) => commit({ dailyLimit: v })} />
           </SettingRow>
           <SettingRow full label={<>This month: {usd(spent)}{limit ? ` of ${usd(limit)}` : ""}</>} hint={usage ? t("settings.ai.projected", { amount: usd(usage.projection) }) : undefined}>
             {limit ? <Progress value={(spent / limit) * 100} color={spent / limit >= 1 ? "var(--danger)" : spent / limit >= 0.8 ? "var(--accent)" : "var(--visited)"} /> : null}
             {usage && usage.byDay.some((d) => d.cost > 0) ? (
-              <Collapsible id="ai-usage" className="mt-3" title={t("settings.aiFields.usageByDay")} summary={`${usage.byFeature.length} features used this month`}>
+              <Collapsible id="ai-usage" className="mt-3" title={t("settings.aiFields.usageByDay")} summary={t("settings.aiSection.featuresUsedMonth", { byFeatureCount: usage.byFeature.length })}>
                 <div className="grid gap-4 md:grid-cols-[1fr_200px]">
                   <div className="h-40" aria-label={t("settings.ai.spendByDay")}>
                     <ResponsiveContainer>

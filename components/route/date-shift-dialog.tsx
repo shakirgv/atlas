@@ -37,7 +37,7 @@ export async function runUndo(id: string, undo = undoDateShift) {
     return false;
   }
   const { restored, total } = res.data;
-  if (restored < total) toast.success(tr("dateShift.partlyRestored", { restored, total }), { description: `${tr("units.dates", { count: total - restored })} edited since then stayed as you left them.` });
+  if (restored < total) toast.success(tr("dateShift.partlyRestored", { restored, total }), { description: tr("map.dateShiftDialog.editedSinceThenStayedAs", { dates: tr("units.dates", { count: total - restored }) }) });
   else toast.success(tr("dateShift.restored"));
   return true;
 }
@@ -114,7 +114,7 @@ export function DateShiftDialog({
       const res = await applyShift(tripId, { mode, countryId: anchorId, cityId: cityId || null, days, moveBookingIds: moveIds });
       if (!res.ok) return void toast.error(res.error);
       toast.success(tx("dateShift.moved", { label: res.data.label }), {
-        description: res.data.newDays ? `${anchor?.name} has ${tr("units.moreDays", { count: res.data.newDays })} now. Use Generate days in its itinerary to add them.` : undefined,
+        description: res.data.newDays ? tx("map.dateShiftDialog.hasNowUseGenerateDays", { name: anchor?.name ?? "", moreDays: tr("units.moreDays", { count: res.data.newDays }) }) : undefined,
         duration: 15000,
         action: { label: tx("common.undo"), onClick: () => void runUndo(res.data.id, undoShift) },
       });
@@ -241,7 +241,7 @@ export function DateShiftDialog({
                 <p className="flex items-start gap-2 text-sm">
                   <CalendarClock className="mt-0.5 size-4 shrink-0 text-accent" />
                   <span>
-                    {mode === "extend" ? `${stopName} ends ${howMany} ${when}, and everything after it follows.` : `${stopName} and everything after it move ${howMany} ${when}.`} This changes {tr("units.countries", { count: plan.counts.countries })}, {tr("units.cities", { count: plan.counts.cities })} and {tr("units.itineraryDays", { count: plan.counts.days })} with {tr("units.stops", { count: plan.counts.stops })}.
+                    {mode === "extend" ? tx("map.dateShiftDialog.endsEverythingAfterFollows", { stopName, howMany, when }) : tx("map.dateShiftDialog.everythingAfterMove", { stopName, howMany, when })} This changes {tr("units.countries", { count: plan.counts.countries })}, {tr("units.cities", { count: plan.counts.cities })} and {tr("units.itineraryDays", { count: plan.counts.days })} with {tr("units.stops", { count: plan.counts.stops })}.
                   </span>
                 </p>
 

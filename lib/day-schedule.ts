@@ -267,7 +267,7 @@ export function dayBar(entries: PlanEntry[], connectors: Map<string, Connector>,
     const s = toMinutes(e.start);
     const end = e.end && toMinutes(e.end) > s ? toMinutes(e.end) : s + 15;
     const travel = connectors.get(e.key)?.minutes;
-    if (travel && prevEnd !== null) blocks.push({ key: `travel:${e.key}`, kind: "travel", from: prevEnd, to: Math.min(prevEnd + travel, 24 * 60), title: `${travel} min travel` });
+    if (travel && prevEnd !== null) blocks.push({ key: `travel:${e.key}`, kind: "travel", from: prevEnd, to: Math.min(prevEnd + travel, 24 * 60), title: tr("itinerary.calendarView.minTravel", { travel }) });
     blocks.push({ key: e.key, kind: "stop", from: s, to: end, color: colorOf(e), title: `${e.start}${e.end ? `–${e.end}` : ""} ${e.title}` });
     lo = Math.min(lo, Math.floor(s / 60) * 60);
     hi = Math.max(hi, Math.ceil(end / 60) * 60);

@@ -26,7 +26,7 @@ export function ShareMemoriesDialog({ memoryIds, privateCount, trip, enabled, on
         />
       )}
       <p className="text-xs text-muted">
-        {whole ? t("memories.shareMany.wholeTripHint") : `${tr("units.memories", { count: memoryIds.length })}, as filtered on the page.`}
+        {whole ? t("memories.shareMany.wholeTripHint") : t("memories.shareMemoriesDialog.asFilteredPage", { memories: tr("units.memories", { count: memoryIds.length }) })}
         {privateCount ? ` ${tr("units.privateMemories", { count: privateCount })} left out.` : ""}
       </p>
     </div>

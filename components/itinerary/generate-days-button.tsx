@@ -94,7 +94,7 @@ export function GenerateDaysButton({
                 </div>
                 {(preview.filled > 0 || preview.renumbered > 0) && (
                   <ul className="flex flex-col gap-1 text-xs text-muted">
-                    {preview.filled > 0 && <li>{preview.filled === 1 ? "An empty day with no date takes the first of these dates." : `${preview.filled} empty days with no date take the first of these dates.`}</li>}
+                    {preview.filled > 0 && <li>{preview.filled === 1 ? t("itinerary.generateDaysButton.emptyDayNoDateTakes") : t("itinerary.generateDaysButton.emptyDaysNoDateTake", { filled: preview.filled })}</li>}
                     {preview.renumbered > 0 && <li>{t("itinerary.generate.renumber")}</li>}
                   </ul>
                 )}

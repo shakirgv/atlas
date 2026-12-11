@@ -85,7 +85,7 @@ export function PrintPacking({ data, initial }: { data: PackingPageData; initial
           <p className="num text-sm text-[#5b6170]">{dates}</p>
         </header>
         {!groups.length ? (
-          <p className="text-sm text-[#5b6170]">{o.list === "shopping" ? "Nothing to buy." : "Nothing to print with these options."}</p>
+          <p className="text-sm text-[#5b6170]">{o.list === "shopping" ? t("packing.printPacking.nothingBuy") : t("packing.printPacking.nothingPrintTheseOptions")}</p>
         ) : (
           <div className="columns-2 gap-8 [column-fill:balance]">
             {groups.map((g) => (

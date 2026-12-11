@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { readPrefs } from "@/lib/prefs";
@@ -7,7 +8,7 @@ import { NotificationsSection } from "@/components/settings/notifications-sectio
 import { LanguageSection } from "@/components/settings/language-section";
 import { SafetySection } from "@/components/settings/safety-section";
 
-export const metadata: Metadata = { title: "Travel settings" };
+export const metadata: Metadata = { get title() { return tr("pages.settingsTravel.travelSettings"); } };
 
 export default async function TravelSettingsPage() {
   const { supabase, scope } = await getScope();

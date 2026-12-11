@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { BOOKING_TYPES, EXPENSE_CATEGORIES, PLACE_CATEGORIES, STOP_TYPES } from "@/lib/types";
 import { PHRASE_CATEGORIES, languageMeta } from "@/lib/language/catalog";
@@ -301,7 +302,7 @@ export const writeTools = [
     input: z.object({ tripId: uuid, date: isoDate, title: z.string().max(160).optional(), body: z.string().min(1).max(8000), tripCountryId: uuid.optional(), cityId: uuid.optional() }),
     handler: async (i) =>
       proposal("memory_draft", `Memory draft · ${i.date}`, {
-        rows: [{ change: "add", label: i.title ?? "Untitled memory", after: i.body.slice(0, 160) + (i.body.length > 160 ? "…" : ""), ops: [] }],
+        rows: [{ change: "add", label: i.title ?? tr("shell.search.untitledMemory"), after: i.body.slice(0, 160) + (i.body.length > 160 ? "…" : ""), ops: [] }],
         edit: { kind: "memory", draft: { tripId: i.tripId, tripCountryId: i.tripCountryId ?? null, cityId: i.cityId ?? null, date: i.date, title: i.title ?? null, body: i.body } },
       }),
   }),
@@ -315,8 +316,8 @@ export const writeTools = [
       proposal("trip_draft", `Trip draft: ${i.title}`, {
         rows: [
           { change: "add", label: i.title, after: [i.start && i.end ? `${i.start} → ${i.end}` : null, i.dream ? "dream trip" : null].filter(Boolean).join(" · ") || null, ops: [] },
-          ...(i.countries.length ? [{ change: "add" as const, label: "Countries", after: i.countries.join(", "), ops: [] }] : []),
-          ...(i.cities.length ? [{ change: "add" as const, label: "Cities", after: i.cities.join(", "), ops: [] }] : []),
+          ...(i.countries.length ? [{ change: "add" as const, label: tr("common.countries"), after: i.countries.join(", "), ops: [] }] : []),
+          ...(i.cities.length ? [{ change: "add" as const, label: tr("common.cities"), after: i.cities.join(", "), ops: [] }] : []),
         ],
         edit: { kind: "trip", draft: { title: i.title, description: i.description ?? null, start_date: i.start ?? null, end_date: i.end ?? null, status: i.dream ? "dreaming" : "planning", countries: i.countries, cities: i.cities } },
       }),

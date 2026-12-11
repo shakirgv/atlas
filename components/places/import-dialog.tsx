@@ -205,7 +205,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 </label>
                 <Button variant="secondary" onClick={() => void locate()} disabled={!needsPin.length || Boolean(locating)}>
                   {locating ? <Loader2 className="animate-spin" /> : <MapPinOff />}
-                  {locating ? t("places.import.lookingUp", { done: locating.done, total: locating.total }) : `Find ${tr("units.locations", { count: Math.min(needsPin.length, GEOCODE_LIMIT) })}`}
+                  {locating ? t("places.import.lookingUp", { done: locating.done, total: locating.total }) : t("places.importDialog.find", { locations: tr("units.locations", { count: Math.min(needsPin.length, GEOCODE_LIMIT) }) })}
                 </Button>
               </div>
               {truncated && <p className="text-xs text-muted">{t("places.import.truncated", { max: MAX_IMPORT_ROWS })}</p>}

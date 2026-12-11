@@ -162,8 +162,8 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
               : !status.available
                 ? t("settings.securityFields.recoveryUnavailable")
                 : status.ready
-                  ? `${status.left} of ${status.total} codes left. Each signs you in once if you lose your phone.`
-                  : "None yet. Regenerate them with a code from your app (if the app was set up before recovery codes existed, turn two-factor off and on again)."
+                  ? t("settings.securitySection.codesLeftEachSignsOnce", { left: status.left, total: status.total })
+                  : t("settings.securitySection.noneYetRegenerateThemCode")
           }
         >
           {status?.ready ? <StatusChip tone={status.left <= 2 ? "warn" : "ok"}>{t("budget.today.left", { amount: status.left })}</StatusChip> : null}
@@ -361,7 +361,7 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
         label={tx("settings.security.pinSectionTitle")}
         hint={hasPin ? tx("settings.security.pinOnHint") : tx("settings.security.pinOffHint")}
       >
-        {hasPin ? <StatusChip tone="ok">On ✓</StatusChip> : <StatusChip tone="warn">{tx("common.off")}</StatusChip>}
+        {hasPin ? <StatusChip tone="ok">{tx("settings.securitySection.on")}</StatusChip> : <StatusChip tone="warn">{tx("common.off")}</StatusChip>}
         <Button size="sm" variant={hasPin ? "secondary" : "primary"} onClick={() => setEditing(true)}>
           {hasPin ? tx("settings.security.changePin") : tx("settings.security.setPin")}
         </Button>

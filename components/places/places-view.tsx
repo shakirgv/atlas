@@ -533,7 +533,7 @@ export function PlacesView({
               {unpinned > 0 && (
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted" data-testid="unpinned-count">
                   <MapPinOff className="size-4 shrink-0" />
-                  {unpinned === filtered.length ? `None of these ${tr("units.places", { count: unpinned })} has coordinates.` : `${tr("units.places", { count: unpinned })} of ${filtered.length} ${unpinned === 1 ? "has" : "have"} no coordinates and ${unpinned === 1 ? "isn't" : "aren't"} on the map.`}
+                  {unpinned === filtered.length ? tx("places.placesView.noneTheseHasCoordinates", { places: tr("units.places", { count: unpinned }) }) : `${tr("units.places", { count: unpinned })} of ${filtered.length} ${unpinned === 1 ? "has" : "have"} no coordinates and ${unpinned === 1 ? "isn't" : "aren't"} on the map.`}
                   <button type="button" className="text-accent" onClick={() => set({ missingPin: true, view: "table" })}>
                     {tx("common.show")} {unpinned === 1 ? "it" : "them"}
                   </button>

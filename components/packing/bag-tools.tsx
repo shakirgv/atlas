@@ -77,7 +77,7 @@ function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => vo
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={bag ? t("packing.bags.edit", { name: bag.name }) : "New bag"}
+      title={bag ? t("packing.bags.edit", { name: bag.name }) : t("packing.bagTools.newBag")}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
@@ -101,7 +101,7 @@ function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => vo
         </Field>
         {bag && bag.kind !== "wearing" && (
           <>
-            <Field label={t("packing.bags.flight")} htmlFor="bag-flight" hint={selected ? (selected.allowanceKg ? t("packing.bags.allowance", { kg: selected.allowanceKg }) : "This flight has no baggage allowance in kg yet. Add it on the booking, or type a limit below.") : undefined}>
+            <Field label={t("packing.bags.flight")} htmlFor="bag-flight" hint={selected ? (selected.allowanceKg ? t("packing.bags.allowance", { kg: selected.allowanceKg }) : t("packing.bagTools.flightHasNoBaggageAllowance")) : undefined}>
               <Combobox
                 id="bag-flight"
                 value={flight}
@@ -112,7 +112,7 @@ function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => vo
                 emptyText={t("packing.bags.noFlights")}
               />
             </Field>
-            <Field label={t("packing.bags.limit")} htmlFor="bag-limit" hint={t("packing.bags.limitHint")} error={bad ? "Between 0 and 200 kg" : undefined}>
+            <Field label={t("packing.bags.limit")} htmlFor="bag-limit" hint={t("packing.bags.limitHint")} error={bad ? t("packing.bagTools.between0200Kg") : undefined}>
               <Input id="bag-limit" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="23" />
             </Field>
           </>
@@ -137,13 +137,13 @@ export function BagMenu({ bag }: { bag: PackingBag }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-52">
           <DropdownMenuItem onSelect={() => setEdit(true)}>
-            <Pencil /> {bag.kind === "wearing" ? t("packing.categoryTools.rename") : "Rename, flight and limit"}
+            <Pencil /> {bag.kind === "wearing" ? t("packing.categoryTools.rename") : t("packing.bagTools.renameFlightLimit")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             destructive
             onSelect={async () => {
-              if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name: bag.name }), description: "Its items stay on the list, in no bag.", confirmLabel: "Delete bag" })) run(() => deleteBag(bag.id), "Bag deleted");
+              if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name: bag.name }), description: t("packing.bagTools.itsItemsStayListNo"), confirmLabel: t("packing.bagTools.deleteBag") })) run(() => deleteBag(bag.id), "Bag deleted");
             }}
           >
             <Trash2 /> {t("packing.item.delete")}

@@ -183,7 +183,7 @@ export function ItemRow({
           {x.leaveBehind && <span className="rounded-full bg-surface-2 px-1.5 py-px text-[11px] text-muted">{t("packing.item.leaveBehind")}</span>}
           {bag && <span className="rounded-full bg-surface-2 px-1.5 py-px text-[11px] text-muted">{bag.name}</span>}
           {weight?.grams ? (
-            <span className="num text-[11px] text-muted" title={weight.estimated ? "Estimated weight" : undefined}>
+            <span className="num text-[11px] text-muted" title={weight.estimated ? t("packing.itemRow.estimatedWeight") : undefined}>
               {weight.estimated ? "~" : ""}
               {weight.grams * x.quantity >= 1000 ? t("packing.bags.weight", { kg: Math.round((weight.grams * x.quantity) / 100) / 10 }) : `${weight.grams * x.quantity} g`}
             </span>

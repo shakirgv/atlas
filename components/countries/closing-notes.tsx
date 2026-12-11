@@ -158,7 +158,7 @@ export function ClosingNotesDialog({
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title={`Closing ${country.name} ${country.flag}`}
+      title={t("countries.closingNotes.closing", { name: country.name, flag: country.flag })}
       description={t("countries.closing.dialogDescription")}
       className="max-w-xl"
       footer={
@@ -192,7 +192,7 @@ export function ClosingNotesDialog({
           <SuggestInput id="cn-hotel" suggestions={hotels} placeholder={t("countries.closing.hotelPlaceholder")} {...register("recommended_hotel")} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label={t("countries.closing.enoughDays")} htmlFor="cn-days" error={formState.errors.enough_days?.message} hint={stayed ? `You stayed ${tr("units.days", { count: stayed })}.` : undefined}>
+          <Field label={t("countries.closing.enoughDays")} htmlFor="cn-days" error={formState.errors.enough_days?.message} hint={stayed ? t("countries.closingNotes.stayed", { days: tr("units.days", { count: stayed }) }) : undefined}>
             <Input id="cn-days" type="number" inputMode="numeric" min={1} className="num" {...register("enough_days")} />
           </Field>
           <Field label={t("countries.closing.comeBack")}>

@@ -47,7 +47,7 @@ export function inspirationAlerts(pendingByTrip: Map<string, number>, trips: { i
         id: `inspiration-${t.id}`,
         level: "info" as const,
         kind: "places" as const,
-        title: `${tr("units.inspirationItems", { count: n })} with places not reviewed for ${t.title}`,
+        title: tr("lib.eventsHeadsUp.placesNotReviewed", { inspirationItems: tr("units.inspirationItems", { count: n }), title: t.title }),
         detail: tr("inspiration.headsUpDetail"),
         href: `/inspiration?trip=${t.id}`,
         action: tr("common.review"),

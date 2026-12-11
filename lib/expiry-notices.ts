@@ -19,7 +19,7 @@ export function expiryNotice(d: ExpiryWatch, today: string, steps: readonly numb
   if (step === undefined) return null;
   return {
     key: `${d.id}:${d.expiry}:${step}`,
-    title: left === 0 ? tr("dashboard.alerts.documentExpiresToday", { document: d.name }) : `${d.name} expires in ${tr("units.days", { count: left })}`,
+    title: left === 0 ? tr("dashboard.alerts.documentExpiresToday", { document: d.name }) : tr("lib.alerts.expires", { title: d.name, days: tr("units.days", { count: left }) }),
     body: tr("documents.notify.body", { date: fmtDate(d.expiry) }),
   };
 }

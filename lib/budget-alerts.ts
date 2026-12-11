@@ -29,7 +29,7 @@ export function budgetAlerts({ scopes, limits, cash, daysToDeparture, tripOver, 
   }
   for (const l of limits) {
     if (l.over <= 0) continue;
-    out.push({ id: `limit-${l.category}`, level: "warning", kind: "budget", title: tr("budget.kpi.limitOverChip", { category: EXPENSE_CATEGORY_META[l.category].label, amount: money(l.over) }), detail: `${money(l.committed)} committed of ${money(l.limit)}`, href: "/budget", action: tr("budget.timeline.budgetLine") });
+    out.push({ id: `limit-${l.category}`, level: "warning", kind: "budget", title: tr("budget.kpi.limitOverChip", { category: EXPENSE_CATEGORY_META[l.category].label, amount: money(l.over) }), detail: tr("lib.budgetAlerts.committed", { amount: money(l.committed), amount2: money(l.limit) }), href: "/budget", action: tr("budget.timeline.budgetLine") });
   }
   if (cash && cash.shortBase > 0 && daysToDeparture !== null && daysToDeparture <= CASH_ALERT_DAYS) {
     const short = cash.rows.filter((r) => r.short > 0);

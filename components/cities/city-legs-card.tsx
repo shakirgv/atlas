@@ -93,7 +93,7 @@ function TransferNotes({ cityId, notes, suggestion }: { cityId: string; notes: T
         <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-1.5 sm:grid-cols-[9rem_minmax(0,1fr)_auto]">
           <Input aria-label={t("cities.legs.arrivalPoint")} placeholder={t("cities.legs.arrivalPoint")} value={r.point} maxLength={120} onChange={(e) => edit(i, { point: e.target.value })} onBlur={() => persist(rows)} className="col-span-2 sm:col-span-1" />
           <Input aria-label={t("cities.legs.transferTitle")} placeholder={t("cities.legs.transferPlaceholder")} value={r.note} maxLength={300} onChange={(e) => edit(i, { note: e.target.value })} onBlur={() => persist(rows)} />
-          <Button variant="ghost" size="icon-sm" aria-label={t("cities.legs.removeNote", { name: r.point || "this note" })} onClick={() => persist(rows.filter((_, j) => j !== i))}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("cities.legs.removeNote", { name: r.point || t("cities.legs.thisNote") })} onClick={() => persist(rows.filter((_, j) => j !== i))}>
             <Trash2 />
           </Button>
         </div>
@@ -101,11 +101,11 @@ function TransferNotes({ cityId, notes, suggestion }: { cityId: string; notes: T
       <div className="flex flex-wrap gap-2">
         {unused && (
           <Button size="sm" variant="secondary" onClick={() => setRows([...rows, { point: unused, note: "" }])}>
-            <Plus /> Add a note for {unused}
+            <Plus /> {t("cities.cityLegsCard.addNote", { unused })}
           </Button>
         )}
         <Button size="sm" variant="ghost" onClick={() => setRows([...rows, { point: "", note: "" }])}>
-          <Plus /> Add arrival point
+          <Plus /> {t("cities.cityLegsCard.addArrivalPoint")}
         </Button>
       </div>
     </div>

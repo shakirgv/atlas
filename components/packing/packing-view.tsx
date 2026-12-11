@@ -169,7 +169,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
       {(!online || queued > 0) && (
         <div role="status" className="flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">
           <CloudOff className="size-4 shrink-0" aria-hidden />
-          {online ? `Syncing ${tr("units.changes", { count: queued })}…` : `Offline: changes will sync${queued ? ` (${queued} waiting)` : ""}`}
+          {online ? tx("packing.packingMode.syncing", { changes: tr("units.changes", { count: queued }) }) : `Offline: changes will sync${queued ? ` (${queued} waiting)` : ""}`}
         </div>
       )}
       {!data.ready && (
@@ -197,9 +197,9 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
               </div>
               <Progress value={stats.share * 100} color="var(--visited)" />
               <p className="num mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                <span>To buy {stats.toBuy}</span>
-                <span>Ready {stats.ready}</span>
-                <span>Packed {stats.packed}</span>
+                <span>{tx("packing.packingView.buy", { toBuy: stats.toBuy })}</span>
+                <span>{tx("packing.packingView.ready", { ready: stats.ready })}</span>
+                <span>{tx("packing.packingView.packed", { packed: stats.packed })}</span>
                 {stats.beforeYouGo.total > 0 && (
                   <span>
                     {BEFORE_YOU_GO}: {stats.beforeYouGo.done}/{stats.beforeYouGo.total} done
@@ -320,7 +320,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
                   columns={!small}
                 />
               ) : (
-                <p className="py-8 text-center text-sm text-muted">{hidePacked && !ui.search ? "Everything is packed." : tx("collections.detail.nothingMatches")}</p>
+                <p className="py-8 text-center text-sm text-muted">{hidePacked && !ui.search ? tx("packing.packingView.everythingPacked") : tx("collections.detail.nothingMatches")}</p>
               )}
             </>
           )}

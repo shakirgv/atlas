@@ -32,7 +32,7 @@ export function StorageSection() {
     start(async () => {
       const r = await cleanUpOriginals();
       if (!r.ok) return void toast.error(r.error);
-      toast.success(r.data.count ? `${r.data.count} originals removed` : "Nothing to clean up");
+      toast.success(r.data.count ? tx("settings.storageSection.originalsRemoved", { count: r.data.count }) : tx("settings.storageSection.nothingCleanUp"));
       load();
     });
   };

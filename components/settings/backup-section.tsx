@@ -103,7 +103,7 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
       setLast(new Date().toISOString());
       setZipOpen(false);
       setZipPass("");
-      toast.success(`Backup saved: ${files.length - failed} files${encrypted ? ", encrypted" : ""}`, failed ? { description: `${failed} files couldn't be downloaded and are missing.` } : undefined);
+      toast.success(`Backup saved: ${files.length - failed} files${encrypted ? ", encrypted" : ""}`, failed ? { description: t("settings.backupSection.filesCouldntDownloadedAreMissing", { failed }) } : undefined);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("settings.backup.backupFailed"));
     } finally {
@@ -167,7 +167,7 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
       icon={Archive}
       title={t("settings.data.title")}
       description={t("settings.data.description")}
-      status={last ? <StatusChip tone={overdue ? "warn" : "ok"}>{days === 0 ? "Backed up today" : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`}</StatusChip> : <StatusChip tone="warn">{t("settings.backup.noBackup")}</StatusChip>}
+      status={last ? <StatusChip tone={overdue ? "warn" : "ok"}>{days === 0 ? t("settings.backupSection.backedUpToday") : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`}</StatusChip> : <StatusChip tone="warn">{t("settings.backup.noBackup")}</StatusChip>}
     >
       <SettingRow label={t("settings.backup.fullBackup")} hint={t("settings.backup.fullBackupHint")}>
         <Button size="sm" onClick={() => setZipOpen(true)}>

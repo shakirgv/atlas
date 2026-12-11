@@ -30,9 +30,9 @@ export function packingReminders({ tripId, left, items }: { tripId: string; left
   const when = left === 0 ? "You leave today." : left === 1 ? "You leave tomorrow." : `You leave in ${tr("units.days", { count: left })}.`;
   const out: PackingReminder[] = [];
   if (notPacked > 0 && left <= 1) {
-    out.push({ id: `${tripId}:day-before:${left}`, kind: "day_before", level: "warning", title: `${tr("units.items", { count: notPacked })} not packed`, detail: when, href });
+    out.push({ id: `${tripId}:day-before:${left}`, kind: "day_before", level: "warning", title: tr("lib.packingReminders.notPacked", { items: tr("units.items", { count: notPacked }) }), detail: when, href });
   } else if (notPacked > 0 && left <= startDays) {
-    out.push({ id: `${tripId}:start:${left}`, kind: "start", level: "warning", title: `Start packing: ${tr("units.items", { count: notPacked })} left`, detail: when, href });
+    out.push({ id: `${tripId}:start:${left}`, kind: "start", level: "warning", title: tr("lib.packingReminders.startPackingLeft", { items: tr("units.items", { count: notPacked }) }), detail: when, href });
   }
   if (s.toBuy > 0) {
     out.push({ id: `${tripId}:buy:${left}`, kind: "buy", level: left <= 2 ? "warning" : "info", title: tr("packing.progress.toBuy", { count: tr("units.things", { count: s.toBuy }) }), detail: tr("packing.reminders.leaveInShopping", { when }), href: `${href}&view=shopping` });

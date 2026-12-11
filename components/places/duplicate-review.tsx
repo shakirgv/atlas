@@ -61,7 +61,7 @@ function MergeDialog({ group, links, onOpenChange }: { group: PlaceVM[]; links: 
                 {t("settings.cleanup.merge")} {tr("units.places", { count: merging.length })} into {kept.name}?
               </span>{" "}
               <span className="text-muted">
-                {moving ? `${moving} and their photos move to it` : "Their photos move to it"}, and it keeps the furthest visit and best rating. This can&apos;t be undone.
+                {moving ? t("places.duplicateReview.theirPhotosMove", { moving }) : t("places.duplicateReview.theirPhotosMove2")}, and it keeps the furthest visit and best rating. This can&apos;t be undone.
               </span>
             </p>
             <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row">
@@ -79,7 +79,7 @@ function MergeDialog({ group, links, onOpenChange }: { group: PlaceVM[]; links: 
               {t("places.duplicates.keepSeparate")}
             </Button>
             <Button onClick={() => setConfirming(true)} disabled={!merging.length}>
-              {merging.length ? `Merge ${tr("units.places", { count: merging.length })} into ${kept.name}` : t("places.duplicates.pickOne")}
+              {merging.length ? t("places.duplicateReview.mergeInto", { places: tr("units.places", { count: merging.length }), name: kept.name }) : t("places.duplicates.pickOne")}
             </Button>
           </>
         )

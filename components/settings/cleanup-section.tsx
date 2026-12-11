@@ -82,7 +82,7 @@ export function CleanupSection() {
       waiting.current.delete(id);
       const r = await run();
       if (!r.ok) {
-        toast.error(r.error ?? "That didn't work.");
+        toast.error(r.error ?? t("settings.cleanupSection.didntWork"));
         setHidden((h) => {
           const n = new Set(h);
           n.delete(id);
@@ -274,7 +274,7 @@ export function CleanupSection() {
             ) : (
               <>
                 <p className="text-muted">{plan.drop.detail}</p>
-                <p className="text-muted">{plan.pair.kind === "trip" || plan.pair.kind === "country" || plan.pair.kind === "city" ? `Everything in it (${WHAT_MOVES[plan.pair.kind]}) is deleted too.` : "Its photos are deleted too."} You have 30 seconds to undo.</p>
+                <p className="text-muted">{plan.pair.kind === "trip" || plan.pair.kind === "country" || plan.pair.kind === "city" ? t("settings.cleanupSection.everythingDeletedToo", { kind: WHAT_MOVES[plan.pair.kind] }) : t("settings.cleanupSection.itsPhotosAreDeletedToo")} You have 30 seconds to undo.</p>
               </>
             )}
           </div>

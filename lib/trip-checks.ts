@@ -118,7 +118,7 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
         level: soon ? "warning" : "info",
         kind: "packing",
         title: share === 0 ? tr("trips.checks.packingNotStarted") : tr("trips.checks.packingProgress", { percent: Math.round(share * 100) }),
-        detail: left === 0 ? tr("trips.checks.leaveToday") : `You leave in ${tr("units.days", { count: left })}, on ${fmtDate(departure)}.`,
+        detail: left === 0 ? tr("trips.checks.leaveToday") : tr("lib.tripChecks.leave", { days: tr("units.days", { count: left }), date: fmtDate(departure) }),
         href: `/packing?trip=${trip.id}`,
         action: tr("common.packing"),
       });

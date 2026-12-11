@@ -127,7 +127,7 @@ export function BookingsTable({ views, baseCurrency, onOpen, onAttachments }: { 
                 </td>
                 <td className="px-3 py-2">
                   {v.attachments.length ? (
-                    <button type="button" onClick={() => onAttachments(v)} className="inline-flex items-center gap-1 text-xs font-medium hover:text-accent" aria-label={`Open ${v.attachments.length} attachments`}>
+                    <button type="button" onClick={() => onAttachments(v)} className="inline-flex items-center gap-1 text-xs font-medium hover:text-accent" aria-label={t("bookings.bookingCard.openAttachments2", { n: v.attachments.length })}>
                       <Paperclip className="size-3.5" /> {v.attachments.length}
                     </button>
                   ) : null}

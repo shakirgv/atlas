@@ -159,7 +159,7 @@ export function TripJournal({
       </section>
 
       {/* Closing stats */}
-      <section className={cn(page, ink, "flex flex-col justify-center")} style={pageStyle} aria-label="In numbers">
+      <section className={cn(page, ink, "flex flex-col justify-center")} style={pageStyle} aria-label={t("memories.tripJournal.numbers")}>
         <h2 className="font-display text-3xl font-semibold">{t("memories.journal.inNumbers", { trip: trip.title })}</h2>
         <dl className="mt-8 grid grid-cols-2 gap-6">
           {([

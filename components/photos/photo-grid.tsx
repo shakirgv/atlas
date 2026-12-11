@@ -82,7 +82,7 @@ export function PhotoGrid({
       if (!res.ok) toast.error(res.error);
       else toast.success(`${metas.length} photo${metas.length > 1 ? "s" : ""} added`);
     }
-    if (metas.length < files.length) toast.error(`${files.length - metas.length} upload(s) failed`);
+    if (metas.length < files.length) toast.error(t("photos.photoGrid.uploadSFailed", { metasCount: files.length - metas.length }));
     setUploading(0);
     setProgress({});
     router.refresh();
