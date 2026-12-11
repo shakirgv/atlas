@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect } from "react";
 import { reminderState } from "@/actions/language";
 import { reminderDue } from "@/lib/language/learn";
@@ -26,7 +27,7 @@ export function PracticeReminder() {
       if (!reminderDue({ nowHHMM: hhmm(now), reminderTime: r.data.time, due: total, firedToday: false, quietStart: r.data.quietStart, quietEnd: r.data.quietEnd })) return;
       localStorage.setItem(FIRED, day(now));
       const top = [...r.data.due].sort((a, b) => b.count - a.count)[0]!;
-      const title = `Time for ${top.name}`;
+      const title = tr("language.reminder", { language: top.name });
       const body = r.data.due.map((d) => `${d.count} ${d.name} card${d.count === 1 ? "" : "s"} due`).join(" · ");
       const opts = { body, tag: "atlas-language-reminder", icon: "/icons/icon-192.png", data: { url: `/language/${top.code}?tab=cards` } };
       const reg = await navigator.serviceWorker?.getRegistration().catch(() => undefined);

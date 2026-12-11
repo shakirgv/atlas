@@ -59,14 +59,14 @@ export function BigAction({ href, onClick, icon: Icon, children, external, disab
 }
 
 /** Copies a value, with a tick for a moment. */
-export function CopyButton({ value, label, copiedText = "Copied" }: { value: string; label: string; copiedText?: string }) {
+export function CopyButton({ value, label, copiedText }: { value: string; label: string; copiedText?: string }) {
   const t = useTranslations();
   const [done, setDone] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
       setDone(true);
-      toast.success(copiedText);
+      toast.success(copiedText ?? t("common.copied"));
       setTimeout(() => setDone(false), 1500);
     } catch {
       toast.error(t("sos.copyFailed"));

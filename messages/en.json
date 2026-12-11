@@ -1465,7 +1465,8 @@
       "promptAction": "Write notes",
       "promptDismiss": "Don't ask about {country} again",
       "otherPlaces": "Other places",
-      "addedByYou": "Added by you"
+      "addedByYou": "Added by you",
+      "migration": "Closing notes need one more SQL step: run {file} in the Supabase SQL editor."
     },
     "budgetTab": {
       "countryCostsHint": "Costs not tied to one city, such as international flights.",
@@ -1625,6 +1626,9 @@
       "matched": "Matched: {countries}",
       "notRecognisedPickRightCountry": "Not recognised: {names}. Pick the right country.",
       "notListTheyStayEnd": "Not in your list: {countries}. They stay, at the end, in their current order."
+    },
+    "list": {
+      "daysPlannedOf": "{planned} of {total, plural, one {# day} other {# days}}"
     }
   },
   "cities": {
@@ -6224,7 +6228,9 @@
       "others": "Other languages",
       "alreadySpeak": "Already speak one of these?",
       "knownStudyAgain": "Known · click to study again",
-      "markKnown": "Mark as known"
+      "markKnown": "Mark as known",
+      "known": "Languages I know",
+      "knownCount": "Languages I know ({count})"
     },
     "countryPhrases": {
       "sos": "SOS phrases",
@@ -6305,7 +6311,8 @@
       "literally": "Literally: {text}",
       "translatePlaceholder": "Where is the nearest metro station?",
       "textToTranslate": "Text to translate",
-      "savePhrases2": "Save {filter} phrases"
+      "savePhrases2": "Save {filter} phrases",
+      "literallyRich": "Literally: <ink>{text}</ink>"
     },
     "flashcards": {
       "emptyTitle": "No flashcards yet",
@@ -6315,7 +6322,7 @@
       "nextDue": "Next card due {date}",
       "savedOffline": "{count, plural, one {# result saved on this device, will sync when online.} other {# results saved on this device, will sync when online.}}",
       "backToDeck": "Back to the deck",
-      "dueAndNew": "<due>{due}</due> due · <new>{new}</new> new today",
+      "dueAndNew": "<strong>{due}</strong> due · <strong>{newCount}</strong> new today",
       "offline": "Offline: using the deck saved on this device.",
       "waitingSync": "{count, plural, one {# review result waiting to sync.} other {# review results waiting to sync.}}",
       "startSession": "Start session",
@@ -6609,9 +6616,6 @@
     },
     "languageDetail": {
       "online": "(online)"
-    },
-    "languageOverview": {
-      "newPhrasesDay": "{perDay} new phrases a day"
     }
   },
   "settings": {

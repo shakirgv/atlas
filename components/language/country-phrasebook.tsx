@@ -103,17 +103,17 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
 
   const save = (d: PhraseDraft) => {
     const phrase = editing?.phrase;
-    if (phrase) return run(() => updatePhrase(phrase.id, d), "Phrase saved");
+    if (phrase) return run(() => updatePhrase(phrase.id, d), tr("countries.essentials.phraseSaved"));
     run(async () => {
       const res = await createPhrase(g.code, d);
       // A new phrase is a favorite, so it stays on this card.
       return res.ok ? setPhraseFlags(res.data.id, { favorite: true }) : res;
-    }, "Phrase added");
+    }, tr("countries.essentials.phraseAdded"));
   };
 
   const remove = async (p: Phrase) => {
     if (!(await confirm({ title: t("trips.deleteDialog.title", { title: p.english }), description: t("countries.essentials.deletePhraseBody", { language: g.name }), confirmLabel: t("countries.essentials.deletePhraseAction") }))) return;
-    run(() => deletePhrase(p.id), "Phrase deleted");
+    run(() => deletePhrase(p.id), tr("countries.essentials.phraseDeleted"));
   };
 
   const fill = () =>

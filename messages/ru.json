@@ -1465,7 +1465,8 @@
       "promptAction": "",
       "promptDismiss": "",
       "otherPlaces": "",
-      "addedByYou": ""
+      "addedByYou": "",
+      "migration": ""
     },
     "budgetTab": {
       "countryCostsHint": "",
@@ -1625,6 +1626,9 @@
       "matched": "",
       "notRecognisedPickRightCountry": "",
       "notListTheyStayEnd": ""
+    },
+    "list": {
+      "daysPlannedOf": ""
     }
   },
   "cities": {
@@ -6226,7 +6230,9 @@
       "others": "",
       "alreadySpeak": "",
       "knownStudyAgain": "",
-      "markKnown": ""
+      "markKnown": "",
+      "known": "",
+      "knownCount": ""
     },
     "countryPhrases": {
       "sos": "",
@@ -6307,7 +6313,8 @@
       "literally": "",
       "translatePlaceholder": "",
       "textToTranslate": "",
-      "savePhrases2": ""
+      "savePhrases2": "",
+      "literallyRich": ""
     },
     "flashcards": {
       "emptyTitle": "",

@@ -30,7 +30,7 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases, ci
     { label: t("enums.emergency.ambulance"), value: m.emergency_ambulance.value },
     { label: t("enums.emergency.fire"), value: m.emergency_fire.value },
   ].filter((n) => n.value);
-  const embassy = [m.embassy_name.value, m.embassy_phone.value, m.embassy_emergency_phone.value && `Emergency: ${m.embassy_emergency_phone.value}`, m.embassy_email.value, m.embassy_address.value, m.embassy_url.value].filter(Boolean).join("\n");
+  const embassy = [m.embassy_name.value, m.embassy_phone.value, m.embassy_emergency_phone.value && t("countries.printCard.embassyEmergency", { phone: m.embassy_emergency_phone.value }), m.embassy_email.value, m.embassy_address.value, m.embassy_url.value].filter(Boolean).join("\n");
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -84,7 +84,7 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases, ci
           <Fact label={t("countries.essentials.tipping")} value={m.tipping.value} />
           <Fact
             label={t("countries.essentials.payments")}
-            value={[cardsLabel(m.payments_cards.value) && `Cards: ${cardsLabel(m.payments_cards.value)}`, m.payments_networks.value, m.payments_cash.value, m.payments_atm.value, m.payments_cash_currency.value && `Bring: ${m.payments_cash_currency.value}`].filter(Boolean).join("\n") || null}
+            value={[cardsLabel(m.payments_cards.value) && t("countries.printCard.paymentsCards", { value: cardsLabel(m.payments_cards.value)! }), m.payments_networks.value, m.payments_cash.value, m.payments_atm.value, m.payments_cash_currency.value && t("countries.printCard.paymentsBring", { value: m.payments_cash_currency.value })].filter(Boolean).join("\n") || null}
           />
         </dl>
 

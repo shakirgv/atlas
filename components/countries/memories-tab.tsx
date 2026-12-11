@@ -116,7 +116,7 @@ export function MemoriesTab({ countryId, memories, cities }: { countryId: string
           {[...byDate.entries()].map(([date, list]) => {
             const byCity = new Map<string, MemoryVM[]>();
             for (const m of list) {
-              const name = cityName(m.city_id) ?? "Elsewhere";
+              const name = cityName(m.city_id) ?? tr("countries.memoriesTab.elsewhere");
               byCity.set(name, [...(byCity.get(name) ?? []), m]);
             }
             return (

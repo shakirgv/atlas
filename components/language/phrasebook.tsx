@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
@@ -107,15 +108,15 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
           <DropdownMenuItem onSelect={() => setEditing({ phrase: p, draft: { english: p.english, local_text: p.local_text, transliteration: p.transliteration, category: p.category, notes: p.notes, source: p.source } })}>
             <Pencil /> {t("common.edit")}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => run(() => setPhraseFlags(p.id, { verified: !p.verified }), p.verified ? "Marked not verified" : "Marked verified")}>
+          <DropdownMenuItem onSelect={() => run(() => setPhraseFlags(p.id, { verified: !p.verified }), p.verified ? tr("language.phrasebook.markedUnverified") : tr("language.phrasebook.markedVerified"))}>
             <BadgeCheck /> {p.verified ? t("language.phrasebook.markUnverified") : t("language.phrasebook.markVerified")}
           </DropdownMenuItem>
           {deckPhraseIds.has(p.id) ? (
-            <DropdownMenuItem onSelect={() => run(() => removeFromDeck(p.id), "Removed from flashcards")}>
+            <DropdownMenuItem onSelect={() => run(() => removeFromDeck(p.id), tr("language.phrasebook.removedFromCards"))}>
               <BookPlus /> {t("language.phrasebook.removeFromCards")}
             </DropdownMenuItem>
           ) : (
-            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { phraseIds: [p.id] }), "Added to flashcards")}>
+            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { phraseIds: [p.id] }), tr("language.phrasebook.addedToCards"))}>
               <BookPlus /> {t("language.phrasebook.addToCards")}
             </DropdownMenuItem>
           )}
@@ -164,8 +165,8 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { favorites: true }), "Favorites added to flashcards")}>{t("language.phrasebook.addFavorites")}</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { all: true }), "All phrases added to flashcards")}>{t("language.phrasebook.addAll")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { favorites: true }), tr("language.phrasebook.favoritesAdded"))}>{t("language.phrasebook.addFavorites")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { all: true }), tr("language.phrasebook.allAdded"))}>{t("language.phrasebook.addAll")}</DropdownMenuItem>
             <DropdownMenuSeparator />
             {PHRASE_CATEGORIES.filter((c) => phrases.some((p) => p.category === c)).map((c) => (
               <DropdownMenuItem key={c} onSelect={() => run(() => addToDeck(lang, { category: c }), `${c} added to flashcards`)}>
@@ -254,7 +255,7 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
                   start(async () => {
                     const r = await savePhrases(lang, starter.drafts.filter((_, i) => starter.selected[i]));
                     if (!r.ok) return void toast.error(r.error);
-                    toast.success(`Saved ${r.data.ids.length} phrases${r.data.skipped ? ` (${r.data.skipped} already there)` : ""}`);
+                    toast.success(`${tr("language.phrasebook.savedPhrases", { count: r.data.ids.length })}${r.data.skipped ? ` ${tr("language.phrasebook.alreadyThere", { count: r.data.skipped })}` : ""}`);
                     setStarter(null);
                     router.refresh();
                   })
@@ -331,7 +332,7 @@ function TranslateDialog({ lang, name, onClose }: { lang: string; name: string; 
           <VerificationLabel phrase={{ source: "ai", verified: false }} />
           {result.literal && (
             <p className="text-sm text-muted">
-              Literally: <span className="text-ink">{result.literal}</span>
+              {t.rich("language.phrasebook.literallyRich", { text: result.literal, ink: (c) => <span className="text-ink">{c}</span> })}
             </p>
           )}
           <PhraseFields value={result} onChange={(d) => setResult({ ...result, ...d })} lang={lang} />

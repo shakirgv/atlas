@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -22,7 +23,11 @@ import { SosPrint } from "./sos-print";
 import { TaxiCard } from "./taxi-card";
 import { FullScreenCard } from "./sos-ui";
 
-const WHEN_LABEL = { current: "Now", next: "Next trip", last: "Last trip" } as const;
+const WHEN_LABEL = {
+  get current() { return tr("sos.when.current"); },
+  get next() { return tr("sos.when.next"); },
+  get last() { return tr("sos.when.last"); },
+};
 
 /** ?today=YYYY-MM-DD simulates a date (for checking a trip's SOS page ahead of time); ?trip= picks a trip. */
 function readQuery() {
@@ -105,7 +110,7 @@ export function SosPage({ preview }: { preview?: { data: SosData; today: string 
   if (!loaded || !today)
     return (
       <main className="grid min-h-dvh place-items-center">
-        <Loader2 className="size-6 animate-spin text-muted" aria-label="Loading" />
+        <Loader2 className="size-6 animate-spin text-muted" aria-label={tx("common.loading")} />
       </main>
     );
 
@@ -223,7 +228,7 @@ export function Clocks({ now, homeTz, homeCity, localTz, localCity }: { now: Dat
     <div className="flex flex-wrap gap-2 text-sm">
       {homeTz && (
         <span className="rounded-lg border border-border bg-surface px-3 py-1.5">
-          <span className="text-muted">{homeCity ?? zoneCity(homeTz)} (home) </span>
+          <span className="text-muted">{tr("sos.homeClock", { city: homeCity ?? zoneCity(homeTz) })} </span>
           <span className="font-semibold tabular-nums">{formatLocalTime(homeTz, now)}</span>
         </span>
       )}

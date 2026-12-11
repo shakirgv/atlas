@@ -185,7 +185,7 @@ function TimeZoneCard({ zones }: { zones: ZoneInfo }) {
             <Row key={tz} label={names.length ? names.join(", ") : zoneCity(tz)}>
               <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                 <span>
-                  {zoneCity(tz)} time{diff !== null && <span className="text-muted"> · {diff === 0 ? t("countries.essentials.sameAsHome", { home: zones.homeName }) : t("countries.detail.diffFromHome", { diff: formatHourDiff(diff), home: zones.homeName })}</span>}
+                  {t("countries.essentials.zoneTime", { city: zoneCity(tz) })}{diff !== null && <span className="text-muted"> · {diff === 0 ? t("countries.essentials.sameAsHome", { home: zones.homeName }) : t("countries.detail.diffFromHome", { diff: formatHourDiff(diff), home: zones.homeName })}</span>}
                 </span>
                 <span className="num font-display text-lg font-semibold" aria-label={t("countries.essentials.localTimeIn", { city: zoneCity(tz) })}>
                   {now ? formatLocalTime(tz, now) : "--:--"}
@@ -309,23 +309,23 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
               )}
             />
           </Row>
-          <Row label={t("countries.essentials.voltage")}>{field("voltage", "Voltage", { placeholder: "e.g. 230 V" })}</Row>
-          <Row label={t("countries.essentials.frequency")}>{field("frequency", "Frequency", { placeholder: t("countries.essentials.frequencyPlaceholder") })}</Row>
+          <Row label={t("countries.essentials.voltage")}>{field("voltage", t("countries.essentials.voltage"), { placeholder: "e.g. 230 V" })}</Row>
+          <Row label={t("countries.essentials.frequency")}>{field("frequency", t("countries.essentials.frequency"), { placeholder: t("countries.essentials.frequencyPlaceholder") })}</Row>
         </SectionCard>
 
         <SectionCard icon={Coins} title={t("countries.essentials.money")}>
           <Row label={t("common.currency")}>
             <span className="text-sm">{info?.currencies.map((c) => `${c.name} (${c.code}${c.symbol ? ` · ${c.symbol}` : ""})`).join(", ") || t("common.unknown")}</span>
           </Row>
-          <Row label={t("countries.essentials.tipping")}>{field("tipping", "Tipping", { multiline: true })}</Row>
+          <Row label={t("countries.essentials.tipping")}>{field("tipping", t("countries.essentials.tipping"), { multiline: true })}</Row>
         </SectionCard>
 
         <SectionCard icon={CreditCard} title={t("countries.essentials.payments")}>
-          <Row label={t("countries.essentials.cardsAccepted")}>{field("payments_cards", "Cards accepted", { placeholder: t("countries.essentials.cardsPlaceholder"), render: (v) => cardsLabel(v) })}</Row>
-          <Row label={t("countries.essentials.cardNetworks")}>{field("payments_networks", "Card networks", { multiline: true, placeholder: t("countries.essentials.cardNetworksPlaceholder") })}</Row>
-          <Row label={t("countries.essentials.cash")}>{field("payments_cash", "Cash", { multiline: true, placeholder: t("countries.essentials.cashPlaceholder") })}</Row>
+          <Row label={t("countries.essentials.cardsAccepted")}>{field("payments_cards", t("countries.essentials.cardsAccepted"), { placeholder: t("countries.essentials.cardsPlaceholder"), render: (v) => cardsLabel(v) })}</Row>
+          <Row label={t("countries.essentials.cardNetworks")}>{field("payments_networks", t("countries.essentials.cardNetworks"), { multiline: true, placeholder: t("countries.essentials.cardNetworksPlaceholder") })}</Row>
+          <Row label={t("countries.essentials.cash")}>{field("payments_cash", t("countries.essentials.cash"), { multiline: true, placeholder: t("countries.essentials.cashPlaceholder") })}</Row>
           <Row label={t("countries.essentials.atms")}>{field("payments_atm", "ATMs", { multiline: true, placeholder: t("countries.essentials.atmsPlaceholder") })}</Row>
-          <Row label={t("countries.essentials.cashToBring")}>{field("payments_cash_currency", "Cash to bring", { placeholder: t("countries.essentials.cashToBringPlaceholder") })}</Row>
+          <Row label={t("countries.essentials.cashToBring")}>{field("payments_cash_currency", t("countries.essentials.cashToBring"), { placeholder: t("countries.essentials.cashToBringPlaceholder") })}</Row>
         </SectionCard>
 
         <SectionCard icon={Phone} title={t("countries.essentials.communication")}>
@@ -342,17 +342,17 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
           <Row label={t("countries.essentials.drivingSide")}>
             <span className="text-sm">{merged.driving ? t("countries.essentialsTab.drive", { driving: merged.driving }) : t("common.unknown")}</span>
           </Row>
-          <Row label={t("countries.essentials.tapWater")}>{field("tap_water", "Tap water", { render: (v) => tapWaterLabel(v) })}</Row>
+          <Row label={t("countries.essentials.tapWater")}>{field("tap_water", t("countries.essentials.tapWater"), { render: (v) => tapWaterLabel(v) })}</Row>
         </SectionCard>
 
         <SectionCard icon={Landmark} title={t("countries.essentials.embassy")}>
           <p className="text-xs text-muted">{t("countries.essentials.embassyHint")}</p>
-          <Row label={t("common.name")}>{field("embassy_name", "Embassy name")}</Row>
+          <Row label={t("common.name")}>{field("embassy_name", t("countries.essentials.embassyName"))}</Row>
           <Row label={t("countries.essentials.phone")}>
-            {field("embassy_phone", "Embassy phone", { placeholder: "+7 495 000 00 00", validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
+            {field("embassy_phone", t("countries.essentials.embassyPhone"), { placeholder: "+7 495 000 00 00", validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
           </Row>
           <Row label={t("countries.essentials.emergencyPhone")}>
-            {field("embassy_emergency_phone", "Embassy emergency phone", { placeholder: t("countries.essentials.emergencyPhonePlaceholder"), validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
+            {field("embassy_emergency_phone", t("countries.essentials.embassyEmergencyPhone"), { placeholder: t("countries.essentials.emergencyPhonePlaceholder"), validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
           </Row>
           <Row label={t("countries.essentials.email")}>
             <EditableValue
@@ -366,9 +366,9 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
               render={(v) => <ContactLink href={mailHref(v)} text={v} />}
             />
           </Row>
-          <Row label={t("common.address")}>{field("embassy_address", "Embassy address", { multiline: true })}</Row>
+          <Row label={t("common.address")}>{field("embassy_address", t("countries.essentials.embassyAddress"), { multiline: true })}</Row>
           <Row label={t("common.website")}>
-            {field("embassy_url", "Embassy website", {
+            {field("embassy_url", t("countries.essentials.embassyWebsite"), {
               placeholder: "https://",
               validate: (v) => contactProblem("url", v),
               render: (v) => {

@@ -18,7 +18,12 @@ import { BigAction, CallTile, CopyButton, InfoRow, SosHint, SosSection } from ".
 
 /* ------------------------------------------------------------ numbers */
 
-const NUMBER_LABEL = { general: "Emergency", police: "Police", ambulance: "Ambulance", fire: "Fire" } as const;
+const NUMBER_LABEL = {
+  get general() { return tr("sos.numbers.general"); },
+  get police() { return tr("sos.numbers.police"); },
+  get ambulance() { return tr("sos.numbers.ambulance"); },
+  get fire() { return tr("sos.numbers.fire"); },
+};
 
 export function EmergencyNumbers({ country }: { country: SosCountry | null }) {
   const tx = useTranslations();
@@ -80,7 +85,7 @@ export function MyLocation({ online, onFix }: { online: boolean; onFix?: (p: { l
   const maps = fix ? mapHref({ lat: fix.lat, lng: fix.lng }) : null;
   const share = async () => {
     if (!fix) return;
-    const message = "My location:";
+    const message = t("sos.location.shareMessage");
     if (navigator.share) {
       try {
         await navigator.share({ title: t("sos.location.title"), text: `${message} ${text}`, url: maps ?? undefined });
@@ -136,11 +141,13 @@ export function StayCard({ stay, tonight }: { stay: SosStay | null; tonight: boo
     <SosSection id="sos-stay" icon={Building2} title={tonight ? t("sos.stay.tonight") : t("sos.stay.next")}>
       {!stay ? (
         <SosHint>
-          No stay booked for this date. Add a hotel in{" "}
-          <a href="/bookings" className="font-medium text-accent">
-            {t("common.bookings")}
-          </a>
-          .
+          {t.rich("sos.stay.none", {
+            link: (c) => (
+              <a href="/bookings" className="font-medium text-accent">
+                {c}
+              </a>
+            ),
+          })}
         </SosHint>
       ) : (
         <>
@@ -244,11 +251,13 @@ export function ContactsCard({ contacts }: { contacts: EmergencyContact[] }) {
     <SosSection id="sos-contacts" icon={Users} title={t("sos.contacts.title")}>
       {!contacts.length ? (
         <SosHint>
-          No contacts yet. Add the people to call at home in{" "}
-          <a href="/settings/travel#safety" className="font-medium text-accent">
-            {t("sos.sosSections.settingsSafety")}
-          </a>
-          .
+          {t.rich("sos.contacts.none", {
+            link: (c) => (
+              <a href="/settings/travel#safety" className="font-medium text-accent">
+                {c}
+              </a>
+            ),
+          })}
         </SosHint>
       ) : (
         <ul className="flex flex-col divide-y divide-border">
@@ -319,11 +328,13 @@ export function PhrasesCard({ lang, name, phrases, onShow }: { lang: string | nu
     <SosSection id="sos-phrases" icon={MessagesSquare} title={name ? t("sos.phrases.titleNamed", { language: name }) : t("sos.phrases.title")}>
       {!lang || !phrases.length ? (
         <SosHint>
-          No emergency phrases for this language yet. Add some in{" "}
-          <a href={lang ? `/language/${lang}` : "/language"} className="font-medium text-accent">
-            {t("nav.language")}
-          </a>
-          .
+          {t.rich("sos.phrases.none", {
+            link: (c) => (
+              <a href={lang ? `/language/${lang}` : "/language"} className="font-medium text-accent">
+                {c}
+              </a>
+            ),
+          })}
         </SosHint>
       ) : (
         <>
@@ -452,10 +463,10 @@ export function NearbyHelp({ online, stay, here }: { online: boolean; stay: SosS
 /* ------------------------------------------------------------ lost passport */
 
 const STEP_TEXT: Record<LostPassportStep, string> = {
-  embassy: "Contact the embassy or consulate",
-  police: "File a police report and keep a copy",
-  copy: "Use your passport copy",
-  airline: "Tell the airline about upcoming flights",
+  get embassy() { return tr("sos.passport.embassy"); },
+  get police() { return tr("sos.passport.police"); },
+  get copy() { return tr("sos.passport.copy"); },
+  get airline() { return tr("sos.passport.airline"); },
 };
 
 export function LostPassport({ tripId, saved, country, flights, online }: { tripId: string; saved: Record<string, boolean>; country: SosCountry | null; flights: SosTransport[]; online: boolean }) {
@@ -508,7 +519,7 @@ export function LostPassport({ tripId, saved, country, flights, online }: { trip
             )}
             {s === "police" && country && telHref(country.numbers.police ?? country.numbers.general) && (
               <BigAction icon={Siren} href={telHref(country.numbers.police ?? country.numbers.general)}>
-                Call the police ({country.numbers.police ?? country.numbers.general})
+                {t("sos.passport.callPolice", { number: country.numbers.police ?? country.numbers.general ?? "" })}
               </BigAction>
             )}
             {s === "copy" && (

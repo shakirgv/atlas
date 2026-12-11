@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -10,7 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/misc";
 
-const NUMBER_LABEL = { general: "Emergency", police: "Police", ambulance: "Ambulance", fire: "Fire" } as const;
+const NUMBER_LABEL = {
+  get general() { return tr("sos.numbers.general"); },
+  get police() { return tr("sos.numbers.police"); },
+  get ambulance() { return tr("sos.numbers.ambulance"); },
+  get fire() { return tr("sos.numbers.fire"); },
+};
 
 /** Which of the private parts go on the printed card. Medical info and the policy number are off by default. */
 export type PrintChoices = { policyNumber: boolean; medical: boolean };
@@ -100,7 +106,7 @@ export function SosPrintCard({ data, trip, country, stays, policy, medical, choi
         <section className="mt-1.5">
           <h2 className="text-[7pt] font-semibold uppercase tracking-wider">{tx("countries.essentials.embassy")}</h2>
           {e.name && <p className="font-semibold">{e.name}</p>}
-          {(e.phone || e.emergencyPhone) && <p>{[e.phone, e.emergencyPhone && `Emergency ${e.emergencyPhone}`].filter(Boolean).join(" · ")}</p>}
+          {(e.phone || e.emergencyPhone) && <p>{[e.phone, e.emergencyPhone && tx("countries.printCard.embassyEmergency", { phone: e.emergencyPhone })].filter(Boolean).join(" · ")}</p>}
           {e.address && <p>{e.address}</p>}
         </section>
       )}

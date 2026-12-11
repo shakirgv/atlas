@@ -27,10 +27,10 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
   return (
     <section className="card flex flex-col gap-3 p-5" aria-label={t("language.overview.goalTitle", { language: l.name })}>
       <h3 className="flex items-center gap-2 text-lg font-semibold">
-        <Goal className="size-5 text-accent" /> Learn {l.goal.target} phrases{alpha !== null ? " + the alphabet" : ""} before {fmtDate(l.goal.departure, "d MMM")}
+        <Goal className="size-5 text-accent" /> {t(alpha !== null ? "language.overview.goalWithAlphabet" : "language.overview.goal", { count: l.goal.target, date: fmtDate(l.goal.departure, "d MMM") })}
       </h3>
       <p className="text-sm text-muted">
-        {l.name} for {l.goal.tripTitle} · {tr("units.days", { count: plan.daysLeft })} left
+        {t("language.overview.goalFor", { language: l.name, trip: l.goal.tripTitle, days: plan.daysLeft })}
       </p>
       <Progress value={(Math.min(plan.learned, plan.target) / plan.target) * 100} color={plan.status === "behind" ? "var(--planned)" : "var(--visited)"} />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
@@ -42,8 +42,8 @@ export function GoalCard({ l, today }: { l: LanguageSummary; today: string }) {
       </div>
       {plan.status !== "done" && (
         <p className="text-sm">
-          Plan: <span className="font-semibold">{t("language.languageOverview.newPhrasesDay", { perDay: plan.perDay })}</span>
-          {l.phraseCount < plan.target ? ` · add ${plan.target - l.phraseCount} more phrases to the phrasebook first` : ""}
+          {t.rich("language.overview.plan", { count: plan.perDay, strong: (c) => <span className="font-semibold">{c}</span> })}
+          {l.phraseCount < plan.target ? ` · ${t("language.overview.addMorePhrases", { count: plan.target - l.phraseCount })}` : ""}
         </p>
       )}
       <Button size="sm" asChild className="self-start">
@@ -74,7 +74,7 @@ function LanguageCard({ l, today }: { l: LanguageSummary; today: string }) {
       {l.trips.length > 0 && (
         <p className="text-sm">
           {l.trips[0].title} · <span className="text-muted">{countdownLabel(l.trips[0].start)}</span>
-          {l.trips.length > 1 && <span className="text-muted"> · +{l.trips.length - 1} more</span>}
+          {l.trips.length > 1 && <span className="text-muted"> · {tr("language.overview.moreTrips", { count: l.trips.length - 1 })}</span>}
         </p>
       )}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
@@ -191,7 +191,7 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="sm" disabled={pending}>
-                Languages I know{known.length > 0 ? ` (${known.length})` : ""} <ChevronDown />
+                {known.length > 0 ? t("language.overview.knownCount", { count: known.length }) : t("language.overview.known")} <ChevronDown />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-h-80 w-60 overflow-y-auto">

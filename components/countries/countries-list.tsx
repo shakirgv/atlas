@@ -47,7 +47,7 @@ export function CountriesList({ countries, numbers, cityCounts, stats, showTrip 
                     <>
                       <Progress className="h-1.5 max-w-24" value={progress.percent} color="var(--visited)" />
                       <span className="num shrink-0 text-xs text-muted">
-                        {progress.planned} of {tr("units.days", { count: progress.total })}
+                        {tr("countries.list.daysPlannedOf", { planned: progress.planned, total: progress.total })}
                       </span>
                     </>
                   ) : (

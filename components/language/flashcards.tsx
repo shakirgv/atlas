@@ -159,12 +159,12 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
         <CheckCircle2 className="size-10 text-visited" />
         <h2 className="text-2xl font-semibold">{t("language.flashcards.sessionDone")}</h2>
         <p className="text-muted">
-          {reviewed} reviewed · {reviewed ? Math.round((correct / reviewed) * 100) : 0}% right first time
+          {t("language.flashcards.sessionSummary", { reviewed, percent: reviewed ? Math.round((correct / reviewed) * 100) : 0 })}
         </p>
-        {upcoming && <p className="text-sm text-muted">Next card due {fmtDate(upcoming, "d MMM, HH:mm")}</p>}
+        {upcoming && <p className="text-sm text-muted">{t("language.flashcards.nextDue", { date: fmtDate(upcoming, "d MMM, HH:mm") })}</p>}
         {waiting > 0 && (
           <p className="flex items-center gap-1.5 text-sm text-muted">
-            <CloudOff className="size-4" /> {waiting} result{waiting === 1 ? "" : "s"} saved on this device, will sync when online.
+            <CloudOff className="size-4" /> {t("language.flashcards.savedOffline", { count: waiting })}
           </p>
         )}
         <Button
@@ -187,19 +187,19 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
         <DeckOptions directions={directions} typing={typing} newPerDay={newPerDay} onChange={setDeckOption} />
         <div className="card flex flex-col items-start gap-3 p-6">
           <p className="text-lg">
-            <span className="font-semibold">{dueCount}</span> due · <span className="font-semibold">{newCount}</span> new today
+            {t.rich("language.flashcards.dueAndNew", { due: dueCount, newCount, strong: (c) => <span className="font-semibold">{c}</span> })}
           </p>
           {offline && (
             <p className="flex items-center gap-1.5 text-sm text-muted">
               <CloudOff className="size-4" /> {t("language.flashcards.offline")}
             </p>
           )}
-          {waiting > 0 && <p className="text-sm text-muted">{waiting} review result{waiting === 1 ? "" : "s"} waiting to sync.</p>}
+          {waiting > 0 && <p className="text-sm text-muted">{t("language.flashcards.waitingSync", { count: waiting })}</p>}
           <Button onClick={begin} disabled={!preview.length}>
             {preview.length ? t("language.flashcards.startSession") : t("language.flashcards.nothingDue")}
           </Button>
           <p className="text-xs text-muted">
-            <Kbd>Space</Kbd> flip · <Kbd>1</Kbd>–<Kbd>4</Kbd> Again / Hard / Good / Easy
+            {t.rich("language.flashcards.keys", { key: (c) => <Kbd>{c}</Kbd> })}
           </p>
         </div>
       </div>

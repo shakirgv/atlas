@@ -16,9 +16,9 @@ type RouteCountry = RouteStop & { trip_id: string; order_index: number };
 type Apply = (tripId: string, ids: string[]) => Promise<ActionResult>;
 
 const REASON: Record<UnresolvedEntry["reason"], string> = {
-  unknown: "Not recognised",
-  ambiguous: "Could be more than one country",
-  not_on_route: "A real country, but not on this route",
+  get unknown() { return tr("countries.routePaste.notRecognised"); },
+  get ambiguous() { return tr("countries.routePaste.ambiguous"); },
+  get not_on_route() { return tr("countries.routePaste.notOnRoute"); },
 };
 const SKIP = "__skip";
 
@@ -104,7 +104,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
       className="max-w-4xl"
       footer={
         <>
-          {open > 0 && <p className="mr-auto self-center text-xs text-muted">{tr("units.names", { count: open })} left out unless you pick a country.</p>}
+          {open > 0 && <p className="mr-auto self-center text-xs text-muted">{tr("countries.routePaste.leftOutWarning", { count: open })}</p>}
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             {tx("common.cancel")}
           </Button>

@@ -258,7 +258,7 @@ export function CountriesView({
           ) : view === "list" ? (
             <CountriesList countries={filtered} numbers={numbers} cityCounts={Object.fromEntries(filtered.map((c) => [c.id, cityCountFor(c)]))} stats={stats} showTrip={!singleTrip} />
           ) : (
-            <DndContext id="route-dnd" sensors={sensors} accessibility={{ screenReaderInstructions: { draggable: "To move this country, press Space. Use the arrow keys to move it, Space to drop it, or Escape to cancel." } }} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <DndContext id="route-dnd" sensors={sensors} accessibility={{ screenReaderInstructions: { draggable: tx("countries.dragInstructions") } }} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
               <SortableContext items={filtered.map((c) => c.id)} strategy={rectSortingStrategy}>
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {filtered.map((c) => (

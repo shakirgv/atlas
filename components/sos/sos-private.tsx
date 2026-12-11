@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { FileText, HeartPulse, KeyRound, Loader2, Lock, Maximize2, Pencil, Phone, Plus, ShieldCheck, Sparkles, Trash2 } from "lucide-react";
@@ -78,11 +79,13 @@ export function PrivateSections({ online, trip, lang, langName, onOpened }: { on
       <SosSection id="sos-private" icon={Lock} title={tx("sos.private.title")}>
         {state.state === "no_pin" && (
           <SosHint>
-            Insurance details and the medical card show here behind your PIN.{" "}
-            <a href="/settings/security#s-pin" className="font-medium text-accent">
-              {tx("settings.security.setPin")}
-            </a>{" "}
-            to use them.
+            {tx.rich("sos.private.noPin", {
+              link: (c) => (
+                <a href="/settings/security#s-pin" className="font-medium text-accent">
+                  {c}
+                </a>
+              ),
+            })}
           </SosHint>
         )}
         {state.state === "locked" && (
@@ -131,7 +134,7 @@ function OfflineUnlock({ savedAt, onOpen }: { savedAt: string | null; onOpen: (o
         open();
       }}
     >
-      <SosHint>Offline: enter your offline passphrase. Saved {fmtDate(savedAt.slice(0, 10))}.</SosHint>
+      <SosHint>{tr("sos.private.enterPassphrase", { date: fmtDate(savedAt.slice(0, 10)) })}</SosHint>
       <Field label={t("sos.private.passphrase")} htmlFor="sos-offline-pass" error={error ?? undefined}>
         <Input id="sos-offline-pass" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} className="h-12 text-base" />
       </Field>
@@ -152,7 +155,7 @@ function KeepOffline({ opened, keyInMemory, setKey }: { opened: Opened; keyInMem
   useEffect(() => {
     void privateSavedAt().then(setSavedAt);
   }, [keyInMemory]);
-  if (opened.source === "offline") return <SosHint>Offline copy from {fmtDate(opened.savedAt.slice(0, 10))}.</SosHint>;
+  if (opened.source === "offline") return <SosHint>{tr("sos.private.offlineCopyFrom", { date: fmtDate(opened.savedAt.slice(0, 10)) })}</SosHint>;
   const keep = () =>
     start(async () => {
       setError(null);

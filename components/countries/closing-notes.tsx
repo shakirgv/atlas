@@ -33,7 +33,11 @@ const RETURN_OPTIONS = [
   { value: "maybe" as const, get label() { return tr("common.maybe"); }, icon: CircleDashed, color: "var(--planned)" },
   { value: "no" as const, get label() { return tr("common.no"); }, icon: CircleX, color: "var(--danger)" },
 ];
-const RETURN_LABEL: Record<ReturnAgain, string> = { yes: "Yes, I'd come back", maybe: "Maybe", no: "Once was enough" };
+const RETURN_LABEL: Record<ReturnAgain, string> = {
+  get yes() { return tr("countries.closing.yesBack"); },
+  get maybe() { return tr("common.maybe"); },
+  get no() { return tr("countries.closing.onceEnough"); },
+};
 
 /** Long lists stay manageable: search narrows them, ticks show what's in, and a name nobody saved can be added from the same box. */
 function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v: string[]) => void; places: ClosingPlace[] }) {
@@ -99,7 +103,7 @@ function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v:
         </div>
       )}
       {!shown.length && !typed && <p className="text-xs text-muted">{t("countries.closing.nothingLeft")}</p>}
-      {value.length > 0 && <p className="num text-xs text-muted">{tr("units.places", { count: value.length })} selected</p>}
+      {value.length > 0 && <p className="num text-xs text-muted">{tr("countries.closing.selectedPlaces", { count: value.length })}</p>}
     </div>
   );
 }
@@ -223,7 +227,7 @@ export function ClosingNotesCard({ review, stayed, available, onEdit }: { review
     return (
       <section className="card p-5" aria-label={t("countries.detail.closingNotes")}>
         <SectionTitle>{t("countries.detail.closingNotes")}</SectionTitle>
-        <p className="text-sm text-muted">Closing notes need one more SQL step: run supabase/migrations/005_route_tools.sql in the Supabase SQL editor.</p>
+        <p className="text-sm text-muted">{tr("countries.closing.migration", { file: "supabase/migrations/005_route_tools.sql" })}</p>
       </section>
     );
   }

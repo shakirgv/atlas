@@ -476,7 +476,7 @@ export function CountryDetail({
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-medium">{tx("countries.detail.progress")}</span>
                     <span className="num text-muted">
-                      {citiesWithDays} of {tr("units.cities", { count: cities.length })} have days planned
+                      {tr("countries.detail.citiesPlanned", { done: citiesWithDays, total: cities.length })}
                     </span>
                   </div>
                   <Progress value={cities.length ? (citiesWithDays / cities.length) * 100 : 0} color="var(--visited)" />
@@ -490,7 +490,7 @@ export function CountryDetail({
                       <li key={l.key} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                         <span className="min-w-0 text-sm">
                           <span className="text-muted">{l.fromHome ? tx("nav.home") : l.fromName}</span> → <span className="font-medium">{l.toName}</span>
-                          {l.toTz && <span className="ml-1.5 text-xs text-muted">{zoneCity(l.toTz)} time</span>}
+                          {l.toTz && <span className="ml-1.5 text-xs text-muted">{tr("countries.essentials.zoneTime", { city: zoneCity(l.toTz) })}</span>}
                         </span>
                         <span className="flex flex-wrap items-center gap-1.5">
                           <TransportChip mode={l.mode} note={l.note} owner={l.owner} toName={l.toName} />
@@ -507,7 +507,7 @@ export function CountryDetail({
                 <section className="card p-5" aria-label={tx("countries.tabs.budget")}>
                   <SectionTitle action={<Button size="sm" variant="ghost" onClick={() => changeTab("budget")}>{tx("countries.detail.openBudget")}</Button>}>{tx("countries.tabs.budget")}</SectionTitle>
                   <div className="relative">
-                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`Spent ${money(totals.spent)}, estimated ${money(totals.estimated)}${totals.cap ? `, cap ${money(totals.cap)}` : ""}`}>
+                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-2" role="img" aria-label={totals.cap ? tr("countries.detail.budgetBarLabel", { spent: money(totals.spent), estimated: money(totals.estimated), cap: money(totals.cap) }) : tr("countries.detail.budgetBarLabelNoCap", { spent: money(totals.spent), estimated: money(totals.estimated) })}>
                       <span className={cn(bar.over ? "bg-danger" : "bg-visited")} style={{ width: `${bar.spent}%` }} />
                       <span className={cn(bar.over ? "bg-danger/45" : "bg-visited/40")} style={{ width: `${bar.estimated}%` }} />
                     </div>
@@ -525,7 +525,7 @@ export function CountryDetail({
                       </div>
                     ))}
                   </dl>
-                  {bar.over && <p className="mt-2 text-xs font-medium text-danger">The estimate is {money(totals.estimated - totals.cap)} over the cap.</p>}
+                  {bar.over && <p className="mt-2 text-xs font-medium text-danger">{tr("countries.detail.overCap", { amount: money(totals.estimated - totals.cap) })}</p>}
                 </section>
               )}
               {food}

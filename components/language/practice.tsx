@@ -256,7 +256,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
                 onClick={async () => {
                   const r = await savePhrases(code, summary.drafts.filter((_, i) => summary.selected[i]), { addToDeck: true });
                   if (!r.ok) return void toast.error(r.error);
-                  toast.success(`Added ${r.data.ids.length} to the phrasebook and deck${r.data.skipped ? ` (${r.data.skipped} already there)` : ""}`);
+                  toast.success(`${tx("language.practice.addedToDeck", { count: r.data.ids.length })}${r.data.skipped ? ` ${tx("language.phrasebook.alreadyThere", { count: r.data.skipped })}` : ""}`);
                   setSummary(null);
                   router.refresh();
                 }}
