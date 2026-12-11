@@ -8643,7 +8643,8 @@
       "letsAssistantSearchWebCurrent": "Lets the assistant search the web for current info. Adds $10 per 1,000 searches.",
       "keepForever": "Keep forever",
       "n90Days": "90 days",
-      "n30Days": "30 days"
+      "n30Days": "30 days",
+      "languageHint": "Translate & add, starter packs and conversation practice on the Language page."
     },
     "alerts": {
       "expires": "{title} expires in {days}",

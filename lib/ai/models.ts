@@ -64,7 +64,7 @@ export const AI_FEATURE_META: Record<AiFeature, { label: string; hint: string; d
   receipt_scan: { get label() { return tr("lib.aiModels.receiptScan"); }, get hint() { return tr("lib.aiModels.readExpenseFromReceiptPhoto"); }, default: true },
   inspiration: { get label() { return tr("lib.aiModels.inspirationExtraction"); }, get hint() { return tr("lib.aiModels.turnLinksListsIntoPlaces"); }, default: true },
   suggestions: { get label() { return tr("lib.aiModels.smartSuggestions"); }, get hint() { return tr("lib.aiModels.proactiveIdeasPages"); }, default: true },
-  language: { get label() { return tr("settings.language.ai"); }, hint: "Translate & add, starter packs and conversation practice on the Language page.", default: true },
+  language: { get label() { return tr("settings.language.ai"); }, get hint() { return tr("lib.aiModels.languageHint"); }, default: true },
   web_search: { get label() { return tr("lib.aiModels.webSearch"); }, get hint() { return tr("lib.aiModels.letsAssistantSearchWebCurrent"); }, default: false },
 };
 

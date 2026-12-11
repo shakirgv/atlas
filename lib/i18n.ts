@@ -23,15 +23,20 @@ export function setTranslator(locale: AppLocale, messages: Messages) {
 }
 let lastMessages: Messages | null = null;
 
-/** `tr("units.cities", { count: 3 })` → "3 cities". Before a translator is set (tests without setup), the key. */
+/** The translator in effect: this request's, else the server's English fallback (see instrumentation.ts). */
+const active = (): Translator | null => current ?? ((globalThis as { __atlasFallbackTr?: Translator }).__atlasFallbackTr || null);
+
+/** `tr("units.cities", { count: 3 })` → "3 cities". With no translator at all (tests without setup), the key. */
 export const tr: Translator = new Proxy((() => "") as unknown as Translator, {
   apply(_target, _this, args: unknown[]) {
-    if (!current) return String(args[0]);
-    return (current as unknown as (...a: unknown[]) => string)(...args);
+    const t = active();
+    if (!t) return String(args[0]);
+    return (t as unknown as (...a: unknown[]) => string)(...args);
   },
   get(_target, prop) {
-    if (!current) return (key: string) => key;
-    const v = (current as unknown as Record<string | symbol, unknown>)[prop];
-    return typeof v === "function" ? v.bind(current) : v;
+    const t = active();
+    if (!t) return (key: string) => key;
+    const v = (t as unknown as Record<string | symbol, unknown>)[prop];
+    return typeof v === "function" ? v.bind(t) : v;
   },
 });

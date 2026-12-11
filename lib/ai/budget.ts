@@ -1,4 +1,3 @@
-import { tr } from "@/lib/i18n";
 /** The spend guard, as a pure function so it can be tested. */
 export type BudgetState = "unset" | "ok" | "warn" | "blocked";
 
@@ -17,9 +16,9 @@ export const WARN_AT = 0.8;
 
 export function evaluateBudget(a: { monthSpent: number; daySpent: number; monthlyLimit: number | null; dailyLimit: number | null }): BudgetCheck {
   const base = { ...a, ratio: a.monthlyLimit ? a.monthSpent / a.monthlyLimit : null };
-  if (!a.monthlyLimit) return { ...base, state: "unset", reason: tr("lib.aiBudget.setMonthlyAiLimitStart") };
-  if (a.monthSpent >= a.monthlyLimit) return { ...base, state: "blocked", reason: tr("lib.aiBudget.monthlyAiLimitReached") };
-  if (a.dailyLimit && a.daySpent >= a.dailyLimit) return { ...base, state: "blocked", reason: tr("lib.aiBudget.dailyAiLimitReached") };
+  if (!a.monthlyLimit) return { ...base, state: "unset", reason: "Set your monthly AI limit to start." };
+  if (a.monthSpent >= a.monthlyLimit) return { ...base, state: "blocked", reason: "Monthly AI limit reached." };
+  if (a.dailyLimit && a.daySpent >= a.dailyLimit) return { ...base, state: "blocked", reason: "Daily AI limit reached." };
   const dailyRatio = a.dailyLimit ? a.daySpent / a.dailyLimit : 0;
   if (base.ratio! >= WARN_AT || dailyRatio >= WARN_AT) return { ...base, state: "warn", reason: null };
   return { ...base, state: "ok", reason: null };
