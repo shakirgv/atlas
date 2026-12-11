@@ -90,7 +90,7 @@ export async function testIntegration(id: ServiceId): Promise<ActionResult<{ ms:
   try {
     await requireUser();
     const sid = z.enum(SERVICES).parse(id);
-    if (!META[sid].keys.every(env)) throw new Error(tr("errors.server.integrations.notConfigured"));
+    if (!META[sid].keys.every(env)) throw new Error(tr("settings.integrations.notConfigured"));
     const t0 = Date.now();
     const key = (k: string) => process.env[k]!.trim();
     switch (sid) {
@@ -127,7 +127,7 @@ export async function testIntegration(id: ServiceId): Promise<ActionResult<{ ms:
         await ping(`https://app.ticketmaster.com/discovery/v2/events.json?size=1&keyword=music&apikey=${encodeURIComponent(key("TICKETMASTER_API_KEY"))}`);
         break;
       default:
-        throw new Error(tr("errors.server.integrations.thisOneCanTBe"));
+        throw new Error(tr("settings.integrations.cantTest"));
     }
     return ok({ ms: Date.now() - t0 });
   } catch (e) {

@@ -187,7 +187,7 @@ export async function mergePlaces(keepId: string, duplicateIds: string[]): Promi
   try {
     const { supabase } = await requireUser();
     const keep = z.uuid().parse(keepId);
-    const ids = Array.from(new Set(z.array(z.uuid()).min(1, { error: () => tr("errors.server.places.pickAPlaceToMerge") }).max(50).parse(duplicateIds)));
+    const ids = Array.from(new Set(z.array(z.uuid()).min(1, { error: () => tr("places.duplicates.pickOne") }).max(50).parse(duplicateIds)));
     if (ids.includes(keep)) throw new Error(tr("errors.mergeSelf"));
     const rows = must(await supabase.from("places").select("*").in("id", [keep, ...ids]));
     const kept = rows.find((p) => p.id === keep);

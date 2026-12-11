@@ -13,7 +13,7 @@ import { fail, MIGRATION_027, must, ok, refreshAll } from "@/actions/_util";
 import type { ActionResult } from "@/lib/types";
 import { logActivity } from "@/lib/server/activity";
 
-const pinSchema = z.string().regex(PIN_PATTERN, { error: () => tr("errors.server.vault.aPinIs4To") });
+const pinSchema = z.string().regex(PIN_PATTERN, { error: () => tr("vault.pinDigits") });
 
 async function setCookie(token: string) {
   // The database decides when it expires; this only has to outlive the longest timeout.
@@ -27,7 +27,7 @@ export async function unlockVault(pin: string): Promise<ActionResult<UnlockResul
     const { supabase, user } = await requireUser();
     const value = pinSchema.parse(pin);
     const status = must(await supabase.rpc("atlas_vault_status").single());
-    if (!status.has_pin || !status.pin_salt) throw new Error(tr("errors.server.vault.noPinIsSet"));
+    if (!status.has_pin || !status.pin_salt) throw new Error(tr("vault.noPin"));
     const { token, tokenHash } = newUnlockToken();
     const res = must(await supabase.rpc("atlas_pin_check", { p_hash: await hashPin(value, status.pin_salt), p_token_hash: tokenHash }).single());
     if (res.ok) {
@@ -103,7 +103,7 @@ export async function removeVaultPin(input: { password: string }): Promise<Actio
 export async function setLockTimeout(minutes: number): Promise<ActionResult> {
   try {
     const { supabase, user } = await requireUser();
-    const value = z.number().refine((n) => (LOCK_TIMEOUTS as readonly number[]).includes(n), { error: () => tr("errors.server.vault.pick15Or15") }).parse(minutes);
+    const value = z.number().refine((n) => (LOCK_TIMEOUTS as readonly number[]).includes(n), { error: () => tr("settings.security.lockPick") }).parse(minutes);
     const res = await supabase.from("settings").upsert({ user_id: user.id, lock_timeout_minutes: value }, { onConflict: "user_id" });
     // 1 hour is allowed from migration 027 on: before it the database's check refuses it.
     if (res.error?.code === "23514") throw new Error(MIGRATION_027());

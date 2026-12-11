@@ -8,7 +8,7 @@ import { MAX_RECEIPT_BASE64, parsedReceiptSchema, RECEIPT_INSTRUCTIONS, RECEIPT_
 
 const body = z.object({
   mediaType: z.enum(RECEIPT_MEDIA_TYPES),
-  base64: z.string().min(100, { error: () => tr("errors.server.receipt.pickAPhotoOfThe") }).max(MAX_RECEIPT_BASE64, { error: () => tr("errors.server.receipt.thatImageIsTooLarge") }),
+  base64: z.string().min(100, { error: () => tr("budget.receiptScan.pickPhoto") }).max(MAX_RECEIPT_BASE64, { error: () => tr("budget.receiptScan.tooLarge") }),
 });
 
 /**
@@ -33,6 +33,6 @@ export async function POST(req: Request) {
     // AiError messages are written for the UI and never contain the image.
     if (e instanceof AiError) return NextResponse.json({ error: e.message, code: e.code }, { status: 200 });
     console.error("[budget/receipt] failed", e instanceof Error ? e.name : typeof e);
-    return NextResponse.json({ error: tr("errors.server.receipt.couldnTReadThatReceipt"), code: "failed" }, { status: 200 });
+    return NextResponse.json({ error: tr("budget.receiptScan.failed"), code: "failed" }, { status: 200 });
   }
 }

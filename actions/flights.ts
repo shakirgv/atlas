@@ -41,11 +41,11 @@ export async function saveManualFlight(id: string | null, input: ManualFlightInp
   return guard(async () => {
     const { supabase } = await requireUser();
     const row = manualFlightRow(manualFlightSchema.parse(input));
-    if (!row.from_code && !row.from_city) throw new Error(tr("errors.server.flights.pickTheAirportYouFlew"));
-    if (!row.to_code && !row.to_city) throw new Error(tr("errors.server.flights.pickTheAirportYouFlew2"));
+    if (!row.from_code && !row.from_city) throw new Error(tr("bookings.flights.errors.pickFrom"));
+    if (!row.to_code && !row.to_city) throw new Error(tr("bookings.flights.errors.pickTo"));
     if (id) {
       const cur = check(await supabase.from("flights").select("booking_id").eq("id", z.uuid().parse(id)).single());
-      if (cur.booking_id) throw new Error(tr("errors.server.flights.thisFlightComesFromA"));
+      if (cur.booking_id) throw new Error(tr("bookings.flights.errors.editBooking"));
       check(await supabase.from("flights").update({ ...row, updated_at: new Date().toISOString() }).eq("id", id).select("id").single());
       refreshAll();
       return ok({ id });
@@ -61,7 +61,7 @@ export async function deleteFlight(id: string): Promise<ActionResult> {
   return guard(async () => {
     const { supabase } = await requireUser();
     const cur = check(await supabase.from("flights").select("booking_id").eq("id", z.uuid().parse(id)).single());
-    if (cur.booking_id) throw new Error(tr("errors.server.flights.thisFlightComesFromA2"));
+    if (cur.booking_id) throw new Error(tr("bookings.flights.errors.deleteBooking"));
     check(await supabase.from("flights").delete().eq("id", id).select("id"));
     refreshAll();
     return ok();
@@ -77,12 +77,12 @@ const mappingSchema = z.record(z.string(), z.number().int().min(0).max(200));
 export async function importFlightsCsv(text: string, mapping: CsvMapping): Promise<ActionResult<{ added: number; skipped: number; errors: number }>> {
   return guard(async () => {
     const { supabase } = await requireUser();
-    if (text.length > 2_000_000) throw new Error(tr("errors.server.flights.theFileIsTooLarge"));
+    if (text.length > 2_000_000) throw new Error(tr("bookings.flights.import.tooLarge"));
     const records = parseCsvRecords(text);
     const parsed = flightsFromCsv(records.slice(1), mappingSchema.parse(mapping) as CsvMapping, serverFlightLookups);
     const existing = check(await supabase.from("flights").select("date, flight_number, from_code, to_code, from_city, to_city"));
     const { fresh, duplicates } = skipDuplicates(parsed.flights, existing);
-    if (fresh.length > 2000) throw new Error(tr("errors.server.flights.atMost2000Flights"));
+    if (fresh.length > 2000) throw new Error(tr("bookings.flights.import.tooMany"));
     if (fresh.length) check(await supabase.from("flights").insert(fresh.map(({ line: _line, ...f }) => f)).select("id"));
     refreshAll();
     return ok({ added: fresh.length, skipped: duplicates.length, errors: parsed.errors.length });

@@ -17,9 +17,9 @@ export const WARN_AT = 0.8;
 
 export function evaluateBudget(a: { monthSpent: number; daySpent: number; monthlyLimit: number | null; dailyLimit: number | null }): BudgetCheck {
   const base = { ...a, ratio: a.monthlyLimit ? a.monthSpent / a.monthlyLimit : null };
-  if (!a.monthlyLimit) return { ...base, state: "unset", reason: tr("errors.server.budget.setYourMonthlyAiLimit") };
-  if (a.monthSpent >= a.monthlyLimit) return { ...base, state: "blocked", reason: tr("errors.server.budget.monthlyAiLimitReached") };
-  if (a.dailyLimit && a.daySpent >= a.dailyLimit) return { ...base, state: "blocked", reason: tr("errors.server.budget.dailyAiLimitReached") };
+  if (!a.monthlyLimit) return { ...base, state: "unset", reason: tr("lib.aiBudget.setMonthlyAiLimitStart") };
+  if (a.monthSpent >= a.monthlyLimit) return { ...base, state: "blocked", reason: tr("lib.aiBudget.monthlyAiLimitReached") };
+  if (a.dailyLimit && a.daySpent >= a.dailyLimit) return { ...base, state: "blocked", reason: tr("lib.aiBudget.dailyAiLimitReached") };
   const dailyRatio = a.dailyLimit ? a.daySpent / a.dailyLimit : 0;
   if (base.ratio! >= WARN_AT || dailyRatio >= WARN_AT) return { ...base, state: "warn", reason: null };
   return { ...base, state: "ok", reason: null };

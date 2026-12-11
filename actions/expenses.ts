@@ -19,7 +19,7 @@ async function resolveWallet(supabase: ServerSupabase, userId: string, d: { paym
   if (d.payment_method !== "cash") return null;
   if (!d.wallet_id) return walletForCurrency(supabase, userId, d.currency, d.trip_id);
   const wallet = must(await supabase.from("cash_wallets").select("currency").eq("id", d.wallet_id).single());
-  if (wallet.currency !== d.currency) throw new Error(tr("errors.server.expenses.pickAWalletForA", { currency: d.currency }));
+  if (wallet.currency !== d.currency) throw new Error(tr("errors.walletRequired", { currency: d.currency }));
   return d.wallet_id;
 }
 

@@ -285,7 +285,7 @@ export type ExpenseInput = z.input<typeof expenseSchema>;
 
 /** Paying an estimate: what was paid, how, and whether it was only part of it (a deposit). */
 export const markPaidSchema = z.object({
-  amount: z.coerce.number<number | string>().positive({ error: () => tr("errors.server.validation.enterTheAmountPaid") }),
+  amount: z.coerce.number<number | string>().positive({ error: () => tr("budget.markPaid.enterAmount") }),
   currency,
   fx_rate: z.coerce.number<number | string>().positive({ error: () => tr("validation.ratePositive") }),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("validation.pickDate") }),
@@ -399,7 +399,7 @@ export const documentSchema = z
     insurer: optText(120).optional(),
     hotline: optText(40)
       .optional()
-      .refine((v) => !v || /^\+?[\d\s\-()]{3,40}$/.test(v), { error: () => tr("errors.server.countryInfo.useDigitsSpacesAndDashes") }),
+      .refine((v) => !v || /^\+?[\d\s\-()]{3,40}$/.test(v), { error: () => tr("countries.essentials.invalidPhone") }),
   })
   .superRefine(endAfterStart("issue_date", "expiry_date"));
 export type DocumentInput = z.input<typeof documentSchema>;
@@ -451,7 +451,7 @@ export const entryPatchSchema = z
     document_id: optUuid,
     validity_rule_months: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 24), { error: () => tr("validation.wholeMonths") }),
     validity_rule_from: z.enum(VALIDITY_RULE_FROM).nullish(),
-    processing_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 365), { error: () => tr("errors.server.validation.processingTimeIs1To") }),
+    processing_days: optNumber.refine((v) => v === null || (Number.isInteger(v) && v >= 1 && v <= 365), { error: () => tr("entry.applicationTracking.processingRange") }),
     application_ref: optText(120),
   })
   .partial()

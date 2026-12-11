@@ -122,7 +122,7 @@ export function SuggestDishesDialog({ countryCode, onClose }: { countryCode: str
                     <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                       <Icon className="size-3.5" aria-hidden /> {DISH_CATEGORY_META[d.category].label}
                       {d.flags.length > 0 && <span>· {d.flags.map((f) => DISH_FLAG_LABELS[f]).join(", ")}</span>}
-                      {d.duplicateOf && <span className="font-medium text-ink">· Already on your list as {d.duplicateOf}</span>}
+                      {d.duplicateOf && <span className="font-medium text-ink">· {t("food.suggest.already", { name: d.duplicateOf })}</span>}
                     </span>
                   </label>
                 </li>

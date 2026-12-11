@@ -160,7 +160,7 @@ export async function saveIdentityField(input: { passport_country?: string | nul
         birth_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("errors.server.settings.useAFullDate") }).nullable().optional(),
       })
       .parse(input);
-    if (d.birth_date && d.birth_date > new Date().toISOString().slice(0, 10)) throw new Error(tr("errors.server.settings.theBirthDateCanT"));
+    if (d.birth_date && d.birth_date > new Date().toISOString().slice(0, 10)) throw new Error(tr("settings.homeFields.birthFuture"));
     const res = await supabase.from("settings").upsert({ user_id: user.id, ...d } as never, { onConflict: "user_id" });
     if (d.birth_date !== undefined && isMissingSchema(res.error)) throw new Error(tr("errors.sqlStepBirthDateOnly", { file: "supabase/migrations/014_birth_date.sql" }));
     must(res);

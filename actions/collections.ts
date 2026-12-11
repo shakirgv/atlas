@@ -25,7 +25,7 @@ function check<T>(res: { data: T; error: { message: string; code?: string } | nu
   return res.data as NonNullable<T>;
 }
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("errors.server.collections.useADateLike2026") });
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: () => tr("collections.errors.dateFormat") });
 const optId = z.uuid().nullish().transform((v) => v ?? null);
 const optText = (max: number) =>
   z
@@ -62,7 +62,7 @@ async function checkLinks(supabase: Supa, f: { place_id: string | null; memory_i
 
 function builtinItem(collection: BuiltinCollection, key: string) {
   const item = BUILTIN_ITEMS[collection].find((i) => i.key === key);
-  if (!item) throw new Error(tr("errors.server.collections.thatItemIsnTIn"));
+  if (!item) throw new Error(tr("collections.errors.notInCollection"));
   return item;
 }
 
@@ -136,7 +136,7 @@ export async function placeCollectionPrompt(placeId: string): Promise<ActionResu
 // ---------- my own collections ----------
 
 const collectionSchema = z.object({
-  name: z.string().trim().min(1, { error: () => tr("errors.server.collections.giveTheCollectionAName") }).max(80),
+  name: z.string().trim().min(1, { error: () => tr("collections.errors.nameRequired") }).max(80),
   icon: optText(16),
   description: optText(500),
 });
@@ -184,7 +184,7 @@ export async function reorderCollections(ids: string[]): Promise<ActionResult> {
 }
 
 const customItemSchema = z.object({
-  name: z.string().trim().min(1, { error: () => tr("errors.server.collections.giveTheItemAName") }).max(200),
+  name: z.string().trim().min(1, { error: () => tr("collections.errors.itemNameRequired") }).max(200),
   country_code: z
     .string()
     .regex(/^[A-Za-z]{2}$/)
@@ -199,7 +199,7 @@ export type CustomItemInput = z.input<typeof customItemSchema> & CollectionItemF
 
 async function ownCollection(supabase: Supa, id: string) {
   const res = check(await supabase.from("collections").select("id").eq("id", z.uuid().parse(id)).maybeSingle());
-  if (!res) throw new Error(tr("errors.server.collections.thatCollectionIsnTAvailable"));
+  if (!res) throw new Error(tr("collections.errors.collectionGone"));
 }
 
 /** Adds an item to a collection of mine: an Atlas place or a searched location. */
@@ -212,7 +212,7 @@ export async function addCustomItem(collectionId: string, input: CustomItemInput
     await checkLinks(supabase, f);
     const key = f.place_id ? `place:${f.place_id}` : source ? `geo:${source}` : `item:${crypto.randomUUID()}`;
     const dup = check(await supabase.from("collection_items").select("id").eq("collection_id", collectionId).eq("item_key", key).maybeSingle());
-    if (dup) throw new Error(tr("errors.server.collections.thatSAlreadyInThis"));
+    if (dup) throw new Error(tr("collections.errors.duplicate"));
     const last = check(await supabase.from("collection_items").select("order_index").eq("collection_id", collectionId).order("order_index", { ascending: false }).limit(1));
     const row = check(
       await supabase
@@ -232,7 +232,7 @@ export async function saveCustomItem(id: string, input: CollectionItemFields & {
     const { supabase } = await requireUser();
     const f = itemFields.parse(input);
     await checkLinks(supabase, f);
-    const name = input.name === undefined ? {} : { name: z.string().trim().min(1, { error: () => tr("errors.server.collections.giveTheItemAName") }).max(200).parse(input.name) };
+    const name = input.name === undefined ? {} : { name: z.string().trim().min(1, { error: () => tr("collections.errors.itemNameRequired") }).max(200).parse(input.name) };
     check(
       await supabase
         .from("collection_items")

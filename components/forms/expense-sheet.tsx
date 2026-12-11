@@ -415,7 +415,7 @@ export function ExpenseSheet({
               {stay ? (
                 <span className="num">{tr("units.days", { count: stay })} {tx("places.duplicates.inCity", { city: city?.name ?? "" })}</span>
               ) : (
-                <Input aria-label={tx("dateShift.days")} inputMode="numeric" className="h-8 w-20" placeholder="days" {...register("per_day_days")} />
+                <Input aria-label={tx("dateShift.days")} inputMode="numeric" className="h-8 w-20" placeholder={tx("budget.perDay.days")} {...register("per_day_days")} />
               )}
               <span className="num">= {formatMoney(round2(amount * (days || 0)), currency)}</span>
               {!city && <span className="text-xs">{tx("budget.perDay.pickCity")}</span>}

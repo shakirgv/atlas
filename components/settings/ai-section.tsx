@@ -41,7 +41,7 @@ export function AiSection() {
     void Promise.resolve().then(load);
   }, []);
 
-  if (!status) return <Loader2 className="size-5 animate-spin text-muted" aria-label="Loading" />;
+  if (!status) return <Loader2 className="size-5 animate-spin text-muted" aria-label={t("common.loading")} />;
 
   const budget = status.budget;
   const limit = status.settings?.monthlyLimit ?? null;

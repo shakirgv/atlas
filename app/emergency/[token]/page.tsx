@@ -61,7 +61,7 @@ export default async function EmergencyPage({ params }: PageProps<"/emergency/[t
           <p className="text-sm text-muted">{t("documents.emergency.visitor.intro")}</p>
         </div>
         <EmergencyCodeForm token={token} />
-        <p className="text-xs text-muted">This link works until {fmtDate(link.expires_at)}. Wrong codes pause it, and too many close it.</p>
+        <p className="text-xs text-muted">{t("documents.emergency.visitor.worksUntil", { date: fmtDate(link.expires_at) })}</p>
       </Shell>
     );
   }
@@ -95,7 +95,7 @@ export default async function EmergencyPage({ params }: PageProps<"/emergency/[t
       ) : (
         <p className="text-sm text-muted">{t("documents.emergency.visitor.removed")}</p>
       )}
-      <p className="text-xs text-muted">Link valid until {fmtDate(link.expires_at)}.</p>
+      <p className="text-xs text-muted">{t("documents.emergency.visitor.validUntil", { date: fmtDate(link.expires_at) })}</p>
     </Shell>
   );
 }

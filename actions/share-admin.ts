@@ -76,11 +76,11 @@ export async function extendShareLink(id: string, source: "share" | "emergency",
     const lid = z.uuid().parse(id);
     if (source === "emergency") {
       const link = must(await supabase.from("emergency_links").select("created_at, revoked_at").eq("id", lid).single());
-      if (link.revoked_at) throw new Error(tr("errors.server.shareAdmin.aRevokedLinkCanT"));
+      if (link.revoked_at) throw new Error(tr("settings.shareLinks.revokedCantExtend"));
       const max = new Date(new Date(link.created_at).getTime() + 7 * DAY);
       const want = new Date(Date.now() + (days ?? 7) * DAY);
       const at = (want < max ? want : max).toISOString();
-      if (new Date(at).getTime() <= Date.now()) throw new Error(tr("errors.server.shareAdmin.emergencyLinksLastAtMost"));
+      if (new Date(at).getTime() <= Date.now()) throw new Error(tr("settings.shareLinks.emergencyMax"));
       must(await supabase.from("emergency_links").update({ expires_at: at }).eq("id", lid));
       await logActivity(supabase, user.id, { category: "share", action: "Emergency link extended", detail: `Until ${at.slice(0, 10)}` });
       refreshAll();
@@ -88,7 +88,7 @@ export async function extendShareLink(id: string, source: "share" | "emergency",
     }
     const valid = z.union([z.literal(7), z.literal(30), z.literal(90), z.null()]).parse(days);
     const row = must(await supabase.from("shares").select("revoked_at").eq("id", lid).single());
-    if (row.revoked_at) throw new Error(tr("errors.server.shareAdmin.aRevokedLinkCanT"));
+    if (row.revoked_at) throw new Error(tr("settings.shareLinks.revokedCantExtend"));
     const at = valid === null ? null : new Date(Date.now() + valid * DAY).toISOString();
     must(await supabase.from("shares").update({ expires_at: at }).eq("id", lid));
     await logActivity(supabase, user.id, { category: "share", action: "Share link extended", detail: at ? `Until ${at.slice(0, 10)}` : "Never expires" });

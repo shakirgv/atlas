@@ -36,14 +36,14 @@ export async function aiStatus(): Promise<ActionResult<AiStatus>> {
 }
 
 const settingsInput = z.object({
-  monthlyLimit: z.coerce.number<number | string>().positive({ error: () => tr("errors.server.ai.enterAMonthlyLimitAbove") }).max(10000),
+  monthlyLimit: z.coerce.number<number | string>().positive({ error: () => tr("settings.ai.enterMonthlyLimit") }).max(10000),
   dailyLimit: z
     .union([z.number(), z.string()])
     .nullish()
     .transform((v) => (v === "" || v == null ? null : Number(v)))
-    .refine((v) => v === null || (Number.isFinite(v) && v > 0), { error: () => tr("errors.server.ai.dailyLimitMustBeAbove") }),
-  assistantModel: z.string().refine((m) => Boolean(modelInfo(m)), { error: () => tr("errors.server.ai.unknownModel") }),
-  extractionModel: z.string().refine((m) => Boolean(modelInfo(m)), { error: () => tr("errors.server.ai.unknownModel") }),
+    .refine((v) => v === null || (Number.isFinite(v) && v > 0), { error: () => tr("settings.ai.dailyAboveZero") }),
+  assistantModel: z.string().refine((m) => Boolean(modelInfo(m)), { error: () => tr("settings.ai.unknownModel") }),
+  extractionModel: z.string().refine((m) => Boolean(modelInfo(m)), { error: () => tr("settings.ai.unknownModel") }),
   features: z.record(z.enum(AI_FEATURES), z.boolean()),
   retention: z.enum(["forever", "90", "30"]),
 });
@@ -52,7 +52,7 @@ export async function saveAiSettings(input: z.input<typeof settingsInput>): Prom
   try {
     const { supabase, user } = await requireUser();
     const d = settingsInput.parse(input);
-    if (d.dailyLimit && d.dailyLimit > d.monthlyLimit) throw new Error(tr("errors.server.ai.theDailyLimitCanT"));
+    if (d.dailyLimit && d.dailyLimit > d.monthlyLimit) throw new Error(tr("settings.ai.dailyAboveMonthly"));
     const { error } = await supabase.from("ai_settings").upsert({
       user_id: user.id,
       updated_at: new Date().toISOString(),

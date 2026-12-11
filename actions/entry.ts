@@ -66,7 +66,7 @@ export async function markEntryVerified(tripCountryId: string): Promise<ActionRe
     const tc = must(await supabase.from("trip_countries").select("country_code").eq("id", id).single());
     const settings = mustMaybe(await supabase.from("settings").select("passport_country").maybeSingle());
     const v = await verifyRow(supabase, id, date);
-    if (!v.ok) throw new Error(tr("errors.server.entry.thisIsADraftFrom"));
+    if (!v.ok) throw new Error(tr("entry.visaSuggestion.verifyNeedsSource"));
     await upsertEntry(supabase, user.id, id, tc.country_code, settings?.passport_country ?? null, v.patch);
     refreshAll();
     return ok({ date });
@@ -86,7 +86,7 @@ export async function applySuggestionDraft(tripCountryId: string): Promise<Actio
     const tc = must(await supabase.from("trip_countries").select("country_code").eq("id", id).single());
     const settings = mustMaybe(await supabase.from("settings").select("*").maybeSingle()) as { passport_country: string | null; visa_suggestions?: boolean } | null;
     const s = visaSuggestion(settings?.passport_country, tc.country_code, settings?.visa_suggestions !== false);
-    if (!s) throw new Error(tr("errors.server.entry.thereIsNoSuggestionFor"));
+    if (!s) throw new Error(tr("entry.visaSuggestion.none"));
     const current = mustMaybe(await supabase.from("entry_requirements").select("status").eq("trip_country_id", id).maybeSingle());
     const status = current?.status && current.status !== "not_checked" ? current.status : needsApplication(s.type) ? "to_apply" : s.type === "visa_on_arrival" ? "to_apply" : "not_needed";
     await upsertEntry(supabase, user.id, id, tc.country_code, settings?.passport_country ?? null, {
@@ -176,8 +176,8 @@ export async function addVisaFeeToBudget(tripCountryId: string): Promise<ActionR
     const tc = must(await supabase.from("trip_countries").select("trip_id, country_code, arrive_date").eq("id", id).single());
     const req = must(await supabase.from("entry_requirements").select("*").eq("trip_country_id", id).single()) as { fee: number | null; fee_currency: string | null; requirement_type: string; applied_on: string | null; application_ref?: string | null; expense_id?: string | null };
     if (!("expense_id" in req)) throw new Error(MIGRATION_027());
-    if (req.expense_id) throw new Error(tr("errors.server.entry.theFeeIsAlreadyIn"));
-    if (!req.fee || req.fee <= 0) throw new Error(tr("errors.server.entry.enterTheFeeFirst"));
+    if (req.expense_id) throw new Error(tr("entry.applicationTracking.alreadyInBudget"));
+    if (!req.fee || req.fee <= 0) throw new Error(tr("entry.applicationTracking.enterFee"));
     const settings = mustMaybe(await supabase.from("settings").select("base_currency").maybeSingle());
     const base = settings?.base_currency ?? "USD";
     const currency = req.fee_currency ?? base;

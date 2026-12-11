@@ -145,7 +145,7 @@ export function PhotoMap({
             </option>
           ))}
         </NativeSelect>
-        <span className="num self-center text-xs text-muted">{tr("units.photos", { count: visible.length })} on the map</span>
+        <span className="num self-center text-xs text-muted">{tx("photos.map.onMap", { count: visible.length })}</span>
       </div>
 
       <div

@@ -17,7 +17,7 @@ import { assertDocumentOpen, getVaultState } from "@/lib/vault";
 import { VAULT_LOCKED } from "@/lib/vault-mask";
 
 const uuid = z.string().uuid();
-const lang = z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, { error: () => tr("errors.server.language.unknownLanguage") });
+const lang = z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, { error: () => tr("language.unknownLanguage") });
 
 /** Writes one prefs patch, validated by the caller first so a bad value is an error, not a silent reset. */
 async function writePrefs(patch: Parameters<typeof mergePrefs>[1]) {
@@ -60,7 +60,7 @@ export async function saveSosChecklist(tripId: string, state: Record<string, boo
 /** The vault must exist and be open for anything medical. */
 async function assertVaultOpen() {
   const vault = await getVaultState();
-  if (!vault.hasPin) throw new Error(tr("errors.server.safety.setAPinInSettings"));
+  if (!vault.hasPin) throw new Error(tr("sos.medical.needsPin"));
   if (!vault.unlocked) throw new Error(VAULT_LOCKED);
 }
 
@@ -113,7 +113,7 @@ export async function translateMedicalCard(language: string, fieldIds: string[])
     if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     const ids = new Set(z.array(z.string()).max(12).parse(fieldIds));
     const fields = readMedicalCard(res.data).fields.filter((f) => ids.has(f.id) && f.value.trim());
-    if (!fields.length) throw new Error(tr("errors.server.safety.fillInAFieldTo"));
+    if (!fields.length) throw new Error(tr("sos.medical.fillFirst"));
     const name = languageName(code);
     const out = await extract(supabase, { text: JSON.stringify(fields.map(({ id, label, value }) => ({ id, label, value }))) }, aiFields, {
       feature: "language",
@@ -163,7 +163,7 @@ export async function translateAddress(input: { kind: "stay" | "place"; id: stri
     const t = target.parse(input);
     const code = lang.parse(input.language);
     const { name, address } = await addressOf(supabase, t);
-    if (!address.trim()) throw new Error(tr("errors.server.safety.addTheAddressFirst"));
+    if (!address.trim()) throw new Error(tr("sos.taxi.addAddressFirst"));
     const name2 = languageName(code);
     const out = await extract(supabase, { text: `${name}\n${address}` }, z.object({ local: z.string().min(1).max(400), translit: z.string().max(400).nullable() }), {
       feature: "language",

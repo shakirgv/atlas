@@ -240,7 +240,7 @@ const AI_EVENTS_SYSTEM =
  */
 export async function findAiEvents(supabase: ServerSupabase, userId: string, cityId: string): Promise<{ added: number; skipped: number }> {
   const { settings } = await guardAi(supabase, "assistant");
-  if (!settings.features.web_search) throw new AiError("disabled", tr("errors.server.events.turnOnWebSearchIn"));
+  if (!settings.features.web_search) throw new AiError("disabled", tr("events.errorWebSearchOff"));
   const city = await cityStay(supabase, cityId);
   if (!city.start || !city.end) throw new Error(tr("errors.server.events.giveItsDatesFirst", { name: city.name }));
   const ask = `Search the web for festivals, concerts, exhibitions, sports events and markets in ${city.name}, ${countryName(city.countryCode)} between ${city.start} and ${city.end} (today is ${todayIso()}).

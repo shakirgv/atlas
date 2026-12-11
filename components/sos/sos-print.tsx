@@ -94,7 +94,7 @@ export function SosPrintCard({ data, trip, country, stays, policy, medical, choi
     <article data-testid="sos-print-card" className="sos-print-card hidden bg-white text-[9pt] leading-snug text-black print:block">
       <style>{"@media print { @page { size: A6; margin: 6mm; } }"}</style>
       <header className="flex items-baseline justify-between border-b-2 border-black pb-1">
-        <h1 className="text-[14pt] font-bold">SOS · {country?.name ?? trip.title}</h1>
+        <h1 className="text-[14pt] font-bold">{tr("sos.printTitle", { name: country?.name ?? trip.title })}</h1>
         <span className="text-[7pt]">{APP_NAME}</span>
       </header>
       <section className="mt-1.5">

@@ -74,11 +74,11 @@ export const MAX_CUSTOM_CLOCKS = 3;
 
 const contactSchema = z.object({
   id: z.string().min(1).max(40),
-  name: z.string().trim().min(1, { error: () => tr("errors.server.prefs.enterAName") }).max(80),
+  name: z.string().trim().min(1, { error: () => tr("settings.safety.enterName") }).max(80),
   relation: z.string().trim().max(60).default(""),
-  phone: z.string().trim().min(3, { error: () => tr("errors.server.prefs.enterAPhoneNumber") }).max(40).regex(/^\+?[\d\s\-()]{3,40}$/, { error: () => tr("errors.server.countryInfo.useDigitsSpacesAndDashes") }),
+  phone: z.string().trim().min(3, { error: () => tr("settings.safety.enterPhone") }).max(40).regex(/^\+?[\d\s\-()]{3,40}$/, { error: () => tr("countries.essentials.invalidPhone") }),
   whatsapp: z.boolean().default(false),
-  telegram: z.string().trim().max(40).regex(/^@?[A-Za-z0-9_]{0,40}$/, { error: () => tr("errors.server.prefs.useATelegramUsernameLike") }).default(""),
+  telegram: z.string().trim().max(40).regex(/^@?[A-Za-z0-9_]{0,40}$/, { error: () => tr("settings.safety.telegramFormat") }).default(""),
 });
 export type EmergencyContact = z.infer<typeof contactSchema>;
 export const emergencyContactSchema = contactSchema;

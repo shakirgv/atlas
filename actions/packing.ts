@@ -296,7 +296,7 @@ export async function createCategory(tripId: string, name: string, icon: string)
     const n = category.parse(name);
     const ic = z.enum(CATEGORY_ICONS).parse(icon);
     const prefs = await readPrefs(supabase, tid);
-    if (prefs.categories.some((c) => c.name.toLowerCase() === n.toLowerCase())) throw new Error(tr("errors.server.packing.thereIsACategoryWith"));
+    if (prefs.categories.some((c) => c.name.toLowerCase() === n.toLowerCase())) throw new Error(tr("packing.categoryTools.exists"));
     await writePrefs(supabase, tid, { ...prefs, categories: [...prefs.categories, { name: n, icon: ic }] });
     refreshAll();
     return ok();
@@ -312,7 +312,7 @@ export async function renameCategory(tripId: string, from: string, to: string, i
     const tid = id.parse(tripId);
     const a = category.parse(from);
     const b = category.parse(to);
-    if (isBeforeYouGo(a)) throw new Error(tr("errors.server.packing.beforeYouGoCanT"));
+    if (isBeforeYouGo(a)) throw new Error(tr("packing.categoryTools.cantRenameBeforeYouGo"));
     must(await supabase.from("packing_items").update({ category: b }).eq("trip_id", tid).eq("category", a));
     const prefs = await readPrefs(supabase, tid).catch(() => null);
     if (prefs) {
@@ -335,7 +335,7 @@ export async function deleteCategory(tripId: string, name: string): Promise<Acti
     const { supabase } = await requireUser();
     const tid = id.parse(tripId);
     const n = category.parse(name);
-    if (n === GENERAL) throw new Error(tr("errors.server.packing.generalCanTBeDeleted"));
+    if (n === GENERAL) throw new Error(tr("packing.categoryTools.cantDeleteGeneral"));
     must(await supabase.from("packing_items").update({ category: GENERAL }).eq("trip_id", tid).eq("category", n));
     const prefs = await readPrefs(supabase, tid).catch(() => null);
     if (prefs) await writePrefs(supabase, tid, { ...prefs, categories: prefs.categories.filter((c) => c.name !== n), order: prefs.order.filter((o) => o !== n) });

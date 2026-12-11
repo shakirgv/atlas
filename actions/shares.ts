@@ -30,18 +30,18 @@ export async function createShare(input: CreateShareInput): Promise<ActionResult
     // Row level security only finds my own rows, so this proves the target is mine.
     if (d.kind === "memory") {
       const m = must(await supabase.from("memories").select("*").eq("id", d.target_id ?? "").single());
-      if (m.is_private) throw new Error(tr("errors.server.shares.thisMemoryIsPrivateTurn"));
-      if (m.is_draft) throw new Error(tr("errors.server.shares.thisMemoryIsADraft"));
+      if (m.is_private) throw new Error(tr("share.privateMemory"));
+      if (m.is_draft) throw new Error(tr("memories.drafts.shareBlocked"));
     }
     if (d.kind === "trip" || (d.kind === "memories" && d.target_id)) {
       const t = must(await supabase.from("trips").select("id, is_sample").eq("id", d.target_id ?? "").single());
-      if (t.is_sample) throw new Error(tr("errors.server.shares.sampleTripsCanTBe"));
+      if (t.is_sample) throw new Error(tr("settings.shareLinks.sampleNotShared"));
     }
     if (d.kind === "memories" && !d.target_id) {
       const ids = d.config.memory_ids;
       if (!ids.length) throw new Error(tr("errors.nothingToShare"));
       const found = must(await supabase.from("memories").select("id").in("id", ids));
-      if (found.length !== new Set(ids).size) throw new Error(tr("errors.server.shares.someOfTheseMemoriesAre"));
+      if (found.length !== new Set(ids).size) throw new Error(tr("share.memoriesGone"));
     }
     if (d.kind !== "recap" && d.kind !== "memories" && !d.target_id) throw new Error(tr("errors.nothingToShare"));
     if (d.kind === "recap" && !d.year) throw new Error(tr("errors.nothingToShare"));
@@ -49,7 +49,7 @@ export async function createShare(input: CreateShareInput): Promise<ActionResult
     if (d.kind === "recap" && d.config.include_money) {
       // Spending is shared only while Settings → Year recap includes it.
       const row = (await supabase.from("settings").select("*").maybeSingle()).data as { prefs?: unknown } | null;
-      if (!readPrefs(row?.prefs).recap.includeMoney) throw new Error(tr("errors.server.shares.turnOnIncludeMoneyIn"));
+      if (!readPrefs(row?.prefs).recap.includeMoney) throw new Error(tr("recap.moneySettingOff"));
     }
     const token = randomBytes(32).toString("base64url");
     const inserted = await supabase.from("shares").insert({
@@ -153,7 +153,7 @@ export async function setPlanLink(tripId: string, mode: "on" | "off" | "new"): P
     }
     if (!isSharingEnabled()) throw new Error(tr("errors.sharingNeedsKey"));
     // Proves the trip is mine before a link to it exists. Sample trips are never shared.
-    if (must(await supabase.from("trips").select("id, is_sample").eq("id", id).single()).is_sample) throw new Error(tr("errors.server.shares.sampleTripsCanTBe"));
+    if (must(await supabase.from("trips").select("id, is_sample").eq("id", id).single()).is_sample) throw new Error(tr("settings.shareLinks.sampleNotShared"));
     const token = randomBytes(32).toString("base64url");
     must(await supabase.from("shares").insert({ user_id: user.id, kind: "trip", target_id: id, year: null, token, expires_at: null, config: { ...shareConfigSchema.parse({ preview_image: false }), plan: true } }));
     await logActivity(supabase, user.id, { category: "share", action: want === "new" ? "Made a new trip plan link" : "Turned on a trip plan link", detail: null });

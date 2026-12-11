@@ -28,7 +28,7 @@ const text = (max: number) =>
 
 const eventSchema = z
   .object({
-    title: z.string().trim().min(1, { error: () => tr("errors.server.events.giveTheEventATitle") }).max(200),
+    title: z.string().trim().min(1, { error: () => tr("events.errorTitle") }).max(200),
     category: z.enum(EVENT_CATEGORIES).default("other"),
     startDate: date,
     endDate: date.nullish().or(z.literal("")).transform((v) => v || null),
@@ -186,7 +186,7 @@ export async function eventItineraryProposal(eventId: string): Promise<ActionRes
   }
 }
 
-const placementSchema = z.object({ dayId: z.uuid({ error: () => tr("errors.server.events.pickADay") }), startTime: time, durationMinutes: z.number().int().min(5).max(1440) });
+const placementSchema = z.object({ dayId: z.uuid({ error: () => tr("events.errorPickDay") }), startTime: time, durationMinutes: z.number().int().min(5).max(1440) });
 
 /** Confirms the proposal: a stop on the day, linked to the event, which becomes Going. */
 export async function addEventToItinerary(eventId: string, input: z.input<typeof placementSchema>): Promise<ActionResult<{ itemId: string }>> {
@@ -194,7 +194,7 @@ export async function addEventToItinerary(eventId: string, input: z.input<typeof
     const { supabase } = await requireUser();
     const p = placementSchema.parse(input);
     const ev = toEventView(must(await supabase.from("events").select("*").eq("id", z.uuid().parse(eventId)).single()) as never);
-    if (ev.itineraryItemId) throw new Error(tr("errors.server.events.thisEventIsAlreadyOn"));
+    if (ev.itineraryItemId) throw new Error(tr("events.errorAlreadyOnItinerary"));
     let end: string | null = null;
     if (p.startTime) {
       const m = Number(p.startTime.slice(0, 2)) * 60 + Number(p.startTime.slice(3, 5)) + p.durationMinutes;
@@ -219,7 +219,7 @@ export async function createEventBooking(eventId: string): Promise<ActionResult<
     const { supabase } = await requireUser();
     const ev = toEventView(must(await supabase.from("events").select("*").eq("id", z.uuid().parse(eventId)).single()) as never);
     if (ev.bookingId) return ok({ bookingId: ev.bookingId, created: false });
-    if (!ev.tripId) throw new Error(tr("errors.server.events.linkTheEventToA"));
+    if (!ev.tripId) throw new Error(tr("events.errorNeedsTrip"));
     const tc = ev.cityId ? await supabase.from("cities").select("trip_country_id").eq("id", ev.cityId).single() : null;
     const day = ev.itineraryItemId ? await supabase.from("itinerary_items").select("day_id").eq("id", ev.itineraryItemId).maybeSingle() : null;
     const row = {

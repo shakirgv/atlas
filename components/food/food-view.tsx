@@ -90,7 +90,7 @@ export function FoodView({ data }: { data: FoodPageData }) {
         ) : (
           <p className="card p-5 text-sm text-muted">
             <Sparkles className="me-1.5 inline size-4 text-accent" aria-hidden />
-            Pick a country to see its must-try dishes{aiOn ? ", or let AI suggest them" : ""}.
+            {aiOn ? t("food.list.pickCountryAi") : t("food.list.pickCountry")}
           </p>
         )}
       </div>

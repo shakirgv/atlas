@@ -67,22 +67,22 @@ const reauthSchema = z.object({ password: z.string().min(1, { error: () => tr("e
  */
 async function reauthenticate(supabase: ServerSupabase, user: { id: string; email?: string }, input: z.input<typeof reauthSchema>) {
   const { password, code } = reauthSchema.parse(input);
-  if (!user.email) throw new Error(tr("errors.server.dataAdmin.thisAccountHasNoEmail"));
+  if (!user.email) throw new Error(tr("settings.danger.noEmail"));
   const plain = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { error } = await plain.auth.signInWithPassword({ email: user.email, password });
-  if (error) throw new Error(tr("errors.server.dataAdmin.thatPasswordIsnTRight"));
+  if (error) throw new Error(tr("settings.danger.wrongPassword"));
   await plain.auth.signOut().catch(() => {});
 
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const factor = factors?.totp[0];
   if (!factor) return;
-  if (!code) throw new Error(tr("errors.server.dataAdmin.enterACodeFromYour"));
+  if (!code) throw new Error(tr("settings.danger.needCode"));
   if (looksLikeRecoveryCode(code)) {
-    if (!(await spendRecoveryCode(user.id, code))) throw new Error(tr("errors.server.dataAdmin.thatRecoveryCodeIsnT"));
+    if (!(await spendRecoveryCode(user.id, code))) throw new Error(tr("settings.recoveryLogin.invalid"));
     return;
   }
   const { error: mfaError } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.replace(/\s/g, "") });
-  if (mfaError) throw new Error(tr("errors.server.dataAdmin.thatAuthenticatorCodeIsnT"));
+  if (mfaError) throw new Error(tr("settings.danger.wrongCode"));
 }
 
 /** Children before parents, so foreign keys never block a delete. */
@@ -120,7 +120,7 @@ export async function deleteAllData(input: { password: string; code?: string; co
       }
       left = failed;
     }
-    if (left.length) throw new Error(tr("errors.server.dataAdmin.someDataCouldnTBe", { tables: left.join(", ") }));
+    if (left.length) throw new Error(tr("settings.danger.partial", { tables: left.join(", ") }));
     await supabase.rpc("atlas_vault_lock").then(
       () => null,
       () => null,

@@ -861,45 +861,23 @@
     "migration027": "",
     "countriesGone": "",
     "server": {
-      "ai": {
-        "enterAMonthlyLimitAbove": "",
-        "dailyLimitMustBeAbove": "",
-        "unknownModel": "",
-        "theDailyLimitCanT": ""
-      },
       "budget": {
         "aCapCanTBe": "",
-        "aLimitCanTBe": "",
-        "setYourMonthlyAiLimit": "",
-        "monthlyAiLimitReached": "",
-        "dailyAiLimitReached": ""
+        "aLimitCanTBe": ""
       },
       "cash": {
         "youAlreadyHaveAWallet": "",
         "pickATripSoThe": ""
       },
       "collections": {
-        "useADateLike2026": "",
-        "thatIsnTAvailableAny": "",
-        "thatItemIsnTIn": "",
-        "giveTheCollectionAName": "",
-        "giveTheItemAName": "",
-        "thatCollectionIsnTAvailable": "",
-        "thatSAlreadyInThis": ""
+        "thatIsnTAvailableAny": ""
       },
       "countryInfo": {
-        "useDigitsSpacesAndDashes": "",
         "enterAnEmailAddress": ""
       },
       "dataAdmin": {
         "enterYourPassword": "",
-        "thisAccountHasNoEmail": "",
-        "thatPasswordIsnTRight": "",
-        "enterACodeFromYour": "",
-        "thatRecoveryCodeIsnT": "",
-        "thatAuthenticatorCodeIsnT": "",
-        "typeDeleteToConfirm": "",
-        "someDataCouldnTBe": ""
+        "typeDeleteToConfirm": ""
       },
       "documents": {
         "aDocumentCanTReplace": "",
@@ -907,29 +885,9 @@
         "theNewVersionIsArchived": ""
       },
       "duplicates": {
-        "pickTwoDifferentItems": "",
-        "oneOfTheTwoIs": "",
         "couldnTMoveNothingWas": ""
       },
-      "emergency": {
-        "pickAtLeastOneDocument": "",
-        "pick24Hours3Days": "",
-        "emergencyLinksNeedSharingTo": "",
-        "aChosenDocumentNoLonger": "",
-        "hasNoFile": "",
-        "isNotAPdfJpeg": ""
-      },
-      "entry": {
-        "thisIsADraftFrom": "",
-        "thereIsNoSuggestionFor": "",
-        "theFeeIsAlreadyIn": "",
-        "enterTheFeeFirst": ""
-      },
       "events": {
-        "giveTheEventATitle": "",
-        "pickADay": "",
-        "thisEventIsAlreadyOn": "",
-        "linkTheEventToA": "",
         "ticketmasterIsnTSetUp": "",
         "hasNoLocationYetSo": "",
         "giveItsDatesFirst": "",
@@ -937,33 +895,12 @@
         "ticketmasterRejectedTheKey": "",
         "ticketmasterSRateLimitWas": "",
         "ticketmasterAnswered": "",
-        "turnOnWebSearchIn": "",
         "aiCouldnTListEvents": ""
       },
       "expenses": {
-        "pickAWalletForA": "",
         "pickACityOrEnter": "",
         "theCityHasNoDates": "",
         "thisExpenseIsAlreadyPaid": ""
-      },
-      "flights": {
-        "pickTheAirportYouFlew": "",
-        "pickTheAirportYouFlew2": "",
-        "thisFlightComesFromA": "",
-        "thisFlightComesFromA2": "",
-        "theFileIsTooLarge": "",
-        "atMost2000Flights": ""
-      },
-      "food": {
-        "giveTheDishAName": "",
-        "thePriceCanTBe": "",
-        "thatPlaceIsnTAvailable": "",
-        "thatPlaceIsInAnother": "",
-        "thatCityIsnTAvailable": "",
-        "thatDishIsnTAvailable": "",
-        "pickTheDayYouTried": "",
-        "isAlreadyOnYourList": "",
-        "tickAtLeastOneDish": ""
       },
       "inspiration": {
         "giveTheBoardAName": "",
@@ -976,95 +913,30 @@
         "pickThePlaceToLink": ""
       },
       "integrations": {
-        "notConfigured": "",
-        "theServiceRoleKeyWas": "",
-        "thisOneCanTBe": ""
+        "theServiceRoleKeyWas": ""
       },
       "itinerary": {
         "thatDateRangeIsToo": ""
       },
-      "language": {
-        "unknownLanguage": "",
-        "addTheEnglishText": "",
-        "addTheLocalText": "",
-        "pickALanguageFromThe": "",
-        "pickAtLeastOneCard": "",
-        "thatPhraseIsAlreadyIn": "",
-        "typeSomethingToTranslate": "",
-        "aiCouldnTAnswerTry": "",
-        "setUpAiFirstIn": ""
-      },
-      "mfa": {
-        "enterThe6DigitCode": "",
-        "thatCodeDidnTWork": "",
-        "twoFactorLoginIsNot": "",
-        "noAuthenticatorIsSetUp": "",
-        "thatCodeDidnTWork2": "",
-        "recoveryCodesNeedSupabaseService": "",
-        "thisAuthenticatorWasSetUp": "",
-        "aRecoveryCodeHas12": "",
-        "signInCouldnTFinish": ""
-      },
       "packing": {
         "nameTheItem": "",
         "nameTheCategory": "",
-        "thereIsACategoryWith": "",
-        "beforeYouGoCanT": "",
-        "generalCanTBeDeleted": "",
         "nameTheBag": ""
       },
       "places": {
-        "pickAPlaceToMerge": "",
         "atMostRowsAtA": "",
         "nothingToImport": ""
       },
       "safety": {
         "oneMoreSqlStepRun": "",
-        "upToContacts": "",
-        "setAPinInSettings": "",
-        "fillInAFieldTo": "",
-        "addTheAddressFirst": ""
+        "upToContacts": ""
       },
       "settings": {
         "useAFullDate": "",
-        "theBirthDateCanT": "",
         "pickACurrency": ""
-      },
-      "shareAdmin": {
-        "aRevokedLinkCanT": "",
-        "emergencyLinksLastAtMost": ""
-      },
-      "shares": {
-        "thisMemoryIsPrivateTurn": "",
-        "thisMemoryIsADraft": "",
-        "sampleTripsCanTBe": "",
-        "someOfTheseMemoriesAre": "",
-        "turnOnIncludeMoneyIn": ""
-      },
-      "vault": {
-        "aPinIs4To": "",
-        "noPinIsSet": "",
-        "pick15Or15": ""
-      },
-      "chat": {
-        "emptyMessage": "",
-        "nothingToRegenerate": ""
-      },
-      "parse": {
-        "thatSTooLongPaste": "",
-        "pasteTheConfirmationTextFirst": "",
-        "couldnTReadThatConfirmation": ""
-      },
-      "receipt": {
-        "thatImageIsTooLarge": "",
-        "pickAPhotoOfThe": "",
-        "couldnTReadThatReceipt": ""
       },
       "route": {
         "routingIsNotSetUp": ""
-      },
-      "nearby": {
-        "nearbySearchNeedsTheTomtom": ""
       },
       "sos": {
         "useYyyyMmDd": ""
@@ -1080,20 +952,10 @@
         "ticketLinkMustStartWith": "",
         "enterADailyRate": "",
         "enterWholeDays": "",
-        "enterTheAmountPaid": "",
-        "processingTimeIs1To": "",
         "enterTheFullDateAnd": ""
-      },
-      "prefs": {
-        "enterAName": "",
-        "enterAPhoneNumber": "",
-        "useATelegramUsernameLike": ""
       },
       "bookingParse": {
         "useYyyyMmDdOr": ""
-      },
-      "cityInfo": {
-        "enterAWebAddressLike": ""
       }
     },
     "sqlStepCityDetails": "",
@@ -5890,9 +5752,7 @@
       "nextGoalGo": ""
     },
     "spendingLine": "",
-    "plannedAmount": "",
-    "flightLogLink": "",
-    "flightsTabLink": ""
+    "plannedAmount": ""
   },
   "achievements": {
     "title": "",
@@ -6946,9 +6806,6 @@
     },
     "languageDetail": {
       "online": ""
-    },
-    "languageOverview": {
-      "newPhrasesDay": ""
     }
   },
   "settings": {
@@ -8019,8 +7876,6 @@
     },
     "cleanupSection": {
       "didntWork": "",
-      "everythingDeletedToo": "",
-      "itsPhotosAreDeletedToo": "",
       "kindGroup": "",
       "compareKind": "",
       "mergingInto": "",
@@ -8089,8 +7944,7 @@
       "medicalOnSos": "",
       "relation": "",
       "phone": "",
-      "telegramUsername": "",
-      "sosPage": ""
+      "telegramUsername": ""
     },
     "securitySection": {
       "codesLeftEachSignsOnce": "",
@@ -8419,7 +8273,8 @@
       "settingsSafety": "",
       "around": "",
       "aroundLocation": ""
-    }
+    },
+    "printTitle": ""
   },
   "clocks": {
     "title": "",

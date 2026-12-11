@@ -134,9 +134,7 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
         {dup && (
           <p className="flex items-start gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm" role="alert">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-planned" aria-hidden />
-            <span>
-              Looks like <b>{dup.name}</b>, already on your {countryName(dup.country_code)} list ({DISH_STATUS_LABELS[dup.status].toLowerCase()}).
-            </span>
+            <span>{t("food.dialog.duplicate", { name: dup.name, country: countryName(dup.country_code), status: DISH_STATUS_LABELS[dup.status].toLowerCase() })}</span>
           </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">

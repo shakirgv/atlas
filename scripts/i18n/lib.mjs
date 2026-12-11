@@ -60,3 +60,31 @@ export function unflatten(flat) {
 export function rel(file) {
   return path.relative(ROOT, file).replaceAll("\\", "/");
 }
+
+// --- POEditor ------------------------------------------------------------------------------------------------
+// The API token and project id come from the environment (POEDITOR_API_TOKEN, POEDITOR_PROJECT_ID), e.g. in
+// .env.local, which the npm scripts load. They are never written to any file by these scripts.
+export function poeditorConfig() {
+  const token = process.env.POEDITOR_API_TOKEN;
+  const id = process.env.POEDITOR_PROJECT_ID;
+  if (!token || !id) {
+    console.error("Set POEDITOR_API_TOKEN and POEDITOR_PROJECT_ID (in .env.local or the shell). POEditor: Account settings → API access.");
+    process.exit(2);
+  }
+  return { token, id };
+}
+
+/** One POEditor API v2 call (form-encoded or multipart); throws with POEditor's own message on failure. */
+export async function poeditor(endpoint, fields) {
+  const body = new FormData();
+  for (const [k, v] of Object.entries(fields)) if (v !== undefined) body.append(k, v);
+  const res = await fetch(`https://api.poeditor.com/v2/${endpoint}`, { method: "POST", body });
+  const json = await res.json().catch(() => null);
+  if (!res.ok || json?.response?.status !== "success") throw new Error(`POEditor ${endpoint}: ${json?.response?.message ?? res.status}`);
+  return json.result ?? {};
+}
+
+/** POEditor's language code for a locale (they match for en, az, ru, tr). */
+export const poeditorLanguage = (locale) => locale;
+
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

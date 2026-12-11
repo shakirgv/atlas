@@ -270,7 +270,7 @@ export function CleanupSection() {
             ) : (
               <>
                 <p className="text-muted">{plan.drop.detail}</p>
-                <p className="text-muted">{plan.pair.kind === "trip" || plan.pair.kind === "country" || plan.pair.kind === "city" ? t("settings.cleanupSection.everythingDeletedToo", { kind: WHAT_MOVES[plan.pair.kind] }) : t("settings.cleanupSection.itsPhotosAreDeletedToo")} You have 30 seconds to undo.</p>
+                <p className="text-muted">{plan.pair.kind === "trip" || plan.pair.kind === "country" || plan.pair.kind === "city" ? t("settings.cleanup.deleteChildren", { what: WHAT_MOVES[plan.pair.kind] }) : t("settings.cleanup.deletePhotos")}</p>
               </>
             )}
           </div>

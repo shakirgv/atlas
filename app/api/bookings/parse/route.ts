@@ -6,7 +6,7 @@ import { extract } from "@/lib/ai/client";
 import { AiError } from "@/lib/ai/errors";
 import { MAX_PARSE_CHARS, PARSE_INSTRUCTIONS, parsedBookingSchema } from "@/lib/booking-parse";
 
-const body = z.object({ text: z.string().trim().min(10, { error: () => tr("errors.server.parse.pasteTheConfirmationTextFirst") }).max(MAX_PARSE_CHARS, { error: () => tr("errors.server.parse.thatSTooLongPaste") }) });
+const body = z.object({ text: z.string().trim().min(10, { error: () => tr("bookings.parse.pasteFirst") }).max(MAX_PARSE_CHARS, { error: () => tr("bookings.parse.tooLong") }) });
 
 /**
  * POST /api/bookings/parse { text } → { booking } | { error, code }.
@@ -30,6 +30,6 @@ export async function POST(req: Request) {
     // AiError messages are written for the UI and never contain the pasted text.
     if (e instanceof AiError) return NextResponse.json({ error: e.message, code: e.code }, { status: 200 });
     console.error("[bookings/parse] failed", e instanceof Error ? e.name : typeof e);
-    return NextResponse.json({ error: tr("errors.server.parse.couldnTReadThatConfirmation"), code: "failed" }, { status: 200 });
+    return NextResponse.json({ error: tr("bookings.parse.failed"), code: "failed" }, { status: 200 });
   }
 }

@@ -76,7 +76,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
   const mine = useMemo(() => [...new Set([...(state?.languages ?? []).map((l) => l.code), ...tripLanguages])].filter((c) => c !== "en"), [state, tripLanguages]);
   const others = useMemo(() => LANGUAGE_CATALOG.map((l) => l.code).filter((c) => !mine.includes(c) && c !== "en"), [mine]);
 
-  if (!state || !form) return <Loader2 className="size-5 animate-spin text-muted" aria-label="Loading" />;
+  if (!state || !form) return <Loader2 className="size-5 animate-spin text-muted" aria-label={t("common.loading")} />;
   if (state.migrationNeeded)
     return (
       <SettingsSection id="language" icon={Languages} title={t("settings.languageTitle")} description={t("settings.languageDescription")}>

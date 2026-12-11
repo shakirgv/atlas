@@ -55,7 +55,7 @@ export async function POST(req: Request) {
   } catch {
     return Response.json({ error: tr("errors.invalidRequest") }, { status: 400 });
   }
-  if (!body.regenerate && !body.text.trim() && !body.images.length) return Response.json({ error: tr("errors.server.chat.emptyMessage") }, { status: 400 });
+  if (!body.regenerate && !body.text.trim() && !body.images.length) return Response.json({ error: tr("assistant.emptyMessage") }, { status: 400 });
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
         if (body.regenerate) {
           // Drop the last answer (everything after the last message with my own text) and answer again.
           const lastUser = messages.findLastIndex((m) => m.role === "user" && Array.isArray(m.content) && m.content.some((b) => b.type === "text" && !b.text.startsWith("<atlas_context>")));
-          if (lastUser < 0) throw new AiError("failed", tr("errors.server.chat.nothingToRegenerate"));
+          if (lastUser < 0) throw new AiError("failed", tr("assistant.nothingToRegenerate"));
           const { data: rows } = await db.from("ai_messages").select("seq, content").eq("conversation_id", conversationId).order("seq");
           const cutSeq = rows![lastUser]!.seq;
           const dropped = rows!.slice(lastUser + 1).flatMap((r) => (Array.isArray(r.content) ? (r.content as { type: string; id?: string }[]) : []).filter((b) => b.type === "tool_use" && b.id).map((b) => b.id!));

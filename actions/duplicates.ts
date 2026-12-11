@@ -187,11 +187,11 @@ export async function mergeDuplicate(kind: DupKind, keep: string, drop: string):
   try {
     const { supabase, user } = await requireUser();
     const p = pairInput.parse({ kind, a: keep, b: drop });
-    if (p.a === p.b) throw new Error(tr("errors.server.duplicates.pickTwoDifferentItems"));
+    if (p.a === p.b) throw new Error(tr("settings.cleanup.pickTwo"));
     // Both must be mine: RLS only returns my rows.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixed table names
     const both = must(await (supabase.from(TABLE[p.kind] as any) as any).select("id").in("id", [p.a, p.b])) as { id: string }[];
-    if (both.length !== 2) throw new Error(tr("errors.server.duplicates.oneOfTheTwoIs"));
+    if (both.length !== 2) throw new Error(tr("settings.cleanup.gone"));
     for (const m of MOVES[p.kind]) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixed table names
       const { error } = await (supabase.from(m.table as any) as any).update({ [m.col]: p.a }).eq(m.col, p.b);

@@ -23,8 +23,8 @@ export type EmergencyLinkView = {
 };
 
 const createSchema = z.object({
-  documentIds: z.array(z.uuid()).min(1, { error: () => tr("errors.server.emergency.pickAtLeastOneDocument") }).max(EMERGENCY_MAX_DOCS),
-  hours: z.number().refine((h) => (EMERGENCY_EXPIRY_HOURS as readonly number[]).includes(h), { error: () => tr("errors.server.emergency.pick24Hours3Days") }),
+  documentIds: z.array(z.uuid()).min(1, { error: () => tr("documents.emergency.errors.pickOne") }).max(EMERGENCY_MAX_DOCS),
+  hours: z.number().refine((h) => (EMERGENCY_EXPIRY_HOURS as readonly number[]).includes(h), { error: () => tr("documents.emergency.errors.pickExpiry") }),
   label: z.string().trim().max(80).optional(),
 });
 
@@ -35,15 +35,15 @@ const createSchema = z.object({
 export async function createEmergencyLink(input: z.input<typeof createSchema>): Promise<ActionResult<{ token: string; code: string; expiresAt: string }>> {
   try {
     const { supabase, user } = await requireUser();
-    if (!isSharingEnabled()) throw new Error(tr("errors.server.emergency.emergencyLinksNeedSharingTo"));
+    if (!isSharingEnabled()) throw new Error(tr("documents.emergency.errors.notConfigured"));
     const d = createSchema.parse(input);
     const ids = [...new Set(d.documentIds)];
     const docs = must(await supabase.from("documents").select("id, title, sensitive, file_path, mime_type").in("id", ids));
-    if (docs.length !== ids.length) throw new Error(tr("errors.server.emergency.aChosenDocumentNoLonger"));
+    if (docs.length !== ids.length) throw new Error(tr("documents.emergency.errors.gone"));
     for (const doc of docs) {
       await assertDocumentOpen(doc);
-      if (!doc.file_path) throw new Error(tr("errors.server.emergency.hasNoFile", { title: doc.title }));
-      if (!canWatermarkOnServer(doc.mime_type)) throw new Error(tr("errors.server.emergency.isNotAPdfJpeg", { title: doc.title }));
+      if (!doc.file_path) throw new Error(tr("documents.emergency.errors.noFile", { title: doc.title }));
+      if (!canWatermarkOnServer(doc.mime_type)) throw new Error(tr("documents.emergency.errors.wrongType", { title: doc.title }));
     }
     const s = newEmergencySecrets();
     const expiresAt = new Date(Date.now() + d.hours * 3_600_000).toISOString();
