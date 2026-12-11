@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ function Embed({ item }: { item: InspirationItemView }) {
         <span className="absolute inset-0 grid place-items-center">
           <span className="flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-sm font-medium">
             <Play className="size-4" />
-            Play here · loads {item.source === "youtube" ? t("inspiration.sources.youtube") : t("inspiration.sources.tiktok")}
+            {t("inspiration.playHere", { service: item.source === "youtube" ? t("inspiration.sources.youtube") : t("inspiration.sources.tiktok") })}
           </span>
         </span>
       </button>
@@ -155,7 +156,7 @@ export function InspirationDetail({
                 })
               }
             >
-              Save caption{aiReady ? " and find places" : ""}
+              {aiReady ? tr("inspiration.saveCaptionFind") : tr("inspiration.saveCaption")}
             </Button>
           </div>
         </section>
@@ -186,7 +187,7 @@ export function InspirationDetail({
           />
         </Field>
         <Field label={tx("inspiration.board")}>
-          <NativeSelect value={item.boardId ?? ""} onChange={(e) => save({ boardId: e.target.value || null }, "Moved")}>
+          <NativeSelect value={item.boardId ?? ""} onChange={(e) => save({ boardId: e.target.value || null }, tr("inspiration.moved"))}>
             {boards.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
@@ -218,7 +219,7 @@ export function InspirationDetail({
       </section>
 
       <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
-        <Button variant="ghost" size="sm" disabled={pending} onClick={() => save({ status: item.status === "archived" ? "reviewed" : "archived" }, item.status === "archived" ? "Back on the board" : "Archived")}>
+        <Button variant="ghost" size="sm" disabled={pending} onClick={() => save({ status: item.status === "archived" ? "reviewed" : "archived" }, item.status === "archived" ? tr("inspiration.backOnBoard") : tr("inspiration.archived"))}>
           {item.status === "archived" ? <ArchiveRestore /> : <Archive />}
           {item.status === "archived" ? tx("inspiration.unarchive") : tx("inspiration.archive")}
         </Button>

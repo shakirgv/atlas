@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { dueEventReminders, type EventReminderRow } from "@/actions/events";
 import { useCheckInNotifications } from "@/components/bookings/check-in-notifier";
@@ -53,8 +54,7 @@ export function EventReminderNotifier() {
       if (!fresh.length) return;
       localStorage.setItem(SENT, JSON.stringify([...done, ...fresh.map((f) => f.id)].slice(-200)));
       for (const f of fresh) {
-        const where = f.row.cityName ? ` in ${f.row.cityName}` : "";
-        const body = f.kind === "day_before" ? `Tomorrow${f.row.startTime ? ` at ${fmtClock(f.row.startTime)}` : ""}${where}` : `Starts at ${fmtClock(f.row.startTime)}${where}`;
+        const body = tr("events.reminderBody", { kind: f.kind === "day_before" ? (f.row.startTime ? "tomorrowAt" : "tomorrow") : "starts", time: f.row.startTime ? fmtClock(f.row.startTime) : "", city: f.row.cityName || "none" });
         const n = new Notification(f.row.title, { body, tag: `event-${f.id}` });
         n.onclick = () => {
           window.focus();

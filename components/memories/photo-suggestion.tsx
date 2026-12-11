@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { CalendarDays, Info, MapPin, Sparkles, X } from "lucide-react";
@@ -51,8 +52,8 @@ export function PhotoSuggestionNote({
 }) {
   const t = useTranslations();
   const near = usePlaceName(suggestion.point);
-  const parts = [suggestion.date ? `Taken ${fmtDate(suggestion.date, "d MMM yyyy")}` : "Taken", near ? `near ${near}` : null].filter(Boolean).join(" ");
-  const ask = suggestion.date && near ? "Use this date/place?" : suggestion.date ? "Use this date?" : "Use this place?";
+  const parts = suggestion.date ? (near ? tr("memories.exif.takenNear", { date: fmtDate(suggestion.date, "d MMM yyyy"), place: near }) : tr("memories.exif.taken", { date: fmtDate(suggestion.date, "d MMM yyyy") })) : near ? tr("memories.exif.takenNearOnly", { place: near }) : tr("memories.exif.takenNoDate");
+  const ask = suggestion.date && near ? tr("memories.exif.askBoth") : suggestion.date ? tr("memories.exif.askDate") : tr("memories.exif.askPlace");
   return (
     <div className="flex items-start gap-2 rounded-xl bg-surface-2 px-2.5 py-2 text-[13px] ring-1 ring-border" role="note">
       {thumb ? <img src={thumb} alt="" className="size-9 shrink-0 rounded-md object-cover" /> : <Sparkles className="mt-0.5 size-4 shrink-0 text-accent" />}

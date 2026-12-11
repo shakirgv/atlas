@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -162,26 +163,25 @@ function ExchangeNote({ given, givenCurrency, received, receivedCurrency, baseCu
   return (
     <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">
       <span className="num">
-        Effective: 1 {givenCurrency} = {per(given / received)} {receivedCurrency}
+        {tr("cash.cashDialogs.effective", { from: givenCurrency, rate: per(given / received), to: receivedCurrency })}
       </span>
       {market ? (
         <>
           <br />
           <span className="num text-muted">
-            Market today: 1 {givenCurrency} = {per(market)} {receivedCurrency}
-            {rates?.approximate ? " (approximate)" : ""}
+            {tr(rates?.approximate ? "cash.cashDialogs.marketApprox" : "cash.cashDialogs.market", { from: givenCurrency, rate: per(market), to: receivedCurrency })}
           </span>
           <br />
           {fee && fee.feeGiven > 0 ? (
             <span className="num font-medium">
-              Exchange fee ≈ {fee.feeBase !== null ? formatMoney(fee.feeBase, baseCurrency) : formatMoney(fee.feeGiven, givenCurrency)} ({fee.pct}%)
+              {tr("cash.exchangeFeeNote.fee", { amount: fee.feeBase !== null ? formatMoney(fee.feeBase, baseCurrency) : formatMoney(fee.feeGiven, givenCurrency), percent: fee.pct })}
             </span>
           ) : (
             <span className="font-medium text-visited">{t("cash.cashDialogs.betterThanMarketRate")}</span>
           )}
         </>
       ) : (
-        <span className="text-muted"> · no market rate to compare with right now</span>
+        <span className="text-muted"> · {tr("cash.cashDialogs.noMarketRate")}</span>
       )}
     </p>
   );
@@ -240,7 +240,7 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurr
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={recordFee} onCheckedChange={(v) => setRecordFee(v === true)} className="mt-0.5" />
           <span>
-            Record the difference as a &quot;Fees&quot; expense
+            {tr("cash.exchangeFeeNote.record")}
             <span className="block text-xs text-muted">{t("cash.cashDialogs.comparedTodaysMarketRate")}</span>
           </span>
         </label>
@@ -276,7 +276,7 @@ export function EntryDialog({ wallet, mode, ...common }: Common & { wallet: Wall
   return (
     <Shell {...common} title={counted ? t("cash.adjustTitle", { currency: wallet.currency }) : t("cash.receivedTitle", { currency: wallet.currency })} description={counted ? t("cash.currentBalance", { amount: formatMoney(wallet.balance, wallet.currency) }) : t("cash.receivedDescription")} formId="entry-form" pending={pending} submit={t("common.save")}>
       <form id="entry-form" onSubmit={submit} className="flex flex-col gap-4 pb-2">
-        <Field label={counted ? t("cash.counted") : t("budget.toolbar.amount")} htmlFor="e-amount" hint={diff !== null ? `A difference of ${diff > 0 ? "+" : ""}${formatMoney(diff, wallet.currency)}` : undefined}>
+        <Field label={counted ? t("cash.counted") : t("budget.toolbar.amount")} htmlFor="e-amount" hint={diff !== null ? tr("cash.cashDialogs.differenceOf", { amount: `${diff > 0 ? "+" : ""}${formatMoney(diff, wallet.currency)}` }) : undefined}>
           <Input id="e-amount" autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} required />
         </Field>
         <div className="grid grid-cols-2 gap-3">

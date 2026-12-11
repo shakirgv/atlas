@@ -26,7 +26,7 @@ export function WatermarkDialog({ doc, onOpenChange, onLocked }: { doc: Document
   const [custom, setCustom] = useState("");
   const [pending, start] = useTransition();
   const label = purpose === CUSTOM ? custom.trim() : purpose;
-  const text = watermarkText(label || "Copy", fmtDate(todayIso()));
+  const text = watermarkText(label || t("documents.watermark.defaultText"), fmtDate(todayIso()));
 
   const make = () =>
     start(async () => {
@@ -39,7 +39,7 @@ export function WatermarkDialog({ doc, onOpenChange, onLocked }: { doc: Document
         const { makeWatermarkedCopy, saveBlob } = await import("@/lib/watermark-client");
         const copy = await makeWatermarkedCopy(res.data.url, { name: res.data.name, mime: res.data.mime, title: doc.title }, text);
         saveBlob(copy.blob, copy.name);
-        void logDocumentAction(doc.id, "watermarked", label || "Copy");
+        void logDocumentAction(doc.id, "watermarked", label || t("documents.watermark.defaultText"));
         toast.success(t("documents.watermark.saved"));
         onOpenChange(false);
       } catch (e) {

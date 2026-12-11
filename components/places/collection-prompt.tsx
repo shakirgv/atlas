@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
@@ -47,7 +48,7 @@ export function CollectionPrompt({ place }: { place: { id: string; status: strin
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-2 p-3" data-testid="collection-prompt">
       <Landmark className="size-4 shrink-0 text-accent" aria-hidden />
       <p className="min-w-0 flex-1 text-sm">
-        Did you visit <span className="font-medium">{hit.name}</span>?{" "}
+        {tr.rich("places.collectionPrompt.question", { name: hit.name, b: (c) => <span className="font-medium">{c}</span> })}{" "}
         <Link href="/stats?tab=collections" className="text-xs text-muted hover:text-accent">
           {hit.collection === "wonders" ? tx("collections.builtin.wonders.title") : tx("collections.builtin.unesco.title")}
         </Link>

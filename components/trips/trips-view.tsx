@@ -15,7 +15,7 @@ import { groupTrips, searchTrips, TRIP_SORTS, TRIP_VIEWS, type TripListItem, typ
 import { cn } from "@/lib/utils";
 import { TripCard, TripRow } from "./trip-card";
 
-const SORT_LABELS: Record<TripSort, string> = { start: "Start date", get name() { return tr("trips.toolbar.sortName"); }, created: "Created" };
+const SORT_LABELS: Record<TripSort, string> = { get start() { return tr("trips.toolbar.sortStart"); }, get name() { return tr("trips.toolbar.sortName"); }, get created() { return tr("trips.toolbar.sortCreated"); } };
 
 export function TripsView({ trips, baseCurrency }: { trips: TripListItem[]; baseCurrency: string }) {
   const tx = useTranslations();

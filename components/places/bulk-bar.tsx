@@ -57,7 +57,7 @@ export function BulkBar({ selected, days, cities, onClear }: { selected: PlaceVM
       setDayOpen(false);
       if (!made.length) return;
       const skipped = split.skipped.length;
-      undoable(`${tr("units.places", { count: made.length })} added to Day ${chosen.day_number}${skipped ? `. ${skipped} from other cities skipped.` : ""}`, async () => {
+      undoable(`${tr("places.bulk.added", { count: made.length, day: chosen.day_number })}${skipped ? `. ${tr("places.bulk.addedSkipped", { skipped })}` : ""}`, async () => {
         for (const m of made) await unschedulePlace(m.stopId, m.placeId);
         return { ok: true };
       });
@@ -126,7 +126,7 @@ export function BulkBar({ selected, days, cities, onClear }: { selected: PlaceVM
                 </label>
                 {split && split.skipped.length > 0 && (
                   <p className="text-xs text-muted" data-testid="bulk-skipped">
-                    {tr("units.places", { count: split.skipped.length })} {split.skipped.length === 1 ? "is" : "are"} in another city and will be skipped.
+                    {tr("places.bulk.skipped", { count: split.skipped.length })}
                   </p>
                 )}
                 <Button size="sm" onClick={addToDay} disabled={!split?.fit.length || pending}>

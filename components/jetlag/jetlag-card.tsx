@@ -53,7 +53,7 @@ export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tr
       </div>
       {missing.length > 0 && (
         <p className="rounded-lg bg-planned-soft px-3 py-2 text-sm">
-          {missing.length === 1 ? `“${missing[0]}” needs` : `${missing.length} flights need`} both a departure and an arrival time to be planned.{" "}
+          {missing.length === 1 ? t("jetlag.card.missingOne", { title: missing[0]! }) : t("jetlag.card.missingMany", { count: missing.length })}{" "}
           <a href="/bookings" className="font-medium text-accent">
             {t("jetlag.card.openBookings")}
           </a>
@@ -106,7 +106,7 @@ function Journey({ plan, open, onToggle, tripId, dayDates }: { plan: Plan; open:
         <ShiftChip shift={plan.shift} />
         <span className="ml-auto flex items-center gap-2 text-xs text-muted">
           <span className="max-sm:hidden">
-            {pre} {pre === 1 ? "day" : "days"} before · {post} after
+            {tr("jetlag.card.summary", { before: pre, after: post })}
           </span>
           <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden />
         </span>
@@ -150,7 +150,7 @@ function PlanView({ plan, tripId, dayDates }: { plan: Plan; tripId: string; dayD
   );
 }
 
-const PHASE_SHORT: Record<PlanDay["phase"], string> = { pre: "Before", flight: "Flight", post: "After" };
+const PHASE_SHORT: Record<PlanDay["phase"], string> = { get pre() { return tr("jetlag.card.phase.pre"); }, get flight() { return tr("jetlag.card.flightShort"); }, get post() { return tr("jetlag.card.phase.post"); } };
 const HOUR_MS = 3_600_000;
 /** The bars run noon to noon, so a night's sleep is one piece in the middle. */
 const AXIS = ["12:00", "18:00", "00:00", "06:00", "12:00"];
@@ -227,9 +227,9 @@ function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[];
       </div>
       <p className="text-xs text-muted tabular-nums">
         <Coffee className="mr-1 inline size-3 text-danger" aria-hidden />
-        Coffee until {t(day.caffeineCutoff)} · <MoonStar className="mx-1 inline size-3" aria-hidden />
+        {tr("jetlag.card.coffeeUntil", { time: t(day.caffeineCutoff) })} · <MoonStar className="mx-1 inline size-3" aria-hidden />
         {tx("jetlag.card.bed")} {t(day.bed)} <span className="opacity-70">({hhmm(day.bed, otherTz)} {zoneCity(otherTz)})</span> · <Sun className="mx-1 inline size-3 text-[#D9822B]" aria-hidden />
-        Up {t(up)} <span className="opacity-70">({hhmm(up, otherTz)} {zoneCity(otherTz)})</span>
+        {tr("jetlag.card.upAt", { time: t(up) })} <span className="opacity-70">({hhmm(up, otherTz)} {zoneCity(otherTz)})</span>
       </p>
     </div>
   );
@@ -288,9 +288,9 @@ function Tips({ plan }: { plan: Plan }) {
   const tx = useTranslations();
   const bigEast = plan.days.some((d) => d.notes.some((n) => n.code === "big_east_light"));
   const tips: { title: string; text: string }[] = [
-    { title: tx("jetlag.tips.before"), text: `Move bedtime and wake-up ${plan.stepMinutes} min ${plan.direction === "east" ? "earlier" : "later"} each day.` },
+    { title: tx("jetlag.tips.before"), text: tx(plan.direction === "east" ? "jetlag.tips.beforeEarlier" : "jetlag.tips.beforeLater", { minutes: plan.stepMinutes }) },
     { title: tx("jetlag.tips.onBoard"), text: tx("jetlag.tips.onBoardText") },
-    { title: tx("jetlag.tips.after"), text: `Live on local time. Avoid naps over 30 min.${bigEast ? " First 2 days: no bright light for 3 h after waking, then daylight." : ""}` },
+    { title: tx("jetlag.tips.after"), text: bigEast ? `${tx("jetlag.tips.afterText")} ${tx("jetlag.tips.bigEast")}` : tx("jetlag.tips.afterText") },
   ];
   return (
     <dl className="grid gap-3 rounded-lg bg-surface-2/60 p-3 text-sm sm:grid-cols-3">
@@ -380,7 +380,7 @@ function ProposalsDialog({ plan, tripId, dayDates, onClose }: { plan: Plan; trip
                   <Checkbox checked={picked.has(p.id)} onCheckedChange={() => toggle(p)} />
                   <Icon className="size-4 shrink-0 text-muted" aria-hidden />
                   <span className="flex-1 text-sm">
-                    {PROPOSAL_TITLE[p.kind].replace("Jet lag · ", "")}
+                    {tr("jetlag.proposals.short", { kind: p.kind })}
                     <span className="block text-xs text-muted tabular-nums">
                       {fmtDate(p.date, "EEE d MMM")} · {p.time}
                       {p.until ? `–${p.until}` : ""} {zoneCity(p.tz)}
@@ -392,7 +392,7 @@ function ProposalsDialog({ plan, tripId, dayDates, onClose }: { plan: Plan; trip
           })}
         </ul>
       )}
-      {proposals.length > usable.length && <p className={cn("mt-3 text-xs text-muted")}>{proposals.length - usable.length} steps fall on days before or after the trip&apos;s itinerary and are only shown here.</p>}
+      {proposals.length > usable.length && <p className={cn("mt-3 text-xs text-muted")}>{tr("jetlag.proposals.outside", { count: proposals.length - usable.length })}</p>}
     </ResponsiveDialog>
   );
 }

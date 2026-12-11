@@ -144,7 +144,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
       {tabs}
       {simulated ? (
         <p className="rounded-xl border border-planned/40 bg-planned/10 px-3 py-2 text-sm">
-          Showing flight statuses as of <strong>{nowIso.slice(0, 16).replace("T", " ")}</strong> (UTC), from the <code>now</code> link parameter. Nothing is saved.
+          {tr.rich("bookings.flights.simulated", { time: nowIso.slice(0, 16).replace("T", " "), strong: (c) => <strong>{c}</strong>, code: (c) => <code>{c}</code> })}
         </p>
       ) : null}
       {!flights.length ? (
@@ -194,7 +194,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
             <Fact label={t("bookings.flights.longest")} value={totals.longest ? `${routeLabel(totals.longest)} · ${fmtDistance(totals.longest.km, { digits: 0 })}` : "—"} sub={totals.longest ? `${fmtDate(totals.longest.date)}${totals.longest.minutes ? ` · ${fmtMinutes(totals.longest.minutes)}` : ""}` : null} onClick={totals.longest ? () => setOpen(totals.longest!.id) : undefined} />
             <Fact label={t("bookings.flights.mostFlownRoute")} value={totals.topRoute ? totals.topRoute.label : "—"} sub={totals.topRoute ? `${totals.topRoute.count} ${totals.topRoute.count === 1 ? "time" : "times"}, both ways` : null} />
             <Fact label={t("bookings.flights.topAirline")} value={totals.topAirline ? totals.topAirline.name : "—"} sub={totals.topAirline ? `${totals.topAirline.count} ${totals.topAirline.count === 1 ? "flight" : "flights"}` : null} />
-            <Fact label={t("bookings.flights.seatPreference")} value={seat ? `${seat.window}% window · ${seat.aisle}% aisle` : "—"} sub={seat ? `From ${seat.known} ${seat.known === 1 ? "flight" : "flights"} with a seat position${seat.middle ? ` · ${seat.middle}% middle` : ""}` : t("bookings.flights.seatNone")} />
+            <Fact label={t("bookings.flights.seatPreference")} value={seat ? t("bookings.flights.seatShares", { window: seat.window, aisle: seat.aisle }) : "—"} sub={seat ? `${t("bookings.flights.seatFrom", { count: seat.known })}${seat.middle ? ` · ${t("bookings.flights.seatMiddle", { middle: seat.middle })}` : ""}` : t("bookings.flights.seatNone")} />
           </section>
 
           <section aria-label={t("bookings.flightsView.flightMap")} className="card overflow-hidden p-0">
@@ -264,8 +264,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
               </div>
             )}
             <p className="text-xs text-muted">
-              {shown.length} {shown.length === 1 ? "flight" : "flights"} · {fmtDistance(shown.reduce((s, f) => s + (f.km ?? 0), 0), { digits: 0 })} · {fmtNumber(shown.reduce((s, f) => s + airMinutes(f), 0) / 60, 1)} h
-              {opts.year !== "all" ? ` in ${opts.year}` : ""}. Distances are great-circle; durations come from the local times in each airport&apos;s time zone. Airline data: OpenFlights (ODbL).
+              {tr("bookings.flights.tableFooter", { count: shown.length, distance: fmtDistance(shown.reduce((s, f) => s + (f.km ?? 0), 0), { digits: 0 }), hours: fmtNumber(shown.reduce((s, f) => s + airMinutes(f), 0) / 60, 1), year: opts.year === "all" ? "all" : String(opts.year) })}
             </p>
           </section>
         </>

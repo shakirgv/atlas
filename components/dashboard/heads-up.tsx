@@ -19,18 +19,18 @@ import { fmtTemp } from "@/lib/format";
 export type Countdown = { tripId: string; departure: string; today: string; done: string[] };
 
 const ACTIONS: Record<Alert["kind"], string> = {
-  passport: "Documents",
-  document: "Documents",
-  dates: "Add dates",
-  budget: "Budget",
-  entry: "Entry rules",
-  jetlag: "Itinerary",
-  booking: "Bookings",
-  packing: "Packing",
-  insurance: "Documents",
-  weather: "Packing",
-  places: "Places",
-  events: "Events",
+  get passport() { return tr("dashboard.headsUp.documents"); },
+  get document() { return tr("dashboard.headsUp.documents"); },
+  get dates() { return tr("dashboard.headsUp.addDates"); },
+  get budget() { return tr("common.budget"); },
+  get entry() { return tr("dashboard.headsUp.entryRules"); },
+  get jetlag() { return tr("common.itinerary"); },
+  get booking() { return tr("common.bookings"); },
+  get packing() { return tr("common.packing"); },
+  get insurance() { return tr("dashboard.headsUp.documents"); },
+  get weather() { return tr("common.packing"); },
+  get places() { return tr("common.places"); },
+  get events() { return tr("events.title"); },
 };
 
 /** An info item when the arrival day (forecast) or the arrival month (typical) goes below freezing. */

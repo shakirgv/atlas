@@ -1,4 +1,5 @@
 import { tr } from "@/lib/i18n";
+import { monthNames } from "@/lib/format";
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, type LucideIcon, Snowflake, Sun, Thermometer, ThermometerSun, ThumbsUp, Umbrella } from "lucide-react";
 
 /** Verdict thresholds (°C, mm, days). Tune them here. */
@@ -17,12 +18,10 @@ export const CLIMATE = {
   wetDayMm: 1,
 } as const;
 
-export const CLIMATE_LABEL = "Typical conditions (last 5 years)";
-export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
 
 /** month is 1–12. */
 export function typicalWeatherLabel(month: number) {
-  return tr("climate.typicalMonth", { month: MONTH_NAMES[month - 1] });
+  return tr("climate.typicalMonth", { month: monthNames()[month - 1]! });
 }
 
 export type ClimateMonth = { month: number; tmax: number; tmin: number; precip: number; wetDays: number };
@@ -129,7 +128,7 @@ export function climateForStay(months: ClimateMonth[], arrive: string | null | u
 }
 
 export function verdictReason(m: ClimateMonth) {
-  return tr("climate.monthSummary", { month: MONTH_NAMES[m.month - 1], min: Math.round(m.tmin), max: Math.round(m.tmax), rain: Math.round(m.precip), wetDays: Math.round(m.wetDays) });
+  return tr("climate.monthSummary", { month: monthNames()[m.month - 1]!, min: Math.round(m.tmin), max: Math.round(m.tmax), rain: Math.round(m.precip), wetDays: Math.round(m.wetDays) });
 }
 
 /** Cache key: coordinates rounded to one decimal (about 11 km), which is plenty for climate normals. */

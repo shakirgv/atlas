@@ -117,10 +117,10 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
   const anchorMarkers = useMemo<MapMarker[]>(() => {
     const out: MapMarker[] = [];
     if (hotelAt) out.push({ id: "anchor:hotel", lat: hotelAt.lat, lng: hotelAt.lng, label: t("cities.map.hotel", { name: hotelAt.label }), color: "#5A6B8C", badge: <BedDouble /> });
-    for (const [id, a, what] of [["anchor:in", arrivalFound, "Arrival"], ["anchor:out", departureFound, "Departure"]] as const) {
+    for (const [id, a] of [["anchor:in", arrivalFound], ["anchor:out", departureFound]] as const) {
       if (!a) continue;
       const Icon = transportMeta(a.mode).icon;
-      out.push({ id, lat: a.lat, lng: a.lng, label: `${what} · ${a.label}`, color: "#4B7BA8", badge: <Icon /> });
+      out.push({ id, lat: a.lat, lng: a.lng, label: tr(id === "anchor:in" ? "cities.map.arrival" : "cities.map.departure", { name: a.label }), color: "#4B7BA8", badge: <Icon /> });
     }
     return out;
   }, [hotelAt, arrivalFound, departureFound]);
@@ -141,7 +141,7 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
         <FilterChip active={showPhotos && photoMarkers.length > 0} disabled={!photoMarkers.length} onClick={() => setShowPhotos((v) => !v)} className="disabled:opacity-50">
           <Camera /> {t("cities.map.photos")} <span className="num text-xs opacity-60">{photoMarkers.length}</span>
         </FilterChip>
-        {unmapped > 0 && <span className="px-1 text-xs text-muted">{tr("units.places", { count: unmapped })} without coordinates</span>}
+        {unmapped > 0 && <span className="px-1 text-xs text-muted">{tr("cities.map.placesNoCoordinates", { count: unmapped })}</span>}
       </div>
       {days.length > 0 && (
         <div role="group" aria-label={t("cities.map.filterByDay")} className="scrollbar-none flex gap-2 overflow-x-auto border-b border-border p-2.5">

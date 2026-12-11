@@ -134,7 +134,7 @@ export function MemoriesView({
     for (const m of shown) {
       const type = trip ? typeOf(m) : "during";
       const key = type === "during" ? monthKey(m.date) : type;
-      const label = type === "before" ? "Before the trip" : type === "after" ? "After the trip" : fmtMonth(key);
+      const label = type === "before" ? tr("memories.types.beforeTrip") : type === "after" ? tr("memories.types.afterTrip") : fmtMonth(key);
       out.set(key, { label, list: [...(out.get(key)?.list ?? []), m] });
     }
     // Newest first, as the timeline reads: after, the months, before.
@@ -333,7 +333,7 @@ export function MemoriesView({
             ) : galleryItems.length ? (
               <>
                 <p className="num mb-3 text-sm text-muted">
-                  {tr("units.photos", { count: galleryItems.length })} from {tr("units.memories", { count: new Set(galleryItems.map((i) => i.memory.id)).size })}
+                  {tr("memories.galleryCount", { photos: galleryItems.length, memories: new Set(galleryItems.map((i) => i.memory.id)).size })}
                 </p>
                 <ul className="columns-2 gap-2.5 sm:columns-3 lg:columns-4" data-testid="gallery-masonry">
                   {galleryItems.map((item, i) => (

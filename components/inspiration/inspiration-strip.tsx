@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Lightbulb, Plus } from "lucide-react";
@@ -40,7 +41,7 @@ export function InspirationStrip({ items, suggestions, filter }: { items: Inspir
                     <span className="line-clamp-1 text-sm font-medium">{itemTitle(i)}</span>
                     <span className="block text-[12px] text-muted">
                       {sourceName(i)}
-                      {pending ? ` · ${pending} to review` : ""}
+                      {pending ? ` · ${tr("inspiration.toReview", { count: pending })}` : ""}
                     </span>
                   </span>
                 </Link>

@@ -138,7 +138,7 @@ function CardMenu({ view: v, links, onEdit, onDuplicate, onDelete, onAttachments
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         {links.pnr ? (
-          <DropdownMenuItem onSelect={() => void copyText(links.pnr!, `Copied ${links.pnr}`)}>
+          <DropdownMenuItem onSelect={() => void copyText(links.pnr!, tr("bookings.card.copied", { reference: links.pnr! }))}>
             <Copy /> {t("bookings.card.copyReference")}
           </DropdownMenuItem>
         ) : null}
@@ -371,7 +371,7 @@ function RentalBody({ view: v }: { view: BookingView }) {
           ) : null}
         </div>
       ))}
-      {days ? <p className="col-span-2 text-xs text-muted">{tr("units.days", { count: days })} with the car</p> : null}
+      {days ? <p className="col-span-2 text-xs text-muted">{tr("bookings.daysWithCar", { count: days })}</p> : null}
     </div>
   );
 }
@@ -383,7 +383,7 @@ function StayBody({ view: v }: { view: BookingView }) {
   const x = extrasOf(b);
   const nights = nightsBetween(b.start_at, b.end_at);
   if (!b.start_at && !b.end_at && !b.to_label) return null;
-  const extra = [x.details.room_type, x.details.breakfast ? "Breakfast included" : x.details.breakfast === false ? "No breakfast" : null, x.details.guests ? tr("units.guests", { count: x.details.guests }) : null].filter(Boolean).join(" · ");
+  const extra = [x.details.room_type, x.details.breakfast ? tr("bookings.card.breakfastIncluded") : x.details.breakfast === false ? tr("bookings.card.noBreakfast") : null, x.details.guests ? tr("units.guests", { count: x.details.guests }) : null].filter(Boolean).join(" · ");
   return (
     <div className="flex flex-col gap-2.5">
       {(b.start_at || b.end_at) && (
@@ -391,7 +391,7 @@ function StayBody({ view: v }: { view: BookingView }) {
           <div className="min-w-0 flex-1 px-3 py-2.5">
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{t("bookings.checkIn")}</p>
             <p className="num font-display text-lg font-semibold">{day(b.start_at, "EEE dd MMM") ?? "—"}</p>
-            {clock(b.start_at) && clock(b.start_at) !== "00:00" ? <p className="num text-xs text-muted">from {clock(b.start_at)}</p> : null}
+            {clock(b.start_at) && clock(b.start_at) !== "00:00" ? <p className="num text-xs text-muted">{tr("bookings.fromTime", { time: clock(b.start_at) ?? "" })}</p> : null}
           </div>
           <div className="flex shrink-0 flex-col items-center justify-center gap-0.5 border-x border-dashed border-border px-3 text-visited">
             <Moon className="size-4" />
@@ -400,7 +400,7 @@ function StayBody({ view: v }: { view: BookingView }) {
           <div className="min-w-0 flex-1 px-3 py-2.5 text-right">
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{t("bookings.checkOut")}</p>
             <p className="num font-display text-lg font-semibold">{day(b.end_at, "EEE dd MMM") ?? "—"}</p>
-            {clock(b.end_at) && clock(b.end_at) !== "00:00" ? <p className="num text-xs text-muted">by {clock(b.end_at)}</p> : null}
+            {clock(b.end_at) && clock(b.end_at) !== "00:00" ? <p className="num text-xs text-muted">{tr("bookings.byTime", { time: clock(b.end_at) ?? "" })}</p> : null}
           </div>
         </div>
       )}
@@ -475,7 +475,7 @@ export function CostText({ view: v, baseCurrency, className }: { view: BookingVi
   if (b.cost == null) return null;
   const own = formatMoney(Number(b.cost), b.currency ?? baseCurrency);
   if (!v.base) return <span className={cn("num", className)}>{own}</span>;
-  const rateText = v.base.rateDate ? `Converted at the rate of ${fmtDate(new Date(v.base.rateDate), "dd MMM yyyy")}${v.base.stale ? " (cached)" : ""}` : "Converted at an approximate rate";
+  const rateText = v.base.rateDate ? tr(v.base.stale ? "bookings.card.convertedAtCached" : "bookings.card.convertedAt", { date: fmtDate(new Date(v.base.rateDate), "dd MMM yyyy") }) : tr("bookings.card.convertedApprox");
   return (
     <Tooltip content={rateText}>
       <span tabIndex={0} className={cn("num", className)}>
@@ -513,7 +513,7 @@ function Footer({
         </>
       ) : null}
       {b.confirmation_no ? (
-        <button type="button" onClick={() => void copyText(b.confirmation_no!, `Copied ${b.confirmation_no}`)} className="group inline-flex items-center gap-1.5 rounded-md font-mono text-[13px] hover:text-accent" aria-label={t("bookings.card.copyReferenceNamed", { label: refLabel, reference: b.confirmation_no })}>
+        <button type="button" onClick={() => void copyText(b.confirmation_no!, tr("bookings.card.copied", { reference: b.confirmation_no! }))} className="group inline-flex items-center gap-1.5 rounded-md font-mono text-[13px] hover:text-accent" aria-label={t("bookings.card.copyReferenceNamed", { label: refLabel, reference: b.confirmation_no })}>
           <span className="text-muted">{refLabel}</span>
           <span className="font-semibold">{b.confirmation_no}</span>
           <Copy className="size-3.5 text-muted group-hover:text-accent" />

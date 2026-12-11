@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { countryName } from "@/lib/countries";
@@ -37,7 +38,7 @@ export function HolidayStrip({ tripId, holidays, unsupported }: { tripId: string
       ) : null}
       {unsupported.map((cc) => (
         <p key={cc} className="mt-2 text-[13px] text-muted">
-          Holiday data not available for {countryName(cc)}.
+          {tr("events.holidayUnsupported", { country: countryName(cc) })}
         </p>
       ))}
     </section>

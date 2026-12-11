@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -144,7 +145,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
       </FilterGroup>
       <label className="flex items-center gap-2 px-2 text-[13px]">
         <Checkbox checked={f.pendingOnly} onCheckedChange={(v) => set({ pendingOnly: v === true })} />
-        Has places to review <span className="text-muted">({pendingItems})</span>
+        {tr.rich("inspiration.hasPlacesToReview", { count: pendingItems, muted: (c) => <span className="text-muted">{c}</span> })}
       </label>
       {usedTrips.length ? (
         <FilterGroup title={tx("inspiration.trips")}>

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clapperboard } from "lucide-react";
@@ -176,7 +177,7 @@ export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { 
           <Segmented value={String(seconds)} onChange={(v) => setSeconds(Number(v))} options={SLIDE_SECONDS.map((n) => ({ value: String(n), label: `${n} s` }))} />
         </Field>
         <p className="num text-sm text-muted">
-          {picked.length} of {slides.length} photos · {Math.round(length)} s{picked.length < slides.length ? ` (videos stop at ${VIDEO_MAX_SECONDS} s, so photos are picked evenly)` : ""}
+          {tr("memories.video.summary", { shown: picked.length, total: slides.length, seconds: Math.round(length) })}{picked.length < slides.length ? ` ${tr("memories.video.capped", { max: VIDEO_MAX_SECONDS })}` : ""}
         </p>
         {state ? (
           <VideoExportProgress state={state} fallback={fallback} onCancel={() => abort.current?.abort()} />

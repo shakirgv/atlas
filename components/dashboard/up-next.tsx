@@ -50,7 +50,7 @@ export function UpNext({ days }: { days: UpDay[] }) {
                   {d.entries.slice(0, MAX_PER_DAY).map((e) => (
                     <Entry key={e.key} e={e} />
                   ))}
-                  {d.entries.length > MAX_PER_DAY && <li className="text-xs text-muted">+{d.entries.length - MAX_PER_DAY} more</li>}
+                  {d.entries.length > MAX_PER_DAY && <li className="text-xs text-muted">{t("common.moreCount", { count: d.entries.length - MAX_PER_DAY })}</li>}
                   {!d.entries.length && <li className="text-xs text-muted">{t("dashboard.upNext.nothing")}</li>}
                 </ul>
               </div>
@@ -59,11 +59,13 @@ export function UpNext({ days }: { days: UpDay[] }) {
         </ol>
       ) : (
         <p className="text-sm text-muted">
-          No upcoming days.{" "}
-          <Link href="/itinerary" className="font-medium text-accent">
-            {t("itinerary.generate.button")}
-          </Link>{" "}
-          from your country dates.
+          {t.rich("dashboard.upNext.noDays", {
+            link: (c) => (
+              <Link href="/itinerary" className="font-medium text-accent">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
       )}
     </Panel>

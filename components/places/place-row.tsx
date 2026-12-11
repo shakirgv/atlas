@@ -16,7 +16,7 @@ export function MarkVisitedButton({ place, className }: { place: { id: string; n
   const t = useTranslations();
   const [pending, start] = useTransition();
   const visited = place.status === "visited";
-  const label = visited ? "Visited · click to undo" : "Mark as visited";
+  const label = visited ? t("places.visitedUndo") : t("places.markAsVisited");
   return (
     <Tooltip content={label}>
       <button
@@ -31,7 +31,7 @@ export function MarkVisitedButton({ place, className }: { place: { id: string; n
             const res = await setPlaceStatus(place.id, visited ? "want" : "visited");
             if (!res.ok) return void toast.error(res.error);
             const { previous } = res.data;
-            toast.success(visited ? t("places.markedNotVisited") : `${place.name ? `${place.name} marked` : "Marked"} as visited`, {
+            toast.success(visited ? t("places.markedNotVisited") : place.name ? t("places.markedVisited", { name: place.name }) : t("places.markedVisitedNoName"), {
               action: {
                 label: t("common.undo"),
                 onClick: () => {

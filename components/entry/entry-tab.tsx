@@ -281,7 +281,7 @@ export function EntryTab({
           <div className="min-w-0">
             {passport ? (
               <p className="font-display text-lg font-semibold">
-                Requirements for passport: {countryFlag(passport)} {countryName(passport)}
+                {tx("entry.forPassport", { passport: `${countryFlag(passport)} ${countryName(passport)}` })}
               </p>
             ) : (
               <p className="text-sm">
@@ -293,9 +293,9 @@ export function EntryTab({
             )}
             <p className="mt-0.5 text-xs text-muted">
               {tx("entry.notPrefilled")}
-              {req.last_verified_on ? ` Last verified ${fmtDate(req.last_verified_on)}.` : " Not verified yet."}
+              {` ${req.last_verified_on ? tx("entry.lastVerifiedOn", { date: fmtDate(req.last_verified_on) }) : tx("entry.notVerifiedSentence")}`}
             </p>
-            {expiry && <p className="mt-0.5 text-xs text-muted">Your passport expires {fmtDate(expiry)}.</p>}
+            {expiry && <p className="mt-0.5 text-xs text-muted">{tx("entry.passportExpires", { date: fmtDate(expiry) })}</p>}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button variant="secondary" size="sm" asChild>
@@ -312,7 +312,7 @@ export function EntryTab({
           <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between" data-testid="entry-suggestion">
             <p>
               <span className="font-medium text-ink/80">{suggestionText(suggestion)}</span>
-              <span className="block text-xs">{suggestionSourceText(suggestion)}. A hint only: confirm it with an official source.</span>
+              <span className="block text-xs">{tx("entry.entryTab.hintOnly", { source: suggestionSourceText(suggestion) })}</span>
             </p>
             <Button variant="secondary" size="sm" onClick={takeDraft} disabled={pending} className="shrink-0">
               {tx("entry.visaSuggestion.useDraft")}
@@ -323,7 +323,7 @@ export function EntryTab({
           <p className="flex items-start gap-2 rounded-xl bg-planned-soft p-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0" />
             <span>
-              <span className="font-medium">{tx("entry.visaSuggestion.draftTitle")}</span> Check an official source, save its link below, then mark it as verified. Until then it can&rsquo;t be Ready.
+              <span className="font-medium">{tx("entry.visaSuggestion.draftTitle")}</span> {tx("entry.visaSuggestion.draftBody")}
             </span>
           </p>
         )}
@@ -339,7 +339,7 @@ export function EntryTab({
         {visaPrompt && (
           <div className="flex flex-col gap-2 rounded-xl bg-visited-soft p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
             <p>
-              <span className="font-medium">{tx("entry.applicationTracking.approvedTitle")}</span> Upload the visa so it&rsquo;s with your documents and linked here.
+              <span className="font-medium">{tx("entry.applicationTracking.approvedTitle")}</span> {tx("entry.applicationTracking.approvedBody")}
             </p>
             <Button size="sm" onClick={() => setVisaDialog(true)} className="shrink-0" data-testid="upload-visa">
               <FileUp /> {tx("entry.applicationTracking.uploadVisa")}

@@ -40,13 +40,13 @@ export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-lg font-semibold leading-tight">
-                {Math.max(1, l.goalMinutes - l.minutesToday)} min of {l.name} today · {tr("units.cards", { count: cards })} {l.dueToday ? "due" : "to learn"}
+                {tr(l.dueToday ? "dashboard.languageCard.cardsDue" : "dashboard.languageCard.cardsToLearn", { minutes: Math.max(1, l.goalMinutes - l.minutesToday), language: l.name, cards })}
               </span>
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
                 <Goal className="size-3.5" /> {t("language.print.title", { language: g.target })}{" "}
-                {hasAlphabet(l.code) ? "+ the alphabet " : ""}before {fmtDate(g.departure, "d MMM")} ({g.tripTitle}) · {plan.learned}/{plan.target} ·{" "}
-                <span className={cn(plan.status === "behind" ? "text-[#b57a14] dark:text-planned" : "text-visited")}>{plan.status === "behind" ? "behind" : t("dashboard.languageCard.onTrack")}</span>
-                {plan.perDay > 0 && <> · plan: {plan.perDay} new a day</>}
+                {tr("dashboard.languageCard.before", { alphabet: hasAlphabet(l.code) ? "yes" : "no", date: fmtDate(g.departure, "d MMM"), trip: g.tripTitle })} · {plan.learned}/{plan.target} ·{" "}
+                <span className={cn(plan.status === "behind" ? "text-[#b57a14] dark:text-planned" : "text-visited")}>{plan.status === "behind" ? t("dashboard.languageCard.behind") : t("dashboard.languageCard.onTrack")}</span>
+                {plan.perDay > 0 && <> · {t("dashboard.languageCard.plan", { count: plan.perDay })}</>}
               </span>
             </span>
             <ArrowRight className="size-5 shrink-0 text-muted" />
@@ -56,7 +56,7 @@ export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]
     </div>
       {rest > 0 && (
         <Link href="/language" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent">
-          +{tr("units.moreLanguages", { count: rest })} to practise today <ArrowRight className="size-3.5" />
+          {tr("dashboard.languageCard.moreLanguages", { count: rest })} <ArrowRight className="size-3.5" />
         </Link>
       )}
     </div>

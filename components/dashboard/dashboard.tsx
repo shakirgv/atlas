@@ -176,7 +176,7 @@ export function Dashboard({
       <JetLagNotifier reminder={quiet || notify?.notify.jetlag.on === false ? null : jetlagReminder} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="eyebrow">{fmtDate(new Date(), "EEEE, dd MMMM")}{activeTrip ? ` · ${activeTrip.title}` : " · All trips"}</p>
+          <p className="eyebrow">{fmtDate(new Date(), "EEEE, dd MMMM")}{activeTrip ? ` · ${activeTrip.title}` : ` · ${tr("common.allTrips")}`}</p>
           <h1 className="mt-1 text-[34px] font-semibold sm:text-[44px]">
             {greeting()}
             {first ? `, ${first}` : ""}.

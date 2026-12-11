@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { PartyPopper } from "lucide-react";
@@ -11,7 +12,7 @@ export function HolidayChip({ names }: { names: string[] }) {
   if (!names.length) return null;
   return (
     <span title={HOLIDAY_TIP} className="inline-flex items-center rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal text-ink">
-      Public holiday · {names.join(", ")}
+      {tr("events.publicHoliday", { name: names.join(", ") })}
     </span>
   );
 }

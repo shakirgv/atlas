@@ -55,7 +55,7 @@ export function MrzAutofill({ file, passportCountry, onConfirm }: { file: File; 
   if (state === "none" || !read) {
     return (
       <p className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm text-muted" role="status">
-        No MRZ found. Try a sharper, straight photo of the page with the two lines of &lt;&lt;&lt; at the bottom.
+        {t("documents.mrz.notFound")}
         <Button type="button" variant="ghost" size="sm" onClick={() => setState("idle")}>
           {t("documents.mrz.tryAgain")}
         </Button>
@@ -97,7 +97,7 @@ export function MrzAutofill({ file, passportCountry, onConfirm }: { file: File; 
       {nationalityKnown && read.nationality !== passportCountry?.trim().toUpperCase() && (
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={setCountry} onCheckedChange={(v) => setSetCountry(v === true)} />
-          {t("cities.localInfo.use")} {countryName(read.nationality!)} as my passport country in Settings
+          {t("documents.mrz.usePassportCountry", { country: countryName(read.nationality!) })}
         </label>
       )}
       <div className="flex flex-wrap justify-end gap-2">

@@ -94,7 +94,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               )}
               {groups.map(({ g, list }) =>
                 list.length ? (
-                  <CommandGroup key={g} heading={g}>
+                  <CommandGroup key={g} heading={tx("shell.search.group", { group: g })}>
                     {list.slice(0, 50).map((i) => {
                       const Icon = GROUP_ICON[g];
                       return (

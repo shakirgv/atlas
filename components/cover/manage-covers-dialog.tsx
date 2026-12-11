@@ -86,9 +86,9 @@ function Thumb({ src, alt }: { src: string | null; alt: string }) {
 }
 
 const KINDS: { value: Kind; label: string; noun: string; plural: string }[] = [
-  { value: "country", get label() { return tr("common.countries"); }, noun: "Country", plural: "countries" },
-  { value: "city", get label() { return tr("common.cities"); }, noun: "City", plural: "cities" },
-  { value: "place", get label() { return tr("common.places"); }, noun: "Place", plural: "places" },
+  { value: "country", get label() { return tr("common.countries"); }, get noun() { return tr("common.country"); }, get plural() { return tr("covers.manage.pluralCountries"); } },
+  { value: "city", get label() { return tr("common.cities"); }, get noun() { return tr("common.city"); }, get plural() { return tr("covers.manage.pluralCities"); } },
+  { value: "place", get label() { return tr("common.places"); }, get noun() { return tr("common.place"); }, get plural() { return tr("covers.manage.pluralPlaces"); } },
 ];
 
 const ROW_GRID = "md:grid-cols-[minmax(0,1.1fr)_5rem_minmax(0,1.05fr)_minmax(0,1.35fr)]";
@@ -278,7 +278,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
         leaving ? (
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="unsaved-warning">
             <p className="text-sm font-medium">
-              {tr("units.photos", { count: unsaved })} {unsaved === 1 ? "isn't" : "aren't"} saved yet. Close without saving?
+              {tr("covers.manage.unsaved", { count: unsaved })}
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button variant="danger" onClick={() => onOpenChange(false)}>
@@ -301,11 +301,11 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
                 </>
               ) : failed ? (
                 <p className="text-sm font-medium text-danger">
-                  {tr("units.photos", { count: failed })} failed{unsaved > failed ? `, ${unsaved - failed} ready` : ""}
+                  {unsaved > failed ? tr("covers.manage.failedAndReady", { failed, ready: unsaved - failed }) : tr("covers.manage.failed", { count: failed })}
                 </p>
               ) : unsaved ? (
                 <p className="text-sm font-medium" data-testid="covers-ready">
-                  {tr("units.changes", { count: unsaved })} ready
+                  {tr("covers.manage.changesReady", { count: unsaved })}
                 </p>
               ) : (
                 <p className="text-sm text-muted">{batch ? t("covers.manage.allSaved") : t("covers.manage.noChangesYet")}</p>
@@ -411,7 +411,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
                           <Eye /> {t("common.view")}
                         </Button>
                       )}
-                      <Button variant={row.url ? "ghost" : "secondary"} size="sm" className="px-2" disabled={busy} onClick={() => choose(key)} aria-label={`${draft ? "Replace the new photo of" : row.url ? "Change the cover of" : "Upload a cover for"} ${row.name}`}>
+                      <Button variant={row.url ? "ghost" : "secondary"} size="sm" className="px-2" disabled={busy} onClick={() => choose(key)} aria-label={tr(draft ? "covers.manage.replaceNew" : row.url ? "covers.manage.changeOf" : "covers.manage.uploadFor", { name: row.name })}>
                         {draft && draft.status !== "saved" ? <RefreshCw /> : row.url ? <ImagePlus /> : <Upload />}
                         {draft && draft.status !== "saved" ? t("common.replace") : row.url ? t("common.change") : t("covers.uploadPhoto")}
                       </Button>

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -79,7 +80,7 @@ export function ChatView({
             item.kind === "user" ? (
               <div key={item.id} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[14.5px] text-bg">
                 {item.text}
-                {item.images > 0 && <span className="mt-1 block text-xs opacity-70"><Emoji emoji="📎" /> {item.images} image{item.images > 1 ? "s" : ""}</span>}
+                {item.images > 0 && <span className="mt-1 block text-xs opacity-70"><Emoji emoji="📎" /> {tr("assistant.images", { count: item.images })}</span>}
               </div>
             ) : (
               <AssistantBubble key={item.id} item={item} isLast={idx === lastAssistant} busy={chat.busy} onRegenerate={chat.regenerate} onProposal={chat.updateProposal} />
@@ -116,7 +117,7 @@ function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { ite
       {tools.length > 0 && (
         <button type="button" onClick={() => setOpen((o) => !o)} className="mb-1 flex items-center gap-1.5 self-start text-xs text-muted hover:text-ink">
           {item.streaming ? <Loader2 className="size-3 animate-spin" /> : <Wrench className="size-3" />}
-          Using: {open ? tools.join(", ") : `${tools.at(-1)}${tools.length > 1 ? ` +${tools.length - 1}` : ""}`}
+          {tr("assistant.using", { tools: open ? tools.join(", ") : `${tools.at(-1)}${tools.length > 1 ? ` +${tools.length - 1}` : ""}` })}
           <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />
         </button>
       )}
@@ -165,7 +166,7 @@ function StatusBanner({ status, error, budgetState, ratio }: { status: AiStatus 
   if (status?.budget?.state === "blocked" || error?.code === "limit")
     return <Banner icon={AlertTriangle} tone="danger">{t.rich("assistant.paused", { reason: (error?.code === "limit" ? error.message : status?.budget?.reason) ?? "", link })}</Banner>;
   if (error) return <Banner icon={AlertTriangle} tone="danger">{error.message}</Banner>;
-  if (budgetState === "warn") return <Banner icon={AlertTriangle} tone="info">You&apos;ve used {ratio != null ? Math.round(ratio * 100) : 80}% of this month&apos;s AI limit.</Banner>;
+  if (budgetState === "warn") return <Banner icon={AlertTriangle} tone="info">{tr("assistant.usedLimit", { percent: ratio != null ? Math.round(ratio * 100) : 80 })}</Banner>;
   return null;
 }
 

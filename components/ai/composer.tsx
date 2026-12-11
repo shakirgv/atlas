@@ -40,7 +40,7 @@ async function toAttachment(file: File): Promise<ImageAttachment> {
   return { mediaType: "image/jpeg", base64: dataUrl.split(",")[1] ?? "", preview: dataUrl };
 }
 
-export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholder = "Ask Atlas AI…" }: { busy: boolean; disabled?: boolean; onSend: (text: string, images: ImageAttachment[]) => void; onStop: () => void; autoFocus?: boolean; placeholder?: string }) {
+export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholder }: { busy: boolean; disabled?: boolean; onSend: (text: string, images: ImageAttachment[]) => void; onStop: () => void; autoFocus?: boolean; placeholder?: string }) {
   const t = useTranslations();
   const [text, setText] = useState("");
   const [images, setImages] = useState<ImageAttachment[]>([]);
@@ -140,7 +140,7 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
             void addFiles(files);
           }
         }}
-        placeholder={disabled ? t("assistant.composer.unavailable") : placeholder}
+        placeholder={disabled ? t("assistant.composer.unavailable") : (placeholder ?? t("assistant.composer.placeholder"))}
         aria-label={t("assistant.composer.message")}
         className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[15px] outline-none placeholder:text-muted/80"
       />

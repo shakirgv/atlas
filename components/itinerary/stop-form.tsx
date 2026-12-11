@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Check, Loader2, Lock, X } from "lucide-react";
@@ -144,7 +145,7 @@ export function StopForm({
       </div>
       <p className="-mt-0.5 min-h-4 text-xs text-muted" aria-live="polite">
         {minutes ? <span className="tabular-nums">{durationLabel(minutes)}</span> : isTime(normalizeTime(from)) ? tx("itinerary.stop.noEndTime") : ""}
-        {kindTouched && kind !== naturalKind && <span> · custom type</span>}
+        {kindTouched && kind !== naturalKind && <span> · {tr("itinerary.stop.customType")}</span>}
       </p>
       <PlacePicker
         places={places}

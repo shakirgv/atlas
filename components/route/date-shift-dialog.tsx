@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { tr } from "@/lib/i18n";
+import { fmtList } from "@/lib/format";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { ArrowRight, CalendarClock, ChevronRight, Lock, Loader2, Minus, Plus, TriangleAlert, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -163,7 +164,7 @@ export function DateShiftDialog({
           {last && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm ring-1 ring-border">
               <span className="min-w-0">
-                Last change: <span className="font-medium">{last.label}</span> <span className="text-muted">· {fmtDate(last.created_at)}</span>
+                {tr.rich("dateShift.lastChangeRich", { label: last.label, date: fmtDate(last.created_at), b: (c) => <span className="font-medium">{c}</span>, muted: (c) => <span className="text-muted">{c}</span> })}
               </span>
               <Button variant="secondary" size="sm" onClick={undoLast} disabled={undoing} data-testid="undo-shift">
                 {undoing ? <Loader2 className="animate-spin" /> : <Undo2 />} {tx("common.undo")}
@@ -241,7 +242,7 @@ export function DateShiftDialog({
                 <p className="flex items-start gap-2 text-sm">
                   <CalendarClock className="mt-0.5 size-4 shrink-0 text-accent" />
                   <span>
-                    {mode === "extend" ? tx("map.dateShiftDialog.endsEverythingAfterFollows", { stopName, howMany, when }) : tx("map.dateShiftDialog.everythingAfterMove", { stopName, howMany, when })} This changes {tr("units.countries", { count: plan.counts.countries })}, {tr("units.cities", { count: plan.counts.cities })} and {tr("units.itineraryDays", { count: plan.counts.days })} with {tr("units.stops", { count: plan.counts.stops })}.
+                    {mode === "extend" ? tx("map.dateShiftDialog.endsEverythingAfterFollows", { stopName, howMany, when }) : tx("map.dateShiftDialog.everythingAfterMove", { stopName, howMany, when })} {tr("dateShift.changesCount", { countries: plan.counts.countries, cities: plan.counts.cities, days: plan.counts.days, stops: plan.counts.stops })}
                   </span>
                 </p>
 
@@ -280,9 +281,9 @@ export function DateShiftDialog({
                 {plan.stranded.length > 0 && (
                   <div className="rounded-xl bg-planned-soft p-3 text-sm" role="alert">
                     <p className="font-medium">
-                      {tr("units.days", { count: plan.stranded.length })} now {plan.stranded.length === 1 ? "falls" : "fall"} after {stopName} ends
+                      {tr("dateShift.stranded", { count: plan.stranded.length, place: stopName })}
                     </p>
-                    <p className="mt-0.5 text-xs text-muted">{plan.stranded.map((d) => `${d.name} (${fmtShort(d.date)})`).join(", ")}. They keep their dates and stops, so move or delete them in the itinerary.</p>
+                    <p className="mt-0.5 text-xs text-muted">{tr("dateShift.strandedHint", { days: fmtList(plan.stranded.map((d) => `${d.name} (${fmtShort(d.date)})`)) })}</p>
                   </div>
                 )}
 
@@ -312,7 +313,7 @@ export function DateShiftDialog({
                         {c.days.length > 0 && (
                           <details className="group pl-6">
                             <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-                              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" /> {tr("units.itineraryDays", { count: c.days.length })} with {tr("units.stops", { count: c.days.reduce((s, d) => s + d.stops, 0) })}
+                              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" /> {tr("dateShift.daysWithStops", { days: tr("units.itineraryDays", { count: c.days.length }), stops: tr("units.stops", { count: c.days.reduce((s, d) => s + d.stops, 0) }) })}
                             </summary>
                             <ul className="mt-1 flex flex-col gap-0.5 pl-5">
                               {c.days.map((d) => (
@@ -332,11 +333,10 @@ export function DateShiftDialog({
                   </ul>
                 </section>
 
-                {plan.newDays > 0 && <p className="text-xs text-muted">The extra {tr("units.days", { count: plan.newDays })} {tx("places.duplicates.inCity", { city: anchor?.name ?? "" })} {plan.newDays === 1 ? "isn't" : "aren't"} added to the itinerary by itself. Use Generate days afterwards.</p>}
+                {plan.newDays > 0 && <p className="text-xs text-muted">{tr("dateShift.extraDays", { count: plan.newDays, place: anchor?.name ?? "" })}</p>}
                 {(plan.skipped.visited.length > 0 || plan.skipped.undated.length > 0) && (
                   <p className="text-xs text-muted">
-                    Staying as they are:{" "}
-                    {[plan.skipped.visited.length ? `already visited (${plan.skipped.visited.join(", ")})` : "", plan.skipped.undated.length ? `no dates yet (${plan.skipped.undated.join(", ")})` : ""].filter(Boolean).join("; ")}.
+                    {tr("dateShift.stayingAsTheyAre", { list: [plan.skipped.visited.length ? tr("dateShift.alreadyVisited", { names: fmtList(plan.skipped.visited) }) : "", plan.skipped.undated.length ? tr("dateShift.noDatesYet", { names: fmtList(plan.skipped.undated) }) : ""].filter(Boolean).join("; ") })}
                   </p>
                 )}
               </>

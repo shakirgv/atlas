@@ -228,7 +228,7 @@ export function CompactRoute({
                       <button
                         type="button"
                         aria-expanded={openStops.has(item.stop.id)}
-                        aria-label={`${openStops.has(item.stop.id) ? "Hide" : "Show"} the cities of ${item.stop.name}`}
+                        aria-label={openStops.has(item.stop.id) ? tr("trips.route.hideCities", { name: item.stop.name }) : tr("trips.route.showCities", { name: item.stop.name })}
                         onClick={() => toggle(setOpenStops, item.stop.id)}
                         className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
                       >

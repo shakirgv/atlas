@@ -85,7 +85,7 @@ export function AddToItineraryDialog({ event, onClose }: { event: EventView | nu
       {loading ? (
         <p className="text-sm text-muted">{tx("events.addToItineraryDialog.findingDays")}</p>
       ) : !days.length ? (
-        <p className="text-sm text-muted">No itinerary day of this trip falls on {fmtDate(event.startDate)}. Create the trip&apos;s days in the itinerary first, or check the event&apos;s dates.</p>
+        <p className="text-sm text-muted">{tx("events.addToItineraryDialog.noDay", { date: fmtDate(event.startDate) })}</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={tx("events.day")} className="sm:col-span-2">

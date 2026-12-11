@@ -66,7 +66,7 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
       <ArrowDown className="size-3" />
       {connector.routed || connector.manual ? "" : "≈ "}
       {text}
-      {connector.manual && <span className="rounded-full bg-ink/5 px-1 text-[10px]">set</span>}
+      {connector.manual && <span className="rounded-full bg-ink/5 px-1 text-[10px]">{tr("itinerary.connector.set")}</span>}
     </span>
   );
 
@@ -160,7 +160,7 @@ export function OverloadNote({ minutes }: { minutes: number }) {
   return (
     <p className="mt-3 flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm text-ink" role="status" data-testid="long-day">
       <Clock className="size-4 shrink-0 text-[#b57a14] dark:text-planned" />
-      Overloaded day: {formatHours(minutes)} planned with travel. Move a stop to another day?
+      {tr("itinerary.issues.overloaded", { hours: formatHours(minutes) })}
     </p>
   );
 }

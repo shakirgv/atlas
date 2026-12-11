@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -63,10 +64,10 @@ export function TripMenu({ trip, trigger, children, onDeleted }: { trip: MenuTri
           <DropdownMenuItem disabled={pending} onSelect={enrich}>
             <ImageDown /> {t("trips.menu.enrich")}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={pending} onSelect={() => run(() => setTripDream(trip.id, !trip.dream), trip.dream ? "Back to planning" : "Marked as a dream")}>
+          <DropdownMenuItem disabled={pending} onSelect={() => run(() => setTripDream(trip.id, !trip.dream), trip.dream ? tr("trips.toast.backToPlanning") : tr("trips.toast.markedDream"))}>
             <Sparkles /> {trip.dream ? t("trips.menu.unmarkDream") : t("trips.menu.markDream")}
           </DropdownMenuItem>
-          <DropdownMenuItem disabled={pending} onSelect={() => run(() => setTripArchived(trip.id, !trip.archived), trip.archived ? "Back in your trips" : "Trip archived")}>
+          <DropdownMenuItem disabled={pending} onSelect={() => run(() => setTripArchived(trip.id, !trip.archived), trip.archived ? tr("trips.toast.unarchived") : tr("trips.toast.archived"))}>
             {trip.archived ? <ArchiveRestore /> : <Archive />} {trip.archived ? t("trips.menu.unarchive") : t("trips.menu.archive")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />

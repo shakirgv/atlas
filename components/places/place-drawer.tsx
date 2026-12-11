@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -46,7 +47,7 @@ export type PlaceDayOption = { id: string; day_number: number; date: string | nu
 /** The ticket line: "Ticket needed · €12 · not booked". Nothing when none is needed. */
 function ticketLabel(p: PlaceVM) {
   if (!p.ticket_needed) return null;
-  return ["Ticket needed", p.ticket_price != null ? formatMoney(Number(p.ticket_price), p.cost_currency ?? "USD") : null, p.ticket_booked ? "booked" : "not booked"].filter(Boolean).join(" · ");
+  return tr("places.drawer.ticketLine", { price: p.ticket_price != null ? formatMoney(Number(p.ticket_price), p.cost_currency ?? "USD") : "none", booked: p.ticket_booked ? "yes" : "no" });
 }
 
 const hostOf = (url: string) => {
@@ -60,7 +61,7 @@ const hostOf = (url: string) => {
 const dayHref = (countryId: string, dayId: string) => `/itinerary?country=${countryId}&day=${dayId}`;
 
 function dayLabel(d: { day_number: number; date: string | null }) {
-  return `Day ${d.day_number}${d.date ? ` · ${fmtDate(d.date, "EEE d MMM")}` : ""}`;
+  return d.date ? tr("places.drawer.dayLabelDated", { number: d.day_number, date: fmtDate(d.date, "EEE d MMM") }) : tr("places.drawer.dayLabel", { number: d.day_number });
 }
 
 function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days: PlaceDayOption[]; country: { id: string; name: string } | null; onDone: () => void }) {
@@ -72,7 +73,7 @@ function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days
   if (!country || !days.length) {
     return (
       <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3 text-sm" data-testid="add-to-itinerary">
-        <p className="text-muted">{country?.name ? t("places.placeDrawer.hasNoItineraryDaysYet", { name: country.name }) : t("places.placeDrawer.countryHasNoItineraryDays")} Create them in the planner, then schedule this place.</p>
+        <p className="text-muted">{country?.name ? t("places.drawer.noDaysFor", { country: country.name }) : t("places.drawer.noDays")}</p>
         {country && (
           <Button asChild size="sm" variant="secondary" className="self-start">
             <Link href={`/itinerary?country=${country.id}`}>
@@ -118,7 +119,7 @@ function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days
           <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("places.drawer.startTimeOptional")} />
         </label>
       </div>
-      <p className="text-xs text-muted">★ Days in {place.city_name || t("places.drawer.thisCity")}. The time is optional.</p>
+      <p className="text-xs text-muted">{t("places.drawer.suggestedDays", { city: place.city_name || t("places.drawer.thisCity") })}</p>
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
           {t("places.import.cancel")}
@@ -407,7 +408,7 @@ export function PlaceDrawerContent({
         )}
         {place.source?.startsWith("Saved from: ") ? (
           <p className="text-sm">
-            <span className="text-muted">Saved from: </span>
+            <span className="text-muted">{t("places.drawer.savedFromLabel")} </span>
             {place.source_url ? (
               <a href={place.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-accent hover:underline">
                 {place.source.slice("Saved from: ".length)} ↗

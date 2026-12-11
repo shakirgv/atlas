@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -17,7 +18,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useWorkspace } from "@/components/shell/workspace";
 import { AnalogClock, isNight, wallClock } from "./analog-clock";
 
-const ROLE_LABEL: Record<ClockRole, string> = { home: "Home", current: "Here", next: "Next", custom: "" };
+const ROLE_LABEL: Record<ClockRole, string> = { get home() { return tr("clocks.role.home"); }, get current() { return tr("clocks.role.current"); }, get next() { return tr("clocks.role.next"); }, custom: "" };
 
 /** The clocks from the workspace: home (Settings), the city of today and the next one (real trips only), my own zones. */
 export function useWorldClocks() {
@@ -100,9 +101,9 @@ export function ClockPopover() {
         <div role="tablist" className="mb-2 flex gap-1 text-sm">
           {(
             [
-              ["clocks", "Clocks"],
-              ["call", "Plan a call"],
-              ["zones", "My zones"],
+              ["clocks", t("clocks.tabs.clocks")],
+              ["call", t("clocks.tabs.call")],
+              ["zones", t("clocks.tabs.zones")],
             ] as const
           ).map(([k, label]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("rounded-lg px-2.5 py-1 font-medium", tab === k ? "bg-ink text-bg" : "text-muted hover:text-ink")}>
@@ -156,7 +157,7 @@ function CallPlanner({ clocks }: { clocks: WorldClock[] }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted">{good.length ? `Waking hours for everyone (08–22): ${good[0]}–${String(Number(good.at(-1)!.slice(0, 2)) + 1).padStart(2, "0")}:00 ${clocks.find((c) => c.tz === fromTz)?.label ?? ""}` : t("clocks.call.noGoodHours")}</p>
+      <p className="text-xs text-muted">{good.length ? t("clocks.call.goodHours", { from: good[0]!, to: `${String(Number(good.at(-1)!.slice(0, 2)) + 1).padStart(2, "0")}:00`, city: clocks.find((c) => c.tz === fromTz)?.label ?? "" }) : t("clocks.call.noGoodHours")}</p>
     </div>
   );
 }

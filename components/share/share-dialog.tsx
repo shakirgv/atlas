@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { Check, Copy, ExternalLink, Link2, Loader2, Trash2 } from "lucide-react";
@@ -18,14 +19,14 @@ import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 export function SharingOff() {
   return (
     <p className="rounded-xl bg-planned-soft px-3 py-2.5 text-sm" data-testid="sharing-off">
-      Sharing is off because this deployment has no server key. In Vercel → Settings → Environment Variables, add <code className="break-all font-mono text-[13px]">SUPABASE_SERVICE_ROLE_KEY</code> with the secret key from Supabase → Project Settings → API Keys, then redeploy.
+      {tr.rich("share.offNotice", { strong: (c) => <code className="break-all font-mono text-[13px]">{c}</code> })}
     </p>
   );
 }
 
 const linkFor = (token: string, plan = false) => `${window.location.origin}/${plan ? "share" : "s"}/${token}`;
 
-function CopyButton({ token, label = "Copy", plan }: { token: string; label?: string; plan?: boolean }) {
+function CopyButton({ token, label, plan }: { token: string; label?: string; plan?: boolean }) {
   const t = useTranslations();
   const [copied, setCopied] = useState(false);
   return (
@@ -38,7 +39,7 @@ function CopyButton({ token, label = "Copy", plan }: { token: string; label?: st
         setTimeout(() => setCopied(false), 1500);
       }}
     >
-      {copied ? <Check /> : <Copy />} {copied ? t("common.copied") : label}
+      {copied ? <Check /> : <Copy />} {copied ? t("common.copied") : (label ?? t("common.copy"))}
     </Button>
   );
 }
@@ -56,7 +57,7 @@ export function ShareList({ rows, onChanged, showLabel }: { rows: ShareRow[]; on
           <div className="min-w-0 text-sm">
             {showLabel && <p className="truncate font-medium">{s.label}</p>}
             <p className="num text-xs text-muted">
-              {s.view_count} view{s.view_count === 1 ? "" : "s"}
+              {tr("share.views", { count: s.view_count })}
               {s.last_viewed_at ? `, last ${relative(s.last_viewed_at)}` : ""} · {s.expires_at ? t("share.expiresOn", { date: fmtDate(s.expires_at, "dd MMM yyyy") }) : t("share.neverExpires")}
             </p>
           </div>
@@ -194,7 +195,7 @@ export function ShareDialog({
           <NativeSelect id="share-expiry" value={expiry} onChange={(e) => setExpiry(e.target.value)}>
             {SHARE_EXPIRY_OPTIONS.map((d) => (
               <option key={d} value={d}>
-                {d} days
+                {tr("share.days", { count: d })}
               </option>
             ))}
             <option value="never">{t("common.never")}</option>
@@ -214,9 +215,9 @@ export function ShareDialog({
               {recap.included.map((line) => (
                 <li key={line}>· {line}</li>
               ))}
-              {money && moneyOk && <li>· Total spent and per day</li>}
+              {money && moneyOk && <li>· {t("recap.includedMoney")}</li>}
             </ul>
-            <p className="mt-2 text-xs text-muted">{t("recap.neverIncluded")}{money && moneyOk ? "" : " Money isn't included."}</p>
+            <p className="mt-2 text-xs text-muted">{t("recap.neverIncluded")}{money && moneyOk ? "" : ` ${t("share.shareDialog.moneyIsntIncluded")}`}</p>
             {recap.moneyAllowed && (
               <div className="mt-2 border-t border-border pt-2">
                 <Option label={t("recap.includeMoney")} hint={t("recap.includeMoneyHint")} checked={money} onChange={(v) => { setMoney(v); if (!v) setMoneyOk(false); }} />

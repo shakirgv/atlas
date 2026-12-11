@@ -26,7 +26,15 @@ import { Segmented, Switch } from "@/components/ui/misc";
 type PrintDay = { day: ItineraryDay; city: string | null; travel: string | null; stops: ItineraryItem[]; bookings: Booking[] };
 type PrintCity = { id: string; name: string; trip_country_id: string; arrive_date: string | null; depart_date: string | null };
 
-const OPTION_LABELS: Record<keyof PrintOptions, string> = { addresses: "Addresses", notes: "Notes", checkboxes: "Checkboxes", bookings: "Booking details", maps: "Day maps", pages: "One day per page", appendix: "Appendix" };
+const OPTION_LABELS: Record<keyof PrintOptions, string> = {
+  get addresses() { return tr("itinerary.print.addresses"); },
+  get notes() { return tr("itinerary.print.notes"); },
+  get checkboxes() { return tr("itinerary.print.checkboxes"); },
+  get bookings() { return tr("itinerary.print.bookingDetails"); },
+  get maps() { return tr("itinerary.print.dayMaps"); },
+  get pages() { return tr("itinerary.print.onePerPage"); },
+  get appendix() { return tr("itinerary.print.appendix"); },
+};
 
 /** The Essentials a printout ends with, per country. */
 export type PrintEssentials = {
@@ -270,7 +278,7 @@ export function PrintItinerary({
             {sel.scope === "range" && (
               <>
                 <Input type="date" value={sel.from ?? ""} max={sel.to ?? undefined} onChange={(e) => change({ from: e.target.value || null })} aria-label={t("common.from")} className="w-44" />
-                <span className="text-sm text-muted">to</span>
+                <span className="text-sm text-muted">{tr("itinerary.print.rangeTo")}</span>
                 <Input type="date" value={sel.to ?? ""} min={sel.from ?? undefined} onChange={(e) => change({ to: e.target.value || null })} aria-label={t("common.to")} className="w-44" />
               </>
             )}

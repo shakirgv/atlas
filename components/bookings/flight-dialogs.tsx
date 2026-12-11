@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
@@ -490,7 +491,7 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
           </Button>
           <Button onClick={run} disabled={pending || !preview || !preview.fresh.length || mapping.date == null || mapping.from == null || mapping.to == null}>
             {pending ? <Loader2 className="animate-spin" /> : null}
-            {preview ? `Import ${preview.fresh.length} ${preview.fresh.length === 1 ? "flight" : "flights"}` : t("bookings.flights.import.import")}
+            {preview ? t("bookings.flights.import.importN", { count: preview.fresh.length }) : t("bookings.flights.import.import")}
           </Button>
         </div>
       }
@@ -529,7 +530,7 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
             ) : (
               <div className="flex flex-col gap-2">
                 <p className="text-sm">
-                  <strong>{preview.fresh.length}</strong> new · <strong>{preview.duplicates.length}</strong> {preview.duplicates.length === 1 ? "duplicate" : "duplicates"} to skip · <strong>{preview.errors.length}</strong> {preview.errors.length === 1 ? "row" : "rows"} with errors
+                  {tr.rich("bookings.flights.import.summary", { fresh: preview.fresh.length, duplicates: preview.duplicates.length, errors: preview.errors.length, strong: (c) => <strong>{c}</strong> })}
                 </p>
                 <div className="max-h-64 overflow-auto rounded-xl border border-border">
                   <table className="w-full text-xs">

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
@@ -82,7 +83,7 @@ export function CityEditDialog({
   const issues = cityStayIssues({ start: arrive, end: depart }, context.parent, context.others);
   const linked = context.booking;
   const dated = Boolean(arrive && depart);
-  const outside = issues.outside ? `These dates must fall within the country stop: ${fmtRange(issues.outside.start, issues.outside.end)}.` : null;
+  const outside = issues.outside ? tr("cities.editDialog.outside", { range: fmtRange(issues.outside.start, issues.outside.end) }) : null;
 
   const ws = useWorkspace();
   const onSubmit = handleSubmit((v) => {
@@ -153,13 +154,13 @@ export function CityEditDialog({
               {issues.overlaps.map((o) => (
                 <li key={o.name} className="flex items-start gap-2">
                   <TriangleAlert className="mt-0.5 size-4 shrink-0 text-planned" />
-                  Overlaps {o.name} ({fmtRange(o.start, o.end)}).
+                  {tr("cities.editDialog.overlaps", { name: o.name, range: fmtRange(o.start, o.end) })}
                 </li>
               ))}
               {issues.travelDays.map((t) => (
                 <li key={t.name} className="flex items-start gap-2">
                   <CalendarRange className="mt-0.5 size-4 shrink-0 text-accent" />
-                  {fmtDate(t.date, "d MMM")} is a travel day with {t.name}. That is fine.
+                  {tr("cities.editDialog.travelDayFine", { date: fmtDate(t.date, "d MMM"), name: t.name })}
                 </li>
               ))}
             </ul>

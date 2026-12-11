@@ -95,8 +95,8 @@ export function MemoryMap({ memories, places, cities, onOpen }: { memories: Memo
   return (
     <div className="flex flex-col gap-3">
       <p className="num text-sm text-muted" data-testid="memory-map-count">
-        <b className="font-semibold text-ink">{tr("units.memories", { count: located.length })}</b> on the map · {tr("units.photos", { count: photoCount })}
-        {unlocated.length > 0 && <> · {unlocated.length} without a location</>}
+        {tr.rich("memories.map.summaryRich", { memories: located.length, photos: photoCount, b: (c) => <b className="font-semibold text-ink">{c}</b> })}
+        {unlocated.length > 0 && <> · {tr("memories.map.unlocatedCount", { count: unlocated.length })}</>}
       </p>
       <div
         ref={wrapRef}
@@ -184,7 +184,7 @@ export function MemoryMap({ memories, places, cities, onOpen }: { memories: Memo
           </ul>
         </section>
       )}
-      {textOnlyUnlocated > 0 && <p className="text-xs text-muted">{tr("units.textOnlyMemories", { count: textOnlyUnlocated })} without a place or city. Edit one to link it and it appears here.</p>}
+      {textOnlyUnlocated > 0 && <p className="text-xs text-muted">{tr("memories.map.textOnly", { count: textOnlyUnlocated })}</p>}
     </div>
   );
 }

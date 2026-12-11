@@ -345,7 +345,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
           <PinLayer
             map={map}
             pins={badges}
-            pinLabel={(l) => (l.ghost ? t("map.returnNotBooked", { place: l.to.name ?? "home" }) : `${l.from.name ?? "Start"} → ${l.to.name ?? ""} · ${l.to.mode ? transportMeta(l.to.mode).label.toLowerCase() : "transport not set"}${l.to.note ? ` · ${l.to.note}` : ""}`)}
+            pinLabel={(l) => (l.ghost ? t("map.returnNotBooked", { place: l.to.name ?? t("map.homeLower") }) : `${l.from.name ?? t("map.start")} → ${l.to.name ?? ""} · ${l.to.mode ? transportMeta(l.to.mode).label.toLowerCase() : t("map.transportNotSet")}${l.to.note ? ` · ${l.to.note}` : ""}`)}
             pinZ={() => 900}
             renderPin={(l) => {
               if (l.ghost)
@@ -470,7 +470,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
           {globe ? <FlatMap className="size-4" /> : <Globe2 className="size-4" />}
         </button>
         {canPlay && (
-          <button type="button" onClick={() => setPlaying((p) => !p)} className={cn("grid size-10 place-items-center hover:bg-ink/5", playing && "bg-accent-soft text-accent")} aria-label={playing ? t("map.stopPlaying") : `Play route${playTrip ? ` of ${playTrip.title}` : ""}`} aria-pressed={playing} title={t("map.playRoute")}>
+          <button type="button" onClick={() => setPlaying((p) => !p)} className={cn("grid size-10 place-items-center hover:bg-ink/5", playing && "bg-accent-soft text-accent")} aria-label={playing ? t("map.stopPlaying") : playTrip ? t("map.playRouteOf", { trip: playTrip.title }) : t("map.playRoute")} aria-pressed={playing} title={t("map.playRoute")}>
             <Clapperboard className="size-4" />
           </button>
         )}

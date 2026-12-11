@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -106,13 +107,13 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
       </div>
 
       {budget.estimated > 0 || budget.spent > 0 || budget.cap ? (
-        <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-ink/8 dark:bg-white/8" role="img" aria-label={`Spent ${money(budget.spent)}, estimated ${money(budget.estimated)}${budget.cap ? `, cap ${money(budget.cap)}` : ""}`}>
+        <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-ink/8 dark:bg-white/8" role="img" aria-label={budget.cap ? tr("cities.budget.summaryCap", { spent: money(budget.spent), estimated: money(budget.estimated), cap: money(budget.cap) }) : tr("cities.budget.summary", { spent: money(budget.spent), estimated: money(budget.estimated) })}>
           <span className="absolute inset-y-0 left-0 bg-visited" style={{ width: `${bar.spent}%` }} />
           <span className="absolute inset-y-0 bg-planned" style={{ left: `${bar.spent}%`, width: `${bar.estimated}%` }} />
           {bar.cap !== null && <span className={cn("absolute inset-y-[-2px] w-0.5", bar.over ? "bg-danger" : "bg-ink")} style={{ left: `calc(${Math.min(bar.cap, 100)}% - 1px)` }} />}
         </div>
       ) : null}
-      {budget.cap && budget.estimated > budget.cap && <p className="mt-1.5 text-xs font-medium text-danger">Estimates are {money(budget.estimated - budget.cap)} over the cap.</p>}
+      {budget.cap && budget.estimated > budget.cap && <p className="mt-1.5 text-xs font-medium text-danger">{tr("cities.budget.overCap", { amount: money(budget.estimated - budget.cap) })}</p>}
 
       {total > 0 && (
         <div className="mt-4">
@@ -140,7 +141,7 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
               <li key={t.id} className="flex items-center gap-2.5 py-2 text-sm first:pt-0">
                 <Icon className="size-4 shrink-0" style={{ color: metaOf(t.category).color }} />
                 <span className="min-w-0 flex-1 truncate">
-                  {t.title} {t.kind === "actual" && <span className="text-xs text-muted">· spent</span>}
+                  {t.title} {t.kind === "actual" && <span className="text-xs text-muted">· {tr("cities.budget.spentSuffix")}</span>}
                 </span>
                 <span className="flex shrink-0 flex-col items-end">
                   <span className="num">{money(t.amount)}</span>

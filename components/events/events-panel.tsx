@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -33,7 +34,7 @@ export function SourceBadge({ source }: { source: EventSource }) {
 /** The time line of a card: "Sat 8 Mar · 19:00–22:00 (local time)", or the date range of a multi-day event. */
 function when(e: EventView) {
   const range = e.endDate && e.endDate !== e.startDate ? `${fmtDate(e.startDate, "EEE d MMM")} – ${fmtDate(e.endDate, "EEE d MMM")}` : fmtDate(e.startDate, "EEE d MMM yyyy");
-  const t = e.startTime ? `${fmtClock(hhmm(e.startTime))}${e.endTime ? `–${fmtClock(hhmm(e.endTime))}` : ""} local time` : e.category === "holiday" ? "All day" : null;
+  const t = e.startTime ? tr("events.localTime", { time: `${fmtClock(hhmm(e.startTime))}${e.endTime ? `–${fmtClock(hhmm(e.endTime))}` : ""}` }) : e.category === "holiday" ? tr("events.allDay") : null;
   return [range, t].filter(Boolean).join(" · ");
 }
 
@@ -68,11 +69,11 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
               <Pencil /> {t("events.edit")}
             </DropdownMenuItem>
             {!holiday && !e.bookingId && e.tripId ? (
-              <DropdownMenuItem onSelect={() => run(() => createEventBooking(e.id), "Booking created")}>
+              <DropdownMenuItem onSelect={() => run(() => createEventBooking(e.id), tr("events.bookingCreated"))}>
                 <Ticket /> {t("events.createBooking")}
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuItem onSelect={() => run(() => deleteEvent(e.id), "Event deleted")} className="text-danger">
+            <DropdownMenuItem onSelect={() => run(() => deleteEvent(e.id), tr("events.deleted"))} className="text-danger">
               <Trash2 /> {t("events.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -254,9 +255,9 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
       if (!targetCity) return void toast.error(tx("events.pickCity"));
       const res = await findTicketmasterEvents(targetCity);
       if (!res.ok) return void toast.error(res.error);
-      const name = cityName(targetCity) ?? "this city";
+      const name = cityName(targetCity) ?? tr("events.thisCity");
       const r = res.data;
-      setTmNote(r.found ? `${r.found} Ticketmaster ${r.found === 1 ? "event" : "events"} near ${name}${r.cached ? " (searched in the last 12 hours)" : `, ${r.added} new`}.` : `No events found from Ticketmaster for ${name}. Coverage varies a lot by country.`);
+      setTmNote(r.found ? (r.cached ? tr("events.ticketmasterCached", { count: r.found, city: name }) : tr("events.ticketmasterFound", { count: r.found, city: name, added: r.added })) : tr("events.ticketmasterNone", { city: name }));
       router.refresh();
     });
   const findAi = () =>
@@ -266,7 +267,7 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
       const res = await findEventsWithAi(targetCity);
       toast.dismiss(t);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(res.data.added ? `${res.data.added} ${res.data.added === 1 ? "event" : "events"} found by AI, unverified: check their sources.` : tx("events.aiNone"));
+      toast.success(res.data.added ? tr("events.aiFound", { count: res.data.added }) : tx("events.aiNone"));
       router.refresh();
     });
 
@@ -312,7 +313,7 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
       {tmNote ? <p className="rounded-[10px] bg-ink/5 px-3 py-2 text-[13px]">{tmNote}</p> : null}
       {unsupported.map((cc) => (
         <p key={cc} className="rounded-[10px] bg-planned-soft px-3 py-2 text-[13px]">
-          Holiday data not available for {countryName(cc)}. Add its holidays by hand with Add event (category Public holiday).
+          {tr("events.holidayUnsupportedAdd", { country: countryName(cc) })}
         </p>
       ))}
       <div className="flex flex-wrap items-center gap-2">

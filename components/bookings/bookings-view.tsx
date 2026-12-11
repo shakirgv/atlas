@@ -177,7 +177,7 @@ export function BookingsView({
       <PageHeader
         eyebrow={tx("nav.groupPlan")}
         title={tx("common.bookings")}
-        description={views.length ? `${tr("units.bookings", { count: live })}${total > 0 ? ` · ${formatMoney(total, baseCurrency)} in total` : ""} · shown in the itinerary on their dates` : tx("bookings.subtitle")}
+        description={views.length ? (total > 0 ? tr("bookings.subtitleCountWithTotal", { count: live, total: formatMoney(total, baseCurrency) }) : tr("bookings.subtitleCount", { count: live })) : tx("bookings.subtitle")}
         actions={
           <Button onClick={() => setDialog({ booking: null })}>
             <Plus /> {tx("common.addBooking")}
@@ -222,10 +222,10 @@ export function BookingsView({
               ))}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex gap-2" role="group" aria-label="When">
+              <div className="flex gap-2" role="group" aria-label={tr("bookings.timeFilter.label")}>
                 {(["upcoming", "past", "all"] as const).map((f) => (
                   <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)}>
-                    {f[0]!.toUpperCase() + f.slice(1)}
+                    {f === "all" ? tr("common.all") : tr(`bookings.timeFilter.${f}`)}
                   </FilterChip>
                 ))}
               </div>
@@ -273,7 +273,7 @@ export function BookingsView({
                 const open = searching || opened.has(day);
                 const panel = `bookings-day-${day.replace(/\W/g, "")}`;
                 return (
-                <section key={day} aria-label={day === "No date" ? day : fmtDate(day, "EEEE, dd MMM yyyy")} className="rounded-2xl border border-border bg-surface/50">
+                <section key={day} aria-label={day === "No date" ? tr("common.noDate") : fmtDate(day, "EEEE, dd MMM yyyy")} className="rounded-2xl border border-border bg-surface/50">
                   <h2>
                     <button
                       type="button"
@@ -284,7 +284,7 @@ export function BookingsView({
                       className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-left disabled:cursor-default"
                     >
                       <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", !open && "-rotate-90")} aria-hidden />
-                      <span className="shrink-0 text-lg font-semibold">{day === "No date" ? day : fmtDate(day, "EEEE, dd MMM yyyy")}</span>
+                      <span className="shrink-0 text-lg font-semibold">{day === "No date" ? tr("common.noDate") : fmtDate(day, "EEEE, dd MMM yyyy")}</span>
                       {day === today && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">{tx("common.todayBadge")}</span>}
                       <span className="num shrink-0 font-sans text-sm font-normal text-muted">{tr("units.bookings", { count: list.length })}</span>
                       {!open ? <span className="hidden min-w-0 truncate font-sans text-sm font-normal text-muted sm:block">{list.map((v) => v.booking.title).join(" · ")}</span> : null}

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
@@ -125,7 +126,7 @@ export function AirportField({ id, label, value, endpoint, onChange, autoFocus }
         ariaLabel={label}
         value={text}
         autoFocus={autoFocus}
-        placeholder="GYD, Baku or Heydar"
+        placeholder={tr("bookings.form.airportPlaceholder")}
         loading={!rows && text.length >= 2}
         inputClassName="uppercase placeholder:normal-case"
         onText={(t) => {
@@ -353,10 +354,13 @@ export function AttachmentsField({
       >
         <FileUp className="size-5 text-accent" />
         <p>
-          Drop tickets or vouchers here, or{" "}
-          <button type="button" className="font-medium text-accent underline-offset-2 hover:underline" onClick={() => input.current?.click()}>
-            choose files
-          </button>
+          {tr.rich("bookings.form.dropFiles", {
+            choose: (c) => (
+              <button type="button" className="font-medium text-accent underline-offset-2 hover:underline" onClick={() => input.current?.click()}>
+                {c}
+              </button>
+            ),
+          })}
         </p>
         <p className="text-xs text-muted">{t("bookings.form.attachmentsHint")}</p>
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1} onChange={(e) => {

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { TRANSPORT_OPTIONS } from "@/lib/transport";
 import { cn } from "@/lib/utils";
@@ -11,8 +12,8 @@ export function TransportField({
   noteProps,
   isFirst,
   previousStop,
-  noteLabel = "Transport note",
-  notePlaceholder = "Optional note, e.g. Pegasus PC123, 09:40",
+  noteLabel,
+  notePlaceholder,
   children,
 }: {
   noteLabel?: string;
@@ -52,7 +53,7 @@ export function TransportField({
         </div>
       </Field>
       {children}
-      <Input aria-label={noteLabel} placeholder={notePlaceholder} maxLength={noteProps.maxLength ?? 160} {...noteProps} />
+      <Input aria-label={noteLabel ?? tr("transport.note")} placeholder={notePlaceholder ?? tr("transport.optionalNotePlaceholder")} maxLength={noteProps.maxLength ?? 160} {...noteProps} />
     </div>
   );
 }

@@ -24,7 +24,7 @@ export type PinState = "pinned" | "none" | "pending";
 
 const INTERACTIVE = "button, a, input, textarea, select, label, [role=checkbox], [role=menu], [data-radix-popper-content-wrapper]";
 
-const BADGE_LABEL = { confirmed: "Confirmed", booked: "Booked", get pending() { return tr("itinerary.stop.badgePending"); } } as const;
+const BADGE_LABEL = { get confirmed() { return tr("itinerary.stop.badgeConfirmed"); }, get booked() { return tr("itinerary.stop.badgeBooked"); }, get pending() { return tr("itinerary.stop.badgePending"); } } as const;
 
 /** "10:00–12:00 · 2 h", "10:00", or nothing. */
 export function timeBlock(start: string | null, end: string | null): string {
@@ -117,7 +117,7 @@ export function StopRow({
     const shift = item.start_time ? toMinutes(to) - toMinutes(item.start_time) : 0;
     const end = item.end_time ? fromMinutes(toMinutes(item.end_time) + shift) : null;
     onChanged?.({ start_time: to, end_time: end });
-    run(() => updateStop(item.id, { start_time: to, end_time: end }), `Moved to ${to}`);
+    run(() => updateStop(item.id, { start_time: to, end_time: end }), tr("itinerary.stop.movedToTime", { time: to }));
   };
   const keepTime = () =>
     start(async () => {
@@ -179,7 +179,7 @@ export function StopRow({
           <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-8">
             <span className="inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2 text-[11px] font-medium text-muted ring-1 ring-border">
               <meta.icon className="size-3" style={{ color: meta.color }} /> {meta.label}
-              {entry.custom && <span className="rounded-full bg-ink/5 px-1 text-[10px] uppercase tracking-wide" title={t("itinerary.stop.customHint")}>custom</span>}
+              {entry.custom && <span className="rounded-full bg-ink/5 px-1 text-[10px] uppercase tracking-wide" title={t("itinerary.stop.customHint")}>{t("itinerary.stop.custom")}</span>}
             </span>
             {entry.badge && (
               <span className="inline-flex h-6 items-center gap-1 rounded-full bg-visited-soft px-2 text-[11px] font-medium text-ink">
@@ -257,7 +257,7 @@ export function StopRow({
                 <MapPinPlus /> {t("itinerary.stop.createPlace")}
               </DropdownMenuItem>
             ) : (
-              <DropdownMenuItem onSelect={() => run(() => updateStop(item.id, { place_id: null }), "Unlinked")}>
+              <DropdownMenuItem onSelect={() => run(() => updateStop(item.id, { place_id: null }), t("itinerary.stop.unlinked"))}>
                 <Link2 /> {t("itinerary.stop.unlink")}
               </DropdownMenuItem>
             )}
@@ -276,7 +276,7 @@ export function StopRow({
               </>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem destructive onSelect={async () => (await confirm({ title: t("itinerary.stop.deleteTitle", { title: item.title }), confirmLabel: t("itinerary.stop.delete") })) && run(() => deleteStop(item.id), "Stop removed")}>
+            <DropdownMenuItem destructive onSelect={async () => (await confirm({ title: t("itinerary.stop.deleteTitle", { title: item.title }), confirmLabel: t("itinerary.stop.delete") })) && run(() => deleteStop(item.id), t("itinerary.stop.removed"))}>
               <Trash2 /> {t("itinerary.stop.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>

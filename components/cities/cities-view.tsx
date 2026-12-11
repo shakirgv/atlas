@@ -129,7 +129,7 @@ export function CitiesView({
           </div>
           <div className="scrollbar-none -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
             {(["all", ...STATUSES] as const).map((s) => (
-              <FilterChip key={s} active={status === s} onClick={() => setStatus(s)} aria-label={`${s === "all" ? "All" : GEO_STATUS_META[s].label} ${counts[s]}`}>
+              <FilterChip key={s} active={status === s} onClick={() => setStatus(s)} aria-label={`${s === "all" ? tx("common.all") : GEO_STATUS_META[s].label} ${counts[s]}`}>
                 {s !== "all" && <span className="size-2 rounded-full" style={{ background: GEO_STATUS_META[s].color }} />}
                 {s === "all" ? tx("cities.list.all") : GEO_STATUS_META[s].label} <span className="num opacity-70">{counts[s]}</span>
               </FilterChip>

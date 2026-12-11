@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useSyncExternalStore } from "react";
 
 /** Flights to watch: when online check-in opens and when the flight leaves (ms since epoch). */
@@ -45,7 +46,7 @@ export function CheckInNotifier({ flights }: { flights: CheckInWatch[] }) {
       const done = sent();
       if (done.includes(f.id) || Date.now() >= f.departs) return;
       localStorage.setItem(SENT, JSON.stringify([...done, f.id].slice(-50)));
-      const n = new Notification("Online check-in is open", { body: f.title, tag: `checkin-${f.id}` });
+      const n = new Notification(tr("bookings.alerts.notificationTitle"), { body: f.title, tag: `checkin-${f.id}` });
       n.onclick = () => {
         window.open(f.url, "_blank", "noopener");
         n.close();

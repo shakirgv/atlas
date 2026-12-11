@@ -260,7 +260,7 @@ export function DayCard({
             {planned > LONG_DAY_HOURS * 60 && !issues && (
               <p className="mt-3 flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm text-ink" role="status" data-testid="long-day">
                 <Clock className="size-4 shrink-0 text-[#b57a14] dark:text-planned" />
-                {formatHours(planned)} planned. That is a long day: move something to another day?
+                {tr("itinerary.dayCard.longDay", { hours: formatHours(planned) })}
               </p>
             )}
 
@@ -335,7 +335,7 @@ export function DayCard({
             </form>
             {items.length > 0 && (
               <p className="mt-2 text-right text-xs text-muted">
-                <span className="num">{done}</span>/{items.length} done
+                {tr("itinerary.day.progress", { done, total: items.length })}
               </p>
             )}
           </>

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
@@ -68,7 +69,7 @@ export function TransportChip({
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80">
-        <p className="mb-2 text-sm font-medium">How do I get to {toName ?? "here"}?</p>
+        <p className="mb-2 text-sm font-medium">{toName ? tr("transport.howToGetShort", { place: toName }) : tr("transport.howToGetHere")}</p>
         <div role="radiogroup" aria-label={t("transport.mode")} className="grid grid-cols-4 gap-1.5">
           {TRANSPORT_OPTIONS.map((o) => (
             <button

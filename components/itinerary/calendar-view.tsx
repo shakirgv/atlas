@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
@@ -196,7 +197,7 @@ export function CalendarView({
                       setDrag(null);
                       setGhost(null);
                     }}
-                    title={`${e.start}${e.end ? `–${e.end}` : ""} ${e.title}${locked ? " (booking, edit it in Bookings)" : ""}`}
+                    title={locked ? tr("itinerary.calendarView.bookingTitle", { time: `${e.start}${e.end ? `–${e.end}` : ""}`, title: e.title }) : `${e.start}${e.end ? `–${e.end}` : ""} ${e.title}`}
                     className={cn(
                       "absolute inset-x-0.5 z-10 overflow-hidden rounded-md px-1.5 py-0.5 text-[11px] leading-tight text-white shadow-sm",
                       locked ? "cursor-default opacity-90" : "cursor-grab touch-none active:cursor-grabbing",

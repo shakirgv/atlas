@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { tr } from "@/lib/i18n";
+import { fmtList } from "@/lib/format";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Archive, ArchiveRestore, ArrowDownUp, Banknote, ChevronDown, CircleAlert, CreditCard, Hand, Landmark, MoreHorizontal, Pencil, Plus, Receipt, Scale, ShoppingBag, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -32,12 +33,12 @@ const FILTERS: { value: string; label: string; types: CashTxType[] }[] = [
 ];
 
 const DELETE_NOTE: Record<CashTxType, string> = {
-  withdrawal: "Its fee expense is deleted too.",
-  exchange_in: "The other side of the exchange and its fee expense are deleted too.",
-  exchange_out: "The other side of the exchange and its fee expense are deleted too.",
-  spend: "Its expense is deleted too.",
-  received: "The wallet balance changes.",
-  adjustment: "The wallet balance changes.",
+  get withdrawal() { return tr("cash.deleteFeeToo"); },
+  get exchange_in() { return tr("cash.deleteOtherSide"); },
+  get exchange_out() { return tr("cash.deleteOtherSide"); },
+  get spend() { return tr("cash.deleteExpenseToo"); },
+  get received() { return tr("cash.balanceChanges"); },
+  get adjustment() { return tr("cash.balanceChanges"); },
 };
 
 /** A small line of the balance over time. */
@@ -73,10 +74,10 @@ function TxRow({ tx, currency, balanceAfter, counterpart, expense }: { tx: CashT
   const pay = type === "withdrawal" ? tx.counter_currency : type === "exchange_in" ? tx.counter_currency : currency;
   const got = type === "exchange_out" ? tx.counter_currency : currency;
   const detail = [
-    counterpart ? (type === "exchange_out" ? `To ${counterpart}` : type === "exchange_in" ? `From ${counterpart}` : null) : null,
-    tx.counter_amount && tx.counter_currency ? `${type === "withdrawal" ? "Card" : type === "exchange_in" ? "Gave" : "Got"} ${formatMoney(Number(tx.counter_amount), tx.counter_currency)}` : null,
-    tx.fee_amount && tx.fee_currency ? `Fee ${formatMoney(Number(tx.fee_amount), tx.fee_currency)}` : null,
-    expense ? `For: ${expense.title || "an expense"}` : null,
+    counterpart ? (type === "exchange_out" ? tr("cash.history.to", { wallet: counterpart }) : type === "exchange_in" ? tr("cash.history.from", { wallet: counterpart }) : null) : null,
+    tx.counter_amount && tx.counter_currency ? tr("cash.cashTab.counter", { type: type === "withdrawal" || type === "exchange_in" ? type : "other", amount: formatMoney(Number(tx.counter_amount), tx.counter_currency) }) : null,
+    tx.fee_amount && tx.fee_currency ? tr("cash.fee", { amount: formatMoney(Number(tx.fee_amount), tx.fee_currency) }) : null,
+    expense ? tr("cash.history.for", { title: expense.title || tr("cash.history.anExpense") }) : null,
     tx.note,
   ].filter(Boolean);
   const rate = (n: number) => n.toFixed(n < 0.01 ? 6 : n < 1 ? 4 : 2);
@@ -119,7 +120,7 @@ function TxRow({ tx, currency, balanceAfter, counterpart, expense }: { tx: CashT
         {detail.length > 0 && <p className="truncate text-xs text-muted">{detail.join(" · ")}</p>}
         {effective && market && pay && got && (
           <p className="num text-xs text-muted">
-            Effective 1 {got} = {rate(effective)} {pay} · market {rate(market)}
+            {tr("cash.cashTab.effectiveMarket", { from: got, rate: rate(effective), to: pay, market: rate(market) })}
           </p>
         )}
         {pct !== null && <p className="text-xs text-muted">{costSentence(pct)}</p>}
@@ -293,7 +294,7 @@ function CardWallet({ expenses, baseCurrency }: { expenses: Expense[]; baseCurre
           <CreditCard className="size-3.5" /> {t("cash.card")}
         </p>
         <p className="num mt-1 font-display text-[32px] font-semibold leading-none">{formatMoney(total, baseCurrency)}</p>
-        <p className="mt-1 text-xs text-muted">Paid by card · {tr("units.payments", { count: list.length })}</p>
+        <p className="mt-1 text-xs text-muted">{tr("cash.cashTab.paidByCard", { count: list.length })}</p>
       </div>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} disabled={!list.length} className="flex min-h-9 items-center justify-between border-t border-border pt-2 text-sm font-medium text-ink/80 hover:text-ink disabled:opacity-50">
         {list.length ? t("cash.history.cardPayments") : t("cash.history.noCardPayments")}
@@ -346,22 +347,24 @@ function CashPlanCard({ expenses, cash, currencies, rates, baseCurrency, margin 
               {money(r.amount, r.currency)} <span className="font-normal text-muted">≈ {money(r.base, baseCurrency)}</span>
             </span>
             <span className={cn("num text-xs", r.short > 0 ? "font-medium text-danger" : "text-visited")}>
-              You have {money(r.have, r.currency)} · need {money(r.amount, r.currency)}
+              {tr("cash.cashTab.haveNeed", { have: money(r.have, r.currency), need: money(r.amount, r.currency) })}
             </span>
           </li>
         ))}
       </ul>
       {plan.bring.length > 0 ? (
         <p className="rounded-lg bg-planned-soft px-3 py-2 text-sm">
-          Bring ≈ <span className="num font-semibold">{plan.bring.map((b) => money(b.amount, b.currency)).join(" or ")}</span> to exchange
-          <span className="text-muted">
-            {" "}
-            (rates with a {margin}% exchange margin,{" "}
-            <Link href="/settings/travel#planning" className="underline underline-offset-2">
-              change it in Settings
-            </Link>
-            ).
-          </span>
+          {tr.rich("cash.cashTab.bring", {
+            amounts: fmtList(plan.bring.map((b) => money(b.amount, b.currency)), "disjunction"),
+            margin,
+            b: (c) => <span className="num font-semibold">{c}</span>,
+            muted: (c) => <span className="text-muted">{c}</span>,
+            link: (c) => (
+              <Link href="/settings/travel#planning" className="underline underline-offset-2">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
       ) : (
         <p className="text-sm text-visited">{t("cash.plan.covered")}</p>
@@ -431,7 +434,7 @@ export function CashTab({
               <Banknote className="size-4 text-visited" /> {t("cash.onHand")}
             </span>
             <span className="num font-display text-[24px] font-semibold leading-none">{formatMoney(cash.cashOnHand, baseCurrency)}</span>
-            {cash.unconverted.length > 0 && <span className="text-xs text-muted">Without {cash.unconverted.join(", ")}: no rate right now</span>}
+            {cash.unconverted.length > 0 && <span className="text-xs text-muted">{tr("cash.withoutRates", { currencies: fmtList(cash.unconverted) })}</span>}
           </div>
           <div className="card flex flex-col gap-1 p-4">
             <span className="flex items-center gap-2 text-[13px] text-muted">

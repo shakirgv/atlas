@@ -166,7 +166,7 @@ function paint(ctx: CanvasRenderingContext2D, map: MapLibreMap, p: Playback, f: 
     ctx.font = `600 ${title} ${o.fonts.display}`;
     const nameW = ctx.measureText(f.card.name).width;
     ctx.font = `500 ${Math.round(26 * k)}px ${o.fonts.body}`;
-    const sub = f.card.label || (f.card.home ? "Home" : "");
+    const sub = f.card.label || (f.card.home ? tr("nav.home") : "");
     const subW = sub ? ctx.measureText(sub).width : 0;
     const w = Math.max(nameW, subW) + 56 * k;
     const h = (sub ? 112 : 78) * k;

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Share2 } from "lucide-react";
@@ -10,13 +11,12 @@ import { ShareDialog } from "./share-dialog";
 /** What a public recap link will show, line by line, before it is made. */
 function includedLines(story: RecapStory) {
   const f = shareFacts(story, false);
-  const p = f.planned ? " (planned)" : "";
   const memory = story.slides.find((s) => s.key === "memory");
   return [
-    `Countries, cities and days${p}`,
-    story.slides.some((s) => s.key === "map") ? "The route, at city level unless you choose exact locations" : null,
-    memory ? "One favourite memory quote" : null,
-    story.photos.length ? `Up to ${Math.min(12, story.photos.length)} of your own photos (untick any below)` : null,
+    f.planned ? tr("recap.includedNumbersPlanned") : tr("recap.includedNumbers"),
+    story.slides.some((s) => s.key === "map") ? tr("recap.includedRoute") : null,
+    memory ? tr("recap.includedQuote") : null,
+    story.photos.length ? tr("recap.includedPhotos", { count: Math.min(12, story.photos.length) }) : null,
   ].filter((x): x is string => Boolean(x));
 }
 

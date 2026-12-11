@@ -28,7 +28,7 @@ export async function runExtractionToast(id: string, router: ReturnType<typeof u
   router.refresh();
   if (!res.ok) return toast.error(res.error);
   const o = res.data;
-  if (o.state === "done") toast.success(o.count ? `${o.count === 1 ? "1 place" : `${o.count} places`} to review. Nothing is added until you click.` : (o.note ?? tr("inspiration.noNewPlaces")));
+  if (o.state === "done") toast.success(o.count ? tr("inspiration.placesToReview", { count: o.count }) : (o.note ?? tr("inspiration.noNewPlaces")));
   else toast.message(o.note ?? tr("inspiration.savedWithoutAi"));
 }
 

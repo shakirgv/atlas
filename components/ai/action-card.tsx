@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -142,7 +143,7 @@ export function ActionCard({ proposal, onChange }: { proposal: ProposalView; onC
           )}
           {undoLeft > 0 && (
             <Button size="sm" variant="secondary" onClick={() => void run("undo")} disabled={Boolean(busy)}>
-              <RotateCcw /> Undo ({Math.ceil(undoLeft / 1000)}s)
+              <RotateCcw /> {tr("assistant.actionCard.undoSeconds", { seconds: Math.ceil(undoLeft / 1000) })}
             </Button>
           )}
         </div>

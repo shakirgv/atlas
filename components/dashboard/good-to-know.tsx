@@ -20,7 +20,7 @@ function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string;
 /** Practical facts about the destination's country. A field with no data is left out. */
 export function GoodToKnowBlock({ info }: { info: GoodToKnow }) {
   const t = useTranslations();
-  const power = [info.plugs.length ? `Plug ${info.plugs.join(", ")}` : null, info.voltage].filter(Boolean).join(" · ");
+  const power = [info.plugs.length ? t("dashboard.goodToKnow.plug", { types: info.plugs.join(", ") }) : null, info.voltage].filter(Boolean).join(" · ");
   if (!info.money && !power && !info.language && !info.emergency.length && !info.sun) return null;
   return (
     <div className="flex flex-col gap-2.5 border-t border-border pt-3 text-sm">
@@ -74,7 +74,7 @@ export function GoodToKnowBlock({ info }: { info: GoodToKnow }) {
                 <Sunset className="size-3.5 text-muted" aria-hidden /> {t("dashboard.goodToKnow.sunset", { time: info.sun.sunset })}
               </span>
             </span>
-            <span className="block text-xs text-muted">on {fmtDate(info.sun.date, "dd MMM")}</span>
+            <span className="block text-xs text-muted">{t("dashboard.goodToKnow.onDate", { date: fmtDate(info.sun.date, "dd MMM") })}</span>
           </Row>
         )}
       </dl>

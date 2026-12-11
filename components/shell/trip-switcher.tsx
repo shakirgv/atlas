@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { Check, ChevronsUpDown, Globe2, Plane, Plus } from "lucide-react";
@@ -15,7 +16,7 @@ export function TripSwitcher({ collapsed }: { collapsed?: boolean }) {
   const ws = useWorkspace();
   const [pending, start] = useTransition();
   const active = ws.trips.find((t) => t.id === ws.activeTripId);
-  const label = ws.isAll || !active ? "All trips" : active.title;
+  const label = ws.isAll || !active ? tr("common.allTrips") : active.title;
 
   const choose = (v: string) =>
     start(async () => {

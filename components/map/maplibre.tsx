@@ -236,7 +236,7 @@ export function PinLayer<P extends Pin>({ map, pins, renderPin, pinLabel, pinZ, 
           <button
             type="button"
             className="atlas-pin-btn"
-            aria-label={`${cluster!.label?.(it.count) ?? tr("units.places", { count: it.count })}. ${cluster!.onClick === "zoom" && !mustSpiderfy(it) ? "Zoom in" : "Show them"}`}
+            aria-label={`${cluster!.label?.(it.count) ?? tr("units.places", { count: it.count })}. ${cluster!.onClick === "zoom" && !mustSpiderfy(it) ? tr("map.zoomIn") : tr("map.showThem")}`}
             onClick={() => {
               const action = cluster!.onClick;
               if (action !== "zoom") return action(it.ids);

@@ -16,7 +16,7 @@ export function ExpiryChip({ expiry, className }: { expiry: string | null; class
   const n = daysUntil(expiry);
   const level = expiryLevel(expiry);
   if (level === "none") return null;
-  const label = n! < 0 ? `Expired ${fmtDate(expiry)}` : n === 0 ? "Expires today" : level === "ok" ? `Valid until ${fmtDate(expiry)}` : `Expires in ${tr("units.days", { count: n! })}`;
+  const label = n! < 0 ? tr("documents.expiredOn", { date: fmtDate(expiry) }) : n === 0 ? tr("documents.expiresToday") : level === "ok" ? tr("documents.validUntil", { date: fmtDate(expiry) }) : tr("documents.expiresIn", { count: n! });
   const Icon = level === "urgent" ? TriangleAlert : level === "soon" ? AlarmClock : CalendarCheck;
   return (
     <span

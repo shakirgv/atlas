@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { CloudOff, Droplets } from "lucide-react";
 import { climateKey, monthsInStay, typicalWeatherLabel, verdictForStay, verdictReason, weatherFromCode, type ClimateMonth, type ForecastDay } from "@/lib/climate";
@@ -74,7 +75,7 @@ export function NormalsView({ months, stop }: { months: ClimateMonth[]; stop: We
         {v && <VerdictChip verdict={v.verdict} size="sm" title={verdictReason(v.month)} />}
       </div>
       <p className="text-xs text-muted">
-        {Math.round(month.precip)} mm, {Math.round(month.wetDays)} wet days · last 5 years
+        {tr("dashboard.weather.rainSummary", { rain: Math.round(month.precip), wetDays: Math.round(month.wetDays) })}
       </p>
     </>
   );
@@ -103,7 +104,7 @@ export function DestinationWeather({ stop }: { stop: WeatherStop }) {
       )}
       {forecastDays && (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
-          <p className="text-xs font-medium text-muted">Forecast · {fmtDate(stop.focusDate, "dd MMM")}</p>
+          <p className="text-xs font-medium text-muted">{tr("dashboard.weather.forecast", { date: fmtDate(stop.focusDate, "dd MMM") })}</p>
           <ForecastView days={forecastDays} stop={stop} />
         </div>
       )}

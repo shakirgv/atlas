@@ -96,7 +96,7 @@ function LegRow({ leg, onHover }: { leg: TripLeg; onHover: (key: string | null) 
         </span>
         {stay && <span className="text-xs text-muted">{stay}</span>}
         <span className="num text-[11px] text-muted">
-          {[when && (leg.booking ? `Departs ${when}` : when), leg.km != null ? fmtKm(leg.km) : null].filter(Boolean).join(" · ")}
+          {[when && (leg.booking ? tr("map.routePanel.departs", { when }) : when), leg.km != null ? fmtKm(leg.km) : null].filter(Boolean).join(" · ")}
         </span>
       </span>
     </li>
@@ -131,7 +131,7 @@ function CountryRow({ row, states, open, onToggle, onHoverCountry, onHoverLeg }:
           </span>
         </Link>
         {row.legs.length > 0 && (
-          <button type="button" onClick={onToggle} aria-expanded={open} aria-label={`${open ? "Hide" : "Show"} legs in ${c.name}`} className="mr-1 mt-2 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
+          <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? tr("map.routePanel.hideLegs", { country: c.name }) : tr("map.routePanel.showLegs", { country: c.name })} className="mr-1 mt-2 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
           </button>
         )}
@@ -189,8 +189,7 @@ export function RoutePanel({
           <div>
             <h2 className="text-xl font-semibold">{tx("common.route")}</h2>
             <p className="text-xs text-muted">
-              {grouped ? `${tr("units.trips", { count: trips.length })} · ` : ""}
-              {tr("units.countries", { count: total })} in route order
+              {grouped ? tr("map.routePanel.summaryGrouped", { trips: trips.length, countries: total }) : tr("map.routePanel.summary", { countries: total })}
             </p>
           </div>
         )}
@@ -218,7 +217,7 @@ export function RoutePanel({
               <h3 className="sticky top-0 z-[1] flex items-baseline justify-between gap-2 bg-surface px-2 pb-1 pt-3 text-[13px] font-semibold">
                 <span className="truncate">
                   {trip.title}
-                  {trip.dream && <span className="ml-1.5 font-normal text-muted">· Dream</span>}
+                  {trip.dream && <span className="ml-1.5 font-normal text-muted">· {tr("map.dream")}</span>}
                 </span>
                 <span className="shrink-0 text-xs font-normal text-muted">{fmtRangeCompact(trip.start, trip.end)}</span>
               </h3>
@@ -238,7 +237,7 @@ export function RoutePanel({
             </ol>
           </section>
         ))}
-        {total > 0 && groups.every((g) => !g.rows.length) && <p className="px-4 py-10 text-center text-sm text-muted">No countries in your route match “{query.trim()}”.</p>}
+        {total > 0 && groups.every((g) => !g.rows.length) && <p className="px-4 py-10 text-center text-sm text-muted">{tr("map.routePanel.noMatch", { query: query.trim() })}</p>}
         {!total && (
           <p className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted">
             <Earth className="size-6 text-accent" />

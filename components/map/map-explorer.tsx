@@ -99,17 +99,17 @@ export function MapExplorer({ trips, activeTripId, photoBadges }: { trips: MapTr
           <div className="pointer-events-auto flex flex-wrap items-center gap-2 self-start">
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface/85 px-3 py-2 text-xs backdrop-blur" data-testid="map-stats">
               <span>
-                <b className="num font-display text-base">{counts.visited}</b> visited
+                {tr.rich("map.countVisited", { count: counts.visited, b: (c) => <b className="num font-display text-base">{c}</b> })}
               </span>
               <span>
-                <b className="num font-display text-base">{counts.planned}</b> planned
+                {tr.rich("map.countPlanned", { count: counts.planned, b: (c) => <b className="num font-display text-base">{c}</b> })}
               </span>
               <span>
-                <b className="num font-display text-base">{counts.wishlist}</b> wishlist
+                {tr.rich("map.countWishlist", { count: counts.wishlist, b: (c) => <b className="num font-display text-base">{c}</b> })}
               </span>
               {shown.dream && hasDream && (
                 <span className="text-muted">
-                  <b className="num font-display text-base text-ink">{counts.dream}</b> dream
+                  {tr.rich("map.countDream", { count: counts.dream, b: (c) => <b className="num font-display text-base text-ink">{c}</b> })}
                 </span>
               )}
             </div>
@@ -138,7 +138,7 @@ export function MapExplorer({ trips, activeTripId, photoBadges }: { trips: MapTr
             </div>
             <p className="mt-2 text-xs text-muted">{st ? tx("map.inTrip", { trip: st.tripTitle ?? "another trip", status: GEO_STATUS_META[st.status].label.toLowerCase() }) : tx("map.notInAnyTrip")}</p>
             <Button className="mt-3 w-full" size="sm" onClick={() => add(popover.code)} disabled={pending}>
-              <Plus /> Add to {ws.isAll ? "trip" : (ws.trips.find((t) => t.id === tripId)?.title ?? "trip")}
+              <Plus /> {ws.isAll || !ws.trips.find((t) => t.id === tripId) ? tr("map.addToTrip") : tr("map.addTo", { trip: ws.trips.find((t) => t.id === tripId)!.title })}
             </Button>
           </div>
         )}

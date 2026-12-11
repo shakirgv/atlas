@@ -112,7 +112,7 @@ export function BookingsTable({ views, baseCurrency, onOpen, onAttachments }: { 
                 <td className="max-w-48 truncate px-3 py-2">{where(v) || "—"}</td>
                 <td className="px-3 py-2">
                   {b.confirmation_no ? (
-                    <button type="button" onClick={() => void copyText(b.confirmation_no!, `Copied ${b.confirmation_no}`)} className="inline-flex items-center gap-1 font-mono text-[13px] hover:text-accent" aria-label={t("documents.emergency.copy", { what: b.confirmation_no })}>
+                    <button type="button" onClick={() => void copyText(b.confirmation_no!, tr("bookings.card.copied", { reference: b.confirmation_no! }))} className="inline-flex items-center gap-1 font-mono text-[13px] hover:text-accent" aria-label={t("documents.emergency.copy", { what: b.confirmation_no })}>
                       {b.confirmation_no} <Copy className="size-3 text-muted" />
                     </button>
                   ) : null}

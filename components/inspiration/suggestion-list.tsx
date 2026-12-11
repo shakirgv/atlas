@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-const STATUS_TEXT: Record<SuggestionView["status"], string> = { get pending() { return tr("inspiration.suggestionStatus.pending"); }, added: "Added", linked: "Linked", dismissed: "Dismissed" };
+const STATUS_TEXT: Record<SuggestionView["status"], string> = { get pending() { return tr("inspiration.suggestionStatus.pending"); }, get added() { return tr("inspiration.suggestionStatus.added"); }, get linked() { return tr("inspiration.suggestionStatus.linked"); }, get dismissed() { return tr("inspiration.suggestionStatus.dismissed"); } };
 
 /** A small chip per suggestion, for the card. */
 export function SuggestionChips({ list }: { list: SuggestionView[] }) {
@@ -76,7 +76,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
       toast.success(done);
       router.refresh();
     });
-  const add = (city?: string) => run(() => addSuggestionAsPlace(s.id, city ? { cityId: city } : undefined), `${s.name} added to Places as Want to go`);
+  const add = (city?: string) => run(() => addSuggestionAsPlace(s.id, city ? { cityId: city } : undefined), tr("inspiration.addedAsWant", { name: s.name }));
   const candidates = places.filter((p) => !linkQuery.trim() || p.name.toLowerCase().includes(linkQuery.trim().toLowerCase())).slice(0, 8);
 
   if (editing) {
@@ -135,7 +135,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
             <span className="text-[12px] text-muted">
               {PLACE_CATEGORY_META[s.category].label}
               {s.cityName ? ` · ${s.cityName}` : ""}
-              {s.confidence !== null ? ` · ${Math.round(s.confidence * 100)}% sure` : " · added by hand"}
+              {s.confidence !== null ? ` · ${tr("inspiration.confidence", { percent: Math.round(s.confidence * 100) })}` : ` · ${tr("inspiration.addedByHand")}`}
             </span>
           </div>
           {s.why ? <p className="text-[13px] text-ink/80">{s.why}</p> : null}
@@ -167,7 +167,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
         <div className="flex flex-wrap items-center gap-1.5">
           {match ? (
             <>
-              <Button size="sm" onClick={() => run(() => linkSuggestion(s.id), `Linked to ${match.name}`)} disabled={pending}>
+              <Button size="sm" onClick={() => run(() => linkSuggestion(s.id), tr("inspiration.linkedTo", { name: match.name }))} disabled={pending}>
                 {pending ? <Loader2 className="animate-spin" /> : <Link2 />}
                 {t("inspiration.linkToExisting")}
               </Button>
@@ -200,7 +200,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
                 <ul className="max-h-60 overflow-y-auto">
                   {candidates.map((p) => (
                     <li key={p.id}>
-                      <button type="button" className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm hover:bg-ink/5" onClick={() => run(() => linkSuggestion(s.id, p.id), `Linked to ${p.name}`)}>
+                      <button type="button" className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm hover:bg-ink/5" onClick={() => run(() => linkSuggestion(s.id, p.id), tr("inspiration.linkedTo", { name: p.name }))}>
                         {p.name}
                         {p.cityName ? <span className="text-muted"> · {p.cityName}</span> : null}
                       </button>
@@ -215,14 +215,14 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
             <Pencil />
             {t("inspiration.edit")}
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => run(() => setSuggestionStatus(s.id, "dismissed"), "Dismissed")} disabled={pending}>
+          <Button size="sm" variant="ghost" onClick={() => run(() => setSuggestionStatus(s.id, "dismissed"), tr("inspiration.suggestionStatus.dismissed"))} disabled={pending}>
             <X />
             {t("inspiration.dismiss")}
           </Button>
         </div>
       ) : s.status === "dismissed" ? (
         <div>
-          <Button size="sm" variant="ghost" onClick={() => run(() => setSuggestionStatus(s.id, "pending"), "Back in review")} disabled={pending}>
+          <Button size="sm" variant="ghost" onClick={() => run(() => setSuggestionStatus(s.id, "pending"), tr("inspiration.backInReview"))} disabled={pending}>
             <Undo2 />
             {t("inspiration.undoDismiss")}
           </Button>
@@ -286,7 +286,7 @@ function ManualAdd({ itemId, cities, near }: { itemId: string; cities: CityOptio
           ))}
           <li>
             <button type="button" disabled={pending} className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm text-muted hover:bg-ink/5" onClick={() => pick(null)}>
-              Add “{q.trim()}” without a location
+              {tr("inspiration.addWithoutLocation", { name: q.trim() })}
             </button>
           </li>
         </ul>
@@ -326,7 +326,7 @@ export function SuggestionList({ itemId, list, cities, places, sourceTitle, item
             }
           >
             {pending ? <Loader2 className="animate-spin" /> : <Check />}
-            Add all confident ({confident.length})
+            {tr("inspiration.addConfidentCount", { count: confident.length })}
           </Button>
         ) : null}
       </div>

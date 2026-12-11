@@ -131,7 +131,7 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
             <p className="rounded-xl bg-visited-soft p-3 text-sm">{t("documents.emergency.copyOnce")}</p>
             <CopyLine label={t("documents.emergency.link")} value={created.url} />
             <CopyLine label={t("documents.emergency.code")} value={created.code} mono />
-            <p className="text-xs text-muted">Works until {fmtDate(created.expiresAt)}. Each document opens as a copy watermarked “Emergency copy” with the date.</p>
+            <p className="text-xs text-muted">{tr("documents.emergency.worksUntil", { date: fmtDate(created.expiresAt) })}</p>
           </div>
         ) : (
           <>
@@ -189,9 +189,9 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
                         <p className="truncate font-medium">{l.label || l.documentIds.map(titleOf).join(", ")}</p>
                         <p className="text-xs text-muted">
                           {[
-                            l.revokedAt ? `Revoked ${fmtDate(l.revokedAt)}` : live ? `Until ${fmtDate(l.expiresAt)}` : `Expired ${fmtDate(l.expiresAt)}`,
+                            l.revokedAt ? tr("documents.emergency.revokedOn", { date: fmtDate(l.revokedAt) }) : live ? tr("documents.emergency.until", { date: fmtDate(l.expiresAt) }) : tr("documents.emergency.expiredOn", { date: fmtDate(l.expiresAt) }),
                             tr("units.documents", { count: l.documentIds.length }),
-                            l.accessCount ? `Opened ${tr("units.times", { count: l.accessCount })}` : "Not opened yet",
+                            l.accessCount ? tr("documents.emergency.openedTimes", { count: l.accessCount }) : tr("documents.emergency.notOpened"),
                           ].join(" · ")}
                         </p>
                       </div>

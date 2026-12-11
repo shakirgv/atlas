@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { tr } from "@/lib/i18n";
+import { fmtList } from "@/lib/format";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDraggable } from "@dnd-kit/core";
 import { CalendarClock, ChevronDown, ChevronUp, GripVertical, Search } from "lucide-react";
@@ -23,7 +24,7 @@ import { AddToDayMenu } from "./add-to-day";
 function DayBadge({ days }: { days: number[] }) {
   const t = useTranslations();
   return (
-    <span className="num inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-ink" title={`Planned on day ${days.join(", ")}`}>
+    <span className="num inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-ink" title={tr("cities.places.plannedOnDay", { days: days.length, list: fmtList(days.map(String)) })}>
       <CalendarClock className="size-3 text-accent" /> {t("places.bulk.day")} {days.join(", ")}
     </span>
   );
@@ -126,7 +127,7 @@ export function CityPlaces({ places, links, dayOf, days, onSchedule }: { places:
             )}
             {scheduled.length > 0 && (
               <div role="group" aria-label={t("cities.cityPlaces.scheduledPlaces")}>
-                {unscheduled.length > 0 && <h3 className="num px-2 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-muted">Scheduled ({visible.length - unscheduledTotal})</h3>}
+                {unscheduled.length > 0 && <h3 className="num px-2 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-muted">{tr("cities.places.scheduledCount", { count: visible.length - unscheduledTotal })}</h3>}
                 <div className="flex flex-col">{scheduled.map(row)}</div>
               </div>
             )}

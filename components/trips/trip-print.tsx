@@ -127,7 +127,7 @@ export function TripPrint({ trip, coverUrl, attribution, countries, cities, days
             {plan.map((d) => (
               <li key={d.date} className="print-break border-l-2 border-[#E8532F] pl-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#E8532F]">
-                  {d.number ? `Day ${d.number} · ` : ""}
+                  {d.number ? `${tr("trips.print.dayNumber", { number: d.number })} · ` : ""}
                   {fmtDate(d.date, "EEEE, dd MMM yyyy")}
                   {d.places.length ? ` · ${d.places.join(", ")}` : ""}
                 </p>

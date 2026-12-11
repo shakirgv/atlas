@@ -1,7 +1,8 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { CloudOff, CloudRain, CloudSun, Sunrise, Thermometer } from "lucide-react";
-import { CLIMATE_LABEL, climateForStay, climateKey, verdictForStay, verdictReason, type ClimateStop } from "@/lib/climate";
+import { climateForStay, climateKey, verdictForStay, verdictReason, type ClimateStop } from "@/lib/climate";
 import { daylight, formatDuration, midStay } from "@/lib/daylight";
 import { formatLocalTime } from "@/lib/timezones";
 import { useClimate } from "@/hooks/use-climate";
@@ -35,7 +36,7 @@ export function CityVerdicts({ stops }: { stops: ClimateStop[] }) {
       <h2 className="flex items-center gap-2 text-xl font-semibold">
         <CloudSun className="size-5 text-accent" /> {t("climate.onYourDates")}
       </h2>
-      <p className="mb-3 mt-0.5 text-xs text-muted">{CLIMATE_LABEL}</p>
+      <p className="mb-3 mt-0.5 text-xs text-muted">{tr("climate.typical")}</p>
       {loading ? (
         <Skeleton className="h-16 w-full" />
       ) : (
@@ -61,7 +62,7 @@ export function CityVerdicts({ stops }: { stops: ClimateStop[] }) {
                     {n && (
                       <>
                         <span className="inline-flex items-center gap-1">
-                          <Thermometer className="size-3.5 text-muted" /> {fmtTemp(n.tmin, { unit: false })} to {fmtTemp(n.tmax)}
+                          <Thermometer className="size-3.5 text-muted" /> {tr("climate.range", { min: fmtTemp(n.tmin, { unit: false }), max: fmtTemp(n.tmax) })}
                         </span>
                         <span className="inline-flex items-center gap-1">
                           <CloudRain className="size-3.5 text-muted" /> {n.wetDays === 1 ? t("climate.cityVerdicts.n1RainSnowDay") : t("climate.cityVerdicts.rainSnowDays", { wetDays: n.wetDays })}

@@ -1,26 +1,27 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
-import { moneyLocale } from "@/lib/format";
+import { moneyLocale, monthNames } from "@/lib/format";
 import Link from "next/link";
 import { ArrowRightLeft, Camera, CloudSun, Luggage, Ticket, Wallet } from "lucide-react";
 import { SectionTitle } from "@/components/common/page-header";
 import { Progress, Skeleton } from "@/components/ui/misc";
 import { useWorkspace } from "@/components/shell/workspace";
 import { useClimate } from "@/hooks/use-climate";
-import { CLIMATE_LABEL, climateKey, MONTH_NAMES, VERDICT_META, verdictForMonth } from "@/lib/climate";
+import { climateKey, VERDICT_META, verdictForMonth } from "@/lib/climate";
 import { fmtDate } from "@/lib/dates";
 import type { MemoryVM } from "@/lib/data";
 import { formatMoney } from "@/lib/money";
 import { Emoji } from "@/components/common/emoji";
 
-function Widget({ id, title, icon: Icon, href, linkLabel = "Open", children }: { id: string; title: string; icon: typeof Wallet; href?: string; linkLabel?: string; children: React.ReactNode }) {
+function Widget({ id, title, icon: Icon, href, linkLabel, children }: { id: string; title: string; icon: typeof Wallet; href?: string; linkLabel?: string; children: React.ReactNode }) {
   return (
     <section className="card p-5" aria-labelledby={id}>
       <SectionTitle
         action={
           href ? (
             <Link href={href} className="text-sm font-medium text-accent">
-              {linkLabel}
+              {linkLabel ?? tr("common.open")}
             </Link>
           ) : undefined
         }
@@ -50,20 +51,23 @@ export function BudgetWidget({ tripId, total, spent, planned, onSetTotal }: { tr
           {total > 0 && <Progress value={share} color={share > 100 ? "var(--danger)" : "var(--visited)"} />}
           <div className="flex flex-wrap justify-between gap-x-3 text-sm text-muted">
             <span>{t("enums.geoStatus.planned")} {money(planned)}</span>
-            {total > 0 && <span>Left {money(total - spent)}</span>}
+            {total > 0 && <span>{t("trips.overview.left", { amount: money(total - spent) })}</span>}
           </div>
         </div>
       ) : (
         <p className="text-sm text-muted">
-          No budget yet.{" "}
-          <button type="button" className="font-medium text-accent" onClick={onSetTotal}>
-            {t("trips.overviewWidgets.setTotal")}
-          </button>{" "}
-          or{" "}
-          <button type="button" className="font-medium text-accent" onClick={() => ws.openQuickAdd("expense")}>
-            add an expense
-          </button>
-          .
+          {t.rich("trips.overview.noBudget", {
+            total: (c) => (
+              <button type="button" className="font-medium text-accent" onClick={onSetTotal}>
+                {c}
+              </button>
+            ),
+            expense: (c) => (
+              <button type="button" className="font-medium text-accent" onClick={() => ws.openQuickAdd("expense")}>
+                {c}
+              </button>
+            ),
+          })}
         </p>
       )}
     </Widget>
@@ -78,7 +82,7 @@ export function WeatherWidget({ name, lat, lng, month }: { name: string; lat: nu
   if (!found && !loading) return null;
   const meta = found ? VERDICT_META[verdictForMonth(found)] : null;
   return (
-    <Widget id="weather-title" title={t("trips.overview.weatherTitle", { place: name, month: MONTH_NAMES[month - 1] })} icon={CloudSun}>
+    <Widget id="weather-title" title={t("trips.overview.weatherTitle", { place: name, month: monthNames()[month - 1]! })} icon={CloudSun}>
       {found && meta ? (
         <>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -90,7 +94,7 @@ export function WeatherWidget({ name, lat, lng, month }: { name: string; lat: nu
             </span>
           </p>
           <p className="mt-1 text-xs text-muted">
-            {t("settings.about.title")} {Math.round(found.wetDays)} wet days. {CLIMATE_LABEL}.
+            {t("trips.overview.wetDays", { count: Math.round(found.wetDays) })}
           </p>
         </>
       ) : (
@@ -141,11 +145,13 @@ export function PackingWidget({ tripId, packed, total }: { tripId: string; packe
         </>
       ) : (
         <p className="text-sm text-muted">
-          No list yet.{" "}
-          <Link href={`/trips/${tripId}?tab=packing`} className="font-medium text-accent">
-            {t("trips.overviewWidgets.startOne")}
-          </Link>
-          .
+          {t.rich("trips.overview.noPacking", {
+            link: (c) => (
+              <Link href={`/trips/${tripId}?tab=packing`} className="font-medium text-accent">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
       )}
     </Widget>

@@ -116,7 +116,7 @@ export function MemoryFilterBar({
       {active && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted" aria-live="polite">
           <span className="num">
-            {shown} of {tr("units.memories", { count: total })}
+            {tr("memories.filter.countOf", { shown, total })}
           </span>
           <button type="button" onClick={() => onChange(clearFilters(defaultTrip))} className="inline-flex items-center gap-1 font-medium text-accent">
             <X className="size-3.5" /> {tx("common.clearFilters")}

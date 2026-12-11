@@ -20,7 +20,7 @@ export function MemoryDrafts({ drafts, tripTitle, onEdit }: { drafts: MemoryVM[]
       <div className="flex items-center gap-2">
         <FilePen className="size-4 text-muted" />
         <h2 className="font-semibold">{t("memories.drafts.title")}</h2>
-        <span className="text-sm text-muted">{tr("units.drafts", { count: drafts.length })} · only you see them here until you publish</span>
+        <span className="text-sm text-muted">{tr("memories.drafts.summary", { count: drafts.length })}</span>
       </div>
       <ul className="flex flex-col divide-y divide-border">
         {sorted.map((m) => (

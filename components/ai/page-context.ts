@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useWorkspace } from "@/components/shell/workspace";
@@ -33,20 +34,20 @@ export function usePageContext(): PageContext {
     const city = ctx.cityId ? ws.cities.find((c) => c.id === ctx.cityId) : null;
     const country = ctx.tripCountryId ? ws.countries.find((c) => c.id === ctx.tripCountryId) : city ? ws.countries.find((c) => c.id === city.trip_country_id) : null;
     if (country && !ctx.tripId) ctx.tripId = country.trip_id;
-    const pageName = section ? section[0]!.toUpperCase() + section.slice(1) : "Dashboard";
+    const pageName = section ? tr("assistant.suggestions.pageName", { section, fallback: section[0]!.toUpperCase() + section.slice(1) }) : tr("nav.dashboard");
     const where = city?.name ?? (country ? `${country.flag} ${country.name}` : (trip?.title ?? null));
-    ctx.label = `${section === "itinerary" && ctx.dayId ? "Itinerary day" : pageName}${where ? ` · ${where}` : ""}`;
+    ctx.label = `${section === "itinerary" && ctx.dayId ? tr("assistant.suggestions.dayLabel") : pageName}${where ? ` · ${where}` : ""}`;
     return ctx;
   }, [pathname, search, ws.activeTripId, ws.trips, ws.cities, ws.countries]);
 }
 
 /** Page-specific one-click prompts for the side panel. */
 export function quickActionsFor(route: string): string[] {
-  if (route.startsWith("/itinerary")) return ["Optimize this day", "Fill free time"];
-  if (route.startsWith("/cities/")) return ["Suggest places I haven't saved"];
-  if (route.startsWith("/budget")) return ["Where can I save?"];
-  if (route.startsWith("/packing")) return ["What am I missing?"];
-  if (route.startsWith("/memories")) return ["Write today's memory draft"];
+  if (route.startsWith("/itinerary")) return [tr("assistant.suggestions.optimizeDay"), tr("assistant.suggestions.fillFreeTime")];
+  if (route.startsWith("/cities/")) return [tr("assistant.suggestions.suggestPlaces")];
+  if (route.startsWith("/budget")) return [tr("assistant.suggestions.whereSave")];
+  if (route.startsWith("/packing")) return [tr("assistant.suggestions.whatMissing")];
+  if (route.startsWith("/memories")) return [tr("assistant.suggestions.memoryDraft")];
   return [];
 }
 
@@ -57,10 +58,10 @@ export function useSuggestions(): string[] {
     const trip = ws.trips.find((t) => t.id === ws.activeTripId) ?? ws.trips.find((t) => t.status !== "dreaming");
     const city = ws.cities[0];
     return [
-      city ? `Plan Day 3 in ${city.name}` : "Help me plan my next trip",
-      "Am I over budget?",
-      "What should I pack for −10°C?",
-      trip ? `Summarize my ${trip.title} trip` : "What did I do on my last trip?",
+      city ? tr("assistant.suggestions.planDay", { city: city.name }) : tr("assistant.suggestions.nextTrip"),
+      tr("assistant.suggestions.overBudget"),
+      tr("assistant.suggestions.packCold"),
+      trip ? tr("assistant.suggestions.summarizeTrip", { trip: trip.title }) : tr("assistant.suggestions.lastTrip"),
     ];
   }, [ws.trips, ws.activeTripId, ws.cities]);
 }

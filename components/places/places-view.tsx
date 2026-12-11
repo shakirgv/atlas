@@ -250,10 +250,10 @@ export function PlacesView({
         <thead className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
           <tr>
             {selectMode && <th className="w-10 px-4 py-3" />}
-            {sortHead("name", "Place")}
+            {sortHead("name", tx("places.table.place"))}
             <th className="px-4 py-3 font-medium">{tx("places.table.city")}</th>
             <th className="px-4 py-3 font-medium">{tx("places.table.category")}</th>
-            {sortHead("cost", `Cost (${ws.baseCurrency})`, "text-right")}
+            {sortHead("cost", tx("places.cost.column", { currency: ws.baseCurrency }), "text-right")}
             <th className="px-4 py-3 font-medium">{tx("places.table.rating")}</th>
             <th className="px-4 py-3 font-medium">{tx("places.table.status")}</th>
             <th className="px-4 py-3 text-right font-medium">{tx("places.table.visited")}</th>
@@ -306,7 +306,7 @@ export function PlacesView({
       <PageHeader
         eyebrow={tx("nav.groupPlan")}
         title={tx("common.places")}
-        description={places.length ? `${places.length} sights and spots · ${places.filter((p) => p.status === "visited").length} visited` : tx("places.subtitle")}
+        description={places.length ? tx("places.subtitleCount", { count: places.length, visited: places.filter((p) => p.status === "visited").length }) : tx("places.subtitle")}
         actions={
           <>
             {places.length > 0 && (
@@ -443,7 +443,7 @@ export function PlacesView({
           {(moreActive.length > 0 || anyFilter) && (
             <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" data-testid="active-filters">
               <span className="num text-muted">
-                {filtered.length} of {tr("units.places", { count: places.length })}
+                {tr("places.countOf", { shown: filtered.length, total: places.length })}
               </span>
               {moreActive.map((m) => (
                 <FilterChip key={m.key} active onClick={() => set({ [m.key]: false })} aria-label={tx("places.removeFilter", { filter: m.label })}>
@@ -496,7 +496,7 @@ export function PlacesView({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-xl font-semibold">{g.country.name}</span>
                           <span className="block truncate text-xs text-muted">
-                            {tr("units.places", { count: g.places.length })} · {visited} visited · {tr("units.cities", { count: g.cities.length })}
+                            {tr("places.groupSummary", { places: g.places.length, visited, cities: g.cities.length })}
                           </span>
                         </span>
                         {!revealed && <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform", isOpen && "rotate-180")} />}
@@ -519,7 +519,7 @@ export function PlacesView({
                         {view === "grid" ? placeCards(list) : placeTable(list)}
                         {left > 0 && (
                           <Button variant="secondary" className="self-center" onClick={() => setShown((m) => ({ ...m, [g.country.id]: (m[g.country.id] ?? PAGE_SIZE) + PAGE_SIZE }))}>
-                            {tx("common.show")} {Math.min(left, PAGE_SIZE)} more <span className="num text-muted">{tx("places.showMoreLeft", { left })}</span>
+                            {tx("places.showMore", { count: Math.min(left, PAGE_SIZE) })} <span className="num text-muted">{tx("places.showMoreLeft", { left })}</span>
                           </Button>
                         )}
                       </div>

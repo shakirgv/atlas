@@ -20,8 +20,8 @@ export function BookingsTabs({ active }: { active: "bookings" | "flights" }) {
   );
   return (
     <nav aria-label={t("bookings.tabs.label")} className="-mx-1 flex items-center gap-1 border-b border-border px-1">
-      {tab("bookings", "/bookings", "All bookings", Ticket)}
-      {tab("flights", "/bookings?tab=flights", "Flights", Plane)}
+      {tab("bookings", "/bookings", t("bookings.tabs.all"), Ticket)}
+      {tab("flights", "/bookings?tab=flights", t("bookings.tabs.flights"), Plane)}
     </nav>
   );
 }

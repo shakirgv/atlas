@@ -140,8 +140,8 @@ export function CityLegsCard({
         <span id="legs-title">{tx("cities.legs.title")}</span>
       </SectionTitle>
       <ul className="flex flex-col gap-3">
-        {row("Arrival", arrival, onEditArrival)}
-        {row(departure?.toHome ? "Departure, home" : "Departure", departure)}
+        {row(tx("cities.legs.arrival"), arrival, onEditArrival)}
+        {row(departure?.toHome ? tx("cities.legs.departureHome") : tx("cities.legs.departure"), departure)}
       </ul>
       <TransferNotes cityId={cityId} notes={transfers} suggestion={arrival?.to ?? null} key={transfers.map((t) => `${t.point}:${t.note}`).join("|")} />
       {dialog && <BookingDialog open onOpenChange={(o) => !o && setDialog(null)} booking={dialog.booking} draft={dialog.draft} />}

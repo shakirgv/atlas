@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { ArrowLeft, Download, FileText, Loader2, Lock, LockOpen, WifiOff } from "lucide-react";
@@ -41,7 +42,7 @@ export function OfflineViewer() {
           try {
             names[c.id] = (await openOfflineCopy(k, c.id)).title;
           } catch {
-            names[c.id] = "Can't be opened with this passphrase";
+            names[c.id] = tr("documents.offline.viewer.wrongKeyCopy");
           }
         }
         setTitles(names);
@@ -123,7 +124,7 @@ export function OfflineViewer() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{titles[c.id] ?? m.label}</span>
                     <span className="text-xs text-muted">
-                      {m.label} · saved {fmtDate(c.savedAt)}
+                      {tr("documents.offline.viewer.savedOn", { type: m.label, date: fmtDate(c.savedAt) })}
                     </span>
                   </span>
                   <FileText className="size-4 text-muted" />

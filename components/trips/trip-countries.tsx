@@ -178,7 +178,7 @@ export function TripCountries({ stops, filter, onFilter, regions }: { stops: Cou
           )}
           {rows.length > shown && (
             <Button variant="secondary" onClick={() => setShown((n) => n + PAGE)} className="self-center">
-              {t("common.show")} {Math.min(PAGE, rows.length - shown)} more
+              {t("common.showMoreCount", { count: Math.min(PAGE, rows.length - shown) })}
               <span className="num text-muted">
                 {t("trips.countriesSection.shownOf", { shown, total: rows.length })}
               </span>

@@ -81,7 +81,7 @@ function Breakdown({ budget, currency }: { budget: BudgetSummary; currency: stri
               <span className="size-2.5 shrink-0 rounded-[3px]" style={{ background: g.color }} />
               <span className="min-w-0 flex-1 truncate">{g.label}</span>
               <span className="num whitespace-nowrap text-muted">
-                {money(g.planned)} {t("cities.list.estimatedShort")}{g.actual > 0 && <span className="text-ink"> · {money(g.actual)} spent</span>}
+                {money(g.planned)} {t("cities.list.estimatedShort")}{g.actual > 0 && <span className="text-ink"> · {t("dashboard.budget.spentShort", { amount: money(g.actual) })}</span>}
               </span>
             </li>
           ))}

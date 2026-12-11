@@ -58,10 +58,10 @@ function MergeDialog({ group, links, onOpenChange }: { group: PlaceVM[]; links: 
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="merge-confirm">
             <p className="text-sm">
               <span className="font-medium">
-                {t("settings.cleanup.merge")} {tr("units.places", { count: merging.length })} into {kept.name}?
+                {t("places.duplicates.confirmTitle", { count: merging.length, name: kept.name })}
               </span>{" "}
               <span className="text-muted">
-                {moving ? t("places.duplicateReview.theirPhotosMove", { moving }) : t("places.duplicateReview.theirPhotosMove2")}, and it keeps the furthest visit and best rating. This can&apos;t be undone.
+                {moving ? t("places.duplicates.confirmBody", { items: moving }) : t("places.duplicates.confirmBodyPhotos")}
               </span>
             </p>
             <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row">
@@ -99,7 +99,7 @@ function MergeDialog({ group, links, onOpenChange }: { group: PlaceVM[]; links: 
                   </span>
                 ) : null}
               </div>
-              <p className="mt-0.5 text-xs text-muted">{[linkCount(links[p.id]) || "Not linked to any stop or memory", p.address].filter(Boolean).join(" · ")}</p>
+              <p className="mt-0.5 text-xs text-muted">{[linkCount(links[p.id]) || t("places.duplicates.notLinked"), p.address].filter(Boolean).join(" · ")}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 <label className="flex min-h-9 items-center gap-2">
                   <input type="radio" name="merge-keep" checked={isKept} onChange={() => setKeep(p.id)} className="size-4 accent-[var(--accent)]" />

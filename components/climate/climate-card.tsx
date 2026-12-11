@@ -1,15 +1,16 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CloudOff, CloudSun, Droplets, Star, Wind, ChevronRight } from "lucide-react";
-import { CLIMATE_LABEL, climateKey, weatherFromCode, type ForecastDay, isBestMonth, MONTH_NAMES, monthsInStay, placeChartLabels, verdictForStay, verdictReason, type ChartLabelCandidate, type ClimateMonth } from "@/lib/climate";
+import { climateKey, weatherFromCode, type ForecastDay, isBestMonth, monthsInStay, placeChartLabels, verdictForStay, verdictReason, type ChartLabelCandidate, type ClimateMonth } from "@/lib/climate";
 import { useClimate, useForecast } from "@/hooks/use-climate";
 import { forecastForStay, forecastOn } from "@/lib/city-page";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Segmented, Skeleton } from "@/components/ui/misc";
 import { VerdictChip } from "./verdict-chip";
-import { fmtTemp } from "@/lib/format";
+import { fmtList, fmtTemp, monthNames } from "@/lib/format";
 
 const pct = (v: number, lo: number, hi: number) => ((v - lo) / (hi - lo)) * 100;
 /** Height of the temperature plot in px (the `h-36` below). The label layout works in pixels. */
@@ -115,7 +116,7 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
 
       <p className="mb-1.5 mt-3 text-xs text-muted">{t("climate.rainPerMonth")}</p>
       <div className="relative h-12 pl-9">
-        <span className="num absolute left-0 top-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">{Math.round(maxRain)} mm</span>
+        <span className="num absolute left-0 top-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">{tr("climate.rainAxisMax", { max: Math.round(maxRain) })}</span>
         <span className="num absolute bottom-0 left-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">{t("climate.rainAxisZero")}</span>
         <span className="absolute inset-x-0 bottom-0 ml-9 h-px bg-border" />
         <div className="absolute inset-y-0 left-9 right-0 grid grid-cols-12">
@@ -134,7 +135,7 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
       <div className="mt-1 grid grid-cols-12 pl-9" aria-hidden>
         {months.map((m) => (
           <span key={m.month} className={cn("flex flex-col items-center text-[11px] leading-tight", planned.includes(m.month) ? "font-semibold text-ink" : "text-muted")}>
-            {MONTH_NAMES[m.month - 1]![0]}
+            {monthNames("short")[m.month - 1]![0]}
             {isBestMonth(m) && <Star className="mt-0.5 size-2.5 fill-visited text-visited" />}
           </span>
         ))}
@@ -145,12 +146,12 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
           className="pointer-events-none absolute top-5 z-10 w-44 rounded-lg bg-ink px-2.5 py-1.5 text-xs text-bg shadow-lg"
           style={{ left: `clamp(0px, calc(${((on.month - 0.5) / 12) * 100}% - 88px + 14px), calc(100% - 176px))` }}
         >
-          <p className="font-semibold">{MONTH_NAMES[on.month - 1]}</p>
+          <p className="font-semibold">{monthNames()[on.month - 1]}</p>
           <p className="num">
-            {fmtTemp(on.tmin, { unit: false })} to {fmtTemp(on.tmax)}
+            {tr("climate.range", { min: fmtTemp(on.tmin, { unit: false }), max: fmtTemp(on.tmax) })}
           </p>
           <p className="num">
-            {Math.round(on.precip)} mm · {Math.round(on.wetDays)} wet days
+            {tr("climate.rainDays", { rain: Math.round(on.precip), wetDays: Math.round(on.wetDays) })}
           </p>
         </div>
       )}
@@ -171,7 +172,7 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
           <h2 className="flex items-center gap-2 text-xl font-semibold">
             <CloudSun className="size-5 text-accent" /> {t("climate.title")}
           </h2>
-          <p className="mt-0.5 text-xs text-muted">{CLIMATE_LABEL}</p>
+          <p className="mt-0.5 text-xs text-muted">{tr("climate.typical")}</p>
         </div>
         {extra ?? (verdict && <VerdictChip verdict={verdict.verdict} title={verdictReason(verdict.month)} />)}
       </div>
@@ -181,12 +182,12 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
           <div className="mt-3 flex flex-col gap-1 text-xs text-muted">
             {planned.length > 0 && (
               <p className="flex items-center gap-1.5">
-                <span aria-hidden className="h-4 w-3 shrink-0 rounded-[3px] bg-accent-soft" /> Your dates: {planned.map((m) => MONTH_NAMES[m - 1]!.slice(0, 3)).join(", ")}
+                <span aria-hidden className="h-4 w-3 shrink-0 rounded-[3px] bg-accent-soft" /> {tr("climate.yourDates", { months: fmtList(planned.map((m) => monthNames("short")[m - 1]!), "unit", "narrow") })}
               </p>
             )}
             {best.length > 0 && (
               <p className="flex items-center gap-1.5">
-                <Star className="size-2.5 fill-visited text-visited" /> Best months: {best.map((m) => MONTH_NAMES[m.month - 1]!.slice(0, 3)).join(", ")}
+                <Star className="size-2.5 fill-visited text-visited" /> {tr("climate.bestMonths", { months: fmtList(best.map((m) => monthNames("short")[m.month - 1]!), "unit", "narrow") })}
               </p>
             )}
           </div>
@@ -207,7 +208,7 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
               <tbody>
                 {months.map((m) => (
                   <tr key={m.month} className={cn("border-t border-border", planned.includes(m.month) && "font-semibold")}>
-                    <th scope="row" className="py-0.5 text-left font-[inherit]">{MONTH_NAMES[m.month - 1]!.slice(0, 3)}</th>
+                    <th scope="row" className="py-0.5 text-left font-[inherit]">{monthNames("short")[m.month - 1]}</th>
                     <td>{m.tmin}</td>
                     <td>{m.tmax}</td>
                     <td>{Math.round(m.precip)}</td>
@@ -259,7 +260,7 @@ export function ForecastList({ days, reachesTo }: { days: ForecastDay[]; reaches
           );
         })}
       </ul>
-      {reachesTo && <p className="mt-2 text-xs text-muted">The forecast reaches {fmtDate(reachesTo, "d MMM")}. Later days follow as they come into range.</p>}
+      {reachesTo && <p className="mt-2 text-xs text-muted">{tr("climate.forecastReaches", { date: fmtDate(reachesTo, "d MMM") })}</p>}
     </div>
   );
 }

@@ -64,7 +64,7 @@ export function NextDestinationCard({ destination }: { destination: NextDestinat
         <h2 className="flex items-center gap-2 text-xl font-semibold">
           <Plane className="size-5 text-accent" /> {t("dashboard.nextDestination.title")}
         </h2>
-        {destination && <p className="mt-0.5 truncate text-xs text-muted">Arriving {fmtDate(destination.arrive, "dd MMM")}</p>}
+        {destination && <p className="mt-0.5 truncate text-xs text-muted">{t("dashboard.nextDestination.arriving", { date: fmtDate(destination.arrive, "dd MMM") })}</p>}
       </div>
       <ul className="flex flex-col gap-2.5">
         {away && <ClockRow label={t("dashboard.nextDestination.localTime")} name={away.name} tz={away.tz} now={now} large />}
@@ -80,10 +80,13 @@ export function NextDestinationCard({ destination }: { destination: NextDestinat
       {destination?.facts && <GoodToKnowBlock info={destination.facts} />}
       {!destination && (
         <p className="border-t border-border pt-3 text-sm text-muted">
-          No upcoming destination.{" "}
-          <Link href="/itinerary" className="font-medium text-accent">
-            {t("dashboard.nextDestinationCard.openItinerary")}
-          </Link>
+          {t.rich("dashboard.nextDestination.none", {
+            link: (c) => (
+              <Link href="/itinerary" className="font-medium text-accent">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
       )}
     </section>

@@ -99,7 +99,7 @@ export function DocumentPreview({
       open
       onOpenChange={(o) => !o && onClose()}
       title={doc.title}
-      description={[meta.label, doc.reference_no, doc.expiry_date ? `Expires ${fmtDate(doc.expiry_date)}` : null].filter(Boolean).join(" · ")}
+      description={[meta.label, doc.reference_no, doc.expiry_date ? tr("documents.expiresOn", { date: fmtDate(doc.expiry_date) }) : null].filter(Boolean).join(" · ")}
       className="max-w-4xl"
       footer={
         doc.file_path && !locked ? (
@@ -151,7 +151,7 @@ export function DocumentPreview({
         {!locked && doc.notes && <p className="mt-4 whitespace-pre-wrap text-sm text-muted">{doc.notes}</p>}
         {doc.archived_at && (
           <p className="mt-4 flex items-center gap-2 rounded-xl bg-surface-2 p-3 text-sm text-muted">
-            <Archive className="size-4 shrink-0" /> Archived: replaced by a newer version on {fmtDate(doc.archived_at)}.
+            <Archive className="size-4 shrink-0" /> {tr("documents.replace.archivedNotice", { date: fmtDate(doc.archived_at) })}
             {doc.replaced_by && onOpenVersion && (
               <Button variant="link" size="sm" onClick={() => onOpenVersion(doc.replaced_by!)}>
                 {t("documents.replace.openCurrent")}
@@ -160,7 +160,7 @@ export function DocumentPreview({
           </p>
         )}
         {versions.length > 0 && (
-          <section aria-label="Versions" className="mt-4">
+          <section aria-label={tr("documents.replace.versions")} className="mt-4">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
               <History className="size-4 text-accent" /> {t("documents.replace.versions")}
             </h3>
@@ -344,7 +344,7 @@ export function DocumentsView({
       <PageHeader
         eyebrow={tx("nav.groupTrack")}
         title={tx("documents.emergency.documents")}
-        description={live.length ? `${tr("units.documents", { count: live.length })}${expiring ? ` · ${expiring} expiring soon` : ""} · private, opened by 5-minute links` : tx("documents.subtitle")}
+        description={live.length ? (expiring ? tr("documents.subtitleExpiring", { count: live.length, expiring }) : tr("documents.subtitleCount", { count: live.length })) : tx("documents.subtitle")}
         actions={
           <>
             <Button variant="secondary" onClick={() => setEmergency(true)}>
@@ -531,7 +531,7 @@ function DocumentCard({
   const validity = documentValidity(d, today);
   const tripChips = (link?.tripIds ?? []).map((id) => trips.find((t) => t.id === id)).filter((t): t is TripLite => Boolean(t));
   const bookings = link?.bookingIds.length ?? 0;
-  const facts = [d.file_path ? fmtSize(d.size_bytes) || "File" : "No file", d.page_count ? tr("units.pages", { count: d.page_count }) : null, bookings ? `Used by ${tr("units.bookings", { count: bookings })}` : null].filter(Boolean).join(" · ");
+  const facts = [d.file_path ? fmtSize(d.size_bytes) || tr("documents.card.file") : tr("documents.card.noFile"), d.page_count ? tr("units.pages", { count: d.page_count }) : null, bookings ? tr("documents.card.usedByBookings", { count: bookings }) : null].filter(Boolean).join(" · ");
   return (
     <div className={cn("card card-hover relative flex h-full flex-col gap-3 p-5", validity.level === "danger" && !d.archived_at && "border-danger/40", validity.level === "warning" && !d.archived_at && "border-planned/50", d.archived_at && "opacity-80")}>
       <button type="button" onClick={onOpen} className="absolute inset-0 rounded-[16px]" aria-label={tx("common.openNamed", { name: d.title })} />
@@ -589,7 +589,7 @@ function DocumentCard({
       <div className="mt-auto flex flex-col gap-1.5">
         {d.archived_at ? (
           <span className="flex items-center gap-1 text-xs text-muted">
-            <Archive className="size-3.5" /> Archived · replaced on {fmtDate(d.archived_at)}
+            <Archive className="size-3.5" /> {tr("documents.card.archivedOn", { date: fmtDate(d.archived_at) })}
           </span>
         ) : validity.text ? (
           <span className={cn("w-fit rounded-full px-2 py-0.5 text-xs font-medium", VALIDITY_TONE[validity.level])}>{validity.text}</span>

@@ -59,7 +59,7 @@ export function GenerateDaysButton({
     );
   }
 
-  const label = days.length ? "Generate missing days" : "Generate days";
+  const label = days.length ? tr("itinerary.generate.buttonMissing") : tr("itinerary.generate.button");
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -73,7 +73,7 @@ export function GenerateDaysButton({
             <div>
               <p className="font-semibold">{t("itinerary.generate.buttonMissing")}</p>
               <p className="mt-0.5 text-sm text-muted">
-                One day for each date from {fmtRange(country.arrive_date, country.depart_date)} that has none. Your {tr("units.days", { count: days.length })} and their stops stay as they are.
+                {tr("itinerary.generate.description", { range: fmtRange(country.arrive_date, country.depart_date), count: days.length })}
               </p>
             </div>
             {preview.tooLong ? (
@@ -82,7 +82,7 @@ export function GenerateDaysButton({
               <>
                 <div>
                   <p className="eyebrow mb-1.5">
-                    {tr("units.dates", { count: preview.dates.length })} to add
+                    {tr("itinerary.generate.toAdd", { count: preview.dates.length })}
                   </p>
                   <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto" aria-label={t("itinerary.generate.datesToAdd")}>
                     {preview.dates.map((d) => (

@@ -389,7 +389,7 @@ export function ItineraryPlanner({
         const f = forecasts[key]?.find((x) => x.date === date);
         const m = climate.data[key]?.find((x) => x.month === Number(date.slice(5, 7)));
         if (f) weather = { ...weatherFromCode(f.code), tmax: f.tmax, tmin: f.tmin, typical: false };
-        else if (m) weather = { ...weatherFromCode(m.precip > 60 ? 61 : 2), label: "Typical", tmax: m.tmax, tmin: m.tmin, typical: true };
+        else if (m) weather = { ...weatherFromCode(m.precip > 60 ? 61 : 2), label: tr("itinerary.dayInfo.typicalLabel"), tmax: m.tmax, tmin: m.tmin, typical: true };
       }
       const sun = sunTimes(city?.lat, city?.lng, date, city?.timezone);
       const entries = plans.get(d.id) ?? [];
@@ -398,11 +398,11 @@ export function ItineraryPlanner({
       const walk = timing.get(d.id)?.walkMeters ?? 0;
       return {
         weather,
-        sun: sun ? ("polar" in sun ? (sun.polar === "day" ? "Sun all day" : "No sunrise") : `${sun.sunrise}–${sun.sunset}`) : null,
+        sun: sun ? ("polar" in sun ? (sun.polar === "day" ? tr("itinerary.dayInfo.sunAllDay") : tr("itinerary.dayInfo.noSunrise")) : `${sun.sunrise}–${sun.sunset}`) : null,
         cost: cost
           ? {
               text: `≈ ${formatBase(cost.total, baseCurrency)}`,
-              detail: [cost.tickets > 0 ? `Tickets ${formatBase(cost.tickets, baseCurrency)}` : null, cost.food !== null ? `food ${formatBase(cost.food, baseCurrency)}` : null, cost.missing ? `${cost.missing} without a rate` : null].filter(Boolean).join(" · "),
+              detail: [cost.tickets > 0 ? tr("itinerary.dayInfo.tickets", { amount: formatBase(cost.tickets, baseCurrency) }) : null, cost.food !== null ? tr("itinerary.dayInfo.food", { amount: formatBase(cost.food, baseCurrency) }) : null, cost.missing ? tr("itinerary.dayInfo.withoutRate", { count: cost.missing }) : null].filter(Boolean).join(" · "),
             }
           : null,
         walk: walk >= 100 ? walkLabel(walk) : null,
@@ -874,11 +874,11 @@ export function ItineraryPlanner({
                     {selectedDay ? ` · ${[selectedDay.date ? fmtDate(selectedDay.date, "EEE dd MMM") : null, travelFor(selectedDay)?.label ?? selectedCity?.name].filter(Boolean).join(" · ")}` : ""}
                   </p>
                   <p className="truncate font-display text-lg font-semibold">
-                    {selectedDay ? `Day ${selectedDay.day_number}${selectedDay.title ? ` · ${selectedDay.title}` : ""}` : tx("itinerary.selectDay")}
+                    {selectedDay ? `${tr("itinerary.day.number", { number: selectedDay.day_number })}${selectedDay.title ? ` · ${selectedDay.title}` : ""}` : tx("itinerary.selectDay")}
                   </p>
                   {selectedDay && (
                     <p className="text-xs tabular-nums text-muted" data-testid="map-count">
-                      {tr("units.stops", { count: selectedEntries.length })} · {markers.length} on map
+                      {tr("itinerary.mapCount", { stops: selectedEntries.length, mapped: markers.length })}
                     </p>
                   )}
                 </div>

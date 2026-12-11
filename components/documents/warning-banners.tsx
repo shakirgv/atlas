@@ -94,7 +94,7 @@ export function WarningBanners({ warnings }: { warnings: DocWarning[] }) {
         <div className="rounded-xl bg-surface-2 text-xs text-muted">
           <button type="button" onClick={() => setDreamOpen((o) => !o)} aria-expanded={dreamOpen} className="flex w-full items-center gap-2 px-3 py-2 text-left">
             <Info className="size-3.5 shrink-0" />
-            <span className="flex-1">Dream trips ({tr("units.notes", { count: dream.length })})</span>
+            <span className="flex-1">{tr("documents.warnings.dreamNotes", { count: dream.length })}</span>
             <ChevronDown className={cn("size-3.5 transition-transform", dreamOpen && "rotate-180")} />
           </button>
           {dreamOpen && (

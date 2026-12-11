@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -69,7 +70,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const [theme, setTheme] = useState<ExportTheme>("dark");
   const [framing, setFraming] = useState<Framing>("trip");
   const [scale, setScale] = useState(2);
-  const [title, setTitle] = useState(active?.title ?? "My travels");
+  const [title, setTitle] = useState(active?.title ?? tr("map.export.myTravels"));
   const [touchedTitle, setTouchedTitle] = useState(false);
   const [show, setShow] = useState<PosterShow>({ ...EXPORT_PRESETS.detailed.layers, dream: Boolean(active?.dream), stats: true, legend: true, dates: true, cityList: true, tripStats: true, photos: true });
   const preset = exportPresetFor(show);
@@ -129,7 +130,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const name = `${fileSlug(title, "atlas-map")}-${template}-${(isVideo ? videoShape : aspect).replace(":", "x")}`;
 
   const canVideo = Boolean(active) && (active?.legs.some((l) => l.from.lat != null && l.to.lat != null) ?? false);
-  const videoBlocked = !format ? "This browser can't export video. Try Chrome, Edge or Safari." : !active ? "Pick one trip: the video flies its route." : !canVideo ? "This trip has no route to fly yet. Add cities with places on the map." : null;
+  const videoBlocked = !format ? tr("map.export.videoUnsupported") : !active ? tr("map.export.pickOneTrip") : !canVideo ? tr("map.export.noRouteToFly") : null;
 
   const render = async () => {
     if (!svg.current) throw new Error(tx("map.export.previewNotReady"));

@@ -122,7 +122,7 @@ export function JumpToDay({ days, cityName, selected, onJump }: { days: Itinerar
                         {d.date ? fmtDate(d.date, "EEE, dd MMM") : t("itinerary.day.number", { number: d.day_number })}
                         {d.date === today && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">{t("common.todayBadge")}</span>}
                       </span>
-                      <span className="truncate text-xs text-muted">{[city ?? "No city", d.title].filter(Boolean).join(" · ")}</span>
+                      <span className="truncate text-xs text-muted">{[city ?? tr("itinerary.day.noCity"), d.title].filter(Boolean).join(" · ")}</span>
                     </span>
                   </CommandItem>
                 );

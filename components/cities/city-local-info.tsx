@@ -133,10 +133,10 @@ export function CityLocalInfo({ cityId, cityName, info, notes }: { cityId: strin
   return (
     <div className="flex flex-col gap-6" data-testid="city-local-info">
       <SectionCard icon={Bus} title={t("cities.localInfo.gettingAround")}>
-        {text("transit", "Public transport", `e.g. ${cityName} metro`, true)}
-        {text("payment", "Card or ticket", "The payment card or ticket to buy")}
-        {text("taxi", "Taxi app", "Which app works here")}
-        {text("walking", "Walking", "Walkable areas, distances", true)}
+        {text("transit", t("cities.localInfo.publicTransport"), t("cities.localInfo.publicTransportPlaceholder", { city: cityName }), true)}
+        {text("payment", t("cities.localInfo.card"), t("cities.localInfo.cardPlaceholder"))}
+        {text("taxi", t("cities.localInfo.taxi"), t("cities.localInfo.taxiPlaceholder"))}
+        {text("walking", t("cities.localInfo.walking"), t("cities.localInfo.walkingPlaceholder"), true)}
       </SectionCard>
 
       <SectionCard icon={MapIcon} title={t("cities.localInfo.neighbourhoods")}>
@@ -166,12 +166,12 @@ export function CityLocalInfo({ cityId, cityName, info, notes }: { cityId: strin
       </SectionCard>
 
       <SectionCard icon={ShieldAlert} title={t("cities.localInfo.safety")}>
-        {text("safety", "Notes", "Scams to avoid, tipping, dress, customs", true)}
+        {text("safety", t("cities.localInfo.safetyNotes"), t("cities.localInfo.safetyPlaceholder"), true)}
       </SectionCard>
 
       <SectionCard icon={Link2} title={t("cities.localInfo.links")}>
-        {link("tourism_url", "Official tourism site", "https://")}
-        {link("transit_map_url", "Transit map", "https://")}
+        {link("tourism_url", t("cities.localInfo.tourismSite"), "https://")}
+        {link("transit_map_url", t("cities.localInfo.transitMap"), "https://")}
       </SectionCard>
     </div>
   );

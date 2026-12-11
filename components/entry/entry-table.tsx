@@ -278,7 +278,7 @@ export function EntryTableRow({ r, showTrip, checked, onCheck, suggestion }: { r
         {suggestion && (
           <Tooltip content={suggestionSourceText(suggestion)}>
             <span tabIndex={0} className="relative z-10 block truncate text-xs text-muted outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              Suggested: {suggestionText(suggestion)} <span className="sr-only">{suggestionSourceText(suggestion)}</span>
+              {tr("entry.table.suggested", { requirement: suggestionText(suggestion) })} <span className="sr-only">{suggestionSourceText(suggestion)}</span>
             </span>
           </Tooltip>
         )}

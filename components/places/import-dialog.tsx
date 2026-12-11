@@ -178,9 +178,9 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     >
       {summary ? (
         <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-4 text-sm" role="status" data-testid="import-summary">
-          <p className="text-base font-semibold">{tr("units.places", { count: summary.imported })} imported</p>
-          <p className="text-muted">{tr("units.places", { count: summary.skippedDuplicates })} skipped as duplicates</p>
-          <p className="text-muted">{tr("units.places", { count: summary.withoutPin })} need a location. Open them in Places with the Missing pin filter.</p>
+          <p className="text-base font-semibold">{tr("places.import.summaryImported", { count: summary.imported })}</p>
+          <p className="text-muted">{tr("places.import.summarySkipped", { count: summary.skippedDuplicates })}</p>
+          <p className="text-muted">{tr("places.import.summaryNeedLocation", { count: summary.withoutPin })}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
@@ -210,7 +210,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               </div>
               {truncated && <p className="text-xs text-muted">{t("places.import.truncated", { max: MAX_IMPORT_ROWS })}</p>}
               <p className="text-xs text-muted" data-testid="import-counts">
-                {tr("units.rows", { count: rows.length })} · {chosen.length} selected · {dupCount} already saved · {missingCount} without a location. Looking up locations sends only the title and the city name to the search service.
+                {tr("places.import.counts", { rows: rows.length, selected: chosen.length, duplicates: dupCount, missing: missingCount })}
               </p>
               <div className="max-h-[50vh] overflow-auto rounded-xl border border-border">
                 <table className="w-full min-w-[640px] text-sm">
@@ -262,10 +262,10 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               </div>
               {rows.length > shown && (
                 <Button variant="secondary" className="self-center" onClick={() => setShown((n) => n + PAGE)}>
-                  {t("common.show")} {Math.min(PAGE, rows.length - shown)} more
+                  {t("places.import.showMore", { count: Math.min(PAGE, rows.length - shown) })}
                 </Button>
               )}
-              {rows.some((r) => !r.cityId) && <p className="text-xs text-muted">Rows without a city can&apos;t be imported until you pick one{defaultCity ? "" : ", or choose a city above"}. {cityName(defaultCity) && t("places.import.usingCity", { city: cityName(defaultCity) })}</p>}
+              {rows.some((r) => !r.cityId) && <p className="text-xs text-muted">{defaultCity ? tr("places.import.needCityPick") : tr("places.import.needCity")} {cityName(defaultCity) && t("places.import.usingCity", { city: cityName(defaultCity) })}</p>}
             </>
           )}
         </div>

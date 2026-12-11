@@ -143,7 +143,7 @@ export function TripJournal({
           const newDay = i === 0 || entries[i - 1]!.memory.date !== m.date;
           return (
             <article key={m.id} className={cn("print-break", i > 0 && "mt-8 border-t border-[#E7E1D6] pt-6")}>
-              {newDay && <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${muted}`}>{[dayNumber ? `Day ${dayNumber}` : null, city, fmtDate(m.date, "EEEE, d MMMM yyyy")].filter(Boolean).join(" · ")}</p>}
+              {newDay && <p className={`text-xs font-semibold uppercase tracking-[0.18em] ${muted}`}>{[dayNumber ? tr("memories.journal.dayLine", { day: dayNumber }) : null, city, fmtDate(m.date, "EEEE, d MMMM yyyy")].filter(Boolean).join(" · ")}</p>}
               {m.title && <h3 className="mt-1 font-display text-[22px] font-semibold leading-snug">{m.title}</h3>}
               {(m.mood || weather) && (
                 <p className={`mt-0.5 flex items-center gap-1 text-xs ${muted}`}>

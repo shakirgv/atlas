@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { Moon, PenLine } from "lucide-react";
@@ -51,7 +52,7 @@ export function DailyPrompt({ days, className, at = "19:00" }: { days: PromptDay
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="text-lg font-semibold leading-tight">{promptTitle(day)}</h2>
-          <p className="text-sm text-muted">{day.dayTitle ? `${day.dayTitle} · ` : ""}Write a few lines while it&rsquo;s fresh.</p>
+          <p className="text-sm text-muted">{day.dayTitle ? tr("memories.prompt.hintTitled", { title: day.dayTitle }) : tr("memories.prompt.hint")}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={skip} disabled={pending}>
