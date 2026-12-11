@@ -67,8 +67,8 @@ export function MemoryFilterBar({
     <div className="flex flex-col gap-2" role="search" aria-label={tx("memories.filter.label")}>
       <div className="flex flex-wrap gap-2">
         <div className="relative min-w-full flex-1 sm:min-w-52">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input type="search" value={filters.q} onChange={(e) => onChange({ ...filters, q: e.target.value })} placeholder={tx("memories.filter.searchPlaceholder")} aria-label={tx("memories.filter.search")} className="pl-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input type="search" value={filters.q} onChange={(e) => onChange({ ...filters, q: e.target.value })} placeholder={tx("memories.filter.searchPlaceholder")} aria-label={tx("memories.filter.search")} className="ps-9" />
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
           {trips.length > 1 && <FilterPick value={filters.trip} onChange={(trip) => onChange({ ...filters, trip })} options={trips.map((t) => ({ value: t.id, label: t.title, count: 0 }))} all={tx("memories.filter.allTrips")} label={tx("memories.filter.trip")} className="sm:w-44" />}

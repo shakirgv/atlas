@@ -41,7 +41,7 @@ export function ShoppingList() {
               <section key={c} className="card p-4" aria-label={c}>
                 <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold">
                   <Icon className="size-4 text-muted" aria-hidden /> {c}
-                  <span className="num ml-auto text-xs font-medium text-muted">{list.length}</span>
+                  <span className="num ms-auto text-xs font-medium text-muted">{list.length}</span>
                 </h2>
                 <ul className="flex flex-col">
                   {list.map((i) => {
@@ -51,7 +51,7 @@ export function ShoppingList() {
                         <Checkbox id={`buy-${i.id}`} checked={false} onCheckedChange={() => setState([i.id], "ready")} />
                         <label htmlFor={`buy-${i.id}`} className="flex-1 cursor-pointer text-sm">
                           {x.name}
-                          {x.quantity > 1 && <span className="num ml-1 text-muted">×{x.quantity}</span>}
+                          {x.quantity > 1 && <span className="num ms-1 text-muted">×{x.quantity}</span>}
                           {x.note && <span className="block text-xs text-muted">{x.note}</span>}
                         </label>
                       </li>

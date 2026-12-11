@@ -89,7 +89,7 @@ function JourneyHeader({ plan }: { plan: JetLagPlan }) {
       <span className="min-w-0 font-medium">{routeText(plan)}</span>
       <span className="text-sm text-muted">{fmtDate(localDate(plan.chain.depart, plan.chain.fromTz), "d MMM")}</span>
       <ShiftChip shift={plan.shift} />
-      <span className="ml-auto inline-flex h-6 items-center rounded-full bg-visited-soft px-2 text-xs font-medium">{t("jetlag.card.noAdjustment")}</span>
+      <span className="ms-auto inline-flex h-6 items-center rounded-full bg-visited-soft px-2 text-xs font-medium">{t("jetlag.card.noAdjustment")}</span>
     </div>
   );
 }
@@ -100,11 +100,11 @@ function Journey({ plan, open, onToggle, tripId, dayDates }: { plan: Plan; open:
   const panel = `jetlag-${keyOf(plan)}`;
   return (
     <div>
-      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panel} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 text-left hover:bg-surface-2/60 sm:px-4">
+      <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={panel} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 text-start hover:bg-surface-2/60 sm:px-4">
         <span className="min-w-0 font-medium">{routeText(plan)}</span>
         <span className="text-sm text-muted">{fmtDate(localDate(plan.chain.depart, plan.chain.fromTz), "d MMM")}</span>
         <ShiftChip shift={plan.shift} />
-        <span className="ml-auto flex items-center gap-2 text-xs text-muted">
+        <span className="ms-auto flex items-center gap-2 text-xs text-muted">
           <span className="max-sm:hidden">
             {tr("jetlag.card.summary", { before: pre, after: post })}
           </span>
@@ -165,7 +165,7 @@ function Nights({ plan, tz, otherTz }: { plan: Plan; tz: string; otherTz: string
   const all: Piece[] = plan.days.flatMap((d) => d.blocks.filter((b): b is Piece => b.kind === "sleep" || b.kind === "light_seek" || b.kind === "light_avoid"));
   return (
     <div className="flex flex-col">
-      <div className="ml-[92px] flex justify-between pb-1 text-[10px] text-muted tabular-nums sm:ml-[112px]" aria-hidden>
+      <div className="ms-[92px] flex justify-between pb-1 text-[10px] text-muted tabular-nums sm:ms-[112px]" aria-hidden>
         {AXIS.map((h, i) => (
           <span key={i}>{h}</span>
         ))}
@@ -226,7 +226,7 @@ function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[];
         )}
       </div>
       <p className="text-xs text-muted tabular-nums">
-        <Coffee className="mr-1 inline size-3 text-danger" aria-hidden />
+        <Coffee className="me-1 inline size-3 text-danger" aria-hidden />
         {tr("jetlag.card.coffeeUntil", { time: t(day.caffeineCutoff) })} · <MoonStar className="mx-1 inline size-3" aria-hidden />
         {tx("jetlag.card.bed")} {t(day.bed)} <span className="opacity-70">({hhmm(day.bed, otherTz)} {zoneCity(otherTz)})</span> · <Sun className="mx-1 inline size-3 text-[#D9822B]" aria-hidden />
         {tr("jetlag.card.upAt", { time: t(up) })} <span className="opacity-70">({hhmm(up, otherTz)} {zoneCity(otherTz)})</span>
@@ -255,7 +255,7 @@ function FlightLine({ plan, day, tz }: { plan: Plan; day: PlanDay; tz: string })
             <Plane className="size-3.5 text-[#4B7BA8]" aria-hidden />
             <span className="font-medium">
               {hhmm(dep, tz)} → {hhmm(arr, tz)}
-              {days > 0 ? <sup className="ml-0.5 text-[10px]">+{days}</sup> : null}
+              {days > 0 ? <sup className="ms-0.5 text-[10px]">+{days}</sup> : null}
             </span>
             <span className="text-xs text-muted">
               {l.fromLabel} → {l.toLabel}

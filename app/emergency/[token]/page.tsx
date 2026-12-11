@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { FileText, ShieldAlert, ShieldCheck } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
+import { FooterLanguageSwitcher } from "@/components/i18n/language-switcher";
 import { fmtDate } from "@/lib/dates";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
 import { createAdminClient, isSharingEnabled } from "@/lib/supabase/admin";
@@ -11,12 +12,17 @@ import { emergencyCookie, findEmergencyLink, sessionValid } from "@/lib/server/e
 import { normalizeDocumentType } from "@/lib/types";
 import { EmergencyCodeForm } from "./code-form";
 
-export const metadata: Metadata = { title: { absolute: `Emergency documents · ${APP_NAME}` }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+/** In the visitor's language (the proxy marks this page as viewer-locale); never indexed. */
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return { title: { absolute: `${t("documents.emergency.visitor.pageTitle")} · ${APP_NAME}` }, robots: { index: false, follow: false }, referrer: "no-referrer" };
+}
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-bg px-4 py-10">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-bg px-4 py-10">
       <div className="card flex w-full max-w-md flex-col gap-5 p-6">{children}</div>
+      <FooterLanguageSwitcher className="mt-4" />
     </main>
   );
 }

@@ -15,7 +15,7 @@ export type ScopeOption = { key: ScopeKey; name: string; flag: string; countryCo
 
 function Row({ checked, onToggle, children }: { checked: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" role="checkbox" aria-checked={checked} onClick={onToggle} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm hover:bg-ink/5 dark:hover:bg-white/5">
+    <button type="button" role="checkbox" aria-checked={checked} onClick={onToggle} className="flex min-h-9 w-full items-center gap-2 rounded-lg px-2 text-start text-sm hover:bg-ink/5 dark:hover:bg-white/5">
       <span className={cn("grid size-4 shrink-0 place-items-center rounded border", checked ? "border-ink bg-ink text-bg" : "border-border")}>{checked && <Check className="size-3" />}</span>
       {children}
     </button>
@@ -51,8 +51,8 @@ export function ScopeFilter({ options, value, onChange, className }: { options: 
       </PopoverTrigger>
       <PopoverContent align="start" className="flex w-72 flex-col gap-2 p-2">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="pl-9" aria-label={t("budget.capsCard.search")} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="ps-9" aria-label={t("budget.capsCard.search")} />
         </div>
         <div className="flex max-h-80 flex-col overflow-y-auto">
           {pseudo.map((k) => (
@@ -68,7 +68,7 @@ export function ScopeFilter({ options, value, onChange, className }: { options: 
                   <button
                     type="button"
                     onClick={() => onChange(new Set(all ? [...value].filter((k) => !g.items.some((o) => o.key === k)) : [...value, ...g.items.map((o) => o.key)]))}
-                    className="flex items-center justify-between px-2 py-1 text-left text-[11px] font-semibold uppercase tracking-wide text-muted hover:text-ink"
+                    className="flex items-center justify-between px-2 py-1 text-start text-[11px] font-semibold uppercase tracking-wide text-muted hover:text-ink"
                   >
                     {g.name}
                     <span className="font-normal normal-case tracking-normal">{all ? t("budget.scopes.clear") : t("common.all")}</span>

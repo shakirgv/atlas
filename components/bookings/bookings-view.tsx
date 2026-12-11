@@ -198,17 +198,17 @@ export function BookingsView({
         <>
           <div className="flex flex-col gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
               <Input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && setQuery("")}
                 placeholder={tx("bookings.search.placeholder")}
                 aria-label={tx("bookings.search.label")}
-                className="pl-9 pr-9"
+                className="ps-9 pe-9"
               />
               {query ? (
-                <button type="button" onClick={() => setQuery("")} aria-label={tx("bookings.search.clear")} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink [&_svg]:size-4">
+                <button type="button" onClick={() => setQuery("")} aria-label={tx("bookings.search.clear")} className="absolute end-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink [&_svg]:size-4">
                   <X />
                 </button>
               ) : null}
@@ -236,7 +236,7 @@ export function BookingsView({
                 </label>
               ) : null}
               <Segmented
-                className="ml-auto"
+                className="ms-auto"
                 value={mode}
                 onChange={setMode}
                 options={[
@@ -281,7 +281,7 @@ export function BookingsView({
                       disabled={searching}
                       aria-expanded={open}
                       aria-controls={panel}
-                      className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-left disabled:cursor-default"
+                      className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-4 py-3 text-start disabled:cursor-default"
                     >
                       <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", !open && "-rotate-90")} aria-hidden />
                       <span className="shrink-0 text-lg font-semibold">{day === "No date" ? tr("common.noDate") : fmtDate(day, "EEEE, dd MMM yyyy")}</span>
@@ -343,7 +343,7 @@ function AttachmentPicker({ view, onPick, onClose }: { view: BookingView; onPick
           const Icon = (DOCUMENT_TYPE_META[a.type as DocumentType] ?? DOCUMENT_TYPE_META.other).icon;
           return (
             <li key={a.id}>
-              <button type="button" onClick={() => onPick(a.id)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-surface-2">
+              <button type="button" onClick={() => onPick(a.id)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start text-sm hover:bg-surface-2">
                 <Icon className="size-4 shrink-0 text-accent" />
                 <span className="min-w-0 flex-1 truncate font-medium">{a.title}</span>
                 {!a.hasFile ? <span className="text-xs text-muted">{t("bookings.noFile")}</span> : null}

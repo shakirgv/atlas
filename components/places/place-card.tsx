@@ -56,22 +56,22 @@ export function PlaceCard({ place: p, cost, size, days, dayChoices, onAddToDay, 
       aria-pressed={selectMode ? selected : undefined}
       onClick={(e) => onActivate(e)}
       onKeyDown={(e) => e.key === "Enter" && onActivate(e)}
-      className={cn("card card-hover relative block cursor-pointer overflow-hidden text-left", selected && "ring-2 ring-accent")}
+      className={cn("card card-hover relative block cursor-pointer overflow-hidden text-start", selected && "ring-2 ring-accent")}
     >
       {selectMode && (
-        <span className={cn("absolute left-2.5 top-2.5 z-10 grid size-6 place-items-center rounded-full border-2 border-white shadow", selected ? "bg-accent text-white" : "bg-black/40 text-transparent")} aria-hidden>
+        <span className={cn("absolute start-2.5 top-2.5 z-10 grid size-6 place-items-center rounded-full border-2 border-white shadow", selected ? "bg-accent text-white" : "bg-black/40 text-transparent")} aria-hidden>
           <Check className="size-3.5" />
         </span>
       )}
       <Cover src={p.cover_url} alt={p.name} seed={p.id} icon={m.icon} className={small ? "aspect-[3/2]" : "aspect-[4/3]"}>
         <div className="photo-gradient absolute inset-0" />
         {!small && (
-          <div className={cn("absolute inset-x-3 top-3 flex items-start justify-between", selectMode && "pl-8")}>
+          <div className={cn("absolute inset-x-3 top-3 flex items-start justify-between", selectMode && "ps-8")}>
             {p.country_code ? <FlagChip code={p.country_code} size="sm" onPhoto /> : <span />}
             <PlaceStatusChip status={p.status as PlaceStatus} onPhoto size="sm" />
           </div>
         )}
-        {small && p.must_see && <Heart className="absolute right-2 top-2 size-4 fill-accent text-accent drop-shadow" aria-label={t("places.dialog.mustSee")} />}
+        {small && p.must_see && <Heart className="absolute end-2 top-2 size-4 fill-accent text-accent drop-shadow" aria-label={t("places.dialog.mustSee")} />}
         <div className={cn("absolute text-white", small ? "inset-x-2.5 bottom-2" : "inset-x-3.5 bottom-3")}>
           {!small && (
             <p className="flex items-center gap-1.5 text-xs text-white/85">

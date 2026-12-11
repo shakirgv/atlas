@@ -42,7 +42,7 @@ export function OnThisDay({ items }: { items: OnThisDayItem[] }) {
       <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold">
         <History className="size-5 text-accent" /> {t("dashboard.onThisDay")}
         {items.length > 1 && (
-          <span className="ml-auto flex gap-1">
+          <span className="ms-auto flex gap-1">
             <button type="button" onClick={() => step(-1)} aria-label={t("dashboard.onThisDayPrevious")} className="grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5">
               <ChevronLeft className="size-4" />
             </button>
@@ -58,7 +58,7 @@ export function OnThisDay({ items }: { items: OnThisDayItem[] }) {
             {body}
           </Link>
         ) : (
-          <button type="button" onClick={() => setViewer(photos.findIndex((p) => p.id === i.id))} className="block w-full text-left">
+          <button type="button" onClick={() => setViewer(photos.findIndex((p) => p.id === i.id))} className="block w-full text-start">
             {body}
           </button>
         )}

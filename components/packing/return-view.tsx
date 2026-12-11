@@ -32,7 +32,7 @@ export function ReturnView() {
       <div className="card p-5">
         <div className="mb-2 flex items-baseline justify-between">
           <span className="font-display text-xl font-semibold">
-            <Undo2 className="mr-1.5 inline size-4" aria-hidden />
+            <Undo2 className="me-1.5 inline size-4" aria-hidden />
             {t.rich("packing.returnTrip.percentPackedHome", { percent: total ? Math.round((done / total) * 100) : 0, strong: (c) => <span className="num">{c}</span> })}
           </span>
           <span className="num text-sm text-muted">
@@ -74,7 +74,7 @@ export function ReturnView() {
             <section key={c} className="card p-4" aria-label={c}>
               <h2 className="mb-2 flex items-center gap-2 text-lg font-semibold">
                 <Icon className="size-4 text-muted" aria-hidden /> {c}
-                <span className="num ml-auto text-xs font-medium text-muted">
+                <span className="num ms-auto text-xs font-medium text-muted">
                   {n}/{list.length}
                 </span>
               </h2>
@@ -86,7 +86,7 @@ export function ReturnView() {
                       <Checkbox id={`rt-${i.id}`} checked={x.returnPacked} disabled={!data.ready} onCheckedChange={(v) => setReturn([i.id], Boolean(v))} />
                       <label htmlFor={`rt-${i.id}`} className={cn("flex-1 cursor-pointer text-sm", x.returnPacked && "text-muted line-through")}>
                         {x.name}
-                        {x.quantity > 1 && <span className="num ml-1 text-muted">×{x.quantity}</span>}
+                        {x.quantity > 1 && <span className="num ms-1 text-muted">×{x.quantity}</span>}
                       </label>
                     </li>
                   );

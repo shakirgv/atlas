@@ -283,7 +283,7 @@ export function MemoriesView({
                   return (
                     <section key={key} aria-label={label}>
                       <h2 className="sticky top-16 z-10 -mx-1 bg-bg/85 px-1 py-1.5 backdrop-blur md:top-[72px]">
-                        <button type="button" onClick={() => toggleGroup(key)} aria-expanded={open} className="flex w-full items-center gap-2 text-left">
+                        <button type="button" onClick={() => toggleGroup(key)} aria-expanded={open} className="flex w-full items-center gap-2 text-start">
                           <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform", !open && "-rotate-90")} />
                           <span className="text-[26px] font-semibold">{label}</span>
                           <span className="num text-sm font-normal text-muted">
@@ -383,12 +383,12 @@ function GalleryTile({ item, city, onOpen }: { item: ViewerItem; city: string | 
     <div className="relative">
       <button type="button" onClick={onOpen} className="group relative block w-full overflow-hidden rounded-xl bg-surface-2" style={{ aspectRatio: ratio }} aria-label={t("memories.openPhotoFrom", { memory: memory.title ?? fmtDate(memory.date) })}>
         {(photo.medium_url ?? photo.thumb_url) && <img src={(photo.medium_url ?? photo.thumb_url)!} alt={photo.caption ?? memory.title ?? ""} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-left text-white">
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-start text-white">
           <span className="block truncate text-[13px] font-medium">{photo.caption ?? memory.title ?? fmtDate(memory.date)}</span>
-          <span className="block truncate pr-5 text-[11px] text-white/80">{[fmtDate(label.date, "d MMM yyyy"), label.place].filter(Boolean).join(" · ")}</span>
+          <span className="block truncate pe-5 text-[11px] text-white/80">{[fmtDate(label.date, "d MMM yyyy"), label.place].filter(Boolean).join(" · ")}</span>
         </span>
       </button>
-      {label.exifDiffers && label.exifDate && <PhotoDateMark exifDate={label.exifDate} className="absolute bottom-2 right-2 grid size-4 place-items-center rounded-full bg-white/25 text-white backdrop-blur" />}
+      {label.exifDiffers && label.exifDate && <PhotoDateMark exifDate={label.exifDate} className="absolute bottom-2 end-2 grid size-4 place-items-center rounded-full bg-white/25 text-white backdrop-blur" />}
     </div>
   );
 }

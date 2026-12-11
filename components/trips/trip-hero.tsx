@@ -119,7 +119,7 @@ export function TripHero({
             {map || caption ? (
               <figure className="w-full max-w-64 shrink-0 md:max-w-72">
                 {map ? <div className="overflow-hidden rounded-xl shadow-lg ring-1 ring-white/25">{map}</div> : null}
-                {caption ? <figcaption className="num mt-2 text-sm font-semibold md:text-right">{caption}</figcaption> : null}
+                {caption ? <figcaption className="num mt-2 text-sm font-semibold md:text-end">{caption}</figcaption> : null}
               </figure>
             ) : null}
           </div>

@@ -106,7 +106,7 @@ export function ShareListButton({ variant, shopping }: { variant?: "status"; sho
           <Button variant="secondary" size="sm" className="rounded-r-none" onClick={() => copy(data.share!.token)}>
             <Check /> {t("packing.share.copy")}
           </Button>
-          <Button variant="secondary" size="sm" className="rounded-l-none border-l-0 px-2" onClick={() => setOpen(true)} aria-label={t("packing.share.options")}>
+          <Button variant="secondary" size="sm" className="rounded-l-none border-s-0 px-2" onClick={() => setOpen(true)} aria-label={t("packing.share.options")}>
             <Share2 />
           </Button>
         </div>

@@ -19,11 +19,11 @@ export function CapBar({ spent, planned, cap, className }: { spent: number; plan
   const b = capBar({ spent, planned, cap });
   return (
     <div className={cn("relative h-2.5 w-full rounded-full bg-ink/8 dark:bg-white/8", className)} role="img" aria-label={`${Math.round(b.spent)}% spent, ${Math.round(b.planned)}% planned${b.over ? ", over the cap" : ""}`}>
-      <div className="absolute inset-y-0 left-0 flex w-full overflow-hidden rounded-full">
+      <div className="absolute inset-y-0 start-0 flex w-full overflow-hidden rounded-full">
         <span className="h-full shrink-0" style={{ width: `${b.spent}%`, background: "var(--visited)" }} />
         <span className="h-full shrink-0" style={{ width: `${b.planned}%`, background: "color-mix(in srgb, var(--planned) 55%, transparent)" }} />
       </div>
-      {b.over && b.overFrom !== null && <span className="absolute inset-y-0 right-0 rounded-r-full bg-danger" style={{ left: `${b.overFrom}%` }} />}
+      {b.over && b.overFrom !== null && <span className="absolute inset-y-0 end-0 rounded-r-full bg-danger" style={{ left: `${b.overFrom}%` }} />}
       {b.marker !== null && <span className="absolute -inset-y-1 w-0.5 rounded-full bg-ink" style={{ left: `calc(${b.marker}% - 1px)` }} aria-hidden />}
     </div>
   );
@@ -35,7 +35,7 @@ export function CapLine({ s, currency }: { s: Pick<ScopeTotals, "spent" | "plann
   return (
     <span className="num text-xs text-muted">
       {tr("budget.capsCard.capLine", { spent: money(s.spent), planned: money(s.planned), cap: money(s.cap) })}
-      {s.over > 0 && <span className="ml-1.5 font-semibold text-danger">{tr("budget.capsCard.over", { amount: money(s.over) })}</span>}
+      {s.over > 0 && <span className="ms-1.5 font-semibold text-danger">{tr("budget.capsCard.over", { amount: money(s.over) })}</span>}
     </span>
   );
 }
@@ -141,14 +141,14 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
           {(big || caps.rows.length > TOP_COUNTRIES) && (
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-40 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="pl-9" aria-label={t("budget.caps.search")} />
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="ps-9" aria-label={t("budget.caps.search")} />
               </div>
               <Segmented size="sm" value={grouping} onChange={setGrouping} options={[{ value: "list", label: t("budget.capsCard.top") }, { value: "continent", label: t("budget.capsCard.byContinent"), icon: <Globe2 /> }]} />
             </div>
           )}
           {grouping === "continent" && !searching ? (
-            <div className="flex max-h-96 flex-col gap-2 overflow-y-auto pr-2">
+            <div className="flex max-h-96 flex-col gap-2 overflow-y-auto pe-2">
               {byContinent.map((g) => (
                 <details key={g.name} className="group rounded-lg border border-border px-3 py-2">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium">
@@ -168,7 +168,7 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
               ))}
             </div>
           ) : rows.length ? (
-            <ul className={cn("flex flex-col gap-3", (searching || open) && "max-h-96 overflow-y-auto pr-2")}>
+            <ul className={cn("flex flex-col gap-3", (searching || open) && "max-h-96 overflow-y-auto pe-2")}>
               {rows.map((s) =>
                 s.cap > 0 ? (
                   <CapRow key={s.key} s={s} currency={currency} />

@@ -256,7 +256,7 @@ function Shift({ n }: { n: number }) {
   const t = useTranslations();
   if (!n) return null;
   return (
-    <sup className="ml-0.5 text-[10px] font-semibold text-accent" title={n > 0 ? t("bookings.bookingCard.arrivesLaterLocalTime", { days: tr("units.days", { count: n }) }) : t("bookings.bookingCard.arrivesEarlierLocalTime", { days: tr("units.days", { count: -n }) })}>
+    <sup className="ms-0.5 text-[10px] font-semibold text-accent" title={n > 0 ? t("bookings.bookingCard.arrivesLaterLocalTime", { days: tr("units.days", { count: n }) }) : t("bookings.bookingCard.arrivesEarlierLocalTime", { days: tr("units.days", { count: -n }) })}>
       {n > 0 ? `+${n}` : n}
     </sup>
   );
@@ -299,7 +299,7 @@ function FlightBody({ view: v, minutes }: { view: BookingView; minutes: number |
           <span className="size-1.5 shrink-0 rounded-full border border-current" />
         </div>
       </div>
-      <div className="min-w-0 text-right">
+      <div className="min-w-0 text-end">
         <p className="truncate font-display text-3xl font-semibold uppercase leading-none tracking-tight">{to.big}</p>
         {to.small ? <p className="truncate text-xs text-muted">{to.small}</p> : null}
         <p className="num mt-1.5 text-sm font-medium">
@@ -324,16 +324,16 @@ function JourneyBody({ view: v, minutes }: { view: BookingView; minutes: number 
   ];
   return (
     <div>
-      <ol className="relative flex flex-col gap-3 pl-6">
+      <ol className="relative flex flex-col gap-3 ps-6">
         <span aria-hidden className="absolute bottom-[0.85rem] left-[5px] top-[0.85rem] w-0.5 rounded-full bg-planned/40" />
         {stops.map((s) => (
           <li key={String(s.first)} className="relative flex items-baseline justify-between gap-3">
-            <span aria-hidden className={cn("absolute -left-6 top-1.5 size-3 rounded-full border-2 border-planned", s.first ? "bg-planned" : "bg-surface")} />
+            <span aria-hidden className={cn("absolute -start-6 top-1.5 size-3 rounded-full border-2 border-planned", s.first ? "bg-planned" : "bg-surface")} />
             <span className="min-w-0 truncate font-display text-lg font-semibold">{s.label || "—"}</span>
-            <span className="num shrink-0 text-right text-sm">
+            <span className="num shrink-0 text-end text-sm">
               <span className="font-semibold">{clock(s.at) ?? ""}</span>
               {!s.first ? <Shift n={shift} /> : null}
-              {s.at ? <span className="ml-1.5 text-xs text-muted">{day(s.at, "EEE dd MMM")}</span> : null}
+              {s.at ? <span className="ms-1.5 text-xs text-muted">{day(s.at, "EEE dd MMM")}</span> : null}
               {s.at && s.tz ? <span className="block text-[11px] text-muted">{zoneLabel(s.tz)}</span> : null}
             </span>
           </li>
@@ -397,7 +397,7 @@ function StayBody({ view: v }: { view: BookingView }) {
             <Moon className="size-4" />
             <span className="num text-xs font-semibold">{nights ? tr("units.nights", { count: nights }) : "—"}</span>
           </div>
-          <div className="min-w-0 flex-1 px-3 py-2.5 text-right">
+          <div className="min-w-0 flex-1 px-3 py-2.5 text-end">
             <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{t("bookings.checkOut")}</p>
             <p className="num font-display text-lg font-semibold">{day(b.end_at, "EEE dd MMM") ?? "—"}</p>
             {clock(b.end_at) && clock(b.end_at) !== "00:00" ? <p className="num text-xs text-muted">{tr("bookings.byTime", { time: clock(b.end_at) ?? "" })}</p> : null}
@@ -459,7 +459,7 @@ function GenericBody({ view: v }: { view: BookingView }) {
       {(b.to_label || b.end_at) && (
         <>
           <ArrowRight className="size-4 shrink-0 text-muted" />
-          <div className="min-w-0 flex-1 text-right">
+          <div className="min-w-0 flex-1 text-end">
             <p className="truncate font-semibold">{b.to_label || when(b.end_at)}</p>
             {b.to_label ? <p className="num text-xs text-muted">{when(b.end_at)}</p> : null}
           </div>
@@ -508,8 +508,8 @@ function Footer({
       {perforated ? (
         <>
           {/* Ticket notches where the stub tears off. */}
-          <span aria-hidden className="absolute -left-2 -top-2 size-4 rounded-full border border-border bg-bg" />
-          <span aria-hidden className="absolute -right-2 -top-2 size-4 rounded-full border border-border bg-bg" />
+          <span aria-hidden className="absolute -start-2 -top-2 size-4 rounded-full border border-border bg-bg" />
+          <span aria-hidden className="absolute -end-2 -top-2 size-4 rounded-full border border-border bg-bg" />
         </>
       ) : null}
       {b.confirmation_no ? (
@@ -520,7 +520,7 @@ function Footer({
         </button>
       ) : null}
       <CostText view={v} baseCurrency={baseCurrency} className="text-muted" />
-      <span className="ml-auto flex items-center">
+      <span className="ms-auto flex items-center">
         {links.checkIn ? (
           <Tooltip content={links.checkIn.known ? t("bookings.card.onlineCheckIn") : t("bookings.card.searchCheckInLong")}>
             <a href={links.checkIn.url} target="_blank" rel="noopener noreferrer" className={icon} aria-label={links.checkIn.known ? t("bookings.card.onlineCheckIn") : t("bookings.card.searchCheckInLong")}>

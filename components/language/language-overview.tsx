@@ -139,7 +139,7 @@ export function LanguageOverview({ languages, today }: { languages: LanguageSumm
         >
           <Plus /> {t("common.add")}
         </Button>
-        <Button variant="ghost" asChild className="ml-auto">
+        <Button variant="ghost" asChild className="ms-auto">
           <Link href="/settings/travel#language">
             <Settings2 /> {t("language.overview.settings")}
           </Link>

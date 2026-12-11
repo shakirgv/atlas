@@ -167,7 +167,7 @@ export function DocumentPreview({
             <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
               {versions.map((v) => (
                 <li key={v.id}>
-                  <button type="button" onClick={() => onOpenVersion?.(v.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-ink/5">
+                  <button type="button" onClick={() => onOpenVersion?.(v.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-start text-sm hover:bg-ink/5">
                     <span className="truncate">{v.title}</span>
                     <span className="shrink-0 text-xs text-muted">{v.archived_at ? t("documents.replace.replacedOn", { date: fmtDate(v.archived_at) }) : ""}</span>
                   </button>
@@ -378,8 +378,8 @@ export function DocumentsView({
               <div className="flex flex-col gap-3">
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                   <label className="relative sm:col-span-2 lg:col-span-1 xl:col-span-2">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                    <Input value={filters.query} onChange={(e) => set("query", e.target.value)} placeholder={tx("documents.list.searchPlaceholder")} aria-label={tx("documents.list.searchLabel")} className="pl-9" />
+                    <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                    <Input value={filters.query} onChange={(e) => set("query", e.target.value)} placeholder={tx("documents.list.searchPlaceholder")} aria-label={tx("documents.list.searchLabel")} className="ps-9" />
                   </label>
                   <Combobox value={groupBy} onChange={(v) => setGroupBy(v as DocGroupBy)} options={GROUPS} placeholder={tx("documents.list.groupBy")} searchPlaceholder={tx("documents.list.groupBy")} emptyText={tx("documents.list.noSuchGrouping")} aria-label={tx("documents.list.groupBy")} />
                   <Combobox value={filters.type} onChange={(v) => set("type", v as DocFilters["type"])} options={typeOptions} placeholder={tx("documents.list.allTypes")} searchPlaceholder={tx("documents.form.searchTypes")} emptyText={tx("documents.form.noSuchType")} aria-label={tx("common.type")} />
@@ -597,7 +597,7 @@ function DocumentCard({
         <span className="flex items-center gap-1 text-xs text-muted">
           <Paperclip className="size-3.5" /> {facts}
           {offline && (
-            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-ink" title={tx("documents.offline.badgeTitle")}>
+            <span className="ms-auto inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-ink" title={tx("documents.offline.badgeTitle")}>
               <WifiOff className="size-3" /> {tx("documents.offline.badge")}
             </span>
           )}

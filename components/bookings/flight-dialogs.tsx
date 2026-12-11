@@ -535,7 +535,7 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
                 <div className="max-h-64 overflow-auto rounded-xl border border-border">
                   <table className="w-full text-xs">
                     <thead className="sticky top-0 bg-surface">
-                      <tr className="text-left text-muted">
+                      <tr className="text-start text-muted">
                         <th className="px-2 py-1.5 font-medium">{t("bookings.flights.import.colLine")}</th>
                         <th className="px-2 py-1.5 font-medium">{t("bookings.flights.colDate")}</th>
                         <th className="px-2 py-1.5 font-medium">{t("bookings.flights.colRoute")}</th>

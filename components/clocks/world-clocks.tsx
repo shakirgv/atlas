@@ -151,8 +151,8 @@ function CallPlanner({ clocks }: { clocks: WorldClock[] }) {
             <span>{s.label}</span>
             <span className={cn("tabular-nums", !s.awake && "text-muted")}>
               {s.time}
-              {s.dayShift ? <span className="ml-1 text-xs">{s.dayShift > 0 ? t("clocks.call.nextDay") : t("clocks.call.dayBefore")}</span> : null}
-              {!s.awake && <span className="ml-1 text-xs">{t("clocks.call.asleep")}</span>}
+              {s.dayShift ? <span className="ms-1 text-xs">{s.dayShift > 0 ? t("clocks.call.nextDay") : t("clocks.call.dayBefore")}</span> : null}
+              {!s.awake && <span className="ms-1 text-xs">{t("clocks.call.asleep")}</span>}
             </span>
           </li>
         ))}
@@ -207,7 +207,7 @@ function ZoneEditor({ zones }: { zones: ClockZone[] }) {
         <>
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("clocks.zones.searchPlaceholder")} aria-label={t("clocks.zones.search")} />
           {matches.map((z) => (
-            <button key={z} type="button" disabled={pending} onClick={() => save([...zones, { tz: z, label: zoneCity(z) }])} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-2">
+            <button key={z} type="button" disabled={pending} onClick={() => save([...zones, { tz: z, label: zoneCity(z) }])} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-start hover:bg-surface-2">
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4 text-muted" />} {zoneCity(z)} <span className="text-xs text-muted">{z}</span>
             </button>
           ))}

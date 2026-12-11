@@ -58,12 +58,12 @@ function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v:
   return (
     <div className="flex flex-col gap-2">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <Input
           value={query}
           aria-label={t("countries.closing.searchPlaces")}
           placeholder={t("countries.closing.searchOrAdd")}
-          className="pl-9"
+          className="ps-9"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -168,7 +168,7 @@ export function ClosingNotesDialog({
       footer={
         <>
           {canDismiss ? (
-            <Button variant="ghost" onClick={notNow} disabled={dismissing} className="sm:mr-auto">
+            <Button variant="ghost" onClick={notNow} disabled={dismissing} className="sm:me-auto">
               {t("common.notNow")}
             </Button>
           ) : (

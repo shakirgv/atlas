@@ -55,8 +55,8 @@ export function TripsView({ trips, baseCurrency }: { trips: TripListItem[]; base
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input type="search" aria-label={tx("trips.toolbar.searchLabel")} placeholder={tx("trips.toolbar.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <Input type="search" aria-label={tx("trips.toolbar.searchLabel")} placeholder={tx("trips.toolbar.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} className="ps-9" />
             </div>
             <NativeSelect aria-label={tx("trips.toolbar.sortLabel")} value={sort} onChange={(e) => setSort(e.target.value as TripSort)} className="w-40 max-sm:flex-1">
               {TRIP_SORTS.map((s) => (

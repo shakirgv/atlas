@@ -83,7 +83,7 @@ export function WarningBanners({ warnings }: { warnings: DocWarning[] }) {
             type="button"
             onClick={() => setOpen(true)}
             aria-expanded={false}
-            className="flex items-center gap-2.5 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-left text-sm"
+            className="flex items-center gap-2.5 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-start text-sm"
           >
             <AlertTriangle className="size-4 shrink-0 text-danger" />
             <span className="flex-1 font-medium">{tr("units.documentWarnings", { count: real.length })}</span>
@@ -92,7 +92,7 @@ export function WarningBanners({ warnings }: { warnings: DocWarning[] }) {
         ))}
       {dream.length > 0 && (
         <div className="rounded-xl bg-surface-2 text-xs text-muted">
-          <button type="button" onClick={() => setDreamOpen((o) => !o)} aria-expanded={dreamOpen} className="flex w-full items-center gap-2 px-3 py-2 text-left">
+          <button type="button" onClick={() => setDreamOpen((o) => !o)} aria-expanded={dreamOpen} className="flex w-full items-center gap-2 px-3 py-2 text-start">
             <Info className="size-3.5 shrink-0" />
             <span className="flex-1">{tr("documents.warnings.dreamNotes", { count: dream.length })}</span>
             <ChevronDown className={cn("size-3.5 transition-transform", dreamOpen && "rotate-180")} />
@@ -101,7 +101,7 @@ export function WarningBanners({ warnings }: { warnings: DocWarning[] }) {
             <ul className="flex flex-col gap-1.5 px-3 pb-2.5">
               {dream.map((w) => (
                 <li key={w.key}>
-                  <button type="button" onClick={() => review(w)} className="text-left hover:text-ink">
+                  <button type="button" onClick={() => review(w)} className="text-start hover:text-ink">
                     <span className="font-medium">{w.title}</span>
                     {w.subtitle && <span> · {w.subtitle}</span>}
                     <span className="block">{w.detail}</span>

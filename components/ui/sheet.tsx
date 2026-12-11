@@ -23,14 +23,14 @@ export function SheetContent({
         className={cn(
           "fixed inset-y-0 z-50 flex w-full max-w-[min(100vw,480px)] flex-col border-border bg-surface shadow-2xl outline-none transition ease-out data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=closed]:animate-out data-[state=closed]:duration-200",
           side === "right"
-            ? "right-0 border-l data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right"
-            : "left-0 border-r data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
+            ? "end-0 border-s data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right"
+            : "start-0 border-e data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left",
           className,
         )}
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full bg-surface/80 text-muted backdrop-blur transition-colors hover:bg-ink/5 hover:text-ink">
+        <SheetPrimitive.Close className="absolute end-3 top-3 z-10 grid size-9 place-items-center rounded-full bg-surface/80 text-muted backdrop-blur transition-colors hover:bg-ink/5 hover:text-ink">
           <X className="size-4" />
           <span className="sr-only">{t("common.close")}</span>
         </SheetPrimitive.Close>
@@ -40,7 +40,7 @@ export function SheetContent({
 }
 
 export function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex flex-col gap-1 px-6 pb-3 pt-6 pr-14", className)} {...props} />;
+  return <div className={cn("flex flex-col gap-1 px-6 pb-3 pt-6 pe-14", className)} {...props} />;
 }
 export function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("min-h-0 flex-1 overflow-y-auto px-6 py-2", className)} {...props} />;

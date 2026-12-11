@@ -243,7 +243,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
           </div>
 
           {lastDay && view !== "return" && (
-            <button type="button" onClick={() => setUi({ view: "return" })} className="rounded-xl bg-wishlist-soft px-3 py-2 text-left text-sm hover:bg-wishlist/20">
+            <button type="button" onClick={() => setUi({ view: "return" })} className="rounded-xl bg-wishlist-soft px-3 py-2 text-start text-sm hover:bg-wishlist/20">
               {tx.rich("packing.returnHint", { view: (c) => <span className="font-medium text-accent">{c}</span> })}
             </button>
           )}
@@ -267,10 +267,10 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-48 flex-1 sm:max-w-xs">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-                  <Input value={ui.search} onChange={(e) => setUi({ search: e.target.value })} placeholder={tx("packing.toolbar.search")} aria-label={tx("packing.toolbar.search")} className="pl-9" />
+                  <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                  <Input value={ui.search} onChange={(e) => setUi({ search: e.target.value })} placeholder={tx("packing.toolbar.search")} aria-label={tx("packing.toolbar.search")} className="ps-9" />
                   {ui.search && (
-                    <button type="button" className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted hover:text-ink" onClick={() => setUi({ search: "" })} aria-label={tx("packing.toolbar.clearSearch")}>
+                    <button type="button" className="absolute top-1/2 end-2 grid size-6 -translate-y-1/2 place-items-center rounded text-muted hover:text-ink" onClick={() => setUi({ search: "" })} aria-label={tx("packing.toolbar.clearSearch")}>
                       <X className="size-3.5" />
                     </button>
                   )}
@@ -298,7 +298,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
                   {collapsed.size ? <ChevronsUpDown /> : <ChevronsDownUp />}
                   <span className="max-sm:sr-only">{collapsed.size ? tx("packing.toolbar.expandAll") : tx("packing.toolbar.collapseAll")}</span>
                 </Button>
-                <span className="ml-auto" />
+                <span className="ms-auto" />
                 {groupBy === "bag" ? (
                   <AddBagButton />
                 ) : (

@@ -50,7 +50,7 @@ export function SetupRequired() {
             </div>
             <div className="flex flex-col gap-1">
               <p className="font-medium">
-                <span className="num mr-2 text-muted">{i + 1}.</span>
+                <span className="num me-2 text-muted">{i + 1}.</span>
                 {s.title}
               </p>
               <p className="text-sm text-muted">{s.body}</p>

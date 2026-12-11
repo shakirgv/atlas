@@ -68,7 +68,7 @@ export function ChatView({
             </div>
             <div className="flex flex-wrap gap-2">
               {[...quickActions, ...suggestions].map((s) => (
-                <button key={s} type="button" disabled={Boolean(blocked) || chat.busy} onClick={() => chat.send(s)} className="rounded-full border border-border bg-surface px-3 py-1.5 text-left text-[13px] hover:border-accent disabled:opacity-50">
+                <button key={s} type="button" disabled={Boolean(blocked) || chat.busy} onClick={() => chat.send(s)} className="rounded-full border border-border bg-surface px-3 py-1.5 text-start text-[13px] hover:border-accent disabled:opacity-50">
                   {s}
                 </button>
               ))}
@@ -78,7 +78,7 @@ export function ChatView({
         <div className="flex flex-col gap-4">
           {chat.items.map((item, idx) =>
             item.kind === "user" ? (
-              <div key={item.id} className="ml-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[14.5px] text-bg">
+              <div key={item.id} className="ms-auto max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-ink px-3.5 py-2 text-[14.5px] text-bg">
                 {item.text}
                 {item.images > 0 && <span className="mt-1 block text-xs opacity-70"><Emoji emoji="📎" /> {tr("assistant.images", { count: item.images })}</span>}
               </div>

@@ -31,7 +31,7 @@ export function CheckMemoriesDialog({ rows, onOpenChange, onOpen, onEdit }: { ro
         <ul className="flex flex-col gap-3 pb-2">
           {rows.map(({ memory, conflicts }) => (
             <li key={memory.id} className="rounded-xl border border-border p-3">
-              <button type="button" onClick={() => (onOpenChange(false), onOpen(memory.id))} className="flex w-full items-center justify-between gap-2 text-left">
+              <button type="button" onClick={() => (onOpenChange(false), onOpen(memory.id))} className="flex w-full items-center justify-between gap-2 text-start">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{memory.title || t("memories.checks.untitled")}</span>
                   <span className="block text-xs text-muted">{fmtDate(memory.date, "EEE, d MMM yyyy")}</span>
@@ -44,7 +44,7 @@ export function CheckMemoriesDialog({ rows, onOpenChange, onOpen, onEdit }: { ro
                     <p className="flex gap-2">
                       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b57a14] dark:text-planned" /> {c.message}
                     </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5 pl-6">
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 ps-6">
                       {c.fixes.map((f) => (
                         <Button key={f.label} size="sm" variant="secondary" className="h-8" disabled={pending} onClick={() => ("patch" in f ? fix(memory.id, f.patch) : (onOpenChange(false), onEdit(memory.id)))}>
                           {f.label}

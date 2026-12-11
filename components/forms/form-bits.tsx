@@ -58,7 +58,7 @@ export function FormSection({
   const id = React.useId();
   return (
     <section className="rounded-xl border border-border" aria-label={title}>
-      <button type="button" onClick={() => setOpen(!shown)} aria-expanded={shown} aria-controls={id} className="flex min-h-12 w-full items-center gap-2.5 px-3.5 py-2 text-left">
+      <button type="button" onClick={() => setOpen(!shown)} aria-expanded={shown} aria-controls={id} className="flex min-h-12 w-full items-center gap-2.5 px-3.5 py-2 text-start">
         {Icon ? <Icon className="size-4 shrink-0 text-accent" /> : null}
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="text-sm font-semibold">{title}</span>

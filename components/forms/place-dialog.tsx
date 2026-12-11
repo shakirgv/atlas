@@ -288,16 +288,16 @@ export function PlaceDialog({
         <form id="place-form" onSubmit={onSubmit} className="flex flex-col gap-4 pb-2" data-testid="place-form">
           {!place && (
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={city ? t("places.form.searchIn", { city: city.name }) : country ? t("places.form.searchIn", { city: country.name }) : t("common.searchPlaces")} className="pl-9" aria-label={t("common.searchPlaces")} autoFocus />
-              {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={city ? t("places.form.searchIn", { city: city.name }) : country ? t("places.form.searchIn", { city: country.name }) : t("common.searchPlaces")} className="ps-9" aria-label={t("common.searchPlaces")} autoFocus />
+              {loading && <Loader2 className="absolute end-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
               {results.length > 0 && query && (
                 <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-xl">
                   {results.map((r) => (
                     <li key={r.id}>
                       <button
                         type="button"
-                        className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-ink/5 dark:hover:bg-white/5"
+                        className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-start hover:bg-ink/5 dark:hover:bg-white/5"
                         onClick={() => {
                           const cat = mapPoiCategory([...(r.categories ?? []), r.kind]);
                           setValue("name", r.name, { shouldValidate: true });

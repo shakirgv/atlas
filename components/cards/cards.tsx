@@ -48,7 +48,7 @@ export function CountryCard({ c, cityCount, dayCount, showTrip, extra }: { c: Co
               <span className="flex items-center gap-1.5">
                 <MapPin className="size-3.5" /> {tr("units.places", { count: s.places })}
               </span>
-              {tripLabel && <span className={cn("ml-auto truncate text-xs", trips > 1 && "rounded-full bg-ink/5 px-2 py-0.5 font-medium text-ink dark:bg-white/10")}>{tripLabel}</span>}
+              {tripLabel && <span className={cn("ms-auto truncate text-xs", trips > 1 && "rounded-full bg-ink/5 px-2 py-0.5 font-medium text-ink dark:bg-white/10")}>{tripLabel}</span>}
             </div>
             <div className="flex items-center gap-2 text-xs">
               <Wallet className="size-3.5 shrink-0" />
@@ -84,7 +84,7 @@ export function CountryCard({ c, cityCount, dayCount, showTrip, extra }: { c: Co
             <span className="flex items-center gap-1.5">
               <CalendarDays className="size-3.5" /> {durationLabel(c.arrive_date, c.depart_date, dayCount)}
             </span>
-            {showTrip && <span className="ml-auto truncate text-xs">{c.trip_title}</span>}
+            {showTrip && <span className="ms-auto truncate text-xs">{c.trip_title}</span>}
           </div>
         )
       }
@@ -119,7 +119,7 @@ export function CityCard({ c, placeCount, dayCount, order, info, currency }: { c
           </span>
         ) : undefined
       }
-      status={<GeoStatusChip status={c.display} onPhoto className={order != null ? "mr-10" : undefined} />}
+      status={<GeoStatusChip status={c.display} onPhoto className={order != null ? "me-10" : undefined} />}
       footer={
         <div className="flex flex-col gap-1.5 text-muted">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">

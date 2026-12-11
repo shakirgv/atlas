@@ -47,7 +47,7 @@ export function SosLauncher() {
     <Link
       href="/sos"
       prefetch={false}
-      className="no-print fixed bottom-24 right-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-danger px-5 text-base font-semibold text-white shadow-[0_8px_24px_rgb(214_69_69/0.45)] transition-transform hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger md:bottom-6 md:right-6"
+      className="no-print fixed bottom-24 end-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-danger px-5 text-base font-semibold text-white shadow-[0_8px_24px_rgb(214_69_69/0.45)] transition-transform hover:scale-[1.03] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger md:bottom-6 md:end-6"
       aria-label={tx("sos.launcher")}
     >
       <Siren className="size-5" aria-hidden /> {tx("sos.title")}

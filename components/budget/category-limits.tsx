@@ -81,7 +81,7 @@ function LimitRowItem({ row, limit, currency, tripId }: { row: CategoryTotals; l
             }}
             placeholder={t("budget.categoryLimits.noLimit")}
             aria-label={t("budget.categoryLimits.inputLabel", { category: meta.label, currency })}
-            className="num h-8 w-28 text-right text-sm"
+            className="num h-8 w-28 text-end text-sm"
           />
         ) : tripId ? (
           <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent hover:bg-accent/10" aria-label={limit ? t("budget.categoryLimits.changeNamed", { category: meta.label }) : t("budget.categoryLimits.setNamed", { category: meta.label })}>

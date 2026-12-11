@@ -18,7 +18,7 @@ export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 /** Each language in its own name, so anyone can find theirs. Proper names: not in the message files. */
 export const NATIVE_NAMES: Record<AppLocale, string> = {
   en: "English",
-  az: "Azərbaycan",
+  az: "Azərbaycanca",
   ru: "Русский",
   tr: "Türkçe",
   "en-XA": "[Ƥšéûðö Éñĝļîšĥ]",

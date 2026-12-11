@@ -66,7 +66,7 @@ export function SettingsSearch() {
   };
   return (
     <div className="relative w-full max-w-[720px]">
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
       <input
         type="search"
         value={query}
@@ -98,14 +98,14 @@ export function SettingsSearch() {
         aria-expanded={open && results.length > 0}
         aria-controls="settings-search-results"
         aria-activedescendant={results[index] ? `settings-result-${index}` : undefined}
-        className="h-10 w-full rounded-[10px] border border-border bg-surface pl-9 pr-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-ring/30 max-md:h-11 max-md:text-base"
+        className="h-10 w-full rounded-[10px] border border-border bg-surface ps-9 pe-3 text-sm outline-none focus-visible:border-accent focus-visible:ring-4 focus-visible:ring-ring/30 max-md:h-11 max-md:text-base"
       />
       {open && query.trim() ? (
         <ul id="settings-search-results" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 max-h-80 overflow-y-auto scrollbar-soft rounded-xl border border-border bg-surface p-1 shadow-lg">
           {results.length ? (
             results.map((s, i) => (
               <li key={`${s.group}-${s.anchor}`} id={`settings-result-${i}`} role="option" aria-selected={i === index}>
-                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(s)} className={cn("flex w-full items-baseline justify-between gap-3 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-ink/5", i === index && "bg-ink/5")}>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => go(s)} className={cn("flex w-full items-baseline justify-between gap-3 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-ink/5", i === index && "bg-ink/5")}>
                   <span>{s.label}</span>
                   <span className="shrink-0 text-xs text-muted">
                     {GROUP_META[s.group].title} · {GROUP_META[s.group].sections.find((x) => x.id === s.section)?.title}
@@ -179,7 +179,7 @@ export function SettingsNav() {
               <Link href={`/settings/${g}`} aria-current={g === group ? "page" : undefined} className={cn("block rounded-lg px-2 py-1 text-sm font-semibold", g === group ? "text-ink" : "text-muted hover:text-ink")}>
                 {GROUP_META[g].title}
               </Link>
-              <ul className="mt-1 flex flex-col border-l border-border pl-2">
+              <ul className="mt-1 flex flex-col border-s border-border ps-2">
                 {GROUP_META[g].sections.map((s) => {
                   const on = g === group && active === s.id;
                   return (
@@ -193,7 +193,7 @@ export function SettingsNav() {
                           flash(s.id);
                         }}
                         aria-current={on ? "location" : undefined}
-                        className={cn("-ml-[9px] block border-l-2 py-1 pl-3 text-[13px] transition-colors", on ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink")}
+                        className={cn("-ms-[9px] block border-s-2 py-1 ps-3 text-[13px] transition-colors", on ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink")}
                       >
                         {s.title}
                       </Link>

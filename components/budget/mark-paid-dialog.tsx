@@ -181,7 +181,7 @@ export function MarkPaidDialog({ expense, baseCurrency, userId, duringTrip, toda
             <Paperclip /> {t("common.addReceipt")}
           </Button>
           {files.length > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1 text-xs ring-1 ring-border">
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 ps-2.5 pe-1 text-xs ring-1 ring-border">
               {tr("budget.markPaid.filesToAttach", { count: files.length })}
               <button type="button" onClick={() => setFiles([])} className="grid size-6 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={t("budget.expenseForm.removeToAttach")}>
                 <X className="size-3" />

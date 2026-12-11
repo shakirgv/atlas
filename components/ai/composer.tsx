@@ -113,7 +113,7 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
           {images.map((img, i) => (
             <div key={i} className="relative">
               <img src={img.preview} alt={t("assistant.composer.attachment")} className="size-14 rounded-lg object-cover" />
-              <button type="button" aria-label={t("assistant.composer.removeImage")} onClick={() => setImages((c) => c.filter((_, j) => j !== i))} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-bg">
+              <button type="button" aria-label={t("assistant.composer.removeImage")} onClick={() => setImages((c) => c.filter((_, j) => j !== i))} className="absolute -end-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-bg">
                 <X className="size-3" />
               </button>
             </div>
@@ -172,7 +172,7 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
             </NativeSelect>
           </>
         )}
-        <div className="ml-auto">
+        <div className="ms-auto">
           {busy ? (
             <Button type="button" size="icon-sm" variant="secondary" aria-label={t("common.stop")} onClick={onStop}>
               <Square className="fill-current" />

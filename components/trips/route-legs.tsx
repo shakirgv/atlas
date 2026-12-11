@@ -68,7 +68,7 @@ export function LegRow({ leg, tripId, className }: { leg: LegLine; tripId: strin
 export function CityLegs({ cities, tripId, id }: { cities: CityStop[]; tripId: string; id: string }) {
   const t = useTranslations();
   return (
-    <ol id={id} className="ml-6 mt-1 flex flex-col border-l-2 border-border pl-4">
+    <ol id={id} className="ms-6 mt-1 flex flex-col border-s-2 border-border ps-4">
       {cities.map((city) => (
         <li key={city.id} className="flex flex-col">
           {city.leg && <LegRow leg={city.leg} tripId={tripId} />}
@@ -91,7 +91,7 @@ export function ReturnLeg({ leg, tripId, className }: { leg: LegLine; tripId: st
     <div className={cn("flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2.5", className)}>
       <Home className="size-4 shrink-0 text-muted" />
       <span className="min-w-0 truncate text-sm font-medium">{t("trips.route.returnTo", { place: leg.toName })}</span>
-      <span className="ml-auto flex items-center gap-1.5">
+      <span className="ms-auto flex items-center gap-1.5">
         <TransportChip mode={leg.mode} />
         <BookingState leg={leg} tripId={tripId} />
       </span>

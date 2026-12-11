@@ -374,7 +374,7 @@ function MedicalSection({ card, online, lang, langName, onChange }: { card: Medi
           )}
           <FullScreenCard open={show} onClose={() => setShow(false)} title={tx("sos.medical.information")}>
             <h2 className="font-display text-3xl font-semibold">{tx("sos.medical.information")}</h2>
-            <dl className="flex w-full flex-col gap-5 text-left">
+            <dl className="flex w-full flex-col gap-5 text-start">
               {filled.map((f) => {
                 const t = translation?.fields.find((x) => x.id === f.id);
                 return (

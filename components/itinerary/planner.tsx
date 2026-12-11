@@ -736,7 +736,7 @@ export function ItineraryPlanner({
                 </NativeSelect>
               )}
               <Segmented
-                className="ml-auto"
+                className="ms-auto"
                 value={view}
                 onChange={setView}
                 options={[
@@ -766,7 +766,7 @@ export function ItineraryPlanner({
         <div className="grid gap-6 lg:grid-cols-12">
           <DndContext id="itinerary-dnd" sensors={sensors} measuring={MEASURING} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
             {visibleDays.length ? (
-              <ol className={`relative flex min-w-0 flex-col self-start before:absolute before:bottom-6 before:left-5 before:top-6 before:w-0.5 before:rounded-full before:bg-border sm:before:left-[22px] lg:col-span-7 ${compact ? "gap-2" : "gap-3"}`}>
+              <ol className={`relative flex min-w-0 flex-col self-start before:absolute before:bottom-6 before:start-5 before:top-6 before:w-0.5 before:rounded-full before:bg-border sm:before:left-[22px] lg:col-span-7 ${compact ? "gap-2" : "gap-3"}`}>
                 {visibleDays.map((d) => {
                   const expanded = compact ? selected === d.id && !folded : openDays.has(d.id);
                   return (

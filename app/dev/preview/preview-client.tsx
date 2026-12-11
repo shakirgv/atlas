@@ -235,7 +235,7 @@ function ReceiptProbe() {
           setOut(JSON.stringify({ input: file.size, full: r.full.size, thumb: r.thumb.size, width: r.width, height: r.height, type: r.full.type, lat: r.exif.lat }));
         }}
       />
-      <output data-testid="receipt-probe-out" className="ml-2 font-mono text-xs">{out}</output>
+      <output data-testid="receipt-probe-out" className="ms-2 font-mono text-xs">{out}</output>
     </label>
   );
 }

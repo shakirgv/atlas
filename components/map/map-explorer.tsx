@@ -92,10 +92,10 @@ export function MapExplorer({ trips, activeTripId, photoBadges }: { trips: MapTr
           className="size-full"
           controlsClassName="max-lg:bottom-[84px]"
         />
-        <Button variant="secondary" size="sm" onClick={() => setExporting(true)} className="absolute right-3 top-3 z-10 md:right-5 md:top-5">
+        <Button variant="secondary" size="sm" onClick={() => setExporting(true)} className="absolute end-3 top-3 z-10 md:end-5 md:top-5">
           <ImageDown /> {tx("common.export")}
         </Button>
-        <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col gap-2 pr-28 md:inset-x-5 md:top-5">
+        <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-col gap-2 pe-28 md:inset-x-5 md:top-5">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2 self-start">
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface/85 px-3 py-2 text-xs backdrop-blur" data-testid="map-stats">
               <span>
@@ -126,7 +126,7 @@ export function MapExplorer({ trips, activeTripId, photoBadges }: { trips: MapTr
         </div>
         {popover && info && (
           <div className="absolute z-20 w-64 rounded-2xl border border-border bg-surface p-4 shadow-xl" style={{ left: `clamp(12px, ${popover.x - 128}px, calc(100% - 268px))`, top: `clamp(12px, ${popover.y + 12}px, calc(100% - 180px))` }} role="dialog" aria-label={`${info.name}`}>
-            <button type="button" onClick={() => setPopover(null)} className="absolute right-2 top-2 grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={tx("common.close")}>
+            <button type="button" onClick={() => setPopover(null)} className="absolute end-2 top-2 grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={tx("common.close")}>
               <X className="size-4" />
             </button>
             <div className="flex items-center gap-2.5">
@@ -154,7 +154,7 @@ export function MapExplorer({ trips, activeTripId, photoBadges }: { trips: MapTr
           {sheetOpen && <div className="h-[calc(100%-68px)]">{panel(false)}</div>}
         </div>
       </div>
-      <aside className="hidden min-h-0 border-l border-border bg-surface lg:block" aria-label={tx("map.routeOrderTitle")}>
+      <aside className="hidden min-h-0 border-s border-border bg-surface lg:block" aria-label={tx("map.routeOrderTitle")}>
         {panel(true)}
       </aside>
       {exporting && <ExportDialog trips={trips.filter((t) => !t.dream || t.id === activeTripId)} activeTripId={activeTripId} onOpenChange={setExporting} />}

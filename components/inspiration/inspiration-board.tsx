@@ -46,7 +46,7 @@ function FilterGroup({ title, children }: { title: string; children: React.React
 function Option({ active, count, onClick, children, extra }: { active: boolean; count?: number; onClick: () => void; children: React.ReactNode; extra?: React.ReactNode }) {
   return (
     <div className="group flex items-center">
-      <button type="button" onClick={onClick} aria-pressed={active} className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-[8px] px-2 py-1.5 text-left text-[13px] transition-colors", active ? "bg-ink text-bg" : "hover:bg-ink/5")}>
+      <button type="button" onClick={onClick} aria-pressed={active} className={cn("flex min-w-0 flex-1 items-center gap-2 rounded-[8px] px-2 py-1.5 text-start text-[13px] transition-colors", active ? "bg-ink text-bg" : "hover:bg-ink/5")}>
         <span className="min-w-0 flex-1 truncate">{children}</span>
         {count !== undefined ? <span className={cn("text-[11px]", active ? "text-bg/70" : "text-muted")}>{count}</span> : null}
       </button>
@@ -138,7 +138,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
           ),
         )}
         {naming && naming.id === null ? nameInput : null}
-        <button type="button" onClick={() => setNaming({ id: null, name: "" })} className="flex items-center gap-1.5 rounded-[8px] px-2 py-1.5 text-left text-[13px] text-muted hover:bg-ink/5 hover:text-ink">
+        <button type="button" onClick={() => setNaming({ id: null, name: "" })} className="flex items-center gap-1.5 rounded-[8px] px-2 py-1.5 text-start text-[13px] text-muted hover:bg-ink/5 hover:text-ink">
           <Plus className="size-3.5" />
           {tx("inspiration.newBoard")}
         </button>
@@ -262,8 +262,8 @@ export function InspirationBoard({ items, suggestions, boards, trips, cities, pl
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder={tx("inspiration.searchPlaceholder")} className="pl-9" aria-label={tx("inspiration.searchLabel")} />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder={tx("inspiration.searchPlaceholder")} className="ps-9" aria-label={tx("inspiration.searchLabel")} />
             </div>
             <Button variant="secondary" className="lg:hidden" onClick={() => setFiltersOpen(true)}>
               <ListFilter />

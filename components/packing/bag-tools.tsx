@@ -41,7 +41,7 @@ export function BagMeta({ bag, items }: { bag: PackingBag; items: PackingItem[] 
           {estimated ? "~" : ""}
           {kg(grams)}
           {limit ? ` / ${limit} kg` : " kg"}
-          {wearing ? <span className="ml-1 font-normal text-muted">{tr("packing.bagTools.notCounted")}</span> : null}
+          {wearing ? <span className="ms-1 font-normal text-muted">{tr("packing.bagTools.notCounted")}</span> : null}
         </span>
         {flight && !wearing ? (
           <span className="inline-flex items-center gap-1 text-xs text-muted">

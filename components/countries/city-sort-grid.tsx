@@ -20,7 +20,7 @@ function Item({ c, index, showNumber, placeCount, dayCount }: { c: CityVM; index
       {showNumber && (
         <button
           type="button"
-          className="absolute right-3 top-3 grid size-8 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 active:cursor-grabbing"
+          className="absolute end-3 top-3 grid size-8 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 active:cursor-grabbing"
           aria-label={t("trips.route.reorderNamed", { name: c.name })}
           {...attributes}
           {...listeners}

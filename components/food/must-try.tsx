@@ -37,7 +37,7 @@ export function DishRowItem({ d, onOpen, onTried, showCountry }: { d: DishView; 
   const t = useTranslations();
   return (
     <li className="flex items-center gap-3 py-2.5">
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-start outline-none focus-visible:ring-2 focus-visible:ring-accent">
         <DishThumb photo={d.photo} category={d.category} name={d.name} className="size-11" />
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{d.name}</span>
@@ -68,7 +68,7 @@ export function DishCard({ d, onOpen, onTried }: { d: DishView; onOpen: () => vo
   const t = useTranslations();
   return (
     <div className="card card-hover flex flex-col overflow-hidden">
-      <button type="button" onClick={onOpen} className="flex flex-1 flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={t("food.list.openDish", { name: d.name })}>
+      <button type="button" onClick={onOpen} className="flex flex-1 flex-col text-start outline-none focus-visible:ring-2 focus-visible:ring-accent" aria-label={t("food.list.openDish", { name: d.name })}>
         <DishThumb photo={d.photo} category={d.category} name={d.name} className="aspect-[4/3] w-full rounded-none" />
         <span className="flex flex-1 flex-col gap-1 p-3">
           <span className="flex items-start justify-between gap-2">
@@ -146,7 +146,7 @@ export function MustTryCard({ countryCode, dishes, photos, aiOn, missing, classN
                 <Sparkles /> {t("food.mustTry.suggestMore")}
               </Button>
             )}
-            <Link href={`/food?country=${countryCode}`} className="ml-auto text-sm font-medium text-accent hover:underline">
+            <Link href={`/food?country=${countryCode}`} className="ms-auto text-sm font-medium text-accent hover:underline">
               {compact && own.length > shown.length ? t("food.seeAll", { count: own.length }) : t("food.openFoodLog")}
             </Link>
           </div>
@@ -202,7 +202,7 @@ export function ToTryHere({ countryCode, cityId, cityName, dishes, photos, aiOn,
           <Button size="sm" variant="ghost" onClick={() => setState({ ...CLOSED, tried: null })}>
             <Plus /> {t("food.triedSomethingElse")}
           </Button>
-          <Link href={`/food?country=${countryCode}&status=to_try`} className="ml-auto text-sm font-medium text-accent hover:underline">
+          <Link href={`/food?country=${countryCode}&status=to_try`} className="ms-auto text-sm font-medium text-accent hover:underline">
             {toTry.length > 8 ? t("food.seeAll", { count: toTry.length }) : t("food.openFoodLog")}
           </Link>
         </div>

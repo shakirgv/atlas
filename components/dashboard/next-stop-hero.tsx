@@ -80,7 +80,7 @@ export function NextStopHero({ c, cityCount, prep, toTry = 0 }: { c: CountryVM |
               {fmtRange(c.arrive_date, c.depart_date)} · {tr("units.cities", { count: cityCount })}
             </p>
           </div>
-          <div className="ml-auto shrink-0 text-right">
+          <div className="ms-auto shrink-0 text-end">
             {ongoing ? (
               <>
                 <p className="num font-display text-[44px] font-semibold leading-none">

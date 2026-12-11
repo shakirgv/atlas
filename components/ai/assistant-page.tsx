@@ -53,19 +53,19 @@ export function AssistantPage({ initialId }: { initialId: string | null }) {
 
   return (
     <div className="grid h-[calc(100dvh-9rem)] min-h-[480px] grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface md:grid-cols-[280px_1fr]">
-      <aside className="flex min-h-0 flex-col border-border max-md:hidden md:border-r">
+      <aside className="flex min-h-0 flex-col border-border max-md:hidden md:border-e">
         <div className="flex flex-col gap-2 p-3">
           <Button onClick={() => select(null)} className="w-full">
             <Plus /> {tx("assistant.newChat")}
           </Button>
           <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("assistant.searchChats")} className="h-9 pl-8" aria-label={tx("assistant.searchChats")} />
+            <Search className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("assistant.searchChats")} className="h-9 ps-8" aria-label={tx("assistant.searchChats")} />
           </div>
         </div>
         <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {list.map((c) => (
-            <li key={c.id} className={cn("group flex items-center gap-1 rounded-lg pr-1", c.id === activeId ? "bg-accent-soft" : "hover:bg-surface-2")}>
+            <li key={c.id} className={cn("group flex items-center gap-1 rounded-lg pe-1", c.id === activeId ? "bg-accent-soft" : "hover:bg-surface-2")}>
               {renaming === c.id ? (
                 <form
                   className="flex-1 p-1"
@@ -82,7 +82,7 @@ export function AssistantPage({ initialId }: { initialId: string | null }) {
                   <Input name="title" defaultValue={c.title ?? ""} autoFocus onBlur={(e) => e.currentTarget.form?.requestSubmit()} className="h-8" aria-label={tx("assistant.chatTitle")} />
                 </form>
               ) : (
-                <button type="button" onClick={() => select(c.id)} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-left text-sm">
+                <button type="button" onClick={() => select(c.id)} className="flex min-w-0 flex-1 items-center gap-2 px-2 py-2 text-start text-sm">
                   {c.pinned ? <Pin className="size-3.5 shrink-0 text-accent" /> : c.source === "panel" ? <PanelRight className="size-3.5 shrink-0 text-muted" /> : <MessageSquare className="size-3.5 shrink-0 text-muted" />}
                   <span className="truncate">{c.title ?? tx("assistant.newChat")}</span>
                 </button>

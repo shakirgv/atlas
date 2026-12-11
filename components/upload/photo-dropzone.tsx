@@ -114,7 +114,7 @@ export function PhotoDropzone({
                     </div>
                   </div>
                 )}
-                {p?.status === "done" && <CircleCheck className="absolute right-1 top-1 size-5 rounded-full bg-visited text-white" />}
+                {p?.status === "done" && <CircleCheck className="absolute end-1 top-1 size-5 rounded-full bg-visited text-white" />}
                 {p?.status === "error" && (
                   <div className="absolute inset-0 grid place-items-center bg-danger/70" title={p.error}>
                     <TriangleAlert className="size-5 text-white" />
@@ -124,7 +124,7 @@ export function PhotoDropzone({
                   <button
                     type="button"
                     onClick={() => onChange(files.filter((_, j) => j !== i))}
-                    className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-black/55 text-white"
+                    className="absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-black/55 text-white"
                     aria-label={t("common.removeNamed", { name: f.file.name })}
                   >
                     <X className="size-3.5" />

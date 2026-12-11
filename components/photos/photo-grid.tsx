@@ -129,7 +129,7 @@ export function PhotoGrid({
               </form>
             ) : p.caption && <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/70 to-transparent px-2 pb-1.5 pt-5 text-[11px] text-white">{p.caption}</span>}
             <DropdownMenu>
-              <DropdownMenuTrigger className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-full bg-black/45 text-white opacity-100 backdrop-blur transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" aria-label={t("photos.options")}>
+              <DropdownMenuTrigger className="absolute end-1.5 top-1.5 grid size-8 place-items-center rounded-full bg-black/45 text-white opacity-100 backdrop-blur transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" aria-label={t("photos.options")}>
                 <MoreHorizontal className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent>

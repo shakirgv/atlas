@@ -247,16 +247,16 @@ export function PlacesView({
   const placeTable = (list: PlaceVM[]) => (
     <div className="card overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="border-b border-border text-left text-xs uppercase tracking-wider text-muted">
+        <thead className="border-b border-border text-start text-xs uppercase tracking-wider text-muted">
           <tr>
             {selectMode && <th className="w-10 px-4 py-3" />}
             {sortHead("name", tx("places.table.place"))}
             <th className="px-4 py-3 font-medium">{tx("places.table.city")}</th>
             <th className="px-4 py-3 font-medium">{tx("places.table.category")}</th>
-            {sortHead("cost", tx("places.cost.column", { currency: ws.baseCurrency }), "text-right")}
+            {sortHead("cost", tx("places.cost.column", { currency: ws.baseCurrency }), "text-end")}
             <th className="px-4 py-3 font-medium">{tx("places.table.rating")}</th>
             <th className="px-4 py-3 font-medium">{tx("places.table.status")}</th>
-            <th className="px-4 py-3 text-right font-medium">{tx("places.table.visited")}</th>
+            <th className="px-4 py-3 text-end font-medium">{tx("places.table.visited")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -282,7 +282,7 @@ export function PlacesView({
                     <m.icon className="size-4" style={{ color: m.color }} /> {m.label}
                   </span>
                 </td>
-                <td className="px-4 py-2 text-right">
+                <td className="px-4 py-2 text-end">
                   <CostText parts={cost} className="justify-end" />
                   {!cost && <span className="text-muted">—</span>}
                 </td>
@@ -290,8 +290,8 @@ export function PlacesView({
                 <td className="px-4 py-2">
                   <PlaceStatusChip status={p.status as PlaceStatus} size="sm" />
                 </td>
-                <td className="px-4 py-2 text-right">
-                  <MarkVisitedButton place={p} className="ml-auto size-8" />
+                <td className="px-4 py-2 text-end">
+                  <MarkVisitedButton place={p} className="ms-auto size-8" />
                 </td>
               </tr>
             );
@@ -341,8 +341,8 @@ export function PlacesView({
           {/* The search grows to fill the row; when the controls don't fit beside it, it takes its own row and the controls stay on one line below. */}
           <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-start">
             <div className="relative flex-1 lg:min-w-48">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder={tx("places.form.searchPlaces")} className="pl-9" aria-label={tx("places.form.searchPlaces")} />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder={tx("places.form.searchPlaces")} className="ps-9" aria-label={tx("places.form.searchPlaces")} />
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:min-w-0 lg:flex-initial">
               {countries.length > 1 && (
@@ -490,7 +490,7 @@ export function PlacesView({
                         disabled={revealed}
                         aria-expanded={isOpen}
                         aria-controls={`places-${g.country.id}`}
-                        className="card flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors enabled:hover:bg-ink/[0.03]"
+                        className="card flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start transition-colors enabled:hover:bg-ink/[0.03]"
                       >
                         <span className="text-2xl leading-none">{g.country.flag}</span>
                         <span className="min-w-0 flex-1">

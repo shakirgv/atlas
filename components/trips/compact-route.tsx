@@ -28,7 +28,7 @@ function LegLineRow({ leg, tripId }: { leg: LegLine | null; tripId: string }) {
   const t = useTranslations();
   if (!leg) return <div className="h-6" />;
   return (
-    <div className="flex h-6 items-center gap-2 overflow-hidden pl-8">
+    <div className="flex h-6 items-center gap-2 overflow-hidden ps-8">
       <span className="h-full w-px bg-border" aria-hidden />
       <TransportChip compact mode={leg.mode} note={leg.note} owner={leg.owner} toName={leg.toName} />
       {leg.fromHome && <span className="truncate text-[11px] text-muted">{t("trips.route.from", { place: leg.fromName })}</span>}
@@ -152,8 +152,8 @@ export function CompactRoute({
     <div className="flex flex-col gap-2">
       <div className="sticky top-14 z-20 -mx-1 flex flex-wrap items-center gap-2 bg-surface px-1 py-2 md:top-16">
         <div className="relative min-w-0 flex-1 basis-40 sm:basis-48">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input type="search" aria-label={t("trips.route.searchStops")} placeholder={t("trips.route.searchStops")} className="pl-9" value={filter.query} onChange={(e) => onFilter({ ...filter, query: e.target.value })} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Input type="search" aria-label={t("trips.route.searchStops")} placeholder={t("trips.route.searchStops")} className="ps-9" value={filter.query} onChange={(e) => onFilter({ ...filter, query: e.target.value })} />
         </div>
         <NativeSelect aria-label={t("common.region")} value={filter.region} onChange={(e) => onFilter({ ...filter, region: e.target.value })} className="w-32 shrink-0 sm:w-40">
           <option value="">{t("common.allRegions")}</option>
@@ -178,7 +178,7 @@ export function CompactRoute({
             }}
           />
         </label>
-        <span className="ml-auto flex shrink-0">
+        <span className="ms-auto flex shrink-0">
           <Button size="sm" variant="ghost" onClick={() => setOpen(new Set(groups.map((g) => g.key)))}>
             <ChevronsUpDown /> <span className="max-sm:sr-only">{t("common.expandAll")}</span>
           </Button>
@@ -199,12 +199,12 @@ export function CompactRoute({
                   type="button"
                   aria-expanded={filtering || open.has(item.group.key)}
                   onClick={() => toggle(setOpen, item.group.key)}
-                  className="mt-1 flex h-12 w-full items-center gap-2 rounded-xl bg-surface-2 px-3 text-left ring-1 ring-border hover:bg-ink/[0.04]"
+                  className="mt-1 flex h-12 w-full items-center gap-2 rounded-xl bg-surface-2 px-3 text-start ring-1 ring-border hover:bg-ink/[0.04]"
                 >
                   <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", !filtering && !open.has(item.group.key) && "-rotate-90")} />
                   <span className="shrink-0 font-semibold">{item.group.region}</span>
                   <span className="num min-w-0 truncate text-xs text-muted">{fmtRangeCompact(item.group.from, item.group.to) || t("common.noDates")}</span>
-                  <span className="num ml-auto shrink-0 text-xs text-muted">
+                  <span className="num ms-auto shrink-0 text-xs text-muted">
                     {tr("units.countries", { count: item.group.stops.length })}
                     {item.group.days ? ` · ${tr("units.days", { count: item.group.days })}` : ""}
                   </span>
@@ -239,7 +239,7 @@ export function CompactRoute({
                   </div>
                 </>
               ) : item.kind === "city" ? (
-                <div className="ml-8 border-l-2 border-border pl-3">
+                <div className="ms-8 border-s-2 border-border ps-3">
                   {item.city.leg ? (
                     <div className="flex h-6 items-center gap-2 overflow-hidden">
                       <TransportChip compact mode={item.city.leg.mode} note={item.city.leg.note} owner={item.city.leg.owner} toName={item.city.name} />

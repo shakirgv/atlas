@@ -233,7 +233,7 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
         <div className="grid h-[34dvh] place-items-center overflow-hidden rounded-xl bg-surface-2 p-3 md:h-full">
           <StatsPoster ref={svg} W={base.width} H={base.height} template={template} palette={palette} fonts={fonts} title={title} yearLabel={yearLabel} show={show} view={view} badges={badges} mapImage={snapshot.url} caption={caption} className="max-h-full max-w-full rounded-lg shadow-lift" />
         </div>
-        <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pr-2">
+        <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pe-2">
           <Field label={tx("common.title")} htmlFor="share-title">
             <Input id="share-title" value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>

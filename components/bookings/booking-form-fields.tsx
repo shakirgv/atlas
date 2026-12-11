@@ -37,7 +37,7 @@ export function AutoMark({ on }: { on?: boolean }) {
   const t = useTranslations();
   if (!on) return null;
   return (
-    <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-wishlist-soft px-1.5 py-0.5 align-middle text-[10px] font-semibold text-wishlist">
+    <span className="ms-1.5 inline-flex items-center gap-0.5 rounded-full bg-wishlist-soft px-1.5 py-0.5 align-middle text-[10px] font-semibold text-wishlist">
       <Sparkles className="size-2.5" /> {t("bookings.form.autoFilled")}
     </span>
   );
@@ -87,7 +87,7 @@ function Suggest<T>({ id, value, onText, options, onPick, placeholder, loading, 
           } else if (e.key === "Escape") setOpen(false);
         }}
       />
-      {loading ? <Loader2 className="absolute right-3 top-3 size-4 animate-spin text-muted" /> : null}
+      {loading ? <Loader2 className="absolute end-3 top-3 size-4 animate-spin text-muted" /> : null}
       {show ? (
         <ul id={list} role="listbox" className="mt-1 max-h-64 overflow-auto rounded-xl border border-border bg-surface p-1 shadow-lg">
           {options.map((o, i) => (
@@ -299,7 +299,7 @@ export function DateTimeField({ id, label, date, time, onDate, onTime, tz, note,
       </div>
       <p className="num min-h-4 text-xs text-muted">
         {tz ? zoneLabel(tz) : t("bookings.form.pickPlaceForZone")}
-        {note ? <span className="ml-1.5 font-medium text-ink">{note}</span> : null}
+        {note ? <span className="ms-1.5 font-medium text-ink">{note}</span> : null}
       </p>
     </div>
   );

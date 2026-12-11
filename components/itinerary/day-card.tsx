@@ -147,7 +147,7 @@ export function DayCard({
     <article
       id={`day-${day.id}`}
       onClick={onSelect}
-      className={cn("relative pl-12 sm:pl-14", "scroll-mt-24")}
+      className={cn("relative ps-12 sm:ps-14", "scroll-mt-24")}
       aria-label={tx("itinerary.day.number", { number: day.day_number })}
     >
       <button
@@ -156,7 +156,7 @@ export function DayCard({
         tabIndex={-1}
         aria-hidden
         className={cn(
-          "absolute left-0 top-4 z-10 grid size-10 place-items-center rounded-full border-2 font-display text-base font-semibold transition-colors sm:size-11",
+          "absolute start-0 top-4 z-10 grid size-10 place-items-center rounded-full border-2 font-display text-base font-semibold transition-colors sm:size-11",
           selected ? "border-accent bg-accent text-white" : isToday ? "border-accent bg-surface text-accent" : "border-border bg-surface text-ink",
         )}
       >
@@ -165,7 +165,7 @@ export function DayCard({
       {/* The whole card takes drops, so a stop can be dragged onto a closed day. */}
       <div ref={setNodeRef} className={cn("card p-4 transition-shadow sm:p-5", selected && "ring-2 ring-accent/50", isOver && "ring-2 ring-visited/60")}>
         <header className="flex items-start gap-1.5">
-          <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-start gap-2 text-left">
+          <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-start gap-2 text-start">
             <span className="min-w-0 flex-1">
               <span className="eyebrow flex flex-wrap items-center gap-2">
                 {day.date ? fmtDate(day.date, "EEEE, dd MMM") : tx("itinerary.day.number", { number: day.day_number })}
@@ -322,9 +322,9 @@ export function DayCard({
                   onChange={(e) => setQuick(e.target.value)}
                   placeholder={tx("itinerary.day.addStopPlaceholder")}
                   aria-label={tx("itinerary.day.addStopLabel", { number: day.day_number })}
-                  className="h-11 bg-surface-2 pr-10"
+                  className="h-11 bg-surface-2 pe-10"
                 />
-                <CornerDownLeft className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <CornerDownLeft className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
               </div>
               {preview && (preview.start_time || preview.type !== "activity") && (
                 <p className="mt-1.5 text-xs text-muted">
@@ -334,7 +334,7 @@ export function DayCard({
               )}
             </form>
             {items.length > 0 && (
-              <p className="mt-2 text-right text-xs text-muted">
+              <p className="mt-2 text-end text-xs text-muted">
                 {tr("itinerary.day.progress", { done, total: items.length })}
               </p>
             )}
@@ -351,11 +351,11 @@ export function CompactDayRow({ day, cityName, travel, stops, selected, onSelect
   const { setNodeRef, isOver } = useDroppable({ id: `day:${day.id}`, data: { type: "day", dayId: day.id } });
   const isToday = day.date === todayIso();
   return (
-    <article id={`day-${day.id}`} className="relative scroll-mt-24 pl-12 sm:pl-14" aria-label={t("itinerary.day.number", { number: day.day_number })}>
+    <article id={`day-${day.id}`} className="relative scroll-mt-24 ps-12 sm:ps-14" aria-label={t("itinerary.day.number", { number: day.day_number })}>
       <span
         aria-hidden
         className={cn(
-          "absolute left-1 top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full border-2 font-display text-sm font-semibold sm:left-1.5",
+          "absolute start-1 top-1/2 z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full border-2 font-display text-sm font-semibold sm:start-1.5",
           selected ? "border-accent bg-accent text-white" : isToday ? "border-accent bg-surface text-accent" : "border-border bg-surface text-ink",
         )}
       >
@@ -367,7 +367,7 @@ export function CompactDayRow({ day, cityName, travel, stops, selected, onSelect
         onClick={onSelect}
         aria-expanded={false}
         className={cn(
-          "card flex min-h-12 w-full items-center gap-2 px-3 py-2 text-left text-sm transition-shadow hover:ring-1 hover:ring-border sm:gap-3 sm:px-4",
+          "card flex min-h-12 w-full items-center gap-2 px-3 py-2 text-start text-sm transition-shadow hover:ring-1 hover:ring-border sm:gap-3 sm:px-4",
           selected && "ring-2 ring-accent/50",
           isOver && "ring-2 ring-visited/60",
         )}

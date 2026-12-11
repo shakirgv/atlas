@@ -113,7 +113,7 @@ export function TripRow({ trip, baseCurrency }: { trip: TripListItem; baseCurren
         <span className="num text-sm text-muted max-lg:hidden">{trip.dayCount ? tr("units.days", { count: trip.dayCount }) : "—"}</span>
         <span className="num text-sm text-muted max-lg:hidden">{tr("units.countries", { count: trip.countries.length })}</span>
         <span className="max-lg:hidden">{trip.prep ? <PrepBar prep={trip.prep} className="relative z-10 w-full" /> : <span className="text-sm text-muted">—</span>}</span>
-        <span className="num truncate text-right text-sm max-lg:hidden">{trip.budget ? formatMoney(trip.budget, baseCurrency) : "—"}</span>
+        <span className="num truncate text-end text-sm max-lg:hidden">{trip.budget ? formatMoney(trip.budget, baseCurrency) : "—"}</span>
         {/* Narrow screens carry the same facts on a second line. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted lg:hidden">
           <Flags countries={trip.countries} className="h-6" />

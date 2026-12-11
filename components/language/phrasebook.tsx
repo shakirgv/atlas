@@ -180,8 +180,8 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
 
       <div className="flex flex-col gap-3">
         <div className="relative max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t("language.phrasebook.search")} className="pl-9" aria-label={t("language.phrasebook.search")} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t("language.phrasebook.search")} className="ps-9" aria-label={t("language.phrasebook.search")} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FilterChip active={f.favorites} onClick={() => setF({ ...f, favorites: !f.favorites })}>

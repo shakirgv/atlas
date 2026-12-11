@@ -79,7 +79,7 @@ export function DocumentsTab({ tripId, tripCountryId, slots, documents, passport
     <div className="flex flex-col gap-6">
       <section aria-label={t("countries.documentsTab.required")}>
         <SectionTitle>
-          {t("countries.documentsTab.required")} <span className="num ml-1 text-sm font-normal text-muted">{t("countries.card.stepOf", { done: counts.filled, total: counts.total })}</span>
+          {t("countries.documentsTab.required")} <span className="num ms-1 text-sm font-normal text-muted">{t("countries.card.stepOf", { done: counts.filled, total: counts.total })}</span>
         </SectionTitle>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {slots.map((s) => (

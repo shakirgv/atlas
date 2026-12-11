@@ -22,7 +22,7 @@ export function MemoryMini({ m }: { m: MemoryVM }) {
         )}
         <div className="photo-gradient absolute inset-0" />
         {m.photos.length > 1 && (
-          <span className="absolute right-2.5 top-2.5 inline-flex h-6 items-center gap-1 rounded-full bg-black/45 px-2 text-[11px] font-medium text-white backdrop-blur">
+          <span className="absolute end-2.5 top-2.5 inline-flex h-6 items-center gap-1 rounded-full bg-black/45 px-2 text-[11px] font-medium text-white backdrop-blur">
             <Images className="size-3" /> {m.photos.length}
           </span>
         )}

@@ -170,13 +170,13 @@ export function StopRow({
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 {when && <span className="shrink-0 text-xs font-semibold tabular-nums text-muted">{when}</span>}
-                <button type="button" onClick={() => setEditing(true)} className={cn("min-w-0 text-left text-sm font-medium leading-snug hover:text-accent", item.done && "text-muted line-through")}>
+                <button type="button" onClick={() => setEditing(true)} className={cn("min-w-0 text-start text-sm font-medium leading-snug hover:text-accent", item.done && "text-muted line-through")}>
                   {entry.title}
                 </button>
               </div>
             </div>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-8">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 ps-8">
             <span className="inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2 text-[11px] font-medium text-muted ring-1 ring-border">
               <meta.icon className="size-3" style={{ color: meta.color }} /> {meta.label}
               {entry.custom && <span className="rounded-full bg-ink/5 px-1 text-[10px] uppercase tracking-wide" title={t("itinerary.stop.customHint")}>{t("itinerary.stop.custom")}</span>}
@@ -216,7 +216,7 @@ export function StopRow({
             {item.notes && <span className="min-w-0 truncate text-xs text-muted">{item.notes}</span>}
           </div>
           {entry.timeMismatch && entry.bookingTime && (
-            <div className="mt-1.5 ml-8 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-planned-soft px-2 py-1 text-xs" role="status">
+            <div className="mt-1.5 ms-8 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-planned-soft px-2 py-1 text-xs" role="status">
               <AlertTriangle className="size-3.5 shrink-0 text-[#b57a14] dark:text-planned" />
               <span>{t("itinerary.stop.bookingSays", { time: entry.bookingTime })}</span>
               <button type="button" onClick={useBookingTime} disabled={pending} className="font-medium text-accent hover:underline">
@@ -307,12 +307,12 @@ export function BookingRow({ entry, state, highlighted, onFocusPin, connector, i
             <NumberPin number={entry.number} color={meta.color} state={state} onClick={state === "pinned" ? onFocusPin : undefined} label={state === "pinned" ? t("itinerary.stop.showOnMapNumbered", { title: entry.title, number: entry.number }) : t("itinerary.stop.numberNoLocation", { number: entry.number })} />
             <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
               {when && <span className="shrink-0 text-xs font-semibold tabular-nums text-muted">{when}</span>}
-              <Link href={`/bookings?open=${entry.booking!.id}`} className="min-w-0 text-left text-sm font-medium leading-snug hover:text-accent">
+              <Link href={`/bookings?open=${entry.booking!.id}`} className="min-w-0 text-start text-sm font-medium leading-snug hover:text-accent">
                 {entry.title}
               </Link>
             </div>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-8">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 ps-8">
             <span className="inline-flex h-6 items-center gap-1 rounded-full bg-surface px-2 text-[11px] font-medium text-muted ring-1 ring-border">
               <meta.icon className="size-3" style={{ color: meta.color }} /> {meta.label}
             </span>

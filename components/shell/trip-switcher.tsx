@@ -28,7 +28,7 @@ export function TripSwitcher({ collapsed }: { collapsed?: boolean }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "group flex w-full items-center gap-2.5 rounded-xl border border-border bg-surface p-2 text-left shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors hover:bg-surface-2",
+          "group flex w-full items-center gap-2.5 rounded-xl border border-border bg-surface p-2 text-start shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors hover:bg-surface-2",
           collapsed && "justify-center p-1.5",
           pending && "opacity-60",
         )}

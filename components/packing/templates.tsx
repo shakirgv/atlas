@@ -47,7 +47,7 @@ export function TemplatesMenu({ compact }: { compact?: boolean }) {
   const tripItem = (t: (typeof others)[number]) => (
     <DropdownMenuItem key={t.id} onSelect={() => copyFrom(t)} disabled={!t.count}>
       <Copy /> <span className="truncate">{t.title}</span>
-      <span className="num ml-auto text-xs text-muted">{t.count}</span>
+      <span className="num ms-auto text-xs text-muted">{t.count}</span>
     </DropdownMenuItem>
   );
   return (
@@ -64,7 +64,7 @@ export function TemplatesMenu({ compact }: { compact?: boolean }) {
               <DropdownMenuLabel>{tx("packing.templateTools.recommended")}</DropdownMenuLabel>
               {recommended.map((t) => (
                 <DropdownMenuItem key={`r-${t.id ?? t.name}`} onSelect={() => apply(t)}>
-                  <Sparkles className="text-accent" /> {t.name} <span className="num ml-auto text-xs text-muted">{t.items.length}</span>
+                  <Sparkles className="text-accent" /> {t.name} <span className="num ms-auto text-xs text-muted">{t.items.length}</span>
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
@@ -73,7 +73,7 @@ export function TemplatesMenu({ compact }: { compact?: boolean }) {
           <DropdownMenuLabel>{tx("packing.addFromTemplate")}</DropdownMenuLabel>
           {BUILTIN_TEMPLATES.map((t) => (
             <DropdownMenuItem key={t.name} onSelect={() => apply(t)}>
-              <Layers /> {t.name} <span className="num ml-auto text-xs text-muted">{t.items.length}</span>
+              <Layers /> {t.name} <span className="num ms-auto text-xs text-muted">{t.items.length}</span>
             </DropdownMenuItem>
           ))}
           {data.templates.length > 0 && (
@@ -82,7 +82,7 @@ export function TemplatesMenu({ compact }: { compact?: boolean }) {
               <DropdownMenuLabel>{tx("packing.yourTemplates")}</DropdownMenuLabel>
               {data.templates.map((t) => (
                 <DropdownMenuItem key={t.id} onSelect={() => apply(t)}>
-                  <BookmarkPlus /> <span className="truncate">{t.name}</span> <span className="num ml-auto text-xs text-muted">{t.items.length}</span>
+                  <BookmarkPlus /> <span className="truncate">{t.name}</span> <span className="num ms-auto text-xs text-muted">{t.items.length}</span>
                 </DropdownMenuItem>
               ))}
             </>
@@ -284,7 +284,7 @@ function ManageTemplates({ onClose }: { onClose: () => void }) {
             <ul className="flex flex-col gap-1">
               {data.templates.map((t) => (
                 <li key={t.id} className="flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-ink/[0.03]">
-                  <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setDraft({ id: t.id, name: t.name, items: t.items, conditions: t.conditions })}>
+                  <button type="button" className="min-w-0 flex-1 text-start" onClick={() => setDraft({ id: t.id, name: t.name, items: t.items, conditions: t.conditions })}>
                     <span className="block truncate text-sm font-medium">{t.name}</span>
                     <span className="block text-xs text-muted">
                       {tr("units.items", { count: t.items.length })}

@@ -25,7 +25,7 @@ function DayRow({ day, stops, cityName, places, plannerHref, open, onToggle }: {
   const panelId = `day-${day.id}`;
   return (
     <li>
-      <button type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle} className="flex w-full items-center gap-4 p-4 text-left hover:bg-ink/[0.03]">
+      <button type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle} className="flex w-full items-center gap-4 p-4 text-start hover:bg-ink/[0.03]">
         <span className="flex w-12 shrink-0 flex-col items-center">
           <span className="text-[11px] uppercase tracking-wider text-muted">{t("common.day")}</span>
           <span className="num font-display text-2xl font-semibold leading-none">{day.day_number}</span>
@@ -40,7 +40,7 @@ function DayRow({ day, stops, cityName, places, plannerHref, open, onToggle }: {
         <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
       </button>
       {open && (
-        <div id={panelId} className="flex flex-col gap-3 border-t border-border bg-surface-2/60 px-4 py-3 sm:pl-20">
+        <div id={panelId} className="flex flex-col gap-3 border-t border-border bg-surface-2/60 px-4 py-3 sm:ps-20">
           {day.notes && <p className="whitespace-pre-wrap break-words text-sm text-muted">{day.notes}</p>}
           {stops.length ? (
             <ol className="flex flex-col gap-2.5">

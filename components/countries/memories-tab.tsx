@@ -33,7 +33,7 @@ function MemoryCard({ m, city }: { m: MemoryVM; city: string | null }) {
             <Emoji emoji={m.mood ?? "📝"} />
           </span>
         )}
-        <span className="absolute right-2.5 top-2.5 inline-flex h-6 items-center gap-1 rounded-full bg-black/45 px-2 text-[11px] font-medium text-white backdrop-blur">
+        <span className="absolute end-2.5 top-2.5 inline-flex h-6 items-center gap-1 rounded-full bg-black/45 px-2 text-[11px] font-medium text-white backdrop-blur">
           <Images className="size-3" /> {tr("units.photos", { count: m.photos.length })}
         </span>
       </div>
@@ -112,7 +112,7 @@ export function MemoriesTab({ countryId, memories, cities }: { countryId: string
           ))}
         </div>
       ) : (
-        <ol className="flex flex-col gap-6 border-l-2 border-border pl-5">
+        <ol className="flex flex-col gap-6 border-s-2 border-border ps-5">
           {[...byDate.entries()].map(([date, list]) => {
             const byCity = new Map<string, MemoryVM[]>();
             for (const m of list) {

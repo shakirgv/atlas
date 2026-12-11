@@ -109,7 +109,7 @@ export function OfflineCopyDialog({ doc, onOpenChange, onLocked }: { doc: Docume
             {!explained && (
               <div className="flex flex-col gap-1.5 rounded-xl bg-surface-2 p-3 text-sm">
                 <p className="font-medium">{tx("documents.offline.howTitle")}</p>
-                <ul className="list-disc space-y-1 pl-5 text-muted">
+                <ul className="list-disc space-y-1 ps-5 text-muted">
                   <li>{tx("documents.offline.how1")}</li>
                   <li>{tx("documents.offline.how2")}</li>
                   <li>{tx("documents.offline.how3")}</li>

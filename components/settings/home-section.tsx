@@ -65,7 +65,7 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
       <SettingRow id="s-home-city" full label={tx("settings.home.homeCity")} hint={city ? [tx("settings.homeSection.current", { city }), tz, tz && now ? tx("settings.homeSection.homeTimeNow", { time: formatLocalTime(tz, now) }) : null].filter(Boolean).join(" · ") : tx("settings.home.searchHint")}>
         <form onSubmit={saveHome} className="flex flex-col gap-3">
           <div className="relative max-w-[480px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input
               id="home-search"
               aria-label={tx("settings.homeSection.searchHomeCity")}
@@ -74,21 +74,21 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
               onFocus={() => setFocused(true)}
               onBlur={() => setTimeout(() => setFocused(false), 150)}
               placeholder={city || tx("settings.home.searchPlaceholder")}
-              className="pl-9"
+              className="ps-9"
               autoComplete="off"
               role="combobox"
               aria-expanded={focused && results.length > 0}
               aria-controls="home-results"
             />
-            {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
+            {loading && <Loader2 className="absolute end-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
             {focused && results.length > 0 && (
               <ul id="home-results" role="listbox" className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-lg">
                 {results.slice(0, 8).map((r) => (
                   <li key={r.id} role="option" aria-selected={false}>
-                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-ink/5">
+                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(r)} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-start text-sm hover:bg-ink/5">
                       <MapPin className="size-4 shrink-0 text-accent" />
                       <span className="truncate">{r.label}</span>
-                      {r.countryCode && <span className="ml-auto">{countryFlag(r.countryCode)}</span>}
+                      {r.countryCode && <span className="ms-auto">{countryFlag(r.countryCode)}</span>}
                     </button>
                   </li>
                 ))}
@@ -110,7 +110,7 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
             <Field label={tx("settings.homeFields.timeZone")} htmlFor="home-tz" hint={now ? tx("settings.homeSection.tzHintDevice", { tz: browserTimeZone() }) : tx("settings.homeSection.tzHint")}>
               <div className="relative">
                 <Input id="home-tz" value={tz} onChange={(e) => setTz(e.target.value)} placeholder="Asia/Baku" />
-                {lookingUp && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
+                {lookingUp && <Loader2 className="absolute end-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
               </div>
             </Field>
           </MoreDetails>

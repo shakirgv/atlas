@@ -324,12 +324,12 @@ export function PrintItinerary({
                 // One row for a stop and the booking it describes, as in the planner.
                 const entries = planDay({ day, stops, bookings, places: placeById });
                 return (
-                  <li key={day.id} className={`print-break border-l-2 border-[#E8532F] pl-4 ${options.pages ? "print:break-before-page print:first:break-before-auto" : ""}`}>
+                  <li key={day.id} className={`print-break border-s-2 border-[#E8532F] ps-4 ${options.pages ? "print:break-before-page print:first:break-before-auto" : ""}`}>
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#E8532F]">
                       {t("itinerary.day.number", { number: day.day_number })}
                       {day.date ? ` · ${fmtDate(day.date, "EEEE, dd MMM yyyy")}` : ""}
                       {travel ? ` · ${travel}` : cityName ? ` · ${cityName}` : ""}
-                      {travel && <span className="ml-2 rounded-full border border-[#E8532F] px-1.5 py-px text-[10px] normal-case tracking-normal">{t("itinerary.print.travelDay")}</span>}
+                      {travel && <span className="ms-2 rounded-full border border-[#E8532F] px-1.5 py-px text-[10px] normal-case tracking-normal">{t("itinerary.print.travelDay")}</span>}
                     </p>
                     {day.title && <p className="mt-0.5 font-display text-lg font-semibold">{day.title}</p>}
                     {options.notes && day.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-[#61656e]">{day.notes}</p>}
@@ -340,12 +340,12 @@ export function PrintItinerary({
                           const address = e.place?.address ?? (!options.bookings && e.booking && (e.kind === "checkin" || e.kind === "checkout") ? e.booking.to_label : null);
                           return (
                             <tr key={e.key} className="border-t border-[#E7E1D6]">
-                              <td className="w-8 py-1.5 pr-2 align-top text-xs tabular-nums text-[#61656e]">{e.number}</td>
-                              <td className="w-32 py-1.5 pr-3 align-top text-xs tabular-nums">{timeBlock(e.start, e.end) || "—"}</td>
+                              <td className="w-8 py-1.5 pe-2 align-top text-xs tabular-nums text-[#61656e]">{e.number}</td>
+                              <td className="w-32 py-1.5 pe-3 align-top text-xs tabular-nums">{timeBlock(e.start, e.end) || "—"}</td>
                               <td className="py-1.5 align-top">
                                 <span className="font-medium">{e.title}</span>
-                                <span className="ml-2 text-xs text-[#61656e]">{ITEM_KIND_META[e.kind].label}</span>
-                                {e.badge && <span className="ml-2 text-xs text-[#61656e]">· {e.badge === "confirmed" ? t("itinerary.stop.badgeConfirmed") : e.badge === "pending" ? t("itinerary.stop.badgePending") : t("itinerary.stop.badgeBooked")}</span>}
+                                <span className="ms-2 text-xs text-[#61656e]">{ITEM_KIND_META[e.kind].label}</span>
+                                {e.badge && <span className="ms-2 text-xs text-[#61656e]">· {e.badge === "confirmed" ? t("itinerary.stop.badgeConfirmed") : e.badge === "pending" ? t("itinerary.stop.badgePending") : t("itinerary.stop.badgeBooked")}</span>}
                                 {options.bookings && e.booking
                                   ? bookingDetails(e.booking, e.kind === "checkin" || e.kind === "checkout").map((line) => (
                                       <span key={line} className="block text-xs tabular-nums text-[#61656e]">
@@ -422,8 +422,8 @@ function Appendix({ list, countries }: { list: PrintEssentials[]; countries: Cou
                     <tbody>
                       {g.phrasebook.map((p) => (
                         <tr key={p.id} className="border-b border-[#E7E1D6] last:border-0">
-                          <td className="py-1 pr-3 text-[#61656e]">{p.english}</td>
-                          <td lang={p.language} className="py-1 pr-3 font-medium">
+                          <td className="py-1 pe-3 text-[#61656e]">{p.english}</td>
+                          <td lang={p.language} className="py-1 pe-3 font-medium">
                             {p.local_text}
                           </td>
                           <td className="py-1 text-[#61656e]">{p.transliteration}</td>

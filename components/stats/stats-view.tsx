@@ -92,7 +92,7 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [], tabs 
 
       <div className="grid gap-4 lg:grid-cols-12">
         <section className="card relative overflow-hidden lg:col-span-8" aria-label={tx("stats.countriesMap")}>
-          <div className="absolute left-5 top-5 z-10">
+          <div className="absolute start-5 top-5 z-10">
             <p className="eyebrow">{tx("stats.countriesVisited")}</p>
             <p className="font-display text-[48px] font-semibold leading-none">
               <CountUp value={c.visited} />
@@ -103,7 +103,7 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [], tabs 
             </p>
           </div>
           {hasDream && (
-            <label className="absolute right-4 top-4 z-10 flex items-center gap-2 rounded-full bg-surface/90 px-3 py-1.5 text-xs text-muted backdrop-blur">
+            <label className="absolute end-4 top-4 z-10 flex items-center gap-2 rounded-full bg-surface/90 px-3 py-1.5 text-xs text-muted backdrop-blur">
               {tx("stats.dreamTrips")} <Switch checked={showDream} onCheckedChange={setShowDream} aria-label={tx("stats.showDreams")} />
             </label>
           )}

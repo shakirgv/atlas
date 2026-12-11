@@ -131,7 +131,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
             <Switch checked={autoSpeak} onCheckedChange={setAutoSpeak} aria-label={tx("language.practice.speakAiLines")} /> {tx("language.practice.speakAiLines")}
           </label>
         )}
-        <Button variant="secondary" size="sm" className="ml-auto" onClick={finish} disabled={busy}>
+        <Button variant="secondary" size="sm" className="ms-auto" onClick={finish} disabled={busy}>
           <Flag /> {tx("common.finish")}
         </Button>
       </div>

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
       "@next/next/no-img-element": "off",
       // react-hook-form's watch() is intentionally used; the React Compiler is not enabled.
       "react-hooks/incompatible-library": "off",
+      // The marketing segment app/(marketing)/[locale] matches every one-segment path, so this rule would flag
+      // every plain <a>. The app's plain links are deliberate: downloads, full reloads, the offline pages.
+      "@next/next/no-html-link-for-pages": "off",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
     },
   },

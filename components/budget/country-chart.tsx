@@ -28,7 +28,7 @@ function BarLine({ row, scale, currency, onToggle, open }: { row: BarRow; scale:
     <div className="flex flex-col gap-1">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         {onToggle ? (
-          <button type="button" onClick={onToggle} aria-expanded={open} className="min-w-0 text-left hover:text-accent">
+          <button type="button" onClick={onToggle} aria-expanded={open} className="min-w-0 text-start hover:text-accent">
             {label}
           </button>
         ) : (
@@ -37,7 +37,7 @@ function BarLine({ row, scale, currency, onToggle, open }: { row: BarRow; scale:
         <span className="num shrink-0 text-xs text-muted">
           {tr("budget.countryChart.plannedSpent", { planned: formatMoney(row.planned, currency, { compact: row.planned >= 100000 }), spent: formatMoney(row.spent, currency, { compact: row.spent >= 100000 }) })}
           {row.cap > 0 && <> / {formatMoney(row.cap, currency, { compact: row.cap >= 100000 })}</>}
-          {over && <span className="ml-1 font-semibold text-danger">{tr("budget.capsCard.over", { amount: formatMoney(row.committed - row.cap, currency) })}</span>}
+          {over && <span className="ms-1 font-semibold text-danger">{tr("budget.capsCard.over", { amount: formatMoney(row.committed - row.cap, currency) })}</span>}
         </span>
       </div>
       <div className="relative flex flex-col gap-0.5" role="img" aria-label={`${row.name}: ${formatMoney(row.planned, currency)} planned, ${formatMoney(row.spent, currency)} spent${row.cap ? `, cap ${formatMoney(row.cap, currency)}` : ""}`}>
@@ -85,8 +85,8 @@ function AllCountries({ rows, currency, onOpenChange }: { rows: BarRow[]; curren
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-40 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="pl-9" aria-label={t("budget.capsCard.search")} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="ps-9" aria-label={t("budget.capsCard.search")} />
           </div>
           <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as CountrySort)} aria-label={t("budget.countryChart.sortBy")} className="w-44">
             <option value="committed">{t("budget.countryChart.sortCommitted")}</option>
@@ -95,7 +95,7 @@ function AllCountries({ rows, currency, onOpenChange }: { rows: BarRow[]; curren
             <option value="name">{t("budget.countryChart.sortName")}</option>
           </NativeSelect>
         </div>
-        <div onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} className="relative h-[min(60vh,480px)] overflow-y-auto pr-2">
+        <div onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} className="relative h-[min(60vh,480px)] overflow-y-auto pe-2">
           {list.length ? (
             <div style={{ height: offsets.at(-1) }} className="relative">
               {list.slice(from, to).map((r, i) => (
@@ -158,7 +158,7 @@ export function CountryChart({ scopes, expenses, cities, ctx, currency }: { scop
           <li key={r.key} className="flex flex-col gap-2">
             <BarLine row={r} scale={scale} currency={currency} onToggle={r.children?.length ? () => toggle(r.key) : undefined} open={expanded.has(r.key)} />
             {expanded.has(r.key) && r.children && (
-              <ul className="ml-4 flex max-h-72 flex-col gap-2.5 overflow-y-auto border-l border-border pl-3 pr-2">
+              <ul className="ms-4 flex max-h-72 flex-col gap-2.5 overflow-y-auto border-s border-border ps-3 pe-2">
                 {r.children.map((c) => (
                   <li key={c.key}>
                     <BarLine row={c} scale={scale} currency={currency} />

@@ -152,8 +152,8 @@ export function EntryTable({
       ))}
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <label className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("entry.table.searchCountries")} aria-label={tx("entry.table.searchCountries")} className="pl-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("entry.table.searchCountries")} aria-label={tx("entry.table.searchCountries")} className="ps-9" />
         </label>
         <Combobox value={trip} onChange={setTrip} options={tripOptions} placeholder={tx("entry.table.allTrips")} searchPlaceholder={tx("trips.toolbar.searchLabel")} emptyText={tx("documents.form.noSuchTrip")} aria-label={tx("entry.table.trip")} />
         <Combobox value={continent} onChange={setContinent} options={continentOptions} placeholder={tx("entry.table.allContinents")} searchPlaceholder={tx("entry.table.searchContinents")} emptyText={tx("entry.table.noSuchContinent")} aria-label={tx("entry.table.continent")} />

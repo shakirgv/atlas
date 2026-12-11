@@ -561,7 +561,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
         </Field>
       </FormSection>
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onClick={() => setDishOpen(true)} disabled={pending} className="mr-auto">
+        <Button variant="ghost" onClick={() => setDishOpen(true)} disabled={pending} className="me-auto">
           <UtensilsCrossed /> {tx("food.tried.titleNew")}
         </Button>
         <Button variant="secondary" onClick={cancel} disabled={pending}>
@@ -628,7 +628,7 @@ export function MemoryComposerCard() {
       {expanded ? (
         <MemoryForm autoFocus onDone={() => setExpanded(false)} onCancel={() => setExpanded(false)} />
       ) : (
-        <button type="button" onClick={() => setExpanded(true)} className="flex w-full items-center gap-3 text-left text-muted">
+        <button type="button" onClick={() => setExpanded(true)} className="flex w-full items-center gap-3 text-start text-muted">
           <span className="grid size-10 place-items-center rounded-full bg-accent-soft text-accent">
             <PenLine className="size-4" />
           </span>

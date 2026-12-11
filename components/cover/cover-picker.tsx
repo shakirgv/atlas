@@ -88,8 +88,8 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
           setSubmitted(query.trim() || null);
         }}
       >
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" placeholder={tx("covers.picker.search")} aria-label={tx("covers.picker.search")} />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} className="ps-9" placeholder={tx("covers.picker.search")} aria-label={tx("covers.picker.search")} />
       </form>
       {!items ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -114,7 +114,7 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
             >
               <img src={c.thumb} alt={c.title} className="size-full object-cover transition-transform group-hover:scale-105" loading="lazy" />
               {selected?.url === c.url && (
-                <span className="absolute right-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white">
+                <span className="absolute end-1.5 top-1.5 grid size-6 place-items-center rounded-full bg-accent text-white">
                   <Check className="size-3.5" />
                 </span>
               )}

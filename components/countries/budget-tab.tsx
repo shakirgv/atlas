@@ -55,7 +55,7 @@ function CategoryIcon({ category }: { category: string }) {
 function ItemButton({ e, money, fx, city, onEdit }: { e: Expense; money: (n: number) => string; fx: LocalRate; city?: string | null; onEdit: (e: Expense) => void }) {
   const label = e.title || (EXPENSE_CATEGORY_META[e.category as ExpenseCategory] ?? EXPENSE_CATEGORY_META.other).label;
   return (
-    <button type="button" onClick={() => onEdit(e)} className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-2 text-left text-sm text-muted hover:bg-ink/[0.03] hover:text-ink">
+    <button type="button" onClick={() => onEdit(e)} className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-2 text-start text-sm text-muted hover:bg-ink/[0.03] hover:text-ink">
       <span className="min-w-0 truncate">
         {label}
         {city && <span className="text-xs"> · {city}</span>}
@@ -99,7 +99,7 @@ function EstimateCard({ group, money, fx, onAdd, onEdit }: { group: EstimateGrou
                 <span className="min-w-0 flex-1 truncate">{(EXPENSE_CATEGORY_META[category] ?? EXPENSE_CATEGORY_META.other).label}</span>
                 <span className="num shrink-0">{money(total)}</span>
               </div>
-              <ul className="ml-9 mt-1 flex flex-col">
+              <ul className="ms-9 mt-1 flex flex-col">
                 {items.map((e) => (
                   <li key={e.id}>
                     <ItemButton e={e} money={money} fx={fx} onEdit={onEdit} />
@@ -159,8 +159,8 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
     <section className="card overflow-hidden" aria-label={t("countries.budgetTab.estimatesByCity")}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("countries.budgetTab.searchCities")} aria-label={t("countries.budgetTab.searchCities")} className="pl-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("countries.budgetTab.searchCities")} aria-label={t("countries.budgetTab.searchCities")} className="ps-9" />
         </div>
         <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("countries.budgetTab.sortCities")} className="w-auto">
           <option value="route">{t("countries.sortRoute")}</option>
@@ -170,14 +170,14 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs text-muted">
+            <tr className="border-b border-border text-start text-xs text-muted">
               <th className="px-3 py-2 font-medium">{t("countries.budgetTab.city")}</th>
               {columns.map((c) => (
-                <th key={c} className="px-3 py-2 text-right font-medium">
+                <th key={c} className="px-3 py-2 text-end font-medium">
                   {EXPENSE_CATEGORY_META[c].label}
                 </th>
               ))}
-              <th className="px-3 py-2 text-right font-medium">{t("countries.budgetTab.total")}</th>
+              <th className="px-3 py-2 text-end font-medium">{t("countries.budgetTab.total")}</th>
             </tr>
           </thead>
           <tbody>
@@ -188,17 +188,17 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
                 <Fragment key={r.cityId}>
                   <tr className="cursor-pointer border-b border-border hover:bg-ink/[0.03]" onClick={() => setOpen(expanded ? null : r.cityId)}>
                     <td className="px-3 py-2 font-medium">
-                      <button type="button" aria-expanded={expanded} className="inline-flex items-center gap-1 text-left" onClick={(e) => (e.stopPropagation(), setOpen(expanded ? null : r.cityId))}>
+                      <button type="button" aria-expanded={expanded} className="inline-flex items-center gap-1 text-start" onClick={(e) => (e.stopPropagation(), setOpen(expanded ? null : r.cityId))}>
                         {expanded ? <ChevronDown className="size-4 text-muted" /> : <ChevronRight className="size-4 text-muted" />}
                         {r.name}
                       </button>
                     </td>
                     {columns.map((c) => (
-                      <td key={c} className="num px-3 py-2 text-right">
+                      <td key={c} className="num px-3 py-2 text-end">
                         {r.byColumn[c] ? money(r.byColumn[c]) : <span className="text-muted">—</span>}
                       </td>
                     ))}
-                    <td className="num px-3 py-2 text-right font-semibold">
+                    <td className="num px-3 py-2 text-end font-semibold">
                       {money(r.total)}
                       <Local amount={r.total} fx={fx} className="block" />
                     </td>
@@ -238,11 +238,11 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
             <tr className="font-semibold">
               <td className="px-3 py-2">{t("countries.budgetTab.allCities")}</td>
               {columns.map((c) => (
-                <td key={c} className="num px-3 py-2 text-right">
+                <td key={c} className="num px-3 py-2 text-end">
                   {money(sum((r) => r.byColumn[c]))}
                 </td>
               ))}
-              <td className="num px-3 py-2 text-right">{money(sum((r) => r.total))}</td>
+              <td className="num px-3 py-2 text-end">{money(sum((r) => r.total))}</td>
             </tr>
           </tfoot>
         </table>
@@ -267,7 +267,7 @@ function ByCategory({ groups, money, fx, onEdit }: { groups: EstimateGroup[]; mo
               <Local amount={c.total} fx={fx} />
             </span>
           </div>
-          <ul className="ml-9 mt-1 flex flex-col">
+          <ul className="ms-9 mt-1 flex flex-col">
             {c.items.map(({ expense, city }) => (
               <li key={expense.id}>
                 <ItemButton e={expense} money={money} fx={fx} city={city} onEdit={onEdit} />

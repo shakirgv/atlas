@@ -95,12 +95,12 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
 
   return (
     <section className="card p-4" aria-label={t("packing.suggestions.title")}>
-      <button type="button" className="flex w-full items-center gap-2 text-left" onClick={() => onOpenChange(!open)} aria-expanded={open}>
+      <button type="button" className="flex w-full items-center gap-2 text-start" onClick={() => onOpenChange(!open)} aria-expanded={open}>
         <Sparkles className="size-4 text-accent" aria-hidden />
         <h2 className="text-lg font-semibold">{t("packing.suggestions.title")}</h2>
         <span className="num rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium">{suggestions.length}</span>
         {weather.loading && <span className="text-xs text-muted">{t("packing.suggestions.loading")}</span>}
-        <ChevronDown className={cn("ml-auto size-4 text-muted transition-transform", !open && "-rotate-90")} aria-hidden />
+        <ChevronDown className={cn("ms-auto size-4 text-muted transition-transform", !open && "-rotate-90")} aria-hidden />
       </button>
       {open && (
         <div className="mt-3 flex flex-col gap-4">
@@ -109,7 +109,7 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
             <div key={g}>
               <div className="mb-1.5 flex items-center gap-2">
                 <h3 className="eyebrow">{SUGGESTION_GROUP_LABEL[g]}</h3>
-                <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={() => addSome(list)}>
+                <Button variant="ghost" size="sm" className="ms-auto h-7" onClick={() => addSome(list)}>
                   <Plus /> {t("packing.suggestions.addAll")}
                 </Button>
                 <Button variant="ghost" size="sm" className="h-7 text-muted" onClick={() => dismiss(list.map((s) => s.id))}>
@@ -122,8 +122,8 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
                     <div className="min-w-0 flex-1">
                       <p className="text-sm">
                         {s.label}
-                        {s.quantity > 1 && <span className="num ml-1 text-muted">×{s.quantity}</span>}
-                        <span className="ml-2 text-xs text-muted">{s.category}</span>
+                        {s.quantity > 1 && <span className="num ms-1 text-muted">×{s.quantity}</span>}
+                        <span className="ms-2 text-xs text-muted">{s.category}</span>
                       </p>
                       {list[i - 1]?.reason !== s.reason && <p className="text-xs text-muted">{s.reason}</p>}
                     </div>

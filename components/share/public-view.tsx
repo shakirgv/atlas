@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Compass } from "lucide-react";
 import { Markdown } from "@/components/common/markdown";
 import { APP_NAME } from "@/lib/config";
+import { FooterLanguageSwitcher } from "@/components/i18n/language-switcher";
 import type { PublicItem, PublicView } from "@/lib/share";
 import { PublicMap } from "./public-map";
 import { ShareGallery } from "./public-gallery";
@@ -87,7 +88,7 @@ export function PublicShareView({ view, base }: { view: PublicView; base: string
             {section.days.length > 0 && (
               <ol className="flex flex-col gap-4">
                 {section.days.map((day, j) => (
-                  <li key={j} className="border-l-2 border-accent pl-4">
+                  <li key={j} className="border-s-2 border-accent ps-4">
                     <p className="font-display text-lg font-semibold">{day.title}</p>
                     {day.date && <p className="text-xs text-muted">{day.date}</p>}
                     {day.stops.length > 0 && (
@@ -114,6 +115,7 @@ export function PublicShareView({ view, base }: { view: PublicView; base: string
           <Compass className="size-3.5" /> {t("share.sharedFrom", { app: APP_NAME })}
         </span>
         {view.attribution && <span>{t("share.cover", { credit: view.attribution })}</span>}
+        <FooterLanguageSwitcher />
       </footer>
     </div>
   );

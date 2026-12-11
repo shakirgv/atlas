@@ -124,8 +124,8 @@ export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSel
         <div ref={scroller} className="overflow-x-auto overscroll-x-contain rounded-xl bg-surface-2 ring-1 ring-border" onScroll={() => setTip(null)} onPointerLeave={() => setTip(null)}>
           <div className="relative h-[76px] overflow-hidden" style={{ width: inner }}>
             {ticks.map((t) => (
-              <div key={t.day} className="absolute inset-y-0 border-l border-dashed border-border" style={{ left: t.day * perDay }}>
-                {t.label && <span className="num absolute left-1 top-0.5 whitespace-nowrap text-[10px] text-muted">{t.label}</span>}
+              <div key={t.day} className="absolute inset-y-0 border-s border-dashed border-border" style={{ left: t.day * perDay }}>
+                {t.label && <span className="num absolute start-1 top-0.5 whitespace-nowrap text-[10px] text-muted">{t.label}</span>}
               </div>
             ))}
             {dated.map((s) => {
@@ -146,8 +146,8 @@ export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSel
                   className="absolute bottom-2 top-6 flex items-center gap-1 overflow-hidden rounded-md text-xs font-medium text-ink ring-1 ring-black/5 focus-visible:outline-2 focus-visible:outline-accent"
                   style={{ left, width: size, background: size < 8 ? meta.color : meta.soft, borderLeft: size < 8 ? undefined : `3px solid ${meta.color}` }}
                 >
-                  {size >= 22 && <span className="pl-0.5 text-sm leading-none">{s.flag}</span>}
-                  {size >= 90 && <span className="truncate pr-1">{s.name}</span>}
+                  {size >= 22 && <span className="ps-0.5 text-sm leading-none">{s.flag}</span>}
+                  {size >= 90 && <span className="truncate pe-1">{s.name}</span>}
                 </button>
               );
             })}

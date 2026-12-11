@@ -90,7 +90,7 @@ export function TripPrint({ trip, coverUrl, attribution, countries, cities, days
           <div className="h-56 overflow-hidden rounded-xl" style={{ background: gradientFor(trip.title) }}>
             {coverUrl ? <img src={coverUrl} alt="" className="size-full object-cover" /> : null}
           </div>
-          {attribution ? <p className={`mt-1 text-right text-[10px] ${muted}`}>{attribution}</p> : null}
+          {attribution ? <p className={`mt-1 text-end text-[10px] ${muted}`}>{attribution}</p> : null}
           <p className={`mt-5 text-xs uppercase tracking-[0.2em] ${muted}`}>{t("trips.print.heading", { app: APP_NAME })}</p>
           <h1 className="mt-2 text-[36px] font-semibold leading-tight [overflow-wrap:anywhere]">{trip.title}</h1>
           <p className={`mt-1 text-sm ${muted}`}>
@@ -113,7 +113,7 @@ export function TripPrint({ trip, coverUrl, attribution, countries, cities, days
                     </span>
                     {citiesOf.get(c.id)?.length ? <span className={`block text-xs ${muted}`}>{citiesOf.get(c.id)!.map((x) => x.name).join(" → ")}</span> : null}
                   </span>
-                  <span className={`text-right text-xs ${muted}`}>{fmtRange(c.arrive_date, c.depart_date)}</span>
+                  <span className={`text-end text-xs ${muted}`}>{fmtRange(c.arrive_date, c.depart_date)}</span>
                 </li>
               ))}
             </ol>
@@ -125,7 +125,7 @@ export function TripPrint({ trip, coverUrl, attribution, countries, cities, days
           {!plan.length && <p className={`mt-2 text-sm ${muted}`}>{t("trips.print.noDays")}</p>}
           <ol className="mt-3 flex flex-col gap-4">
             {plan.map((d) => (
-              <li key={d.date} className="print-break border-l-2 border-[#E8532F] pl-4">
+              <li key={d.date} className="print-break border-s-2 border-[#E8532F] ps-4">
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#E8532F]">
                   {d.number ? `${tr("trips.print.dayNumber", { number: d.number })} · ` : ""}
                   {fmtDate(d.date, "EEEE, dd MMM yyyy")}
@@ -162,7 +162,7 @@ export function TripPrint({ trip, coverUrl, attribution, countries, cities, days
                       {b.status === "pending" ? " · pending" : ""}
                     </span>
                   </span>
-                  <span className="text-right">
+                  <span className="text-end">
                     {b.confirmation_no ? <span className="block font-mono text-xs">#{b.confirmation_no}</span> : null}
                     {price(b.cost, b.currency) ? <span className="block text-xs">{price(b.cost, b.currency)}</span> : null}
                   </span>
@@ -180,12 +180,12 @@ export function TripPrint({ trip, coverUrl, attribution, countries, cities, days
                 {money.planned.map((row) => (
                   <tr key={row.category} className="border-t border-[#E7E1D6]">
                     <td className="py-1.5 capitalize">{row.category}</td>
-                    <td className="py-1.5 text-right font-mono text-xs">{formatMoney(row.amount, money.currency)}</td>
+                    <td className="py-1.5 text-end font-mono text-xs">{formatMoney(row.amount, money.currency)}</td>
                   </tr>
                 ))}
                 <tr className="border-t-2 border-[#15181E] font-semibold">
                   <td className="py-1.5">{t("trips.print.totalBudget")}</td>
-                  <td className="py-1.5 text-right font-mono text-xs">{money.total != null ? formatMoney(money.total, money.currency) : t("common.notSet")}</td>
+                  <td className="py-1.5 text-end font-mono text-xs">{money.total != null ? formatMoney(money.total, money.currency) : t("common.notSet")}</td>
                 </tr>
               </tbody>
             </table>

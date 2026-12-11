@@ -15,7 +15,7 @@ export function PrepBar({ prep, onPhoto, className }: { prep: PrepSummary; onPho
         prep.open.length ? (
           <>
             <p className="mb-1.5 font-semibold">{t("trips.prep.stillToDo")}</p>
-            <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto text-left">
+            <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto text-start">
               {prep.open.map((s) => (
                 <li key={s.label}>
                   <span className="font-medium">{s.label}</span>

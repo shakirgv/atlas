@@ -71,7 +71,7 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
   );
 
   return (
-    <div className="flex items-center gap-1 py-0.5 pl-[3.25rem] text-[11px] text-muted" data-testid="connector">
+    <div className="flex items-center gap-1 py-0.5 ps-[3.25rem] text-[11px] text-muted" data-testid="connector">
       {stopId ? (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
@@ -124,7 +124,7 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
 export function IssueList({ issues, onFix }: { issues: Issue[]; onFix: (issue: Issue, fix: IssueFix) => void }) {
   const t = useTranslations();
   return (
-    <ul className="mt-1.5 ml-8 flex flex-col gap-1" data-testid="stop-issues">
+    <ul className="mt-1.5 ms-8 flex flex-col gap-1" data-testid="stop-issues">
       {issues.map((i, n) => (
         <li key={n} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-danger-soft px-2 py-1 text-xs" role="status">
           <AlertTriangle className="size-3.5 shrink-0 text-danger" />
@@ -233,7 +233,7 @@ export function OptimizeDialog({ preview, onClose, onApply, pending }: { preview
               <ol className="flex flex-col gap-1">
                 {preview.before.map((b) => (
                   <li key={b.key} className="flex gap-2">
-                    <span className="w-4 shrink-0 text-right tabular-nums text-muted">{b.number}</span>
+                    <span className="w-4 shrink-0 text-end tabular-nums text-muted">{b.number}</span>
                     <span className="min-w-0">{b.title}</span>
                   </li>
                 ))}
@@ -244,9 +244,9 @@ export function OptimizeDialog({ preview, onClose, onApply, pending }: { preview
               <ol className="flex flex-col gap-1">
                 {preview.after.map((a, i) => (
                   <li key={a.key} className="flex gap-2">
-                    <span className="w-4 shrink-0 text-right tabular-nums text-muted">{i + 1}</span>
+                    <span className="w-4 shrink-0 text-end tabular-nums text-muted">{i + 1}</span>
                     <span className="min-w-0">
-                      {a.time && <span className="mr-1 tabular-nums text-muted">{a.time}</span>}
+                      {a.time && <span className="me-1 tabular-nums text-muted">{a.time}</span>}
                       {a.title}
                     </span>
                   </li>

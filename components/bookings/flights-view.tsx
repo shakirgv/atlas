@@ -29,8 +29,8 @@ const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
   { key: "airline", get label() { return tr("bookings.fields.airline"); } },
   { key: "number", get label() { return tr("bookings.flights.colFlight"); } },
   { key: "aircraft", get label() { return tr("bookings.flights.colAircraft"); }, className: "max-lg:hidden" },
-  { key: "duration", get label() { return tr("bookings.flights.colDuration"); }, className: "text-right" },
-  { key: "km", get label() { return tr("bookings.flights.statDistance"); }, className: "text-right" },
+  { key: "duration", get label() { return tr("bookings.flights.colDuration"); }, className: "text-end" },
+  { key: "km", get label() { return tr("bookings.flights.statDistance"); }, className: "text-end" },
   { key: "seat", get label() { return tr("bookings.fields.seat"); }, className: "max-md:hidden" },
   { key: "cabin", get label() { return tr("bookings.flights.colCabin"); }, className: "max-lg:hidden" },
 ];
@@ -176,7 +176,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
                 </FilterChip>
               ))}
             </div>
-            <label className="ml-auto flex items-center gap-2 text-sm text-muted">
+            <label className="ms-auto flex items-center gap-2 text-sm text-muted">
               <Switch checked={includeUpcoming} onCheckedChange={setIncludeUpcoming} aria-label={t("bookings.flights.includeUpcomingLabel")} />
               {t("bookings.flights.includeUpcoming")}
             </label>
@@ -201,7 +201,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
             <div className="relative h-[360px] max-md:h-[280px]">
               <FlightsMap flights={counted.length ? counted : flights.filter((f) => f.shown !== "cancelled")} selected={picked?.key ?? null} onPick={setPicked} label={t("bookings.flights.mapLabel")} />
               {picked ? (
-                <div className="absolute left-12 top-2 flex items-center gap-2 rounded-full border border-border bg-surface/95 py-1 pl-3 pr-1 text-sm shadow-sm">
+                <div className="absolute start-12 top-2 flex items-center gap-2 rounded-full border border-border bg-surface/95 py-1 ps-3 pe-1 text-sm shadow-sm">
                   <span>
                     {picked.kind === "route" ? t("bookings.flights.colRoute") : t("language.alphabet.signs.kk.Әуежай")} <strong>{picked.label}</strong> · {picked.ids.length} {picked.ids.length === 1 ? "flight" : "flights"}
                   </span>
@@ -215,8 +215,8 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
 
           <section aria-label={t("bookings.tabs.flights")} className="flex flex-col gap-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setQuery("")} placeholder={t("bookings.flights.searchPlaceholder")} aria-label={t("bookings.flights.searchLabel")} className="pl-9" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setQuery("")} placeholder={t("bookings.flights.searchPlaceholder")} aria-label={t("bookings.flights.searchLabel")} className="ps-9" />
             </div>
             {!shown.length ? (
               <EmptyState compact icon={Search} title={t("bookings.flights.noMatchTitle")} description={includeUpcoming ? t("bookings.flights.noMatchTryAnother") : t("bookings.flights.noMatchUpcomingHidden")} />
@@ -224,7 +224,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
               <div className="card overflow-x-auto p-0">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead>
-                    <tr className="border-b border-border text-left text-xs text-muted">
+                    <tr className="border-b border-border text-start text-xs text-muted">
                       {COLUMNS.map((c) => (
                         <th key={c.key} scope="col" className={cn("px-3 py-2 font-medium", c.className)} aria-sort={sort.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
                           <button type="button" onClick={() => setSort((s) => ({ key: c.key, dir: s.key === c.key ? (-s.dir as 1 | -1) : c.key === "date" ? -1 : 1 }))} className="inline-flex items-center gap-1 hover:text-ink [&_svg]:size-3">
@@ -239,10 +239,10 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
                     {shown.map((f) => (
                       <tr key={f.id} onClick={() => setOpen(f.id)} className={cn("cursor-pointer border-b border-border last:border-b-0 hover:bg-surface-2", f.shown === "cancelled" && "text-muted line-through")}>
                         <td className="whitespace-nowrap px-3 py-2">
-                          <button type="button" className="text-left font-medium hover:underline" onClick={(e) => (e.stopPropagation(), setOpen(f.id))}>
+                          <button type="button" className="text-start font-medium hover:underline" onClick={(e) => (e.stopPropagation(), setOpen(f.id))}>
                             {fmtDate(f.date)}
                           </button>
-                          {f.shown !== "completed" ? <span className="ml-1.5 rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-muted no-underline">{FLIGHT_STATUS_LABEL[f.shown]}</span> : null}
+                          {f.shown !== "completed" ? <span className="ms-1.5 rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] font-medium text-muted no-underline">{FLIGHT_STATUS_LABEL[f.shown]}</span> : null}
                         </td>
                         <td className="whitespace-nowrap px-3 py-2 font-medium">{routeLabel(f)}</td>
                         <td className="px-3 py-2">
@@ -253,8 +253,8 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
                         </td>
                         <td className="num whitespace-nowrap px-3 py-2">{f.flight_number ?? "—"}</td>
                         <td className="px-3 py-2 max-lg:hidden">{f.aircraft ?? "—"}</td>
-                        <td className="num whitespace-nowrap px-3 py-2 text-right">{f.minutes ? fmtMinutes(f.minutes) : "—"}</td>
-                        <td className="num whitespace-nowrap px-3 py-2 text-right">{f.km != null ? fmtDistance(f.km, { digits: 0 }) : "—"}</td>
+                        <td className="num whitespace-nowrap px-3 py-2 text-end">{f.minutes ? fmtMinutes(f.minutes) : "—"}</td>
+                        <td className="num whitespace-nowrap px-3 py-2 text-end">{f.km != null ? fmtDistance(f.km, { digits: 0 }) : "—"}</td>
                         <td className="whitespace-nowrap px-3 py-2 max-md:hidden">{[f.seat, f.seat_position ? SEAT_POSITION_LABEL[f.seat_position as SeatPosition] : null].filter(Boolean).join(" · ") || "—"}</td>
                         <td className="px-3 py-2 max-lg:hidden">{f.cabin ? CABIN_LABEL[f.cabin as Cabin] : "—"}</td>
                       </tr>
@@ -288,7 +288,7 @@ function Fact({ label, value, sub, onClick }: { label: string; value: string; su
     </>
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className="card card-hover flex min-w-0 flex-col gap-1 p-4 text-left">
+    <button type="button" onClick={onClick} className="card card-hover flex min-w-0 flex-col gap-1 p-4 text-start">
       {body}
     </button>
   ) : (

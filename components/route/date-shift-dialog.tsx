@@ -305,17 +305,17 @@ export function DateShiftDialog({
                           <Change before={fmtRange(c.start_before, c.end_before)} after={fmtRange(c.start_after, c.end_after)} />
                         </div>
                         {c.cities.map((x) => (
-                          <div key={x.id} className="flex flex-col gap-0.5 pl-6 sm:flex-row sm:items-center sm:justify-between">
+                          <div key={x.id} className="flex flex-col gap-0.5 ps-6 sm:flex-row sm:items-center sm:justify-between">
                             <span className="min-w-0 truncate text-[13px] text-muted">{x.name}</span>
                             <Change before={fmtRange(x.start_before, x.end_before)} after={fmtRange(x.start_after, x.end_after)} />
                           </div>
                         ))}
                         {c.days.length > 0 && (
-                          <details className="group pl-6">
+                          <details className="group ps-6">
                             <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
                               <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" /> {tr("dateShift.daysWithStops", { days: tr("units.itineraryDays", { count: c.days.length }), stops: tr("units.stops", { count: c.days.reduce((s, d) => s + d.stops, 0) }) })}
                             </summary>
-                            <ul className="mt-1 flex flex-col gap-0.5 pl-5">
+                            <ul className="mt-1 flex flex-col gap-0.5 ps-5">
                               {c.days.map((d) => (
                                 <li key={d.id} className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
                                   <span className="min-w-0 truncate text-[13px]">

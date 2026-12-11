@@ -168,10 +168,10 @@ export function MemorySlideshow({ slides, onClose, start = 0 }: { slides: SlideI
       </div>
       {count > 1 && (
         <>
-          <button type="button" onClick={() => go(index - 1)} aria-label={tx("memories.slideshow.previous")} className={cn("absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
+          <button type="button" onClick={() => go(index - 1)} aria-label={tx("memories.slideshow.previous")} className={cn("absolute start-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
             <ChevronLeft className="size-6" />
           </button>
-          <button type="button" onClick={() => go(index + 1)} aria-label={tx("memories.slideshow.next")} className={cn("absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
+          <button type="button" onClick={() => go(index + 1)} aria-label={tx("memories.slideshow.next")} className={cn("absolute end-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
             <ChevronRight className="size-6" />
           </button>
         </>

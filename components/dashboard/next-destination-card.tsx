@@ -27,7 +27,7 @@ function ClockRow({ label, name, tz, now, large }: { label: string; name: string
         <span className="block text-xs text-muted">{label}</span>
         <span className="block truncate font-medium">{name}</span>
       </span>
-      <span className="shrink-0 text-right">
+      <span className="shrink-0 text-end">
         <span className={large ? "num block font-display text-[26px] font-semibold leading-none" : "num block font-display text-lg font-semibold leading-none"}>{now && known ? formatLocalTime(tz, now) : "--:--"}</span>
         <span className="num mt-1 block text-xs text-muted">{now && known ? formatLocalDay(tz, now) : " "}</span>
       </span>

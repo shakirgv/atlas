@@ -311,7 +311,7 @@ function CardWallet({ expenses, baseCurrency }: { expenses: Expense[]; baseCurre
                   {e.card_label ? ` · ${e.card_label}` : ""}
                 </span>
               </span>
-              <span className="num shrink-0 text-right">
+              <span className="num shrink-0 text-end">
                 <span className="block font-semibold">{formatMoney(Number(e.amount), e.currency)}</span>
                 {e.currency !== baseCurrency && <span className="text-xs text-muted">{formatMoney(Number(e.amount_base), baseCurrency)}</span>}
               </span>

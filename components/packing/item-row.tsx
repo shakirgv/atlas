@@ -172,9 +172,9 @@ export function ItemRow({
           <label htmlFor={cbId} className="sr-only">
             {x.name}
           </label>
-          <button type="button" onClick={startEdit} className={cn("text-left hover:underline hover:decoration-dotted", big ? "text-base" : "text-sm", state === "packed" && "text-muted line-through")} title={t("packing.item.clickToEdit")}>
+          <button type="button" onClick={startEdit} className={cn("text-start hover:underline hover:decoration-dotted", big ? "text-base" : "text-sm", state === "packed" && "text-muted line-through")} title={t("packing.item.clickToEdit")}>
             {x.name}
-            {x.quantity > 1 && <span className="num ml-1 text-muted">×{x.quantity}</span>}
+            {x.quantity > 1 && <span className="num ms-1 text-muted">×{x.quantity}</span>}
           </button>
           {state === "to_buy" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 py-px text-[11px] font-medium">

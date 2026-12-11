@@ -68,13 +68,13 @@ function Section({
   return (
     <section ref={setNodeRef} className={cn("card p-4 transition-shadow", isOver && "ring-2 ring-accent/50", group.tasks && "border-dashed")} aria-label={group.title}>
       <div className={cn("flex items-center gap-2", !collapsed && "mb-2")}>
-        <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls={bodyId} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+        <button type="button" onClick={onToggle} aria-expanded={!collapsed} aria-controls={bodyId} className="flex min-w-0 flex-1 items-center gap-2 text-start">
           <Icon className={cn("size-4 shrink-0", group.tasks ? "text-accent" : "text-muted")} aria-hidden />
           <h2 className="truncate text-lg font-semibold">{group.title}</h2>
           <span className={cn("num shrink-0 rounded-full px-2 py-0.5 text-xs font-medium", done ? "bg-visited-soft text-ink" : "text-muted")}>
             {done ? <Check className="inline size-3" aria-hidden /> : null} {packed}/{all}
           </span>
-          <ChevronDown className={cn("ml-auto size-4 shrink-0 text-muted transition-transform", collapsed && "-rotate-90")} aria-hidden />
+          <ChevronDown className={cn("ms-auto size-4 shrink-0 text-muted transition-transform", collapsed && "-rotate-90")} aria-hidden />
         </button>
         {all > 0 && (
           <Button

@@ -100,8 +100,8 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases, ci
                     <tbody>
                       {g.phrasebook.map((p) => (
                         <tr key={p.id} className="border-b border-[#E7E1D6] last:border-0">
-                          <td className="py-1 pr-3 text-[#61656e]">{p.english}</td>
-                          <td lang={p.language} className="py-1 pr-3 font-medium">
+                          <td className="py-1 pe-3 text-[#61656e]">{p.english}</td>
+                          <td lang={p.language} className="py-1 pe-3 font-medium">
                             {p.local_text}
                           </td>
                           <td className="py-1 text-[#61656e]">{p.transliteration}</td>

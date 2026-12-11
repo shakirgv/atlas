@@ -200,7 +200,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
                 <ul className="max-h-60 overflow-y-auto">
                   {candidates.map((p) => (
                     <li key={p.id}>
-                      <button type="button" className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm hover:bg-ink/5" onClick={() => run(() => linkSuggestion(s.id, p.id), tr("inspiration.linkedTo", { name: p.name }))}>
+                      <button type="button" className="w-full rounded-[8px] px-2 py-1.5 text-start text-sm hover:bg-ink/5" onClick={() => run(() => linkSuggestion(s.id, p.id), tr("inspiration.linkedTo", { name: p.name }))}>
                         {p.name}
                         {p.cityName ? <span className="text-muted"> · {p.cityName}</span> : null}
                       </button>
@@ -262,8 +262,8 @@ function ManualAdd({ itemId, cities, near }: { itemId: string; cities: CityOptio
     <div className="flex flex-col gap-2 rounded-[12px] border border-dashed border-border p-3">
       <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("inspiration.manualSearch")} className="pl-9" aria-label={t("inspiration.manualSearchLabel")} />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("inspiration.manualSearch")} className="ps-9" aria-label={t("inspiration.manualSearchLabel")} />
         </div>
         <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)} aria-label={t("inspiration.nearCity")}>
           <option value="">{t("inspiration.anywhere")}</option>
@@ -279,13 +279,13 @@ function ManualAdd({ itemId, cities, near }: { itemId: string; cities: CityOptio
           {loading ? <li className="px-2 py-1.5 text-sm text-muted">{t("inspiration.searching")}</li> : null}
           {results.slice(0, 5).map((r) => (
             <li key={r.id}>
-              <button type="button" disabled={pending} className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm hover:bg-ink/5" onClick={() => pick(r)}>
+              <button type="button" disabled={pending} className="w-full rounded-[8px] px-2 py-1.5 text-start text-sm hover:bg-ink/5" onClick={() => pick(r)}>
                 {r.name} <span className="text-muted">· {r.label}</span>
               </button>
             </li>
           ))}
           <li>
-            <button type="button" disabled={pending} className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm text-muted hover:bg-ink/5" onClick={() => pick(null)}>
+            <button type="button" disabled={pending} className="w-full rounded-[8px] px-2 py-1.5 text-start text-sm text-muted hover:bg-ink/5" onClick={() => pick(null)}>
               {tr("inspiration.addWithoutLocation", { name: q.trim() })}
             </button>
           </li>

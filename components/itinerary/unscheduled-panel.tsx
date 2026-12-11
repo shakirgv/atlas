@@ -59,8 +59,8 @@ export function UnscheduledPanel({ places, days, onAdd, showCity }: { places: Pa
     <div className="flex h-[320px] flex-col lg:h-[calc(100dvh-10rem)] lg:max-h-[760px]">
       <div className="flex gap-2 border-b border-border p-3">
         <div className="relative min-w-0 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("itinerary.unscheduled.search")} aria-label={t("itinerary.unscheduled.searchLabel")} className="pl-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("itinerary.unscheduled.search")} aria-label={t("itinerary.unscheduled.searchLabel")} className="ps-9" />
         </div>
         <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as PlaceCategory | "all")} aria-label={t("common.category")} className="w-36">
           <option value="all">{t("itinerary.unscheduled.allTypes")}</option>

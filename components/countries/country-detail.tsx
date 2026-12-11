@@ -421,8 +421,8 @@ export function CountryDetail({
               })}
             </div>
             {/* On a phone the row scrolls: faded edges say there is more. */}
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-5 bg-gradient-to-r from-bg to-transparent md:hidden" />
-            <span aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-5 bg-gradient-to-l from-bg to-transparent md:hidden" />
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 start-0 w-5 bg-gradient-to-r from-bg to-transparent md:hidden" />
+            <span aria-hidden className="pointer-events-none absolute inset-y-0 end-0 w-5 bg-gradient-to-l from-bg to-transparent md:hidden" />
           </div>
           {subs.length > 0 && loc.sub && (
             <>
@@ -490,7 +490,7 @@ export function CountryDetail({
                       <li key={l.key} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                         <span className="min-w-0 text-sm">
                           <span className="text-muted">{l.fromHome ? tx("nav.home") : l.fromName}</span> → <span className="font-medium">{l.toName}</span>
-                          {l.toTz && <span className="ml-1.5 text-xs text-muted">{tr("countries.essentials.zoneTime", { city: zoneCity(l.toTz) })}</span>}
+                          {l.toTz && <span className="ms-1.5 text-xs text-muted">{tr("countries.essentials.zoneTime", { city: zoneCity(l.toTz) })}</span>}
                         </span>
                         <span className="flex flex-wrap items-center gap-1.5">
                           <TransportChip mode={l.mode} note={l.note} owner={l.owner} toName={l.toName} />
@@ -546,7 +546,7 @@ export function CountryDetail({
                     <dt className="w-28 shrink-0 text-sm text-muted">{tx("countries.detail.exchangeRate")}</dt>
                     <dd className="num text-sm">
                       1 {baseCurrency} {localAmount(1, fx.rate, fx.code)}
-                      {fx.approximate && <span className="ml-1 text-xs text-muted">{tx("countries.detail.approximate")}</span>}
+                      {fx.approximate && <span className="ms-1 text-xs text-muted">{tx("countries.detail.approximate")}</span>}
                     </dd>
                   </div>
                 )}

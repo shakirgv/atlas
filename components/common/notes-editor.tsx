@@ -31,7 +31,7 @@ export function NotesEditor({ initial, onSave, placeholder }: { initial: string 
 
   return (
     <div className="card relative flex flex-col gap-3 p-4 sm:p-5">
-      <span className="absolute right-4 top-5 flex items-center gap-1.5 text-xs text-muted sm:right-5 sm:top-6" aria-live="polite">
+      <span className="absolute end-4 top-5 flex items-center gap-1.5 text-xs text-muted sm:end-5 sm:top-6" aria-live="polite">
         {state === "saving" && (
           <>
             <Loader2 className="size-3.5 animate-spin" /> {tx("common.saving")}
@@ -48,7 +48,7 @@ export function NotesEditor({ initial, onSave, placeholder }: { initial: string 
         onChange={setValue}
         ariaLabel={tx("common.notes")}
         placeholder={placeholder ?? tx("notesEditor.placeholder")}
-        className="[&_[role=toolbar]]:pr-20"
+        className="[&_[role=toolbar]]:pe-20"
         contentClassName="min-h-72 rounded-xl bg-surface-2 px-3 py-2.5 focus:bg-surface focus:ring-4 focus:ring-ring/30"
       />
     </div>

@@ -60,7 +60,7 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
         {e.status !== "suggested" ? <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-medium text-bg">{STATUS_LABEL[e.status]}</span> : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label={t("events.moreFor", { title: e.title })}>
+            <Button size="icon-sm" variant="ghost" className="ms-auto" aria-label={t("events.moreFor", { title: e.title })}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -150,9 +150,9 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
                 <X /> {t("events.dismiss")}
               </Button>
               {e.itineraryItemId ? (
-                <span className="ml-auto text-[12px] font-medium text-muted">{t("events.onItinerary")}</span>
+                <span className="ms-auto text-[12px] font-medium text-muted">{t("events.onItinerary")}</span>
               ) : e.tripId ? (
-                <Button size="sm" variant="soft" className="ml-auto" disabled={pending} onClick={onPlan}>
+                <Button size="sm" variant="soft" className="ms-auto" disabled={pending} onClick={onPlan}>
                   <CalendarPlus /> {t("events.addToItinerary")}
                 </Button>
               ) : null}
@@ -318,8 +318,8 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
       ))}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-60">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("events.searchPlaceholder")} aria-label={tx("events.searchLabel")} className="h-9 pl-9" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("events.searchPlaceholder")} aria-label={tx("events.searchLabel")} className="h-9 ps-9" />
         </div>
         {groups.length > 1 && !searching ? (
           <Button size="sm" variant="ghost" onClick={() => setCollapsed(allClosed ? new Set() : new Set(groups.map((g) => g.date)))}>
@@ -376,7 +376,7 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
           {groups.map((g) => (
             <section key={g.date} aria-label={fmtDate(g.date)}>
               <h3>
-                <button type="button" onClick={() => toggle(g.date)} aria-expanded={isOpen(g.date)} disabled={searching} className="mb-2 flex w-full items-center gap-2 rounded-lg py-1 text-left text-[13px] font-semibold text-muted hover:text-ink">
+                <button type="button" onClick={() => toggle(g.date)} aria-expanded={isOpen(g.date)} disabled={searching} className="mb-2 flex w-full items-center gap-2 rounded-lg py-1 text-start text-[13px] font-semibold text-muted hover:text-ink">
                   <ChevronDown className={cn("size-4 shrink-0 transition-transform", !isOpen(g.date) && "-rotate-90")} />
                   <span>{fmtDate(g.date, "EEEE d MMMM yyyy")}</span>
                   <span className="rounded-full bg-ink/5 px-1.5 text-[11px] font-medium">{g.events.length}</span>

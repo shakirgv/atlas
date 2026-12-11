@@ -61,9 +61,9 @@ function CountryTable({ rows, sort, onSort }: { rows: Numbered[]; sort: { key: C
     <div className="card overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
-          <tr className="border-b border-border text-left text-xs text-muted">
+          <tr className="border-b border-border text-start text-xs text-muted">
             {COLUMNS.map((c) => (
-              <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.up ? "ascending" : "descending") : "none"} className={cn("px-3 py-2 font-medium", c.right && "text-right")}>
+              <th key={c.key} scope="col" aria-sort={sort.key === c.key ? (sort.up ? "ascending" : "descending") : "none"} className={cn("px-3 py-2 font-medium", c.right && "text-end")}>
                 <button type="button" onClick={() => onSort(c.key)} className="inline-flex items-center gap-1 hover:text-ink">
                   {c.label}
                   {sort.key === c.key && (sort.up ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />)}
@@ -83,9 +83,9 @@ function CountryTable({ rows, sort, onSort }: { rows: Numbered[]; sort: { key: C
               </td>
               <td className="px-3 py-2 text-muted">{s.region}</td>
               <td className="num whitespace-nowrap px-3 py-2 text-muted">{fmtRangeCompact(s.arrive, s.depart) || "—"}</td>
-              <td className="num px-3 py-2 text-right">{s.days || "—"}</td>
-              <td className="num px-3 py-2 text-right">{s.cities.length}</td>
-              <td className="num px-3 py-2 text-right">{s.places}</td>
+              <td className="num px-3 py-2 text-end">{s.days || "—"}</td>
+              <td className="num px-3 py-2 text-end">{s.cities.length}</td>
+              <td className="num px-3 py-2 text-end">{s.places}</td>
               <td className="px-3 py-2">
                 <GeoStatusChip status={s.display} size="sm" />
               </td>
@@ -145,8 +145,8 @@ export function TripCountries({ stops, filter, onFilter, regions }: { stops: Cou
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1 basis-full sm:basis-48">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input type="search" aria-label={t("entry.table.searchCountries")} placeholder={t("trips.countriesSection.searchPlaceholder")} className="pl-9" value={filter.query} onChange={(e) => (setShown(PAGE), onFilter({ ...filter, query: e.target.value }))} />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <Input type="search" aria-label={t("entry.table.searchCountries")} placeholder={t("trips.countriesSection.searchPlaceholder")} className="ps-9" value={filter.query} onChange={(e) => (setShown(PAGE), onFilter({ ...filter, query: e.target.value }))} />
             </div>
             <NativeSelect aria-label={t("trips.countriesSection.filterByRegion")} value={filter.region} onChange={(e) => (setShown(PAGE), onFilter({ ...filter, region: e.target.value }))} className="w-40 max-sm:flex-1">
               <option value="">{t("common.allRegions")}</option>

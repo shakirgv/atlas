@@ -143,7 +143,7 @@ export function CalendarView({
         {shown.map((d) => {
           const untimed = (plans.get(d.id) ?? []).filter((e) => !e.start);
           return (
-            <button key={d.id} type="button" onClick={() => onSelect(d.id)} className={cn("min-w-0 border-b border-l border-border px-1.5 py-2 text-left", selected === d.id && "bg-accent-soft")}>
+            <button key={d.id} type="button" onClick={() => onSelect(d.id)} className={cn("min-w-0 border-b border-s border-border px-1.5 py-2 text-start", selected === d.id && "bg-accent-soft")}>
               <span className={cn("block text-[11px] font-semibold uppercase tabular-nums", d.date === today ? "text-accent" : "text-muted")}>
                 {d.date ? fmtDate(d.date, small ? "EEE dd" : "EEE dd MMM") : t("itinerary.day.number", { number: d.day_number })}
               </span>
@@ -158,7 +158,7 @@ export function CalendarView({
         {/* Hours */}
         <div className="relative" style={{ height }}>
           {hours.map((h) => (
-            <span key={h} className="absolute right-1.5 -translate-y-1/2 text-[10px] tabular-nums text-muted" style={{ top: (h - range.lo) * PX_PER_MIN }}>
+            <span key={h} className="absolute end-1.5 -translate-y-1/2 text-[10px] tabular-nums text-muted" style={{ top: (h - range.lo) * PX_PER_MIN }}>
               {h > range.lo ? fromMinutes(h) : ""}
             </span>
           ))}
@@ -173,7 +173,7 @@ export function CalendarView({
               ref={(el) => {
                 columns.current[dayIndex] = el;
               }}
-              className="relative border-l border-border"
+              className="relative border-s border-border"
               style={{ height, backgroundImage: `repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px ${60 * PX_PER_MIN}px)` }}
             >
               {entries.map((e) => {

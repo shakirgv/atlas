@@ -109,7 +109,7 @@ export function TripStrip({ start, end, views, gaps, today, onGap, onOpen }: { s
             })}
             {stays.map(({ v, a, b }) => (
               <Tooltip key={v.booking.id} content={tip(v)}>
-                <button type="button" onClick={() => onOpen(v)} className={cn("absolute inset-y-0.5 truncate rounded-md bg-visited/80 px-1.5 text-left text-[10px] font-medium leading-5 text-white hover:bg-visited", v.booking.status === "pending" && "bg-visited/40")} style={{ left: pct(a), width: pct(b - a) }} aria-label={tip(v)}>
+                <button type="button" onClick={() => onOpen(v)} className={cn("absolute inset-y-0.5 truncate rounded-md bg-visited/80 px-1.5 text-start text-[10px] font-medium leading-5 text-white hover:bg-visited", v.booking.status === "pending" && "bg-visited/40")} style={{ left: pct(a), width: pct(b - a) }} aria-label={tip(v)}>
                   {v.booking.title}
                 </button>
               </Tooltip>

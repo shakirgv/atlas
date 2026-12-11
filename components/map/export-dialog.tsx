@@ -303,7 +303,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
           )}
           {isVideo && rec && <VideoExportProgress state={rec} fallback={format?.mode === "recorder"} className="absolute inset-x-6 bottom-6" />}
         </div>
-        <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pl-1 md:pr-3" data-testid="export-settings">
+        <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:ps-1 md:pe-3" data-testid="export-settings">
           <Segmented size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={tab} onChange={setTab} options={[{ value: "image", label: tx("map.export.image") }, { value: "video", label: tx("map.export.video") }]} />
           {trips.length > 0 && (
             <Field label={tx("common.show")} htmlFor="export-scope">
@@ -453,7 +453,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                       className={cn("relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40", on ? "border-accent" : "border-transparent hover:border-border")}
                     >
                       <img src={p.thumb} alt="" className="size-full object-cover" loading="lazy" />
-                      {on && <span className="num absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">{order + 1}</span>}
+                      {on && <span className="num absolute end-1 top-1 grid size-5 place-items-center rounded-full bg-accent text-[11px] font-semibold text-white">{order + 1}</span>}
                     </button>
                   );
                 })}

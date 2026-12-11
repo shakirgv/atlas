@@ -71,7 +71,7 @@ export function BookingsTable({ views, baseCurrency, onOpen, onAttachments }: { 
     <div className="card overflow-x-auto">
       <table className="w-full min-w-[980px] text-sm">
         <thead>
-          <tr className="border-b border-border text-left text-xs text-muted">
+          <tr className="border-b border-border text-start text-xs text-muted">
             {COLS.map((c) => (
               <th key={c.key} scope="col" aria-sort={sort.col === c.key ? (sort.dir === 1 ? "ascending" : "descending") : "none"} className="px-3 py-2.5 font-medium">
                 <button type="button" onClick={() => setSort((s) => ({ col: c.key, dir: s.col === c.key ? (s.dir === 1 ? -1 : 1) : 1 }))} className="inline-flex items-center gap-1 hover:text-ink">
@@ -95,7 +95,7 @@ export function BookingsTable({ views, baseCurrency, onOpen, onAttachments }: { 
                   <meta.icon className="size-4 text-accent" aria-label={meta.label} />
                 </td>
                 <td className="max-w-56 px-3 py-2">
-                  <button type="button" onClick={() => onOpen(v)} className="truncate text-left font-medium hover:text-accent">
+                  <button type="button" onClick={() => onOpen(v)} className="truncate text-start font-medium hover:text-accent">
                     {b.title}
                   </button>
                 </td>

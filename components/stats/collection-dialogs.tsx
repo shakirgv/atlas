@@ -244,8 +244,8 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
           ]}
         />
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={mode === "places" ? t("collections.addItem.searchPlaces") : t("collections.addItem.searchAnywhere")} aria-label={t("common.search")} className="pl-9" autoFocus />
+          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={mode === "places" ? t("collections.addItem.searchPlaces") : t("collections.addItem.searchAnywhere")} aria-label={t("common.search")} className="ps-9" autoFocus />
         </div>
         <ul className="flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto rounded-xl border border-border">
           {mode === "places" &&
@@ -255,7 +255,7 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
                   <button
                     type="button"
                     disabled={pending}
-                    className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-surface-2"
+                    className="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm hover:bg-surface-2"
                     onClick={() => add({ name: p.name, country_code: p.code, lat: p.lat, lng: p.lng, place_id: p.id, status: p.status === "visited" ? "visited" : p.status === "planned" ? "planned" : "wishlist" })}
                   >
                     <span aria-hidden>{countryFlag(p.code)}</span>
@@ -285,7 +285,7 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
                     <button
                       type="button"
                       disabled={pending}
-                      className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-surface-2"
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm hover:bg-surface-2"
                       onClick={() => add({ name: r.name, country_code: r.countryCode, lat: r.lat, lng: r.lng, source: r.id.slice(0, 60), status: null })}
                     >
                       <span aria-hidden>{countryFlag(r.countryCode)}</span>

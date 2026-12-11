@@ -43,7 +43,7 @@ function Row({
   const cities = `route-cities-${stop.id}`;
   return (
     <li ref={setNodeRef} id={`route-${stop.id}`} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative flex flex-col", isDragging && "z-10")}>
-      {stop.leg && <LegRow leg={stop.leg} tripId={tripId} className="pl-[52px]" />}
+      {stop.leg && <LegRow leg={stop.leg} tripId={tripId} className="ps-[52px]" />}
       <div className={cn("flex items-center gap-2 rounded-xl bg-surface px-1.5 py-1.5 ring-1 ring-border transition-shadow", (isDragging || flash) && "shadow-lift ring-2 ring-accent/50")}>
         <button type="button" className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted hover:bg-ink/5 active:cursor-grabbing" aria-label={t("trips.route.reorderNamed", { name: stop.name })} {...attributes} {...listeners}>
           <GripVertical className="size-4" />

@@ -54,7 +54,7 @@ export function WideCountryCard({ s }: { s: CountryStop }) {
           <span className="flex items-center gap-1.5">
             <MapPin className="size-3.5" /> {tr("units.places", { count: s.places })}
           </span>
-          <Link href={href} className="ml-auto flex items-center gap-1 font-medium text-accent">
+          <Link href={href} className="ms-auto flex items-center gap-1 font-medium text-accent">
             {more > 0 ? `${more} more ${tr("units.citiesWord", { count: more })}` : t("trips.toast.open")} <ArrowRight className="size-4" />
           </Link>
         </div>

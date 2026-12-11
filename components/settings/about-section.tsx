@@ -31,11 +31,11 @@ export function DataSourcesSection() {
               }
             >
               {s.licenseUrl ? (
-                <a href={s.licenseUrl} target="_blank" rel="noopener noreferrer" className="text-right text-sm text-accent hover:underline">
+                <a href={s.licenseUrl} target="_blank" rel="noopener noreferrer" className="text-end text-sm text-accent hover:underline">
                   {s.license}
                 </a>
               ) : (
-                <span className="text-right text-sm">{s.license}</span>
+                <span className="text-end text-sm">{s.license}</span>
               )}
             </SettingRow>
           ))}

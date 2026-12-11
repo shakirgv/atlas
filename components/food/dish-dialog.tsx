@@ -112,7 +112,7 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
       className="max-w-xl"
       footer={
         <>
-          {dish && <InlineConfirmButton onConfirm={remove} disabled={pending} className="mr-auto" />}
+          {dish && <InlineConfirmButton onConfirm={remove} disabled={pending} className="me-auto" />}
           <Button variant="secondary" onClick={onClose} disabled={pending}>
             {t("common.cancel")}
           </Button>

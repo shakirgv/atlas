@@ -38,7 +38,7 @@ export function Topbar() {
         <p className={`truncate font-display text-lg font-semibold transition-opacity duration-200 md:text-xl ${showTitle ? "opacity-100" : "opacity-0"}`} aria-hidden={!showTitle}>
           {title}
         </p>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           {ws.vault.unlocked && <VaultLockButton />}
           <ClockPopover />
           <AskAiButton />
@@ -49,7 +49,7 @@ export function Topbar() {
             aria-label={t("shell.search.shortcut")}
           >
             <Search className="size-4" />
-            <span className="hidden flex-1 text-left md:inline">{t("shell.search.button")}</span>
+            <span className="hidden flex-1 text-start md:inline">{t("shell.search.button")}</span>
             <Kbd className="hidden md:inline-flex">⌘K</Kbd>
           </button>
           <div className="hidden md:block">

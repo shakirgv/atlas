@@ -89,7 +89,7 @@ export function FoodView({ data }: { data: FoodPageData }) {
           <MustTryCard countryCode={mustTry} dishes={dishes} photos={photos} aiOn={aiOn} compact />
         ) : (
           <p className="card p-5 text-sm text-muted">
-            <Sparkles className="mr-1.5 inline size-4 text-accent" aria-hidden />
+            <Sparkles className="me-1.5 inline size-4 text-accent" aria-hidden />
             Pick a country to see its must-try dishes{aiOn ? ", or let AI suggest them" : ""}.
           </p>
         )}
@@ -101,8 +101,8 @@ export function FoodView({ data }: { data: FoodPageData }) {
         <section className="flex flex-col gap-4" aria-label={t("food.list.label")}>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full sm:w-56">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input value={filters.query ?? ""} onChange={(e) => set("query", e.target.value)} placeholder={t("food.list.search")} aria-label={t("food.list.search")} className="pl-9" />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+              <Input value={filters.query ?? ""} onChange={(e) => set("query", e.target.value)} placeholder={t("food.list.search")} aria-label={t("food.list.search")} className="ps-9" />
             </div>
             <Combobox value={filters.country ?? ALL} onChange={(v) => set("country", v === ALL ? null : v)} options={countryOptions} placeholder={t("food.list.allCountries")} searchPlaceholder={t("food.dialog.searchCountries")} emptyText={t("food.dialog.noSuchCountry")} aria-label={t("food.dialog.country")} className="w-48" />
             <NativeSelect value={filters.category ?? ALL} onChange={(e) => set("category", e.target.value === ALL ? null : (e.target.value as DishCategory))} aria-label={t("food.dialog.category")} className="w-44">

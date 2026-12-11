@@ -188,7 +188,7 @@ export default function StaticMapInner({ states, layers, fills, routes, dots, fi
       el.appendChild(dot);
       if (d.label && d.showLabel) {
         const name = document.createElement("span");
-        name.className = "absolute left-full ml-1 whitespace-nowrap text-[11px] font-medium text-ink [paint-order:stroke] [-webkit-text-stroke:2.5px_var(--surface)]";
+        name.className = "absolute left-full ms-1 whitespace-nowrap text-[11px] font-medium text-ink [paint-order:stroke] [-webkit-text-stroke:2.5px_var(--surface)]";
         name.textContent = d.label;
         el.appendChild(name);
       }

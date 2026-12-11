@@ -40,7 +40,7 @@ export function TripPhotoPicker({ library, selected, onChange, disabled, default
   const open = toggled ?? Boolean(defaultOpen);
   return (
     <div className="rounded-xl border border-border">
-      <button type="button" onClick={() => setToggled(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm">
+      <button type="button" onClick={() => setToggled(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-start text-sm">
         <Images className="size-4 shrink-0 text-accent" />
         <span className="flex-1 font-medium">{t("memories.composer.tripPhotos")}</span>
         <span className="num text-xs text-muted">{selected.length ? t("common.selectedCount", { count: selected.length }) : tr("units.photos", { count: library.photos.length })}</span>
@@ -62,7 +62,7 @@ export function TripPhotoPicker({ library, selected, onChange, disabled, default
                 >
                   {p.thumbUrl && <img src={p.thumbUrl} alt="" loading="lazy" className="size-full object-cover" />}
                   {on && (
-                    <span className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-accent text-white">
+                    <span className="absolute end-1 top-1 grid size-5 place-items-center rounded-full bg-accent text-white">
                       <Check className="size-3" />
                     </span>
                   )}

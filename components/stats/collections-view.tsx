@@ -125,7 +125,7 @@ function CollectionCard({ icon, title, progress, active, onClick }: { icon: Reac
         type="button"
         aria-pressed={active}
         onClick={onClick}
-        className={cn("card flex h-full w-full flex-col gap-2 p-4 text-left transition-colors hover:border-ink/30", active && "border-accent outline outline-2 -outline-offset-1 outline-accent")}
+        className={cn("card flex h-full w-full flex-col gap-2 p-4 text-start transition-colors hover:border-ink/30", active && "border-accent outline outline-2 -outline-offset-1 outline-accent")}
       >
         <span className="flex items-center gap-2 text-sm font-medium">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">{icon}</span>
@@ -200,8 +200,8 @@ function Filters({ query, setQuery, country, setCountry, countries, status, setS
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-[12rem] flex-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("collections.filters.search")} aria-label={t("collections.filters.searchLabel")} className="pl-9" />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("collections.filters.search")} aria-label={t("collections.filters.searchLabel")} className="ps-9" />
       </div>
       <NativeSelect aria-label={t("collections.filters.country")} value={country} onChange={(e) => setCountry(e.target.value)} className="w-48">
         <option value="">{t("collections.filters.allCountries")}</option>
@@ -277,7 +277,7 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
           <ul className="flex flex-col divide-y divide-border">
             {shown.slice(0, limit).map((s) => (
               <li key={s.item.key}>
-                <button type="button" className="flex w-full items-center gap-3 py-2.5 text-left hover:bg-surface-2/60" onClick={() => setOpen(s.item.key)}>
+                <button type="button" className="flex w-full items-center gap-3 py-2.5 text-start hover:bg-surface-2/60" onClick={() => setOpen(s.item.key)}>
                   <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[s.status ?? "none"] }} aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium">{s.item.name}</span>
@@ -473,7 +473,7 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
         <ul className="flex flex-col divide-y divide-border">
           {shown.map((s) => (
             <li key={s.id} className="flex items-center gap-2">
-              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left hover:bg-surface-2/60" onClick={() => setOpen(s.id)}>
+              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-start hover:bg-surface-2/60" onClick={() => setOpen(s.id)}>
                 <span className="size-2.5 shrink-0 rounded-full" style={{ background: STATUS_COLOR[s.status ?? "none"] }} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{s.name}</span>

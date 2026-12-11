@@ -82,14 +82,14 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
   return (
     <div onMouseLeave={() => setActive(null)} className="relative">
       <p className="text-xs text-muted">{t("climate.tempRange")}</p>
-      <div className="relative mt-5 h-36 pl-9">
+      <div className="relative mt-5 h-36 ps-9">
         {ticks.map((tick) => (
           <div key={tick} className="absolute inset-x-0 flex items-center" style={{ bottom: `${pct(tick, lo, top)}%` }}>
-            <span className="num w-9 -translate-y-1/2 pr-1.5 text-right text-[10px] leading-none text-muted">{Math.round(tick)}</span>
+            <span className="num w-9 -translate-y-1/2 pe-1.5 text-end text-[10px] leading-none text-muted">{Math.round(tick)}</span>
             <span className="-translate-y-1/2 h-px flex-1 bg-border" />
           </div>
         ))}
-        <div ref={plotRef} className="absolute inset-y-0 left-9 right-0 grid grid-cols-12">
+        <div ref={plotRef} className="absolute inset-y-0 start-9 end-0 grid grid-cols-12">
           {months.map((m) =>
             column(
               m,
@@ -115,11 +115,11 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
       </div>
 
       <p className="mb-1.5 mt-3 text-xs text-muted">{t("climate.rainPerMonth")}</p>
-      <div className="relative h-12 pl-9">
-        <span className="num absolute left-0 top-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">{tr("climate.rainAxisMax", { max: Math.round(maxRain) })}</span>
-        <span className="num absolute bottom-0 left-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">{t("climate.rainAxisZero")}</span>
-        <span className="absolute inset-x-0 bottom-0 ml-9 h-px bg-border" />
-        <div className="absolute inset-y-0 left-9 right-0 grid grid-cols-12">
+      <div className="relative h-12 ps-9">
+        <span className="num absolute left-0 top-0 w-9 pe-1.5 text-end text-[10px] leading-none text-muted">{tr("climate.rainAxisMax", { max: Math.round(maxRain) })}</span>
+        <span className="num absolute bottom-0 start-0 w-9 pe-1.5 text-end text-[10px] leading-none text-muted">{t("climate.rainAxisZero")}</span>
+        <span className="absolute inset-x-0 bottom-0 ms-9 h-px bg-border" />
+        <div className="absolute inset-y-0 start-9 end-0 grid grid-cols-12">
           {months.map((m) =>
             column(
               m,
@@ -132,7 +132,7 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
         </div>
       </div>
 
-      <div className="mt-1 grid grid-cols-12 pl-9" aria-hidden>
+      <div className="mt-1 grid grid-cols-12 ps-9" aria-hidden>
         {months.map((m) => (
           <span key={m.month} className={cn("flex flex-col items-center text-[11px] leading-tight", planned.includes(m.month) ? "font-semibold text-ink" : "text-muted")}>
             {monthNames("short")[m.month - 1]![0]}
@@ -195,10 +195,10 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
             <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
               <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden /> {t("climate.seeNumbers")}
             </summary>
-            <table className="num mt-2 w-full text-right">
+            <table className="num mt-2 w-full text-end">
               <thead className="text-muted">
                 <tr>
-                  <th scope="col" className="py-0.5 text-left font-medium">{t("common.month")}</th>
+                  <th scope="col" className="py-0.5 text-start font-medium">{t("common.month")}</th>
                   <th scope="col" className="font-medium">{t("climate.low")}</th>
                   <th scope="col" className="font-medium">{t("climate.high")}</th>
                   <th scope="col" className="font-medium">{t("climate.rain")}</th>
@@ -208,7 +208,7 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
               <tbody>
                 {months.map((m) => (
                   <tr key={m.month} className={cn("border-t border-border", planned.includes(m.month) && "font-semibold")}>
-                    <th scope="row" className="py-0.5 text-left font-[inherit]">{monthNames("short")[m.month - 1]}</th>
+                    <th scope="row" className="py-0.5 text-start font-[inherit]">{monthNames("short")[m.month - 1]}</th>
                     <td>{m.tmin}</td>
                     <td>{m.tmax}</td>
                     <td>{Math.round(m.precip)}</td>
@@ -249,11 +249,11 @@ export function ForecastList({ days, reachesTo }: { days: ForecastDay[]; reaches
                 <span className="inline-flex items-center gap-1" title={t("climate.climateCard.chancePrecipitation")}>
                   <Droplets className="size-3" /> {d.rainChance != null ? `${Math.round(d.rainChance)}%` : "–"}
                 </span>
-                <span className="ml-3 inline-flex items-center gap-1" title={t("climate.climateCard.highestWind")}>
+                <span className="ms-3 inline-flex items-center gap-1" title={t("climate.climateCard.highestWind")}>
                   <Wind className="size-3" /> {d.wind != null ? `${Math.round(d.wind)} km/h` : "–"}
                 </span>
               </span>
-              <span className="num text-right font-medium">
+              <span className="num text-end font-medium">
                 {Math.round(d.tmin)}° <span className="text-muted">/</span> {Math.round(d.tmax)}°
               </span>
             </li>

@@ -108,7 +108,7 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
 
       {budget.estimated > 0 || budget.spent > 0 || budget.cap ? (
         <div className="relative mt-3 h-2.5 overflow-hidden rounded-full bg-ink/8 dark:bg-white/8" role="img" aria-label={budget.cap ? tr("cities.budget.summaryCap", { spent: money(budget.spent), estimated: money(budget.estimated), cap: money(budget.cap) }) : tr("cities.budget.summary", { spent: money(budget.spent), estimated: money(budget.estimated) })}>
-          <span className="absolute inset-y-0 left-0 bg-visited" style={{ width: `${bar.spent}%` }} />
+          <span className="absolute inset-y-0 start-0 bg-visited" style={{ width: `${bar.spent}%` }} />
           <span className="absolute inset-y-0 bg-planned" style={{ left: `${bar.spent}%`, width: `${bar.estimated}%` }} />
           {bar.cap !== null && <span className={cn("absolute inset-y-[-2px] w-0.5", bar.over ? "bg-danger" : "bg-ink")} style={{ left: `calc(${Math.min(bar.cap, 100)}% - 1px)` }} />}
         </div>

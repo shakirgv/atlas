@@ -76,7 +76,7 @@ export function PlacePicker({
           <button
             type="button"
             aria-label={t("itinerary.stop.linkedPlace")}
-            className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-left text-sm transition-colors hover:border-ink/30"
+            className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-start text-sm transition-colors hover:border-ink/30"
           >
             <MapPin className="size-4 shrink-0 text-accent" />
             <span className={cn("min-w-0 flex-1 truncate", !current && "text-muted")}>{current ? current.name : t("itinerary.placePicker.noPlaceSearch")}</span>
@@ -93,7 +93,7 @@ export function PlacePicker({
               <CommandGroup>
                 <CommandItem value="__none" onSelect={() => choose({ kind: "none" })}>
                   <span className="text-muted">{t("itinerary.stop.noPlace")}</span>
-                  <Check className={cn("ml-auto", !value ? "opacity-100" : "opacity-0")} />
+                  <Check className={cn("ms-auto", !value ? "opacity-100" : "opacity-0")} />
                 </CommandItem>
               </CommandGroup>
             )}

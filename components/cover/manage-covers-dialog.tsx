@@ -337,8 +337,8 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
         </Tabs>
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("memories.filter.searchNamed", { field: kindMeta.plural })} className="pl-9" aria-label={t("common.searchByName")} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("memories.filter.searchNamed", { field: kindMeta.plural })} className="ps-9" aria-label={t("common.searchByName")} />
           </div>
           {tab !== "country" && (
             <NativeSelect value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)} aria-label={t("covers.manage.filterByCountry")} className="md:w-48">

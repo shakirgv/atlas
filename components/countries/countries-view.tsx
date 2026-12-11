@@ -40,12 +40,12 @@ function SortableCard({ c, cityCount, dayCount, showTrip, draggable, stats, curr
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.id, disabled: !draggable });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative", isDragging && "z-20 opacity-90")}>
-      <CountryCard c={c} cityCount={cityCount} dayCount={dayCount} showTrip={showTrip} extra={{ stats, currency, tripCount: c.tripIds?.length, statusClassName: draggable ? "mr-10" : undefined }} />
+      <CountryCard c={c} cityCount={cityCount} dayCount={dayCount} showTrip={showTrip} extra={{ stats, currency, tripCount: c.tripIds?.length, statusClassName: draggable ? "me-10" : undefined }} />
       {draggable && (
         <button
           type="button"
           aria-label={t("countries.dragReorder", { name: c.name })}
-          className="absolute right-3 top-3 grid size-8 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white active:cursor-grabbing"
+          className="absolute end-3 top-3 grid size-8 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white active:cursor-grabbing"
           {...attributes}
           {...listeners}
         >
@@ -196,8 +196,8 @@ export function CountriesView({
           <div className="mb-5 flex flex-col gap-3">
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder={tx("entry.table.searchCountries")} className="pl-9" aria-label={tx("entry.table.searchCountries")} />
+                <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+                <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder={tx("entry.table.searchCountries")} className="ps-9" aria-label={tx("entry.table.searchCountries")} />
               </div>
               <div className="grid grid-cols-2 gap-2 sm:flex">
                 <ScopeToggle storageKey={SCOPE_KEY} value={scope} hasTrip={Boolean(tripId)} label={tx("countries.scopeLabel")} allLabel={tx("entry.table.allTrips")} className="col-span-2 self-center" />

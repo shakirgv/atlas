@@ -98,7 +98,7 @@ export function BulkBar({ selected, days, cities, onClear }: { selected: PlaceVM
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] backdrop-blur md:left-[72px]" role="toolbar" aria-label={t("places.bulk.toolbar")} data-testid="bulk-bar">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
-        <span className="num mr-1 text-sm font-medium" aria-live="polite">
+        <span className="num me-1 text-sm font-medium" aria-live="polite">
           {t("places.bulk.selected", { count })}
         </span>
         {pending && <Loader2 className="size-4 animate-spin text-muted" />}
@@ -184,7 +184,7 @@ export function BulkBar({ selected, days, cities, onClear }: { selected: PlaceVM
         <Button size="sm" variant="secondary" disabled={!count || pending} onClick={remove} className="text-danger">
           <Trash2 /> {t("places.bulk.delete")}
         </Button>
-        <Button size="sm" variant="ghost" onClick={onClear} className="ml-auto">
+        <Button size="sm" variant="ghost" onClick={onClear} className="ms-auto">
           <X /> {t("places.bulk.done")}
         </Button>
       </div>

@@ -114,7 +114,7 @@ export function PrintPacking({ data, initial }: { data: PackingPageData; initial
             ))}
           </div>
         )}
-        <footer className="mt-6 text-right text-[10px] text-[#8a8f9c]">{APP_NAME}</footer>
+        <footer className="mt-6 text-end text-[10px] text-[#8a8f9c]">{APP_NAME}</footer>
       </article>
     </div>
   );

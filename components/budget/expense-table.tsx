@@ -288,8 +288,8 @@ export function ExpenseTable({
       <div className="flex flex-col gap-2 border-b border-border p-4">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("budget.table.search")} className="pl-9" aria-label={t("budget.table.search")} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("budget.table.search")} className="ps-9" aria-label={t("budget.table.search")} />
           </div>
           <div className="hidden items-center gap-2 xl:flex">{filters(false)}</div>
           <Button variant="secondary" className="xl:hidden" onClick={() => setFiltersOpen(true)} aria-label={chips.length ? tr("budget.toolbar.filtersCount", { count: chips.length }) : tr("budget.toolbar.filters")}>
@@ -313,7 +313,7 @@ export function ExpenseTable({
           <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("budget.toolbar.activeFilters")}>
             {chips.map((c) => (
               <li key={c.key}>
-                <button type="button" onClick={c.clear} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1.5 text-xs ring-1 ring-border hover:ring-ink/30" aria-label={t("budget.toolbar.removeFilter", { label: c.label })}>
+                <button type="button" onClick={c.clear} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-surface-2 py-0.5 ps-2.5 pe-1.5 text-xs ring-1 ring-border hover:ring-ink/30" aria-label={t("budget.toolbar.removeFilter", { label: c.label })}>
                   {c.label} <X className="size-3 text-muted" />
                 </button>
               </li>
@@ -345,14 +345,14 @@ export function ExpenseTable({
       {rows.length ? (
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="border-b border-border bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
+            <thead className="border-b border-border bg-surface-2 text-start text-xs uppercase tracking-wider text-muted">
               <tr>
                 <Th k="date" sort={sort} onSort={onSort}>{t("budget.expenseForm.date")}</Th>
                 <Th k="title" sort={sort} onSort={onSort}>{t("budget.table.expense")}</Th>
                 <Th k="category" sort={sort} onSort={onSort}>{t("common.category")}</Th>
                 <th className="px-3 py-3 font-medium">{t("budget.table.kind")}</th>
-                {foreign && <th className="px-3 py-3 text-right font-medium">{t("budget.toolbar.amount")}</th>}
-                <Th k="amount_base" sort={sort} onSort={onSort} className="text-right">
+                {foreign && <th className="px-3 py-3 text-end font-medium">{t("budget.toolbar.amount")}</th>}
+                <Th k="amount_base" sort={sort} onSort={onSort} className="text-end">
                   {base}
                 </Th>
                 <th className="px-1 py-3 font-medium">
@@ -388,7 +388,7 @@ export function ExpenseTable({
                         <Input autoFocus value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="h-8" />
                       ) : (
                         <div className="flex items-start gap-1.5">
-                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "title" }), setDraft(e.title ?? ""))} className="flex min-w-0 flex-col text-left" aria-label={t("budget.expenseTable.editNote")}>
+                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "title" }), setDraft(e.title ?? ""))} className="flex min-w-0 flex-col text-start" aria-label={t("budget.expenseTable.editNote")}>
                             <span className={cn("flex items-center gap-1.5 font-medium", cancelled && "line-through")}>
                               <span className="line-clamp-1 whitespace-pre-line">{e.title || EXPENSE_CATEGORY_META[cat]?.label}</span>
                               {e.payment_method === "cash" && (
@@ -459,9 +459,9 @@ export function ExpenseTable({
                       )}
                     </td>
                     {foreign && (
-                      <td className="num whitespace-nowrap px-3 py-2 text-right">
+                      <td className="num whitespace-nowrap px-3 py-2 text-end">
                         {isEditing("amount") ? (
-                          <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ml-auto h-8 w-28 text-right" />
+                          <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ms-auto h-8 w-28 text-end" />
                         ) : e.currency === base ? (
                           <span className="text-muted">—</span>
                         ) : (
@@ -471,12 +471,12 @@ export function ExpenseTable({
                         )}
                       </td>
                     )}
-                    <td className={cn("num whitespace-nowrap px-3 py-2 text-right font-medium", cancelled && "line-through")}>
+                    <td className={cn("num whitespace-nowrap px-3 py-2 text-end font-medium", cancelled && "line-through")}>
                       {e.currency === base ? (
                         foreign ? (
                           formatMoney(Number(e.amount_base), base)
                         ) : isEditing("amount") ? (
-                          <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ml-auto h-8 w-28 text-right" />
+                          <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ms-auto h-8 w-28 text-end" />
                         ) : (
                           <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label={t("budget.table.editAmount")}>
                             {formatMoney(Number(e.amount_base), base)}
@@ -541,7 +541,7 @@ export function ExpenseTable({
                 <td colSpan={foreign ? 5 : 4} className="px-3 py-3 text-sm text-muted">
                   {tr("units.expenses", { count: rows.length })}
                 </td>
-                <td className="num px-3 py-3 text-right font-semibold">{formatMoney(total, base)}</td>
+                <td className="num px-3 py-3 text-end font-semibold">{formatMoney(total, base)}</td>
                 <td />
                 <td />
               </tr>

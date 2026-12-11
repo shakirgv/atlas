@@ -46,7 +46,7 @@ function LegRow({ label, leg, booking, onCreate, onOpen, onEdit }: { label: stri
           {booked ? t("cities.legs.booked") : leg.booking === "pending" ? t("cities.stay.pending") : t("cities.legs.notBooked")}
         </span>
       </div>
-      <div className="flex flex-wrap gap-2 pl-12">
+      <div className="flex flex-wrap gap-2 ps-12">
         {booking ? (
           <Button size="sm" variant="secondary" onClick={onOpen}>
             <Ticket /> {t("cities.legs.openBooking")}

@@ -236,12 +236,12 @@ export function Dashboard({
 
         <StaggerItem className="md:col-span-2 lg:col-span-8">
           <section className="card relative h-full min-h-[300px] overflow-hidden" aria-label={t("dashboard.map.title")}>
-            <div className="absolute left-5 top-4 z-10">
+            <div className="absolute start-5 top-4 z-10">
               <h2 className="flex items-center gap-2 text-xl font-semibold">
                 <Earth className="size-5 text-accent" /> {t("dashboard.map.eyebrow")}
               </h2>
             </div>
-            <Link href="/map" className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-full bg-surface/85 px-3 py-1.5 text-sm font-medium text-accent backdrop-blur">
+            <Link href="/map" className="absolute end-4 top-4 z-10 flex items-center gap-1 rounded-full bg-surface/85 px-3 py-1.5 text-sm font-medium text-accent backdrop-blur">
               {t("dashboard.map.openMap")} <ArrowRight className="size-4" />
             </Link>
             <Link href="/map" aria-label={t("dashboard.map.openWorldMap")} className="relative block h-full min-h-[300px] bg-ocean">

@@ -32,7 +32,7 @@ export function MobileNav() {
         type="button"
         onClick={() => (onBudget ? setSpendOpen(true) : setAddOpen(true))}
         hidden={pathname === "/map"}
-        className="no-print fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-primary-fg shadow-[0_10px_30px_rgb(201_66_31/0.4)] transition-transform active:scale-95 md:hidden"
+        className="no-print fixed bottom-[calc(76px+env(safe-area-inset-bottom))] end-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-primary-fg shadow-[0_10px_30px_rgb(201_66_31/0.4)] transition-transform active:scale-95 md:hidden"
         aria-label={onBudget ? tx("budget.quickSpend.addExpense") : tx("shell.quickAdd.title")}
       >
         <Plus className="size-6" />
@@ -78,7 +78,7 @@ export function MobileNav() {
                 setAddOpen(false);
                 ws.openQuickAdd(i.kind);
               }}
-              className="flex min-h-20 flex-col items-start justify-between gap-2 rounded-2xl border border-border bg-surface-2 p-3 text-left active:scale-[0.98]"
+              className="flex min-h-20 flex-col items-start justify-between gap-2 rounded-2xl border border-border bg-surface-2 p-3 text-start active:scale-[0.98]"
             >
               <i.icon className="size-5 text-accent" />
               <span className="flex flex-col">

@@ -19,7 +19,7 @@ function ChartTooltip({ active, payload, label, currency, labelFormat }: { activ
         <p key={i} className="flex items-center gap-2">
           <span className="size-2 rounded-full" style={{ background: p.color ?? p.payload?.fill }} />
           <span className="text-muted">{p.name}</span>
-          <span className="num ml-auto font-medium">{formatMoney(Number(p.value ?? 0), currency)}</span>
+          <span className="num ms-auto font-medium">{formatMoney(Number(p.value ?? 0), currency)}</span>
         </p>
       ))}
     </div>
@@ -76,7 +76,7 @@ export function DonutLegend({ data, currency }: { data: { category: ExpenseCateg
             <span className="size-2.5 rounded-[3px]" style={{ background: EXPENSE_CATEGORY_META[d.category].color }} />
             <span className="flex-1 text-ink/80">{EXPENSE_CATEGORY_META[d.category].label}</span>
             <span className="num text-xs text-muted">{total ? Math.round((d.value / total) * 100) : 0}%</span>
-            <span className="num w-20 text-right font-medium">{formatMoney(d.value, currency, { compact: d.value >= 10000 })}</span>
+            <span className="num w-20 text-end font-medium">{formatMoney(d.value, currency, { compact: d.value >= 10000 })}</span>
           </li>
         ))}
     </ul>

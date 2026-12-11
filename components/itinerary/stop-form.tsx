@@ -155,7 +155,7 @@ export function StopForm({
         onPick={pick}
         trigger={
           poi ? (
-            <button type="button" className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-left text-sm">
+            <button type="button" className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-start text-sm">
               <span className="min-w-0 flex-1 truncate">{poi.name}</span>
               <span className="shrink-0 text-xs text-muted">{tx("itinerary.stop.newPlace")}</span>
             </button>

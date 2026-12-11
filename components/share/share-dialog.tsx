@@ -243,7 +243,7 @@ export function ShareDialog({
                   <li key={p.id}>
                     <label className={cn("relative block aspect-square cursor-pointer overflow-hidden rounded-xl bg-surface-2 ring-1 ring-border", !on && "opacity-40")}>
                       {p.thumb && <img src={p.thumb} alt="" className="size-full object-cover" loading="lazy" />}
-                      <Checkbox className="absolute right-1 top-1 bg-surface" checked={on} aria-label={t("share.sharePhoto", { number: i + 1 })} onCheckedChange={(v) => setExcluded((x) => (v === true ? x.filter((id) => id !== p.id) : [...x, p.id]))} />
+                      <Checkbox className="absolute end-1 top-1 bg-surface" checked={on} aria-label={t("share.sharePhoto", { number: i + 1 })} onCheckedChange={(v) => setExcluded((x) => (v === true ? x.filter((id) => id !== p.id) : [...x, p.id]))} />
                     </label>
                   </li>
                 );

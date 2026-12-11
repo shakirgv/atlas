@@ -255,8 +255,8 @@ export function NativeSelect({
       onBlur={() => !open && sel.current && onBlur?.(fakeBlur(sel.current))}
       className={cn(
         variant === "field"
-          ? cn(controlClass, "flex h-10 items-center justify-between gap-2 text-left max-md:h-11")
-          : "inline-flex h-8 max-w-full items-center gap-1 rounded-md px-1.5 text-left text-xs outline-none focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50",
+          ? cn(controlClass, "flex h-10 items-center justify-between gap-2 text-start max-md:h-11")
+          : "inline-flex h-8 max-w-full items-center gap-1 rounded-md px-1.5 text-start text-xs outline-none focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50",
         triggerClassName,
       )}
     >

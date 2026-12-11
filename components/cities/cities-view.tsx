@@ -112,8 +112,8 @@ export function CitiesView({
         <>
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("common.searchCities")} className="pl-9" aria-label={tx("common.searchCities")} />
+              <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("common.searchCities")} className="ps-9" aria-label={tx("common.searchCities")} />
             </div>
             <div className="flex gap-2">
               <NativeSelect value={country} onChange={(e) => setCountry(e.target.value)} aria-label={tx("common.country")} className="flex-1 sm:w-48">
@@ -149,7 +149,7 @@ export function CitiesView({
                 return (
                   <section key={g.id} aria-label={g.name}>
                     <h2>
-                      <button type="button" onClick={() => toggle(g.id)} disabled={revealed} aria-expanded={isOpen} className="card flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left text-xl font-semibold transition-colors enabled:hover:bg-ink/[0.03]">
+                      <button type="button" onClick={() => toggle(g.id)} disabled={revealed} aria-expanded={isOpen} className="card flex min-h-14 w-full items-center gap-3 px-4 py-3 text-start text-xl font-semibold transition-colors enabled:hover:bg-ink/[0.03]">
                         <span className="text-2xl">{g.flag}</span>
                         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span className="truncate">{g.name}</span>

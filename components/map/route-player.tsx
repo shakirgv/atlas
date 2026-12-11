@@ -207,8 +207,8 @@ export function RoutePlayer({ map, trip, onClose }: { map: MapLibreMap; trip: Ma
               <button type="button" onClick={restart} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label={tx("common.restart")}>
                 <RotateCcw className="size-4" />
               </button>
-              <Segmented size="sm" className="ml-1" value={speed} onChange={setSpeed} options={SPEEDS.map((s) => ({ value: s, label: `${s}x` }))} />
-              <span className="min-w-0 flex-1 truncate px-1 text-right text-xs text-muted">{trip.title}</span>
+              <Segmented size="sm" className="ms-1" value={speed} onChange={setSpeed} options={SPEEDS.map((s) => ({ value: s, label: `${s}x` }))} />
+              <span className="min-w-0 flex-1 truncate px-1 text-end text-xs text-muted">{trip.title}</span>
               <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label={tx("map.stopPlaying")}>
                 <X className="size-4" />
               </button>

@@ -91,10 +91,10 @@ export function Collapsible({ id, title, summary, children, defaultOpen = false,
   const bodyId = useId();
   return (
     <div className={cn("rounded-xl border border-border", className)}>
-      <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-surface-2">
+      <button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-start text-sm hover:bg-surface-2">
         <span className="min-w-0">
           <span className="font-medium">{title}</span>
-          {!open && summary ? <span className="ml-2 text-muted">{summary}</span> : null}
+          {!open && summary ? <span className="ms-2 text-muted">{summary}</span> : null}
         </span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
       </button>

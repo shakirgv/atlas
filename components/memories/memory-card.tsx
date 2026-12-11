@@ -118,7 +118,7 @@ export function MemoryCard({
       {main && (
         <CardPhoto photo={main} alt={main.caption ?? m.title ?? ""} onClick={onPhotos} label={photos.length > 1 ? tx("memories.memoryCard.openPhotos", { photosCount: photos.length }) : tx("memories.card.openPhoto")}>
           {photos.length > 1 && (
-            <span className="absolute bottom-3 right-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur" data-testid="more-photos">
+            <span className="absolute bottom-3 end-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur" data-testid="more-photos">
               <Images className="size-3.5" /> +{tr("units.photos", { count: photos.length - 1 })}
             </span>
           )}
@@ -268,7 +268,7 @@ export function ConflictBadge({ memoryId, conflicts, onEdit }: { memoryId: strin
               <p className="flex gap-2">
                 <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b57a14] dark:text-planned" /> {c.message}
               </p>
-              <div className="flex flex-wrap gap-1.5 pl-6">
+              <div className="flex flex-wrap gap-1.5 ps-6">
                 {c.fixes.map((f) => (
                   <Button key={f.label} size="sm" variant="secondary" className="h-8" disabled={pending} onClick={() => ("patch" in f ? fix(f.patch) : (setOpen(false), onEdit()))}>
                     {f.label}

@@ -93,7 +93,7 @@ export function ContinentsCard({ rows }: { rows: ContinentRow[] }) {
           const planned = new Set(c.planned);
           return (
             <li key={c.name}>
-              <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => toggle(c.name)} className="w-full rounded-lg px-1 py-1.5 text-left hover:bg-surface-2">
+              <button type="button" aria-expanded={isOpen} aria-controls={id} onClick={() => toggle(c.name)} className="w-full rounded-lg px-1 py-1.5 text-start hover:bg-surface-2">
                 <span className="mb-1.5 flex items-center justify-between gap-2 text-sm">
                   <span className="flex items-center gap-1.5 font-medium">
                     <ChevronDown className={cn("size-4 text-muted transition-transform", isOpen && "rotate-180", reduce && "transition-none")} />
@@ -152,9 +152,9 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
             <dt className="flex items-center gap-2 text-sm text-muted">
               <r.icon className="size-4" /> {r.label}
             </dt>
-            <dd className="num text-right">
+            <dd className="num text-end">
               <span className="font-display text-lg font-semibold">{r.value}</span>
-              {r.planned && <span className="ml-2 text-xs text-muted">{t("stats.plannedCount", { count: r.planned })}</span>}
+              {r.planned && <span className="ms-2 text-xs text-muted">{t("stats.plannedCount", { count: r.planned })}</span>}
             </dd>
           </div>
         ))}
@@ -265,7 +265,7 @@ export function SpendingCard({ spending, currency }: { spending: SpendingStats; 
       </CardTitle>
       <p className="mb-3 text-sm text-muted">
         {t.rich("stats.spendingLine", { total: money(spending.total), perDay: money(spending.perDay), big: (c) => <span className="num font-display text-2xl font-semibold text-ink">{c}</span> })}
-        {spending.planned > 0 && <span className="ml-1">· {tr("stats.plannedAmount", { amount: money(spending.planned) })}</span>}
+        {spending.planned > 0 && <span className="ms-1">· {tr("stats.plannedAmount", { amount: money(spending.planned) })}</span>}
       </p>
       {!spending.total ? (
         <p className="text-sm text-muted">{t("stats.spendingLater")}</p>
@@ -279,7 +279,7 @@ export function SpendingCard({ spending, currency }: { spending: SpendingStats; 
                 <span className="min-w-0 truncate font-medium">{r.label}</span>
                 <span className="num shrink-0 text-muted">
                   {money(r.amount)}
-                  {r.days > 0 && <span className="ml-2 text-xs">{tr("stats.amountPerDay", { amount: money(r.perDay) })}</span>}
+                  {r.days > 0 && <span className="ms-2 text-xs">{tr("stats.amountPerDay", { amount: money(r.perDay) })}</span>}
                 </span>
               </div>
               <div className="h-2 rounded-full bg-surface-2">

@@ -44,7 +44,7 @@ export function UpNext({ days }: { days: UpDay[] }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">
                   {d.flags} {d.title}
-                  {d.date === todayIso() && <span className="ml-2 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">{t("common.today")}</span>}
+                  {d.date === todayIso() && <span className="ms-2 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">{t("common.today")}</span>}
                 </p>
                 <ul className="mt-1 flex flex-col gap-0.5">
                   {d.entries.slice(0, MAX_PER_DAY).map((e) => (

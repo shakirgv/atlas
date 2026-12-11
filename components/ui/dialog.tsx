@@ -28,7 +28,7 @@ export function DialogContent({
       >
         {children}
         {!hideClose && (
-          <DialogPrimitive.Close className="absolute right-3 top-3 grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5">
+          <DialogPrimitive.Close className="absolute end-3 top-3 grid size-9 place-items-center rounded-full text-muted transition-colors hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5">
             <X className="size-4" />
             <span className="sr-only">{t("common.close")}</span>
           </DialogPrimitive.Close>
@@ -39,7 +39,7 @@ export function DialogContent({
 }
 
 export function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex shrink-0 flex-col gap-1 px-6 pb-2 pt-6 pr-12", className)} {...props} />;
+  return <div className={cn("flex shrink-0 flex-col gap-1 px-6 pb-2 pt-6 pe-12", className)} {...props} />;
 }
 
 export function DialogBody({ className, ...props }: React.ComponentProps<"div">) {

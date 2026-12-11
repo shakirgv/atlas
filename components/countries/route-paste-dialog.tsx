@@ -104,7 +104,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
       className="max-w-4xl"
       footer={
         <>
-          {open > 0 && <p className="mr-auto self-center text-xs text-muted">{tr("countries.routePaste.leftOutWarning", { count: open })}</p>}
+          {open > 0 && <p className="me-auto self-center text-xs text-muted">{tr("countries.routePaste.leftOutWarning", { count: open })}</p>}
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             {tx("common.cancel")}
           </Button>
@@ -234,7 +234,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
               <ol className="mt-2 flex max-h-56 flex-col gap-0.5 overflow-y-auto text-[13px]" data-testid="new-order">
                 {preview.order.map((r, i) => (
                   <li key={r.id} className={cn("flex items-center gap-2 rounded-md py-0.5", !named.has(r.id) && "text-muted")}>
-                    <span className="num w-7 shrink-0 text-right text-xs text-muted">{i + 1}</span>
+                    <span className="num w-7 shrink-0 text-end text-xs text-muted">{i + 1}</span>
                     <span>{r.flag}</span>
                     <span className="min-w-0 truncate">{r.name}</span>
                   </li>

@@ -119,7 +119,7 @@ export function OfflineViewer() {
             const m = DOCUMENT_TYPE_META[normalizeDocumentType(c.type)];
             return (
               <li key={c.id}>
-                <button type="button" onClick={() => show(c.id)} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm hover:bg-ink/5">
+                <button type="button" onClick={() => show(c.id)} className="flex w-full items-center gap-3 px-4 py-3 text-start text-sm hover:bg-ink/5">
                   <m.icon className="size-5 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{titles[c.id] ?? m.label}</span>

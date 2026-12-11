@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Check, ShoppingCart } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
+import { FooterLanguageSwitcher } from "@/components/i18n/language-switcher";
 import { kgText, type PublicPackingView } from "@/lib/packing-share";
 import { cn, gradientFor } from "@/lib/utils";
 
@@ -37,9 +38,9 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={cn(i.state === "packed" && "text-muted line-through")}>{i.name}</span>
-                    {i.quantity > 1 ? <span className="num ml-1 text-muted">×{i.quantity}</span> : null}
+                    {i.quantity > 1 ? <span className="num ms-1 text-muted">×{i.quantity}</span> : null}
                     {i.state === "to_buy" ? (
-                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px]">
+                      <span className="ms-2 inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px]">
                         <ShoppingCart className="size-3" aria-hidden /> {t("packing.states.toBuy")}
                       </span>
                     ) : null}
@@ -52,7 +53,10 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
           </section>
         ))}
       </div>
-      <footer className="pb-6 text-center text-xs text-muted">{t("share.sharedFrom", { app: APP_NAME })}</footer>
+      <footer className="flex flex-col items-center gap-2 pb-6 text-center text-xs text-muted">
+        <span>{t("share.sharedFrom", { app: APP_NAME })}</span>
+        <FooterLanguageSwitcher />
+      </footer>
     </main>
   );
 }

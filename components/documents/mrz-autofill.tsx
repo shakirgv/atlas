@@ -82,7 +82,7 @@ export function MrzAutofill({ file, passportCountry, onConfirm }: { file: File; 
           return (
             <div key={r.label} className={cn("flex items-start justify-between gap-3 rounded-lg px-2 py-1.5", bad ? "bg-danger-soft ring-1 ring-danger/40" : "bg-surface-2")} data-failed={bad || undefined}>
               <dt className="text-muted">{r.label}</dt>
-              <dd className="text-right font-medium">
+              <dd className="text-end font-medium">
                 {r.value}
                 {bad && (
                   <span className="mt-0.5 flex items-center justify-end gap-1 text-xs font-normal text-danger">

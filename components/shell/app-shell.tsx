@@ -77,7 +77,7 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
         <TooltipProvider delayDuration={300}>
           <ConfirmProvider>
             <AiPanelProvider>
-            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
+            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
               {t("nav.skipToContent")}
             </a>
             <div className="flex min-h-dvh">

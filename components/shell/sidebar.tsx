@@ -44,7 +44,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   return (
     <aside
       className={cn(
-        "no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-bg/80 px-3 pb-3 pt-4 transition-[width] duration-200 md:flex",
+        "no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-border bg-bg/80 px-3 pb-3 pt-4 transition-[width] duration-200 md:flex",
         collapsed ? "w-[72px]" : "w-64",
       )}
       aria-label={t("nav.main")}
@@ -60,7 +60,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           <button
             type="button"
             onClick={onToggle}
-            className="ml-auto grid size-8 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
+            className="ms-auto grid size-8 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
             aria-label={t("nav.collapseSidebar")}
           >
             <PanelLeftClose className="size-4" />

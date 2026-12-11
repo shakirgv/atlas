@@ -11,7 +11,7 @@ import { NativeSelect } from "@/components/ui/select";
 
 /**
  * Every language switcher: native names, same URL after the change. `save` also stores the choice in the
- * account (Settings, the user menu); logged-out pages and share pages keep it in this device's cookie only.
+ * account when someone is signed in; logged-out visitors keep it in this device's cookie only.
  */
 export function useChangeLocale(save: boolean) {
   const t = useTranslations("i18n");
@@ -46,11 +46,11 @@ export function LanguageSelect({ save = true, className, id }: { save?: boolean;
   );
 }
 
-/** A small text-like switcher for page footers (login, share pages): cookie only. */
+/** A small text-like switcher for page footers (login, share and emergency pages): this device's cookie, and the account's language when someone is signed in. */
 export function FooterLanguageSwitcher({ className }: { className?: string }) {
   const t = useTranslations("i18n");
   const locale = useLocale() as AppLocale;
-  const { change, pending } = useChangeLocale(false);
+  const { change, pending } = useChangeLocale(true);
   return (
     <div className={cn("inline-flex items-center gap-1.5 text-xs text-muted", className)}>
       {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Globe className="size-3.5" />}

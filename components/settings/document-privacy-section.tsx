@@ -74,7 +74,7 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
               <span key={i} className="flex-1 rounded-full bg-border" style={strength >= i ? { background: STRENGTH_COLOR[strength] } : undefined} />
             ))}
           </div>
-          <span className="w-20 text-right text-xs text-muted">{next ? t("settings.documentPrivacySection.strength", { level: STRENGTH[strength]! }) : ""}</span>
+          <span className="w-20 text-end text-xs text-muted">{next ? t("settings.documentPrivacySection.strength", { level: STRENGTH[strength]! }) : ""}</span>
         </div>
         <Field label={t("settings.offline.repeatPassphrase")} htmlFor="op-again" error={again && again !== next ? t("settings.security.noMatch") : undefined}>
           <Input id="op-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />

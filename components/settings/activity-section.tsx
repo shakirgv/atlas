@@ -20,11 +20,11 @@ export function ActivityLine({ g, showCategory }: { g: ActivityGroup; showCatego
   return (
     <li className="flex items-baseline justify-between gap-3 px-3 py-2 text-sm">
       <span className="min-w-0">
-        {showCategory ? <span className="mr-1.5 text-xs text-muted">{CATEGORY_LABEL[e.category]} ·</span> : null}
+        {showCategory ? <span className="me-1.5 text-xs text-muted">{CATEGORY_LABEL[e.category]} ·</span> : null}
         {e.title ? <span className="font-medium">{e.title}: </span> : null}
         {e.action}
         {e.newDevice ? (
-          <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px] font-medium">
+          <span className="ms-1.5 inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px] font-medium">
             <Sparkles className="size-3" /> {t("settings.sessions.newDevice")}
           </span>
         ) : null}

@@ -101,7 +101,7 @@ function LetterGrid({ letters, progress, speaker }: { letters: AlphabetLetter[];
                 <AlertTriangle className="size-3.5" /> {l.falseFriend}
               </p>
             )}
-            <button type="button" className="mt-1 flex items-center gap-1.5 text-left text-sm text-muted hover:text-ink" onClick={() => speaker.available && speaker.speak(l.example)} disabled={!speaker.available}>
+            <button type="button" className="mt-1 flex items-center gap-1.5 text-start text-sm text-muted hover:text-ink" onClick={() => speaker.available && speaker.speak(l.example)} disabled={!speaker.available}>
               {speaker.available && <Volume2 className="size-3.5" />}
               <span>
                 <span className="text-ink">{l.example}</span> ({l.exampleTranslit}) · {l.exampleMeaning}

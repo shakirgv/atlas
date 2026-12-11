@@ -34,7 +34,7 @@ function Money({ label, value, currency, local, strong, danger, empty }: { label
   return (
     <div className="flex justify-between gap-3">
       <dt className="text-muted">{label}</dt>
-      <dd className="text-right">
+      <dd className="text-end">
         <span className={cn("num block whitespace-nowrap", strong ? "font-semibold" : "font-medium", danger && "text-danger")}>{empty ? "—" : formatMoney(value, currency)}</span>
         {local?.rate && !empty ? <span className="num block whitespace-nowrap text-xs text-muted">≈ {formatMoney(value * local.rate, local.code, { decimals: 0 })}</span> : null}
       </dd>
@@ -132,7 +132,7 @@ function QuickExpense({ quick, currency }: { quick: NonNullable<BudgetExtras["qu
       <p className="text-xs font-medium text-muted">{t("dashboard.budget.quickExpense")}</p>
       <div className="grid grid-cols-2 gap-2">
         <div className="relative">
-          <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted">
+          <span aria-hidden className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-xs text-muted">
             {currencySymbol(currency)}
           </span>
           <Input
@@ -145,7 +145,7 @@ function QuickExpense({ quick, currency }: { quick: NonNullable<BudgetExtras["qu
             placeholder="0.00"
             aria-label={t("common.amountIn", { currency })}
             aria-invalid={Boolean(error)}
-            className={currencySymbol(currency).length > 1 ? "pl-12" : "pl-7"}
+            className={currencySymbol(currency).length > 1 ? "ps-12" : "ps-7"}
           />
         </div>
         <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} aria-label={t("common.category")}>

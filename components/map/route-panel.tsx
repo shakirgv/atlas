@@ -45,7 +45,7 @@ export function TripTotalsBlock({ legs, className }: { legs: TripLeg[]; classNam
         <div key={i.label} className="min-w-0" title={i.title}>
           <dt className="text-[11px] leading-4 text-muted">
             {i.label}
-            {i.est && <span className="ml-1 rounded bg-ink/[0.06] px-1 text-[10px] dark:bg-white/[0.08]">{tx("map.routePanel.estimateShort")}</span>}
+            {i.est && <span className="ms-1 rounded bg-ink/[0.06] px-1 text-[10px] dark:bg-white/[0.08]">{tx("map.routePanel.estimateShort")}</span>}
           </dt>
           <dd className="num truncate font-display text-[15px] font-semibold leading-5">{i.value}</dd>
         </div>
@@ -131,13 +131,13 @@ function CountryRow({ row, states, open, onToggle, onHoverCountry, onHoverLeg }:
           </span>
         </Link>
         {row.legs.length > 0 && (
-          <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? tr("map.routePanel.hideLegs", { country: c.name }) : tr("map.routePanel.showLegs", { country: c.name })} className="mr-1 mt-2 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
+          <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? tr("map.routePanel.hideLegs", { country: c.name }) : tr("map.routePanel.showLegs", { country: c.name })} className="me-1 mt-2 grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
             <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
           </button>
         )}
       </div>
       {open && (
-        <ol className="mb-1 ml-[46px] flex flex-col border-l border-border pl-1.5" aria-label={t("map.routePanel.legsIn", { country: c.name })}>
+        <ol className="mb-1 ms-[46px] flex flex-col border-s border-border ps-1.5" aria-label={t("map.routePanel.legsIn", { country: c.name })}>
           {row.legs.map((l) => (
             <LegRow key={l.key} leg={l} onHover={onHoverLeg} />
           ))}
@@ -196,10 +196,10 @@ export function RoutePanel({
         <TripTotalsBlock legs={allLegs} />
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("common.searchCountries")} aria-label={tx("map.routePanel.searchLabel")} className="pl-9 pr-9" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("common.searchCountries")} aria-label={tx("map.routePanel.searchLabel")} className="ps-9 pe-9" />
             {query && (
-              <button type="button" onClick={() => setQuery("")} className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={tx("map.routePanel.clearSearch")}>
+              <button type="button" onClick={() => setQuery("")} className="absolute end-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={tx("map.routePanel.clearSearch")}>
                 <X className="size-4" />
               </button>
             )}
@@ -217,7 +217,7 @@ export function RoutePanel({
               <h3 className="sticky top-0 z-[1] flex items-baseline justify-between gap-2 bg-surface px-2 pb-1 pt-3 text-[13px] font-semibold">
                 <span className="truncate">
                   {trip.title}
-                  {trip.dream && <span className="ml-1.5 font-normal text-muted">· {tr("map.dream")}</span>}
+                  {trip.dream && <span className="ms-1.5 font-normal text-muted">· {tr("map.dream")}</span>}
                 </span>
                 <span className="shrink-0 text-xs font-normal text-muted">{fmtRangeCompact(trip.start, trip.end)}</span>
               </h3>

@@ -98,16 +98,16 @@ export function AddCitiesDialog({
             </NativeSelect>
           )}
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`e.g. ${info?.capital[0] ?? "Kyoto"}`}
-              className="pl-9"
+              className="ps-9"
               aria-label={tx("common.searchCities")}
             />
-            {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
+            {loading && <Loader2 className="absolute end-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
           </div>
           {picked.length > 0 && (
             <div className="flex flex-wrap gap-1.5 rounded-xl bg-surface-2 p-2">
@@ -135,7 +135,7 @@ export function AddCitiesDialog({
                     disabled={already}
                     onClick={() => toggle({ key, name: r.name, lat: r.lat, lng: r.lng, label: r.label })}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-ink/[0.04] disabled:opacity-45 dark:hover:bg-white/[0.04]",
+                      "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start hover:bg-ink/[0.04] disabled:opacity-45 dark:hover:bg-white/[0.04]",
                       checked && "bg-accent-soft hover:bg-accent-soft",
                     )}
                   >
@@ -162,7 +162,7 @@ export function AddCitiesDialog({
                 <button
                   type="button"
                   onClick={() => toggle({ key: `manual:${query.trim().toLowerCase()}`, name: query.trim(), lat: null, lng: null, label: tx("cities.addDialog.noCoordinates") })}
-                  className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-sm hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]"
+                  className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-start text-sm hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]"
                 >
                   <span className="grid size-8 place-items-center rounded-lg border border-dashed border-border">
                     <Plus className="size-4 text-muted" />

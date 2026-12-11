@@ -123,7 +123,7 @@ export function SosPage({ preview }: { preview?: { data: SosData; today: string 
               <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:text-ink" aria-label={tx("sos.backToAtlas")}>
                 <ArrowLeft className="size-4" /> Atlas
               </Link>
-              <div className="ml-auto flex items-center gap-1">
+              <div className="ms-auto flex items-center gap-1">
                 <button type="button" onClick={() => setContrast(contrast === "on" ? "off" : "on")} aria-pressed={contrast === "on"} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-ink/5">
                   <Contrast className="size-4" /> {tx("sos.highContrast")}
                 </button>

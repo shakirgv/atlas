@@ -95,8 +95,8 @@ export function CityPlaces({ places, links, dayOf, days, onSchedule }: { places:
       <div ref={listRoot} className="flex scroll-mt-20 flex-col gap-4">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.searchByName")} className="pl-9" aria-label={t("cities.places.searchByName")} />
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("common.searchByName")} className="ps-9" aria-label={t("cities.places.searchByName")} />
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <NativeSelect value={category} onChange={(e) => setPicked(e.target.value)} aria-label={t("places.table.category")} className="sm:w-40">

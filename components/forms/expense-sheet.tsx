@@ -398,7 +398,7 @@ export function ExpenseSheet({
                 aria-label={perDay && kind === "planned" ? tx("budget.perDay.amountPerDay") : tx("common.amount")}
                 className="num h-14 text-[28px] font-semibold max-md:h-14 max-md:text-[28px]"
               />
-              {perDay && kind === "planned" && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">{tx("budget.perDay.suffix")}</span>}
+              {perDay && kind === "planned" && <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-sm text-muted">{tx("budget.perDay.suffix")}</span>}
             </div>
             <NativeSelect {...register("currency")} aria-label={tx("common.currency")} className={cn("w-28 [&_[data-slot=select-trigger]]:h-14 [&_[data-slot=select-trigger]]:text-base [&_[data-slot=select-trigger]]:font-medium", hl("currency"))}>
               {[base, ...CURRENCIES.filter((c) => c !== base)].map((c) => (
@@ -430,7 +430,7 @@ export function ExpenseSheet({
               ) : (
                 <>
                   ≈ <span className="font-medium text-ink">{formatMoney(round2(amount * (perDay && kind === "planned" ? days || 1 : 1) * fxRate), base)}</span>
-                  <span className="ml-1.5 text-xs">
+                  <span className="ms-1.5 text-xs">
                     {tx(rates?.approximate ? "budget.expenseForm.rateLineApprox" : rates?.stale ? "budget.expenseForm.rateLineStale" : "budget.expenseForm.rateLine", { currency, base, rate: fxRate ? fmtNumber(fxRate, fxRate < 0.01 ? 6 : 4, fxRate < 0.01 ? 6 : 4) : "?" })}
                   </span>
                 </>
@@ -524,7 +524,7 @@ export function ExpenseSheet({
             </Button>
             {receiptCount > 0 && <span className="text-xs text-muted">{tx("budget.expenseForm.attached", { count: receiptCount })}</span>}
             {pendingReceipts.length > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1 text-xs ring-1 ring-border">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 ps-2.5 pe-1 text-xs ring-1 ring-border">
                 {tx("budget.expenseForm.toAttach", { count: pendingReceipts.length })}
                 <button type="button" onClick={() => setPendingReceipts([])} className="grid size-6 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={tx("budget.expenseForm.removeToAttach")}>
                   <X className="size-3" />

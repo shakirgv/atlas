@@ -3,6 +3,7 @@ import { tr } from "@/lib/i18n";
 import { ChevronDown } from "lucide-react";
 import { MiniRouteMap } from "@/components/trips/mini-route-map";
 import { APP_NAME } from "@/lib/config";
+import { FooterLanguageSwitcher } from "@/components/i18n/language-switcher";
 import type { PlanView } from "@/lib/share-plan";
 import { gradientFor } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
           ) : null}
         </div>
       </header>
-      {attribution ? <p className="-mt-6 text-right text-[11px] text-muted">{attribution}</p> : null}
+      {attribution ? <p className="-mt-6 text-end text-[11px] text-muted">{attribution}</p> : null}
 
       {view.countries.length > 0 && (
         <section aria-labelledby="plan-route">
@@ -78,14 +79,14 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
                 <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
                   <ChevronDown className="size-4 -rotate-90 text-muted transition-transform group-open:rotate-0" />
                   <span aria-hidden>{c.flag}</span> {c.name}
-                  <span className="num ml-auto text-xs font-normal text-muted">{tr("units.days", { count: c.itinerary.length })}</span>
+                  <span className="num ms-auto text-xs font-normal text-muted">{tr("units.days", { count: c.itinerary.length })}</span>
                 </summary>
                 <ol className="mt-3 flex flex-col gap-4">
                   {c.itinerary.map((d, x) => (
                     <li key={x}>
                       <h3 className="text-sm font-semibold">
                         {d.title}
-                        <span className="num ml-2 text-xs font-normal text-muted">{[d.date, d.city].filter(Boolean).join(" · ")}</span>
+                        <span className="num ms-2 text-xs font-normal text-muted">{[d.date, d.city].filter(Boolean).join(" · ")}</span>
                       </h3>
                       <ul className="mt-1 flex flex-col gap-0.5 text-sm">
                         {d.stops.map((s, y) => (
@@ -104,7 +105,10 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
         </section>
       )}
 
-      <footer className="pb-6 text-center text-xs text-muted">{t("share.sharedFrom", { app: APP_NAME })}</footer>
+      <footer className="flex flex-col items-center gap-2 pb-6 text-center text-xs text-muted">
+        <span>{t("share.sharedFrom", { app: APP_NAME })}</span>
+        <FooterLanguageSwitcher />
+      </footer>
     </main>
   );
 }

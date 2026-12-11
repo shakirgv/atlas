@@ -27,11 +27,11 @@ function SwipeRow({ item, children }: { item: PackingItem; children: React.React
       <div className={cn("absolute inset-0 flex items-center px-4 text-sm font-medium", dx > 0 ? "justify-start bg-visited-soft" : "justify-end bg-planned-soft")} aria-hidden>
         {dx > 0 ? (
           <>
-            <Check className="mr-1.5 size-4" /> {tx("packing.states.packed")}
+            <Check className="me-1.5 size-4" /> {tx("packing.states.packed")}
           </>
         ) : dx < 0 ? (
           <>
-            {tx("packing.states.toBuy")} <ShoppingCart className="ml-1.5 size-4" />
+            {tx("packing.states.toBuy")} <ShoppingCart className="ms-1.5 size-4" />
           </>
         ) : null}
       </div>

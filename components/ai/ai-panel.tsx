@@ -107,10 +107,10 @@ function AiPanel() {
   return (
     <aside
       aria-label={t("assistant.name")}
-      className="no-print fixed inset-y-0 right-0 z-40 flex max-w-full flex-col border-l border-border bg-bg shadow-2xl duration-200 animate-in slide-in-from-right max-md:!w-full"
+      className="no-print fixed inset-y-0 end-0 z-40 flex max-w-full flex-col border-s border-border bg-bg shadow-2xl duration-200 animate-in slide-in-from-right max-md:!w-full"
       style={{ width }}
     >
-      <div role="separator" aria-orientation="vertical" aria-label={t("assistant.resizePanel")} onPointerDown={startDrag} onPointerMove={onDrag} onPointerUp={endDrag} className="absolute inset-y-0 -left-1 w-2 cursor-col-resize max-md:hidden" />
+      <div role="separator" aria-orientation="vertical" aria-label={t("assistant.resizePanel")} onPointerDown={startDrag} onPointerMove={onDrag} onPointerUp={endDrag} className="absolute inset-y-0 -start-1 w-2 cursor-col-resize max-md:hidden" />
       <ChatView
         key={chatKey}
         className="h-full"
@@ -125,7 +125,7 @@ function AiPanel() {
             <div className="flex items-center gap-2">
               <Sparkles className="size-4 text-accent" />
               <p className="font-display font-semibold">{t("assistant.name")}</p>
-              <div className="ml-auto flex items-center">
+              <div className="ms-auto flex items-center">
                 <Button
                   size="icon-sm"
                   variant="ghost"
@@ -149,7 +149,7 @@ function AiPanel() {
               </div>
             </div>
             {withContext ? (
-              <span className="inline-flex max-w-full items-center gap-1 self-start rounded-full border border-border bg-surface-2 py-0.5 pl-2.5 pr-1 text-xs">
+              <span className="inline-flex max-w-full items-center gap-1 self-start rounded-full border border-border bg-surface-2 py-0.5 ps-2.5 pe-1 text-xs">
                 <span className="truncate">{t("assistant.context", { page: page.label ?? "" })}</span>
                 <button type="button" aria-label={t("assistant.removeContext")} onClick={() => setWithContext(false)} className="grid size-4 place-items-center rounded-full hover:bg-ink/10">
                   <X className="size-3" />

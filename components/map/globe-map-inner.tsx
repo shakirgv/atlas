@@ -415,7 +415,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
           renderPin={(c) => (
             <span className="flex items-center gap-1">
               <span className="block size-2 rounded-full border-[1.5px] border-ink bg-surface" />
-              {zoom >= LABEL_ZOOM && <span className="absolute left-3 whitespace-nowrap text-[10px] font-medium text-ink [paint-order:stroke] [-webkit-text-stroke:2.5px_var(--surface)]">{c.name}</span>}
+              {zoom >= LABEL_ZOOM && <span className="absolute start-3 whitespace-nowrap text-[10px] font-medium text-ink [paint-order:stroke] [-webkit-text-stroke:2.5px_var(--surface)]">{c.name}</span>}
             </span>
           )}
         />
@@ -456,7 +456,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
         </div>
       )}
 
-      <div className={cn("absolute bottom-9 right-3 z-10 flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm", controlsClassName)}>
+      <div className={cn("absolute bottom-9 end-3 z-10 flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm", controlsClassName)}>
         <button type="button" onClick={() => map?.zoomIn({ duration: reduce ? 0 : 280 })} className="grid size-10 place-items-center hover:bg-ink/5" aria-label={t("common.zoomIn")}>
           <Plus className="size-4" />
         </button>

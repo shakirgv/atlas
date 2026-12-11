@@ -275,7 +275,7 @@ export default function TomTomMap({ markers, polyline, onMarkerClick, onMapClick
   return (
     <div ref={container} className={className} style={{ height: "100%", width: "100%" }}>
       {zoomTo && zoomTo.ids.length > 0 && (
-        <button type="button" onClick={zoomToMarkers} className="absolute right-2 top-2 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium shadow-md ring-1 ring-border hover:bg-surface-2">
+        <button type="button" onClick={zoomToMarkers} className="absolute end-2 top-2 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium shadow-md ring-1 ring-border hover:bg-surface-2">
           {zoomTo.label}
         </button>
       )}

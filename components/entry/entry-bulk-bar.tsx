@@ -71,7 +71,7 @@ export function EntryBulkBar({ rows, onClear }: { rows: EntryRow[]; onClear: () 
   return (
     <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 py-3">
       <span className="text-sm font-medium">{tr("entry.bulk.selected", { count: rows.length })}</span>
-      <div className="ml-auto flex gap-2">
+      <div className="ms-auto flex gap-2">
         <Button variant="ghost" size="sm" onClick={onClear}>
           <X /> {tx("common.clear")}
         </Button>

@@ -140,7 +140,7 @@ export function EventDialog({ open, onOpenChange, event, cities, defaults }: { o
                 <li key={r.id}>
                   <button
                     type="button"
-                    className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm hover:bg-ink/5"
+                    className="w-full rounded-[8px] px-2 py-1.5 text-start text-sm hover:bg-ink/5"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       setVenue(r.name);

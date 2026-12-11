@@ -77,7 +77,7 @@ export function MemoryPhotosEditor({
                     onClick={() => onCover(isCover ? "" : p.id)}
                     aria-pressed={isCover}
                     aria-label={isCover ? t("memories.exif.coverPhoto") : t("memories.exif.setCover")}
-                    className={cn("absolute left-1 top-1 grid size-7 place-items-center rounded-full backdrop-blur", isCover ? "bg-accent text-white" : "bg-black/45 text-white opacity-80 hover:opacity-100")}
+                    className={cn("absolute start-1 top-1 grid size-7 place-items-center rounded-full backdrop-blur", isCover ? "bg-accent text-white" : "bg-black/45 text-white opacity-80 hover:opacity-100")}
                   >
                     <Star className={cn("size-3.5", isCover && "fill-current")} />
                   </button>
@@ -94,7 +94,7 @@ export function MemoryPhotosEditor({
                         if (!res.ok) toast.error(res.error);
                       });
                     }}
-                    className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-80"
+                    className="absolute end-1 top-1 grid size-7 place-items-center rounded-full bg-black/45 text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-80"
                   >
                     <Trash2 className="size-3.5" />
                   </button>

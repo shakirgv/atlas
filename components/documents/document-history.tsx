@@ -51,7 +51,7 @@ export function DocumentHistory({ docId }: { docId: string }) {
     <section aria-label={t("documents.history.title")} className="mt-4">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 text-sm font-semibold">
         <ScrollText className="size-4 text-accent" /> {t("documents.history.title")}
-        <ChevronDown className={`ml-auto size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown className={`ms-auto size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="mt-2">

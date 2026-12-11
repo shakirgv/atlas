@@ -52,7 +52,7 @@ export function NextSteps({ progress, tripId, onEditTrip }: { progress: TripProg
               {!done && <ArrowRight className={cn("size-4 shrink-0", isNext ? "text-accent" : "text-muted")} />}
             </>
           );
-          const cls = cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors", !done && "hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]", isNext && "bg-accent-soft hover:bg-accent-soft");
+          const cls = cn("flex w-full items-center gap-3 rounded-xl px-2 py-2 text-start transition-colors", !done && "hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]", isNext && "bg-accent-soft hover:bg-accent-soft");
           return (
             <li key={s.key}>
               {done ? (

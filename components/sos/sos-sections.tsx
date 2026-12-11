@@ -305,7 +305,7 @@ function PhraseRow({ phrase, lang, speak, canSpeak, onShow }: { phrase: Emergenc
   const tx = useTranslations();
   return (
     <li className="flex items-center gap-2 py-2.5">
-      <button type="button" onClick={onShow} className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-accent">
+      <button type="button" onClick={onShow} className="min-w-0 flex-1 rounded-lg text-start focus-visible:outline-2 focus-visible:outline-accent">
         <span className="block text-sm text-muted">{phrase.english}</span>
         <span lang={lang} className="block text-xl font-medium leading-snug">
           {phrase.local}

@@ -52,7 +52,7 @@ export function MoodPicker({ value, onChange }: { value: string; onChange: (emoj
           </button>
         </EmojiPicker>
       </div>
-      <p className="h-4 pl-1 text-xs text-muted" aria-live="polite">
+      <p className="h-4 ps-1 text-xs text-muted" aria-live="polite">
         {value ? t("memories.composer.moodClear", { mood: label ?? "Your emoji" }) : ""}
       </p>
     </div>

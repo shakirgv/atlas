@@ -106,7 +106,7 @@ export function ReceiptsDialog({ expense, receipts, userId, onOpenChange }: { ex
                 </button>
                 <button
                   type="button"
-                  className="absolute right-1 top-1 grid size-9 place-items-center rounded-full bg-black/55 text-white"
+                  className="absolute end-1 top-1 grid size-9 place-items-center rounded-full bg-black/55 text-white"
                   aria-label={t("budget.receipts.deleteNumbered", { number: i + 1 })}
                   onClick={async () => {
                     if (!(await confirm({ title: t("budget.receipts.deleteTitle"), confirmLabel: t("budget.receipts.deleteAction") }))) return;

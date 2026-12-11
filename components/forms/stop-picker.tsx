@@ -42,20 +42,20 @@ function CitySearch({ code, taken, onAdd }: { code: string; taken: string[]; onA
             if (r) add({ name: r.name, lat: r.lat, lng: r.lng });
           }}
         />
-        {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
+        {loading && <Loader2 className="absolute end-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
       </div>
       {query.trim().length >= 2 && !loading && (
         <ul className="overflow-hidden rounded-lg border border-border">
           {found.map((r) => (
             <li key={`${r.name}-${r.lat}-${r.lng}`}>
-              <button type="button" onClick={() => add({ name: r.name, lat: r.lat, lng: r.lng })} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-ink/5 dark:hover:bg-white/5">
+              <button type="button" onClick={() => add({ name: r.name, lat: r.lat, lng: r.lng })} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-ink/5 dark:hover:bg-white/5">
                 <MapPin className="size-3.5 shrink-0 text-muted" />
                 <span className="truncate">{r.label}</span>
               </button>
             </li>
           ))}
           <li>
-            <button type="button" onClick={() => add({ name: query.trim(), lat: null, lng: null })} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-muted hover:bg-ink/5 dark:hover:bg-white/5">
+            <button type="button" onClick={() => add({ name: query.trim(), lat: null, lng: null })} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm text-muted hover:bg-ink/5 dark:hover:bg-white/5">
               <Plus className="size-3.5 shrink-0" /> {t("cities.addDialog.addWithoutPin", { name: query.trim() })}
             </button>
           </li>
@@ -84,12 +84,12 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
   return (
     <div className="flex flex-col gap-2">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+        <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
         <Input
           id="trip-countries"
           placeholder={t("common.searchCountries")}
           autoComplete="off"
-          className="pl-9"
+          className="ps-9"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -105,10 +105,10 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
           {matches.length ? (
             matches.map((c) => (
               <li key={c.cca2}>
-                <button type="button" disabled={picked.has(c.cca2)} onClick={() => add(c.cca2)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-ink/5 disabled:opacity-50 dark:hover:bg-white/5">
+                <button type="button" disabled={picked.has(c.cca2)} onClick={() => add(c.cca2)} className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm hover:bg-ink/5 disabled:opacity-50 dark:hover:bg-white/5">
                   <span aria-hidden>{c.flag}</span>
                   <span className="truncate">{c.name}</span>
-                  {picked.has(c.cca2) && <span className="ml-auto text-xs text-muted">{t("common.added")}</span>}
+                  {picked.has(c.cca2) && <span className="ms-auto text-xs text-muted">{t("common.added")}</span>}
                 </button>
               </li>
             ))
@@ -133,9 +133,9 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
                 </Button>
               </div>
               {stop.cities.length > 0 && (
-                <ul className="mt-1.5 flex flex-wrap gap-1.5 pl-8">
+                <ul className="mt-1.5 flex flex-wrap gap-1.5 ps-8">
                   {stop.cities.map((city, c) => (
-                    <li key={`${city.name}-${c}`} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface py-0.5 pl-2.5 pr-1 text-xs">
+                    <li key={`${city.name}-${c}`} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface py-0.5 ps-2.5 pe-1 text-xs">
                       {city.name}
                       <button type="button" aria-label={t("common.removeNamed", { name: city.name })} onClick={() => update(i, { ...stop, cities: stop.cities.filter((_, x) => x !== c) })} className="grid size-5 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
                         <X className="size-3" />
@@ -145,7 +145,7 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
                 </ul>
               )}
               {searching === i && (
-                <div className="mt-2 pl-8">
+                <div className="mt-2 ps-8">
                   <CitySearch code={stop.code} taken={stop.cities.map((c) => c.name)} onAdd={(city) => update(i, { ...stop, cities: [...stop.cities, city] })} />
                 </div>
               )}

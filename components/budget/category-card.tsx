@@ -52,7 +52,7 @@ export function CategoryCard({ totals, phase, currency }: { totals: CategoryTota
             <span className="size-2.5 rounded-[3px]" style={{ background: EXPENSE_CATEGORY_META[d.category].color }} />
             <span className="flex-1 text-ink/80">{EXPENSE_CATEGORY_META[d.category].label}</span>
             <span className="num text-xs text-muted">{Math.round(d.share)}%</span>
-            <span className="num w-24 text-right font-medium">{formatMoney(d.value, currency, { compact: d.value >= 100000 })}</span>
+            <span className="num w-24 text-end font-medium">{formatMoney(d.value, currency, { compact: d.value >= 100000 })}</span>
           </li>
         ))}
       </ul>

@@ -26,7 +26,7 @@ export function GapsPanel({ gaps, onAdd }: { gaps: Gap[]; onAdd: (gap: Gap) => v
   const nights = gaps.reduce((s, g) => s + (g.kind === "stay" ? g.nights : 0), 0);
   return (
     <section className="card overflow-hidden" aria-labelledby="gaps-title">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-ink/[0.03]">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 px-4 py-3 text-start hover:bg-ink/[0.03]">
         <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
           <Route className="size-4" />
         </span>

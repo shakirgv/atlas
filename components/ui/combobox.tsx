@@ -58,7 +58,7 @@ export function Combobox({
           aria-invalid={invalid || undefined}
           aria-label={ariaLabel}
           disabled={disabled}
-          className={cn(controlClass, "flex h-10 items-center justify-between gap-2 text-left max-md:h-11", className)}
+          className={cn(controlClass, "flex h-10 items-center justify-between gap-2 text-start max-md:h-11", className)}
         >
           <span className={cn("flex min-w-0 items-center gap-2", !current && "text-muted/80")}>
             {current?.prefix}

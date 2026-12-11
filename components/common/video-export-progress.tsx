@@ -21,7 +21,7 @@ export function VideoExportProgress({ state, fallback, onCancel, className }: { 
       <div className="mb-2 flex items-baseline justify-between gap-3">
         <p className="num text-sm">{rendering ? t("video.renderingFrame", { frame: state.frame, total: state.total }) : state.label}</p>
         {onCancel && (
-          <Button variant="ghost" size="sm" onClick={onCancel} className="-my-1 -mr-1 h-7 px-2">
+          <Button variant="ghost" size="sm" onClick={onCancel} className="-my-1 -me-1 h-7 px-2">
             <X /> {t("common.cancel")}
           </Button>
         )}

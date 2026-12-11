@@ -227,7 +227,7 @@ export function PlaceDrawerContent({
       {place.cover_url ? (
         <Cover src={place.cover_url} alt={place.name} seed={place.id} icon={meta.icon} eager className="aspect-[16/10] shrink-0">
           <div className="photo-gradient absolute inset-0" />
-          <div className="absolute left-4 top-4 md:right-14 md:left-auto">
+          <div className="absolute start-4 top-4 md:end-14 md:left-auto">
             <CoverActions kind="place" id={place.id} attribution={attribution} />
           </div>
           <div className="absolute inset-x-5 bottom-4 text-white">
@@ -240,7 +240,7 @@ export function PlaceDrawerContent({
         </Cover>
       ) : (
         // No photo yet: a compact header, so the details start near the top instead of under a placeholder.
-        <div className="flex items-start gap-3 border-b border-border px-5 pb-4 pt-6 md:pr-14" data-testid="place-compact-header">
+        <div className="flex items-start gap-3 border-b border-border px-5 pb-4 pt-6 md:pe-14" data-testid="place-compact-header">
           <span className="grid size-12 shrink-0 place-items-center rounded-xl" style={{ background: gradientFor(place.id) }}>
             <meta.icon className="size-5 text-white/90" />
           </span>
@@ -395,7 +395,7 @@ export function PlaceDrawerContent({
                 const nm = PLACE_CATEGORY_META[n.place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
                 return (
                   <li key={n.place.id}>
-                    <button type="button" onClick={() => onOpenPlace(n.place.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-ink/5">
+                    <button type="button" onClick={() => onOpenPlace(n.place.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-start text-sm hover:bg-ink/5">
                       <nm.icon className="size-4 shrink-0" style={{ color: nm.color }} />
                       <span className="min-w-0 flex-1 truncate font-medium">{n.place.name}</span>
                       <span className="num shrink-0 text-xs text-muted">{t("places.drawer.walk", { minutes: n.minutes })}</span>

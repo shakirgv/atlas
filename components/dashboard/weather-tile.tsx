@@ -35,7 +35,7 @@ export function ForecastView({ days, stop }: { days: ForecastDay[]; stop: Weathe
           <p className="mt-1 truncate text-xs text-muted">
             {w.label}
             {day.rainChance != null && (
-              <span className="ml-1.5 inline-flex items-center gap-0.5">
+              <span className="ms-1.5 inline-flex items-center gap-0.5">
                 <Droplets className="size-3" /> {day.rainChance}%
               </span>
             )}

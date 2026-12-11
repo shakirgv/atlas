@@ -11,8 +11,8 @@ import { NativeChrome } from "@/components/ui/native-chrome";
 import { APP_NAME } from "@/lib/config";
 import "./globals.css";
 
-const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin", "latin-ext", "cyrillic"] });
+const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin", "latin-ext", "cyrillic"] });
 /**
  * Windows has no flag emoji (it shows "TR", "IT"…). This tiny Twemoji font covers ONLY the
  * flag code points (unicode-range), so every flag renders the same on every device while all
@@ -29,12 +29,13 @@ const flags = localFont({
 
 const fraunces = Fraunces({
   variable: "--font-fraunces",
-  subsets: ["latin"],
+  // Fraunces has no Cyrillic: Russian headings fall back to the system serif.
+  subsets: ["latin", "latin-ext"],
   axes: ["SOFT", "opsz"],
 });
 
 /** Handwriting for the Postcard map poster only, so it isn't preloaded on every page. */
-const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], preload: false, display: "swap" });
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin", "latin-ext", "cyrillic"], preload: false, display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();

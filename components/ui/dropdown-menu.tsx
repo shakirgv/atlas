@@ -52,12 +52,12 @@ export function DropdownMenuRadioItem({ className, children, ...props }: React.C
   return (
     <P.RadioItem
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2.5 rounded-lg py-2 pl-8 pr-2.5 text-sm outline-none data-[highlighted]:bg-ink/5 dark:data-[highlighted]:bg-white/5",
+        "relative flex cursor-pointer select-none items-center gap-2.5 rounded-lg py-2 ps-8 pe-2.5 text-sm outline-none data-[highlighted]:bg-ink/5 dark:data-[highlighted]:bg-white/5",
         className,
       )}
       {...props}
     >
-      <span className="absolute left-2.5 flex size-3.5 items-center justify-center">
+      <span className="absolute start-2.5 flex size-3.5 items-center justify-center">
         <P.ItemIndicator>
           <span className="block size-2 rounded-full bg-accent" />
         </P.ItemIndicator>

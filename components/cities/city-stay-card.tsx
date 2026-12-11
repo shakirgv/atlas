@@ -70,7 +70,7 @@ export function CityStayCard({ stays, draft, baseCurrency }: { stays: Booking[];
             return (
               <li key={b.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
-                  <button type="button" onClick={() => setDialog({ booking: b })} className="min-w-0 text-left">
+                  <button type="button" onClick={() => setDialog({ booking: b })} className="min-w-0 text-start">
                     <span className="block truncate font-medium hover:underline">{b.title}</span>
                   </button>
                   {b.status === "pending" && <span className="shrink-0 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium">{t("cities.stay.pending")}</span>}

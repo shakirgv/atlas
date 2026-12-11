@@ -214,7 +214,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               </p>
               <div className="max-h-[50vh] overflow-auto rounded-xl border border-border">
                 <table className="w-full min-w-[640px] text-sm">
-                  <thead className="sticky top-0 border-b border-border bg-surface text-left text-xs uppercase tracking-wider text-muted">
+                  <thead className="sticky top-0 border-b border-border bg-surface text-start text-xs uppercase tracking-wider text-muted">
                     <tr>
                       <th className="w-10 px-3 py-2">
                         <Checkbox checked={allOn} aria-label={t("places.import.selectAll")} onCheckedChange={(v) => setRows((list) => list.map((r) => (r.cityId && !r.duplicate ? { ...r, selected: v === true } : r)))} />
@@ -233,7 +233,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                         </td>
                         <td className="px-3 py-2">
                           <span className="font-medium">{r.name}</span>
-                          {r.duplicate && <span className="ml-2 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium">{t("places.import.alreadySaved")}</span>}
+                          {r.duplicate && <span className="ms-2 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium">{t("places.import.alreadySaved")}</span>}
                         </td>
                         <td className="px-3 py-2">
                           <NativeSelect value={r.cityId} onChange={(e) => patch(r.index, { cityId: e.target.value, selected: Boolean(e.target.value) })} aria-label={t("places.import.cityFor", { name: r.name })} className="h-9 min-w-36">

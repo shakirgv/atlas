@@ -65,12 +65,12 @@ export function PrintPhrases({ language, phrases }: { language: Language; phrase
                 <tbody>
                   {g.items.map((p) => (
                     <tr key={p.id} className="print-break border-b border-[#E7E1D6] align-top">
-                      <td className="py-0.5 pr-2">{p.english}</td>
-                      <td lang={language.code} className="py-0.5 pr-2 font-semibold">
+                      <td className="py-0.5 pe-2">{p.english}</td>
+                      <td lang={language.code} className="py-0.5 pe-2 font-semibold">
                         {p.local_text}
                       </td>
-                      {translit && <td className="py-0.5 pr-1 text-[#61656e]">{p.transliteration}</td>}
-                      <td className="py-0.5 text-right text-[8px] text-[#61656e]">{mark(p)}</td>
+                      {translit && <td className="py-0.5 pe-1 text-[#61656e]">{p.transliteration}</td>}
+                      <td className="py-0.5 text-end text-[8px] text-[#61656e]">{mark(p)}</td>
                     </tr>
                   ))}
                 </tbody>
