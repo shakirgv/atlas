@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { AlertTriangle, Check, Loader2, Route } from "lucide-react";
@@ -75,7 +76,7 @@ export function LegCostsCard({ legs, money, tripId, tripCountryId, baseCurrency,
                   <span className="text-xs text-muted">
                     {l.isReturn ? t("countries.budgetTab.wayHome") : l.fromHome ? t("countries.budgetTab.wayOut") : t("countries.budgetTab.wayIn")}
                     {l.date ? ` · ${fmtDate(l.date)}` : ""}
-                    {l.source === "booking" ? " · from the booking" : l.source === "leg" ? " · from How do I get here" : ""}
+                    {l.source === "booking" ? ` · ${tr("budget.legCosts.fromBooking")}` : l.source === "leg" ? ` · ${tr("budget.legCosts.fromLeg")}` : ""}
                   </span>
                 </span>
               </span>

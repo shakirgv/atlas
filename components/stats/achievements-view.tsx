@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -29,7 +30,7 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
   const recent = useMemo(() => recentlyEarned(badges), [badges]);
 
   const earned = badges.filter((b) => b.tier > 0).length;
-  const yearLabel = year === "all" ? "All time" : String(year);
+  const yearLabel = year === "all" ? tr("common.allTime") : String(year);
   const shown = useMemo(() => {
     const own = badges.filter((b) => (tab === "All" || b.def.category === tab) && (status === "all" || (status === "earned" ? b.tier > 0 : b.tier === 0)));
     // Earned first (newest tier first), then locked by how close they are.
@@ -67,7 +68,7 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
           <div>
             <p className="eyebrow">{t("achievements.earned")}</p>
             <p className="text-sm text-muted">
-              {earned} of {badges.length} achievements{yearLabel === "All time" ? "" : ` by the end of ${yearLabel}`}. Tiered badges count once and climb from Bronze to Platinum.
+              {year === "all" ? t("achievements.summary", { earned, total: badges.length }) : t("achievements.summaryYear", { earned, total: badges.length, year: yearLabel })}
             </p>
           </div>
         </section>

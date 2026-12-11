@@ -124,7 +124,7 @@ export function PackingMode({ onClose, onDetails, onMove }: { onClose: () => voi
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm text-muted">{data.trip.title}</p>
             <p className="font-display text-xl font-semibold">
-              <span className="num">{Math.round(stats.share * 100)}%</span> packed{" "}
+              {tr.rich("packing.percentPacked", { percent: Math.round(stats.share * 100), strong: (c) => <span className="num">{c}</span> })}{" "}
               <span className="num text-sm font-normal text-muted">
                 {stats.packed}/{stats.total}
               </span>

@@ -73,10 +73,16 @@ export function AchievementsCard({ badges, year, yearLabel }: { badges: BadgeSta
           <Award className="size-5 text-accent" /> {t("achievements.title")}
         </h2>
         <p className="text-sm text-muted">
-          {earned} of {badges.length} earned{yearLabel === "All time" ? "" : ` by the end of ${yearLabel}`} ·{" "}
-          <Link href={achievementsHref(year)} className="font-medium text-accent hover:underline">
-            {t("stats.statsCollection.allAchievements")}
-          </Link>
+          {t.rich(year === "all" ? "achievements.earnedCount" : "achievements.earnedCountYear", {
+            earned,
+            total: badges.length,
+            year: yearLabel,
+            link: (c) => (
+              <Link href={achievementsHref(year)} className="font-medium text-accent hover:underline">
+                {c}
+              </Link>
+            ),
+          })}
         </p>
       </div>
       {closest.length ? <BadgeGrid badges={closest} /> : <p className="text-sm text-muted">{t("achievements.allComplete")}</p>}

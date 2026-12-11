@@ -198,7 +198,10 @@ export type ScopeTotals = {
 
 export type CountryRef = { id: string; name: string; flag: string; country_code?: string | null; budget?: number | string | null };
 
-export const SCOPE_NAMES: Record<PseudoScope, string> = { transit: "Getting there & back", trip: "Trip-wide" };
+export const SCOPE_NAMES: Record<PseudoScope, string> = {
+  get transit() { return tr("budget.scopes.transit"); },
+  get trip() { return tr("budget.scopes.trip"); },
+};
 
 /** Every country of the trip in route order, then "Getting there & back" and "Trip-wide". */
 export function scopeTotals(rows: BudgetRow[], countries: CountryRef[], ctx: ScopeContext = { places: [] }, transitCap = 0): ScopeTotals[] {
@@ -326,7 +329,7 @@ export function estimateGroups(expenses: Expense[], cities: { id: string; name: 
   });
   return [
     ...cities.map((c) => group(c.id, c.name, planned.filter((e) => e.city_id === c.id))),
-    group(null, "Country-level costs", planned.filter((e) => !e.city_id || !known.has(e.city_id))),
+    group(null, tr("countries.budgetTab.countryCosts"), planned.filter((e) => !e.city_id || !known.has(e.city_id))),
   ];
 }
 
@@ -494,7 +497,7 @@ export function cityBars(rows: BudgetRow[], cities: { id: string; name: string; 
   const ids = new Set(list.map((c) => c.id));
   const out = list.map((c) => bar(c.id, c.name, own.filter((e) => e.city_id === c.id)));
   const rest = own.filter((e) => !e.city_id || !ids.has(e.city_id));
-  if (rest.length) out.push(bar(`${countryId}:none`, "No city", rest));
+  if (rest.length) out.push(bar(`${countryId}:none`, tr("itinerary.day.noCity"), rest));
   return out.filter((b) => b.committed > 0);
 }
 

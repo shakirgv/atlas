@@ -225,8 +225,8 @@ export function ExpenseTable({
       a.download = `receipts-${new Date().toISOString().slice(0, 10)}.zip`;
       a.click();
       URL.revokeObjectURL(url);
-      if (failed.length) toast.warning(`${failed.length} receipt${failed.length === 1 ? "" : "s"} could not be added to the ZIP`);
-      else toast.success(`Saved ${list.length} receipt${list.length === 1 ? "" : "s"}`);
+      if (failed.length) toast.warning(tr("budget.table.receiptsNotZipped", { count: failed.length }));
+      else toast.success(tr("budget.table.savedReceipts", { count: list.length }));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("budget.table.zipFailed"));
     } finally {
@@ -292,7 +292,7 @@ export function ExpenseTable({
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("budget.table.search")} className="pl-9" aria-label={t("budget.table.search")} />
           </div>
           <div className="hidden items-center gap-2 xl:flex">{filters(false)}</div>
-          <Button variant="secondary" className="xl:hidden" onClick={() => setFiltersOpen(true)} aria-label={`Filters${chips.length ? `, ${chips.length} on` : ""}`}>
+          <Button variant="secondary" className="xl:hidden" onClick={() => setFiltersOpen(true)} aria-label={chips.length ? tr("budget.toolbar.filtersCount", { count: chips.length }) : tr("budget.toolbar.filters")}>
             <SlidersHorizontal /> {t("budget.toolbar.filters")}{chips.length ? ` · ${chips.length}` : ""}
           </Button>
           <DropdownMenu>
@@ -553,7 +553,7 @@ export function ExpenseTable({
                 {t("budget.table.showing", { shown: limit, total: rows.length })}
               </span>
               <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + PAGE)}>
-                {t("common.show")} {Math.min(PAGE, rows.length - limit)} more
+                {tr("common.showMoreCount", { count: Math.min(PAGE, rows.length - limit) })}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setLimit(rows.length)}>
                 {t("budget.table.showAll")}

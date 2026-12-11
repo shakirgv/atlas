@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
@@ -38,7 +39,7 @@ export function ScopeFilter({ options, value, onChange, className }: { options: 
   }, [countries, query]);
   const grouped = countries.length > 6;
   const pseudo = [TRANSIT, TRIP_WIDE].filter((k) => !query.trim() || matchesName(SCOPE_NAMES[k as "transit"], query));
-  const label = !value.size ? "All places" : value.size === 1 ? (options.find((o) => value.has(o.key))?.name ?? "1 place") : `${value.size} places`;
+  const label = !value.size ? tr("budget.scopes.allPlaces") : value.size === 1 ? (options.find((o) => value.has(o.key))?.name ?? tr("units.places", { count: 1 })) : tr("units.places", { count: value.size });
 
   return (
     <Popover>

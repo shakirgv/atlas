@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { Loader2, MapPin, Search, SmilePlus } from "lucide-react";
@@ -20,7 +21,11 @@ import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
-export const STATUS_LABEL: Record<ItemStatus, string> = { visited: "Visited", planned: "Planned", wishlist: "Wishlist" };
+export const STATUS_LABEL: Record<ItemStatus, string> = {
+  get visited() { return tr("collections.statuses.visited"); },
+  get planned() { return tr("collections.statuses.planned"); },
+  get wishlist() { return tr("collections.statuses.wishlist"); },
+};
 export const STATUS_COLOR: Record<ItemStatus | "none", string> = { visited: "var(--visited)", planned: "var(--planned)", wishlist: "var(--wishlist)", none: "var(--dream)" };
 
 type StatusChoice = ItemStatus | "none";

@@ -108,7 +108,10 @@ export type TidyChange =
 /** A change as the review dialog shows it: the expense, what it is now and what it becomes. */
 export type TidyItem = { key: string; change: TidyChange; title: string; date: string; amountBase: number; from: string; to: string };
 
-const SCOPE_LABEL = { transit: "Getting there & back", trip: "Trip-wide" } as const;
+const SCOPE_LABEL = {
+  get transit() { return tr("budget.scopes.transit"); },
+  get trip() { return tr("budget.scopes.trip"); },
+};
 
 /** Every change of a plan, with the words to show it. */
 export function tidyItems(
@@ -130,8 +133,8 @@ export function tidyItems(
     out.push({ key: `${change.type}:${change.id}`, change, title: e.title?.split("\n")[0] || String(e.category), date: e.date, amountBase: Number(e.amount_base), from, to });
   };
   for (const s of plan.scopes) if (s.scope !== "country") push({ type: "scope", id: s.id, scope: s.scope }, where(byId.get(s.id)!), SCOPE_LABEL[s.scope]);
-  for (const l of plan.links) push({ type: "link", id: l.expenseId, bookingId: l.bookingId }, "Not linked", `Booking: ${names.bookings.find((b) => b.id === l.bookingId)?.title ?? "—"}`);
-  for (const d of plan.perDay) push({ type: "perDay", id: d.id, rate: d.rate, days: d.days }, `${money(Number(byId.get(d.id)?.amount_base ?? 0))} total`, `${money(d.rate)} / day × ${d.days} days`);
-  for (const f of plan.flags) push({ type: "flag", id: f.id, note: f.note }, "No note", `Flag: ${f.note}`);
+  for (const l of plan.links) push({ type: "link", id: l.expenseId, bookingId: l.bookingId }, tr("budget.tidy.notLinked"), tr("budget.tidy.bookingNamed", { title: names.bookings.find((b) => b.id === l.bookingId)?.title ?? "—" }));
+  for (const d of plan.perDay) push({ type: "perDay", id: d.id, rate: d.rate, days: d.days }, tr("budget.tidy.totalAmount", { amount: money(Number(byId.get(d.id)?.amount_base ?? 0)) }), tr("budget.tidy.perDayLine", { rate: money(d.rate), days: d.days }));
+  for (const f of plan.flags) push({ type: "flag", id: f.id, note: f.note }, tr("budget.tidy.noNote"), tr("budget.tidy.flagNote", { note: f.note }));
   return out;
 }

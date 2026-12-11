@@ -35,9 +35,9 @@ function BarLine({ row, scale, currency, onToggle, open }: { row: BarRow; scale:
           label
         )}
         <span className="num shrink-0 text-xs text-muted">
-          {formatMoney(row.planned, currency, { compact: row.planned >= 100000 })} planned · {formatMoney(row.spent, currency, { compact: row.spent >= 100000 })} spent
+          {tr("budget.countryChart.plannedSpent", { planned: formatMoney(row.planned, currency, { compact: row.planned >= 100000 }), spent: formatMoney(row.spent, currency, { compact: row.spent >= 100000 }) })}
           {row.cap > 0 && <> / {formatMoney(row.cap, currency, { compact: row.cap >= 100000 })}</>}
-          {over && <span className="ml-1 font-semibold text-danger">{formatMoney(row.committed - row.cap, currency)} over</span>}
+          {over && <span className="ml-1 font-semibold text-danger">{tr("budget.capsCard.over", { amount: formatMoney(row.committed - row.cap, currency) })}</span>}
         </span>
       </div>
       <div className="relative flex flex-col gap-0.5" role="img" aria-label={`${row.name}: ${formatMoney(row.planned, currency)} planned, ${formatMoney(row.spent, currency)} spent${row.cap ? `, cap ${formatMoney(row.cap, currency)}` : ""}`}>

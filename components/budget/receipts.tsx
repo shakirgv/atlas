@@ -72,7 +72,7 @@ export function ReceiptsDialog({ expense, receipts, userId, onOpenChange }: { ex
   };
 
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} title={t("budget.table.receipts")} description={`${expense.title || "Expense"} · ${formatMoney(Number(expense.amount), expense.currency)}`}>
+    <ResponsiveDialog open onOpenChange={onOpenChange} title={t("budget.table.receipts")} description={`${expense.title || tr("budget.table.expense")} · ${formatMoney(Number(expense.amount), expense.currency)}`}>
       <div
         className={cn("flex flex-col gap-3 rounded-xl pb-2", over && "ring-2 ring-accent ring-offset-2 ring-offset-surface")}
         onDragOver={(e) => {
@@ -144,7 +144,7 @@ export function ReceiptCell({ receipts, onManage }: { receipts: PhotoView[]; onM
   }
   return (
     <>
-      <button type="button" onClick={() => setIndex(0)} className="inline-flex h-8 items-center gap-1 rounded-lg px-1.5 text-accent hover:bg-ink/5" aria-label={`View ${receipts.length} receipt${receipts.length === 1 ? "" : "s"}`}>
+      <button type="button" onClick={() => setIndex(0)} className="inline-flex h-8 items-center gap-1 rounded-lg px-1.5 text-accent hover:bg-ink/5" aria-label={tr("budget.receipts.viewCount", { count: receipts.length })}>
         <Paperclip className="size-4" />
         <span className="num text-xs font-medium">{receipts.length}</span>
       </button>

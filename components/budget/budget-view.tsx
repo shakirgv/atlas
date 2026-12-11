@@ -38,7 +38,7 @@ function TidyBanner({ tidy, currency }: { tidy: TidyOffer; currency: string }) {
   const t = useTranslations();
   const [open, setOpen] = useState(false);
   const parts = [
-    tidy.transit ? `move ${tr("units.crossBorderCosts", { count: tidy.transit })} to Getting there & back` : null,
+    tidy.transit ? tr("budget.tidy.moveTransit", { count: tidy.transit }) : null,
     tidy.links ? `link ${tr("units.expenses", { count: tidy.links })} to ${tidy.links === 1 ? "its booking" : "their bookings"}` : null,
     tidy.perDay ? `turn ${tr("units.estimates", { count: tidy.perDay })} into per-day ones` : null,
     tidy.flags ? `flag ${tr("units.estimates", { count: tidy.flags })} to check` : null,
@@ -46,7 +46,7 @@ function TidyBanner({ tidy, currency }: { tidy: TidyOffer; currency: string }) {
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-3 py-2.5 text-sm">
       <Sparkles className="size-4 shrink-0 text-accent" />
-      <span className="min-w-0 flex-1">Atlas can tidy up this budget: {parts.join(", ")}. Totals stay the same.</span>
+      <span className="min-w-0 flex-1">{tr("budget.tidy.banner", { parts: parts.join(", ") })}</span>
       <Button size="sm" onClick={() => setOpen(true)}>
         {t("budget.budgetView.reviewChanges")}
       </Button>
@@ -161,7 +161,7 @@ export function BudgetView({
             <p role="status" className="flex items-start gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
               <DatabaseZap className="mt-0.5 size-4 shrink-0 text-muted" />
               <span>
-                The new budget fields need one more SQL step: run <code className="text-xs">supabase/migrations/024_budget.sql</code> in the Supabase SQL editor. Until then the numbers work, but scopes, per-day estimates, caps for Getting there & back and category limits can&apos;t be saved.
+                {tr("budget.tidy.migration")}
               </span>
             </p>
           )}
@@ -170,7 +170,7 @@ export function BudgetView({
             <p role="status" className="flex items-start gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">
               <AlertTriangle className="mt-0.5 size-4 shrink-0 text-[#b57a14] dark:text-planned" />
               <span>
-                {legWarning} <span className="text-muted">{unpricedLegs.join(", ")}. Add a cost on the country&apos;s Budget tab.</span>
+                {legWarning} <span className="text-muted">{tr("budget.view.unpricedLegsHint", { legs: unpricedLegs.join(", ") })}</span>
               </span>
             </p>
           )}

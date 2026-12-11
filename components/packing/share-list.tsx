@@ -33,7 +33,7 @@ function ShareDialog({ onClose, shopping }: { onClose: () => void; shopping?: bo
       const res = await setPackingLink(data.trip.id, mode, next);
       if (res.ok && res.data.token && mode !== "on") await copy(res.data.token);
       return res;
-    }, mode === "off" ? "Link turned off: it no longer opens" : mode === "new" ? "New link made. The old one no longer opens." : undefined);
+    }, mode === "off" ? tr("packing.toasts.linkOff") : mode === "new" ? tr("packing.toasts.linkNew") : undefined);
   const change = (p: Partial<PackingShareConfig>) => {
     const next = { ...opts, ...p };
     setOpts(next);
@@ -44,7 +44,7 @@ function ShareDialog({ onClose, shopping }: { onClose: () => void; shopping?: bo
       <div className="flex flex-col gap-4">
         <label className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
           <span>
-            Link is {share ? "on" : "off"}
+            {t("packing.share.linkIs", { status: share ? "on" : "off" })}
             <span className="block text-xs text-muted">{share ? t("packing.shareList.turnOffLinkStopsWorking") : t("packing.shareList.turnMakeLink")}</span>
           </span>
           <Switch checked={Boolean(share)} disabled={pending} onCheckedChange={(v) => save(v ? "new" : "off")} aria-label={t("packing.share.on")} />
@@ -97,9 +97,9 @@ export function ShareListButton({ variant, shopping }: { variant?: "status"; sho
           type="button"
           onClick={() => setOpen(true)}
           className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium", on ? "bg-visited-soft text-ink" : "bg-surface-2 text-muted")}
-          aria-label={`Share link ${on ? "on" : "off"}. Change sharing`}
+          aria-label={t("packing.share.status", { status: on ? "on" : "off" })}
         >
-          <Link2 className="size-3" aria-hidden /> Share: {on ? t("common.on") : t("common.off")}
+          <Link2 className="size-3" aria-hidden /> {t("packing.share.chip", { status: on ? "on" : "off" })}
         </button>
       ) : on ? (
         <div className="inline-flex">

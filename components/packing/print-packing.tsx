@@ -14,7 +14,11 @@ import { Segmented, Switch } from "@/components/ui/misc";
 
 export type PrintOptions = { list: "all" | "shopping"; group: "category" | "bag"; notes: boolean; quantities: boolean; hidePacked: boolean };
 
-const LABELS: Record<"notes" | "quantities" | "hidePacked", string> = { notes: "Include notes", quantities: "Include quantities", hidePacked: "Hide packed items" };
+const LABELS: Record<"notes" | "quantities" | "hidePacked", string> = {
+  get notes() { return tr("packing.print.notes"); },
+  get quantities() { return tr("packing.print.quantities"); },
+  get hidePacked() { return tr("packing.print.hidePacked"); },
+};
 
 /** Groups to print, after the options. Pure enough to reason about; used by the page below. */
 export function printGroups(data: Pick<PackingPageData, "trip" | "bags">, items: PackingItem[], o: PrintOptions) {

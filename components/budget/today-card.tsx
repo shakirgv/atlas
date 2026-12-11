@@ -31,7 +31,7 @@ export function TodayCard({ today, items, currency, tripId, tripCountryId, compa
             {over ? t("budget.capsCard.over", { amount: formatMoney(-today.left, currency) }) : t("budget.today.left", { amount: formatMoney(today.left, currency) })}
           </p>
           <p className="num text-xs text-muted">
-            of {formatMoney(today.allowance, currency)} for today · {tr("units.days", { count: today.daysLeft })} left
+            {tr("budget.today.ofAllowance", { amount: formatMoney(today.allowance, currency), days: today.daysLeft })}
           </p>
         </div>
         <Button size="sm" variant="secondary" onClick={() => ws.openQuickAdd({ kind: "expense", tripId: tripId ?? undefined, tripCountryId: tripCountryId ?? undefined })}>
@@ -55,7 +55,7 @@ export function TodayCard({ today, items, currency, tripId, tripCountryId, compa
               <span className="num font-medium">{formatMoney(e.amount_base, currency)}</span>
             </li>
           ))}
-          {items.length > (compact ? 3 : 8) && <li className="text-xs text-muted">+{items.length - (compact ? 3 : 8)} more</li>}
+          {items.length > (compact ? 3 : 8) && <li className="text-xs text-muted">{tr("common.plusMore", { count: items.length - (compact ? 3 : 8) })}</li>}
         </ul>
       ) : (
         <p className="text-xs text-muted">{t("budget.today.nothingYet")}</p>

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { categorySlices, defaultCategoryView, type CategoryTotals, type CategoryView, type TripPhase } from "@/lib/budget";
@@ -6,7 +7,11 @@ import { EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
 import { CategoryDonut } from "@/components/charts/charts";
 import { Segmented } from "@/components/ui/misc";
 
-const VIEW_LABEL: Record<CategoryView, string> = { planned: "Planned", spent: "Spent", both: "Planned + spent" };
+const VIEW_LABEL: Record<CategoryView, string> = {
+  get planned() { return tr("budget.categoryView.planned"); },
+  get spent() { return tr("budget.categoryView.spent"); },
+  get both() { return tr("budget.categoryView.plannedAndSpent"); },
+};
 
 /** By category: planned, spent or both, as a donut with amounts and shares. Planned before the trip, both during, spent after. */
 export function CategoryCard({ totals, phase, currency }: { totals: CategoryTotals[]; phase: TripPhase; currency: string }) {

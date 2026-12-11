@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { MoreHorizontal, Pencil, Plane, Plus, Trash2 } from "lucide-react";
@@ -40,7 +41,7 @@ export function BagMeta({ bag, items }: { bag: PackingBag; items: PackingItem[] 
           {estimated ? "~" : ""}
           {kg(grams)}
           {limit ? ` / ${limit} kg` : " kg"}
-          {wearing ? <span className="ml-1 font-normal text-muted">not counted</span> : null}
+          {wearing ? <span className="ml-1 font-normal text-muted">{tr("packing.bagTools.notCounted")}</span> : null}
         </span>
         {flight && !wearing ? (
           <span className="inline-flex items-center gap-1 text-xs text-muted">
@@ -69,8 +70,8 @@ function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => vo
   const submit = () => {
     const n = name.trim();
     if (!n || bad) return;
-    if (!bag) run(() => addBag(data.trip.id, n), `Added “${n}”`);
-    else run(() => updateBag(bag.id, { name: n, booking_id: flight === NO_FLIGHT ? null : flight, limit_kg: limitNum }), "Bag saved");
+    if (!bag) run(() => addBag(data.trip.id, n), tr("packing.added", { name: n }));
+    else run(() => updateBag(bag.id, { name: n, booking_id: flight === NO_FLIGHT ? null : flight, limit_kg: limitNum }), tr("packing.toasts.bagSaved"));
     onClose();
   };
   return (
@@ -143,7 +144,7 @@ export function BagMenu({ bag }: { bag: PackingBag }) {
           <DropdownMenuItem
             destructive
             onSelect={async () => {
-              if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name: bag.name }), description: t("packing.bagTools.itsItemsStayListNo"), confirmLabel: t("packing.bagTools.deleteBag") })) run(() => deleteBag(bag.id), "Bag deleted");
+              if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name: bag.name }), description: t("packing.bagTools.itsItemsStayListNo"), confirmLabel: t("packing.bagTools.deleteBag") })) run(() => deleteBag(bag.id), tr("packing.toasts.bagDeleted"));
             }}
           >
             <Trash2 /> {t("packing.item.delete")}

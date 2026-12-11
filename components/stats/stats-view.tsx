@@ -49,7 +49,7 @@ export function StatsView({ input, initialYear, hasTrips, recapYears = [], tabs 
   const hasDream = input.trips.some((t) => model.phaseOf.get(t.id) === "dream");
 
   const money = (n: number) => formatMoney(n, input.currency);
-  const yearLabel = year === "all" ? "All time" : String(year);
+  const yearLabel = year === "all" ? tr("common.allTime") : String(year);
 
   if (!hasTrips) {
     return (

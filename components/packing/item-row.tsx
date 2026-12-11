@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/misc";
 import { usePacking } from "./store";
 
-export const LINKED_HINT = "Have it on your phone / printed";
+const linkedHint = () => tr("packing.item.linkedHint");
 
 /** Quantity stepper: − 5 +. */
 export function Stepper({ value, onChange, label, big }: { value: number; onChange: (v: number) => void; label: string; big?: boolean }) {
@@ -162,8 +163,8 @@ export function ItemRow({
         id={cbId}
         checked={state === "packed"}
         className={cn("mt-0.5", big && "size-6")}
-        title={linked ? LINKED_HINT : undefined}
-        aria-description={linked ? LINKED_HINT : undefined}
+        title={linked ? linkedHint() : undefined}
+        aria-description={linked ? linkedHint() : undefined}
         onCheckedChange={(v) => setState([item.id], v ? "packed" : "ready")}
       />
       <div className="min-w-0 flex-1">
@@ -196,7 +197,7 @@ export function ItemRow({
               {booking ? <Link2 className="size-3" aria-hidden /> : <FileText className="size-3" aria-hidden />}
               {booking?.title ?? doc?.title}
             </Link>
-            <span>{LINKED_HINT}</span>
+            <span>{linkedHint()}</span>
           </p>
         )}
         <CardWarning item={item} />

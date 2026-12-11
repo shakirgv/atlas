@@ -215,7 +215,7 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
           }
           const rows = res.data.rows;
           toast.success(rows.length === 1 ? t("packing.deletedOne", { name: rows[0]!.label }) : t("packing.store.deleted", { items: tr("units.items", { count: rows.length }) }), {
-            action: { label: t("common.undo"), onClick: () => run(() => restorePackingItems(rows), rows.length === 1 ? "Item restored" : "Items restored") },
+            action: { label: t("common.undo"), onClick: () => run(() => restorePackingItems(rows), tr("packing.toasts.itemsRestored", { count: rows.length })) },
           });
         } catch {
           setOverlay((o) => ({ ...o, gone: o.gone.filter((g) => !ids.includes(g)) }));

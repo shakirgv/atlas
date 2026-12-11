@@ -3519,7 +3519,8 @@
         "entry": "",
         "tickets": "",
         "adapter": "",
-        "cash": ""
+        "cash": "",
+        "cashNo": ""
       },
       "items": {
         "thermal": "",
@@ -3541,6 +3542,16 @@
         "confirmation": "",
         "adapter": "",
         "cash": ""
+      },
+      "showDismissed": "",
+      "entryItems": {
+        "passport": "",
+        "photo": "",
+        "accommodation": "",
+        "ticket": "",
+        "funds": "",
+        "insurance": "",
+        "vaccination": ""
       }
     },
     "templateTools": {
@@ -3576,7 +3587,8 @@
         "long": "",
         "multiCountry": ""
       },
-      "addFirst": ""
+      "addFirst": "",
+      "recommendedAuto": ""
     },
     "beforeYouGoItems": {
       "offlineMaps": "",
@@ -3610,7 +3622,9 @@
         "laundryHint": "",
         "souvenirs": "",
         "souvenirsHint": ""
-      }
+      },
+      "percentPackedHome": "",
+      "leftOutLine": ""
     },
     "mode": {
       "title": "",
@@ -3638,7 +3652,9 @@
       "category": "",
       "bag": "",
       "weights": "",
-      "notes": ""
+      "notes": "",
+      "quantities": "",
+      "hidePacked": ""
     },
     "share": {
       "button": "",
@@ -3661,7 +3677,9 @@
         "empty": "",
         "packed": "",
         "toBuy": ""
-      }
+      },
+      "linkIs": "",
+      "chip": ""
     },
     "bagTools": {
       "newBag": "",
@@ -3669,10 +3687,12 @@
       "between0200Kg": "",
       "renameFlightLimit": "",
       "itsItemsStayListNo": "",
-      "deleteBag": ""
+      "deleteBag": "",
+      "notCounted": ""
     },
     "itemDialogs": {
-      "between0100000G": ""
+      "between0100000G": "",
+      "onlyNameCategory": ""
     },
     "itemRow": {
       "estimatedWeight": ""
@@ -3692,7 +3712,8 @@
       "buy": "",
       "ready": "",
       "packed": "",
-      "everythingPacked": ""
+      "everythingPacked": "",
+      "beforeYouGoDone": ""
     },
     "printPacking": {
       "nothingBuy": "",
@@ -3716,6 +3737,19 @@
       "theyreAllListAlready": "",
       "couldntSyncPackingList": "",
       "synced": ""
+    },
+    "toasts": {
+      "bagSaved": "",
+      "bagDeleted": "",
+      "categoryRenamed": "",
+      "orderSaved": "",
+      "categoryDeleted": "",
+      "returnCleared": "",
+      "itemsRestored": "",
+      "templateCreated": "",
+      "templateDuplicated": "",
+      "linkOff": "",
+      "linkNew": ""
     }
   },
   "budget": {
@@ -3797,7 +3831,8 @@
       "zipFailed": "",
       "showing": "",
       "showMore": "",
-      "showAll": ""
+      "showAll": "",
+      "receiptsNotZipped": ""
     },
     "receipts": {
       "uploadFailed": "",
@@ -3813,7 +3848,8 @@
       "deleteAction": "",
       "none": "",
       "view": "",
-      "receiptSCouldNotUploaded": ""
+      "receiptSCouldNotUploaded": "",
+      "viewCount": ""
     },
     "expenseForm": {
       "rateRequired": "",
@@ -3921,7 +3957,10 @@
       "setTransitCap": "",
       "editTransitCap": "",
       "transitCapLabel": "",
-      "capSaved": ""
+      "capSaved": "",
+      "countryCap": "",
+      "countryCapsTotal": "",
+      "transitNoCap": ""
     },
     "scopes": {
       "transit": "",
@@ -3948,7 +3987,8 @@
       "sortName": "",
       "noMatch": "",
       "linkExpenses": "",
-      "all": ""
+      "all": "",
+      "plannedSpent": ""
     },
     "timeline": {
       "title": "",
@@ -4020,7 +4060,11 @@
       "aboveEstimate": "",
       "belowEstimate": "",
       "markNamed": "",
-      "thisEstimate": ""
+      "thisEstimate": "",
+      "varianceNote": "",
+      "walletBelowZero": "",
+      "walletLeft": "",
+      "filesToAttach": ""
     },
     "booking": {
       "open": "",
@@ -4074,7 +4118,8 @@
       "totalAmount": "",
       "perDayLine": "",
       "noNote": "",
-      "flagNote": ""
+      "flagNote": "",
+      "banner": ""
     },
     "toolbar": {
       "filters": "",
@@ -4146,7 +4191,10 @@
       "tripBudgetSpentRemainingPlanned": "",
       "tripBudgetCommittedTripDays": "",
       "tripStarts": "",
-      "allAhead": ""
+      "allAhead": "",
+      "varianceAbove": "",
+      "varianceBelow": "",
+      "varianceExact": ""
     },
     "legCostsCard": {
       "gettingHereBack": ""
@@ -4157,6 +4205,16 @@
     },
     "payment": {
       "cash": ""
+    },
+    "view": {
+      "unpricedLegsHint": ""
+    },
+    "limits": {
+      "spentPlanned": ""
+    },
+    "legCosts": {
+      "fromBooking": "",
+      "fromLeg": ""
     }
   },
   "cash": {
@@ -5482,8 +5540,6 @@
     "viewRecap": "",
     "distanceNoteEstimate": "",
     "distanceNoteFromLog": "",
-    "flightLogLink": "",
-    "flightsTabLink": "",
     "tabs": {
       "label": "",
       "overview": "",
@@ -5502,7 +5558,11 @@
     },
     "statsView": {
       "nextGoalGo": ""
-    }
+    },
+    "spendingLine": "",
+    "plannedAmount": "",
+    "flightLogLink": "",
+    "flightsTabLink": ""
   },
   "achievements": {
     "title": "",

@@ -81,7 +81,7 @@ export function CalendarHeatmap({ cal, yearLabel }: { cal: Calendar; yearLabel: 
       <h2 className="mb-1 flex items-center gap-2 text-xl font-semibold">
         <CalendarRange className="size-5 text-accent" /> {t("stats.daysOnRoad")}
       </h2>
-      <p className="mb-4 text-sm text-muted">{yearLabel === "All time" ? t("stats.last12Months") : yearLabel}</p>
+      <p className="mb-4 text-sm text-muted">{yearLabel === tr("common.allTime") ? t("stats.last12Months") : yearLabel}</p>
       <div className="overflow-x-auto pb-1">
         <div className="inline-grid grid-flow-col gap-[3px]" style={{ gridTemplateRows: "repeat(7, 12px)" }}>
           {cal.weeks.flat().map((c) => {
@@ -104,7 +104,7 @@ export function CalendarHeatmap({ cal, yearLabel }: { cal: Calendar; yearLabel: 
           <div key={m.key} className={cn("rounded-lg px-2 py-1.5 text-center", m.completed || m.planned ? "bg-surface-2" : "")}>
             <p className="text-[11px] text-muted">{m.label}</p>
             <p className="num text-sm font-semibold">{m.completed || (m.planned ? "" : "—")}</p>
-            {m.planned > 0 && <p className="num text-[11px] text-muted">+{m.planned} planned</p>}
+            {m.planned > 0 && <p className="num text-[11px] text-muted">{tr("stats.plusPlanned", { count: m.planned })}</p>}
           </div>
         ))}
       </div>

@@ -169,7 +169,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
       {(!online || queued > 0) && (
         <div role="status" className="flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">
           <CloudOff className="size-4 shrink-0" aria-hidden />
-          {online ? tx("packing.packingMode.syncing", { changes: tr("units.changes", { count: queued }) }) : `Offline: changes will sync${queued ? ` (${queued} waiting)` : ""}`}
+          {online ? tx("packing.packingMode.syncing", { changes: tr("units.changes", { count: queued }) }) : queued ? tx("packing.offlineQueued", { count: queued }) : tx("packing.offlineBanner")}
         </div>
       )}
       {!data.ready && (
@@ -189,7 +189,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
             <div className="flex-1">
               <div className="mb-2 flex items-baseline justify-between gap-2">
                 <span className="font-display text-2xl font-semibold">
-                  <span className="num">{percent}%</span> packed
+                  {tx.rich("packing.percentPacked", { percent, strong: (c) => <span className="num">{c}</span> })}
                 </span>
                 <span className="num text-sm text-muted">
                   {stats.packed}/{stats.total}
@@ -202,7 +202,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
                 <span>{tx("packing.packingView.packed", { packed: stats.packed })}</span>
                 {stats.beforeYouGo.total > 0 && (
                   <span>
-                    {BEFORE_YOU_GO}: {stats.beforeYouGo.done}/{stats.beforeYouGo.total} done
+                    {tx("packing.packingView.beforeYouGoDone", { label: BEFORE_YOU_GO, done: stats.beforeYouGo.done, total: stats.beforeYouGo.total })}
                   </span>
                 )}
               </p>
@@ -225,16 +225,16 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuItem onSelect={() => run(() => resetPacking(trip.id, "unpack"), "Everything unpacked")}>
+                  <DropdownMenuItem onSelect={() => run(() => resetPacking(trip.id, "unpack"), tx("packing.unpacked"))}>
                     <RotateCcw /> {tx("packing.unpackAll")}
                   </DropdownMenuItem>
                   {data.ready && (
-                    <DropdownMenuItem onSelect={() => run(() => resetPacking(trip.id, "unpack_return"), "Return ticks cleared")}>
+                    <DropdownMenuItem onSelect={() => run(() => resetPacking(trip.id, "unpack_return"), tx("packing.toasts.returnCleared"))}>
                       <Undo2 /> {tx("packing.toolbar.clearReturnTicks")}
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem destructive onSelect={async () => (await confirm({ title: tx("packing.clearListTitle"), confirmLabel: tx("packing.clearList") })) && run(() => resetPacking(trip.id, "clear"), "List cleared")}>
+                  <DropdownMenuItem destructive onSelect={async () => (await confirm({ title: tx("packing.clearListTitle"), confirmLabel: tx("packing.clearList") })) && run(() => resetPacking(trip.id, "clear"), tx("packing.listCleared"))}>
                     <Trash2 /> {tx("packing.clearList")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -244,7 +244,7 @@ function PackingPage({ initialView }: { initialView?: "list" | "shopping" | "ret
 
           {lastDay && view !== "return" && (
             <button type="button" onClick={() => setUi({ view: "return" })} className="rounded-xl bg-wishlist-soft px-3 py-2 text-left text-sm hover:bg-wishlist/20">
-              Heading home? Switch to <span className="font-medium text-accent">{tx("packing.views.return")}</span> for a separate checklist.
+              {tx.rich("packing.returnHint", { view: (c) => <span className="font-medium text-accent">{c}</span> })}
             </button>
           )}
 

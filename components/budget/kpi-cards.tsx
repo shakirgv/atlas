@@ -81,7 +81,7 @@ export function KpiCards({ summary: s, currency }: { summary: BudgetSummary; cur
           <p>{t("budget.kpi.committedFormula")}</p>
           {v.count > 0 && (
             <p>
-              Paid estimates came out {v.total > 0 ? `${money(v.total)} above` : v.total < 0 ? `${money(-v.total)} below` : "exactly at"} their estimates ({tr("units.payments", { count: v.count })}).
+              {v.total > 0 ? tr("budget.kpiCards.varianceAbove", { amount: money(v.total), count: v.count }) : v.total < 0 ? tr("budget.kpiCards.varianceBelow", { amount: money(-v.total), count: v.count }) : tr("budget.kpiCards.varianceExact", { count: v.count })}
             </p>
           )}
         </div>

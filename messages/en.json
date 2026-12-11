@@ -3359,7 +3359,7 @@
       "shoppingCount": "Shopping list ({count})",
       "return": "Return trip"
     },
-    "returnHint": "Heading home? Switch to “Return trip”.",
+    "returnHint": "Heading home? Switch to <view>Return trip</view> for a separate checklist.",
     "toolbar": {
       "hidePacked": "Hide packed",
       "expandAll": "Expand all",
@@ -3519,7 +3519,8 @@
         "entry": "On the entry checklist for {countries}",
         "tickets": "Have each one on your phone or printed",
         "adapter": "{countries} {count, plural, one {uses plug type} other {use plug types}} {types}; home uses {home}",
-        "cash": "Cards may not work in {countries}"
+        "cash": "Cards from home may not work in {countries}",
+        "cashNo": "Cards from home don't work in {countries}"
       },
       "items": {
         "thermal": "Thermal base layers",
@@ -3541,6 +3542,16 @@
         "confirmation": "{title} confirmation",
         "adapter": "Power adapter (type {types})",
         "cash": "Cash (USD/EUR)"
+      },
+      "showDismissed": "{count, plural, one {Show # dismissed suggestion again} other {Show # dismissed suggestions again}}",
+      "entryItems": {
+        "passport": "Passport",
+        "photo": "Passport photos",
+        "accommodation": "Accommodation confirmation",
+        "ticket": "Return ticket",
+        "funds": "Proof of funds (bank statement)",
+        "insurance": "Travel insurance certificate",
+        "vaccination": "Vaccination certificate"
       }
     },
     "templateTools": {
@@ -3576,7 +3587,8 @@
         "long": "Long (14+ days)",
         "multiCountry": "Several countries"
       },
-      "addFirst": "Add some items first."
+      "addFirst": "Add some items first.",
+      "recommendedAuto": "recommended automatically"
     },
     "beforeYouGoItems": {
       "offlineMaps": "Download offline maps",
@@ -3610,7 +3622,9 @@
         "laundryHint": "Drying in the bathroom, or at the hotel laundry",
         "souvenirs": "Souvenirs",
         "souvenirsHint": "From your shopping budget"
-      }
+      },
+      "percentPackedHome": "<strong>{percent}%</strong> packed for home",
+      "leftOutLine": "Left out: {count, plural, one {# item} other {# items}} used up or marked “Leave behind” ({names})."
     },
     "mode": {
       "title": "Packing mode",
@@ -3638,7 +3652,9 @@
       "category": "Category",
       "bag": "Bag",
       "weights": "Include weights",
-      "notes": "Include notes"
+      "notes": "Include notes",
+      "quantities": "Include quantities",
+      "hidePacked": "Hide packed items"
     },
     "share": {
       "button": "Share list",
@@ -3661,7 +3677,9 @@
         "empty": "Nothing on this list yet.",
         "packed": "{packed} of {total} packed",
         "toBuy": "To buy"
-      }
+      },
+      "linkIs": "{status, select, on {Link is on} other {Link is off}}",
+      "chip": "{status, select, on {Share: On} other {Share: Off}}"
     },
     "bagTools": {
       "newBag": "New bag",
@@ -3669,10 +3687,12 @@
       "between0200Kg": "Between 0 and 200 kg",
       "renameFlightLimit": "Rename, flight and limit",
       "itsItemsStayListNo": "Its items stay on the list, in no bag.",
-      "deleteBag": "Delete bag"
+      "deleteBag": "Delete bag",
+      "notCounted": "not counted"
     },
     "itemDialogs": {
-      "between0100000G": "Between 0 and 100,000 g"
+      "between0100000G": "Between 0 and 100,000 g",
+      "onlyNameCategory": "Only the name and category can be saved until {file} is run."
     },
     "itemRow": {
       "estimatedWeight": "Estimated weight"
@@ -3692,7 +3712,8 @@
       "buy": "To buy {toBuy}",
       "ready": "Ready {ready}",
       "packed": "Packed {packed}",
-      "everythingPacked": "Everything is packed."
+      "everythingPacked": "Everything is packed.",
+      "beforeYouGoDone": "{label}: {done}/{total} done"
     },
     "printPacking": {
       "nothingBuy": "Nothing to buy.",
@@ -3716,6 +3737,19 @@
       "theyreAllListAlready": "They're all on the list already",
       "couldntSyncPackingList": "Couldn't sync the packing list",
       "synced": "Synced {offlineChanges}"
+    },
+    "toasts": {
+      "bagSaved": "Bag saved",
+      "bagDeleted": "Bag deleted",
+      "categoryRenamed": "Category renamed",
+      "orderSaved": "Order saved",
+      "categoryDeleted": "Category deleted",
+      "returnCleared": "Return ticks cleared",
+      "itemsRestored": "{count, plural, one {Item restored} other {Items restored}}",
+      "templateCreated": "Template created",
+      "templateDuplicated": "Template duplicated",
+      "linkOff": "Link turned off: it no longer opens",
+      "linkNew": "New link made. The old one no longer opens."
     }
   },
   "budget": {
@@ -3797,7 +3831,8 @@
       "zipFailed": "Could not build the ZIP",
       "showing": "Showing {shown} of {total}",
       "showMore": "Show {count} more",
-      "showAll": "Show all"
+      "showAll": "Show all",
+      "receiptsNotZipped": "{count, plural, one {# receipt could not be added to the ZIP} other {# receipts could not be added to the ZIP}}"
     },
     "receipts": {
       "uploadFailed": "{count, plural, one {# receipt could not be uploaded} other {# receipts could not be uploaded}}",
@@ -3813,7 +3848,8 @@
       "deleteAction": "Delete receipt",
       "none": "No receipts yet.",
       "view": "{count, plural, one {View # receipt} other {View # receipts}}",
-      "receiptSCouldNotUploaded": "{metasCount} receipt(s) could not be uploaded"
+      "receiptSCouldNotUploaded": "{metasCount} receipt(s) could not be uploaded",
+      "viewCount": "{count, plural, one {View # receipt} other {View # receipts}}"
     },
     "expenseForm": {
       "rateRequired": "Enter a rate for {from} → {to}",
@@ -3921,7 +3957,10 @@
       "setTransitCap": "Set a Getting there & back cap",
       "editTransitCap": "Edit the Getting there & back cap",
       "transitCapLabel": "Getting there & back cap in {currency}",
-      "capSaved": "Cap saved"
+      "capSaved": "Cap saved",
+      "countryCap": "{name} cap {amount}",
+      "countryCapsTotal": "{count, plural, one {# country cap} other {# country caps}} {amount}",
+      "transitNoCap": "Getting there & back: {amount} committed, no cap."
     },
     "scopes": {
       "transit": "Getting there & back",
@@ -3948,7 +3987,8 @@
       "sortName": "Name",
       "noMatch": "No country in this budget has that name.",
       "linkExpenses": "Link expenses to countries to compare.",
-      "all": "All {countries}"
+      "all": "All {countries}",
+      "plannedSpent": "{planned} planned · {spent} spent"
     },
     "timeline": {
       "title": "Spending over time",
@@ -4020,7 +4060,11 @@
       "aboveEstimate": "Above the estimate",
       "belowEstimate": "Below the estimate",
       "markNamed": "Mark {title} as paid",
-      "thisEstimate": "this estimate"
+      "thisEstimate": "this estimate",
+      "varianceNote": "Planned {planned} → actual {actual} ({diff})",
+      "walletBelowZero": "This takes your {currency} wallet to {amount}. You can still save it.",
+      "walletLeft": "From {wallet}: {amount} left after this.",
+      "filesToAttach": "{count} to attach"
     },
     "booking": {
       "open": "Open booking {title}",
@@ -4074,7 +4118,8 @@
       "totalAmount": "{amount} total",
       "perDayLine": "{rate} / day × {days, plural, one {# day} other {# days}}",
       "noNote": "No note",
-      "flagNote": "Flag: {note}"
+      "flagNote": "Flag: {note}",
+      "banner": "Atlas can tidy up this budget: {parts}. Totals stay the same."
     },
     "toolbar": {
       "filters": "Filters",
@@ -4146,7 +4191,10 @@
       "tripBudgetSpentRemainingPlanned": "(Trip budget − spent − remaining planned) ÷ days left, today included.",
       "tripBudgetCommittedTripDays": "(Trip budget − committed) ÷ trip days. What is free to spend each day once the plan is paid.",
       "tripStarts": "Trip starts in {days}",
-      "allAhead": "All {tripDays} ahead"
+      "allAhead": "All {tripDays} ahead",
+      "varianceAbove": "Paid estimates came out {amount} above their estimates ({count, plural, one {# payment} other {# payments}}).",
+      "varianceBelow": "Paid estimates came out {amount} below their estimates ({count, plural, one {# payment} other {# payments}}).",
+      "varianceExact": "Paid estimates came out exactly at their estimates ({count, plural, one {# payment} other {# payments}})."
     },
     "legCostsCard": {
       "gettingHereBack": "Getting here and back"
@@ -4157,6 +4205,16 @@
     },
     "payment": {
       "cash": "Cash"
+    },
+    "view": {
+      "unpricedLegsHint": "{legs}. Add a cost on the country's Budget tab."
+    },
+    "limits": {
+      "spentPlanned": "{spent} spent · {planned} planned"
+    },
+    "legCosts": {
+      "fromBooking": "from the booking",
+      "fromLeg": "from How do I get here"
     }
   },
   "cash": {
@@ -5480,10 +5538,8 @@
       "exactPreview": "The preview is the exact image that gets saved."
     },
     "viewRecap": "View recap",
-    "distanceNoteEstimate": "Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight. Booked or logged flights replace this estimate in the {link}.",
-    "distanceNoteFromLog": "Great-circle legs from home through every city and back. Flights and hours in the air come from your {link}.",
-    "flightLogLink": "flight log",
-    "flightsTabLink": "Flights tab",
+    "distanceNoteEstimate": "Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight. Booked or logged flights replace this estimate in the <link>Flights tab</link>.",
+    "distanceNoteFromLog": "Great-circle legs from home through every city and back. Flights and hours in the air come from your <link>flight log</link>.",
     "tabs": {
       "label": "Stats sections",
       "overview": "Overview",
@@ -5502,7 +5558,9 @@
     },
     "statsView": {
       "nextGoalGo": "Next goal: {countries} · {toGo} to go"
-    }
+    },
+    "spendingLine": "<big>{total}</big> spent · {perDay} a day",
+    "plannedAmount": "{amount} planned"
   },
   "achievements": {
     "title": "Achievements",

@@ -10,12 +10,12 @@ import { fmtTemp } from "@/lib/format";
 export type SuggestionGroup = "climate" | "length" | "documents" | "bookings" | "power" | "money";
 export const SUGGESTION_GROUPS: readonly SuggestionGroup[] = ["climate", "length", "documents", "bookings", "power", "money"];
 export const SUGGESTION_GROUP_LABEL: Record<SuggestionGroup, string> = {
-  climate: "Weather",
-  length: "Trip length",
-  documents: "Entry documents",
-  bookings: "Tickets and confirmations",
-  power: "Power",
-  money: "Money",
+  get climate() { return tr("packing.suggestions.groups.climate"); },
+  get length() { return tr("packing.suggestions.groups.length"); },
+  get documents() { return tr("packing.suggestions.groups.documents"); },
+  get bookings() { return tr("packing.suggestions.groups.bookings"); },
+  get power() { return tr("packing.suggestions.groups.power"); },
+  get money() { return tr("packing.suggestions.groups.money"); },
 };
 
 export type Destination = {
@@ -69,13 +69,13 @@ const transport = new Set(["flight", "train", "bus", "ferry"]);
 const stays = new Set(["hotel", "hostel", "apartment"]);
 /** Labels for entry checklist starters, as things to carry. A custom checklist item keeps its own words. */
 const ENTRY_ITEMS: Record<string, string> = {
-  passport: "Passport",
-  photo: "Passport photos",
-  accommodation: "Accommodation confirmation",
-  ticket: "Return ticket",
-  funds: "Proof of funds (bank statement)",
-  insurance: "Travel insurance certificate",
-  vaccination: "Vaccination certificate",
+  get passport() { return tr("packing.suggestions.entryItems.passport"); },
+  get photo() { return tr("packing.suggestions.entryItems.photo"); },
+  get accommodation() { return tr("packing.suggestions.entryItems.accommodation"); },
+  get ticket() { return tr("packing.suggestions.entryItems.ticket"); },
+  get funds() { return tr("packing.suggestions.entryItems.funds"); },
+  get insurance() { return tr("packing.suggestions.entryItems.insurance"); },
+  get vaccination() { return tr("packing.suggestions.entryItems.vaccination"); },
 };
 
 const listJoin = (xs: string[]) => (xs.length <= 1 ? xs.join("") : tr("settings.cleanup.pair", { a: xs.slice(0, -1).join(", "), b: xs.at(-1) ?? "" }));
@@ -116,7 +116,7 @@ export const SUGGESTION_RULES: SuggestionRule[] = [
     id: "rain",
     group: "climate",
     when: (c) => c.wetShare !== null && c.wetShare > 0.3,
-    reason: (c) => `Rain or snow on about ${Math.round(c.wetShare! * 100)}% of days${c.wettest ? ` in ${c.wettest}` : ""}`,
+    reason: (c) => (c.wettest ? tr("packing.suggestions.reasons.rainIn", { percent: Math.round(c.wetShare! * 100), place: c.wettest }) : tr("packing.suggestions.reasons.rain", { percent: Math.round(c.wetShare! * 100) })),
     items: () => [
       { key: "umbrella", label: tr("packing.suggestions.items.umbrella"), category: "Gear" },
       { key: "rainjacket", label: tr("packing.suggestions.items.rainJacket"), category: "Clothes" },
@@ -178,7 +178,7 @@ export const SUGGESTION_RULES: SuggestionRule[] = [
     when: (c) => c.destinations.some((d) => d.cards === "no" || d.cards === "limited"),
     reason: (c) => {
       const d = c.destinations.filter((x) => x.cards === "no" || x.cards === "limited");
-      return `Cards from home ${d.some((x) => x.cards === "no") ? "don't work" : "may not work"} in ${listJoin(d.map((x) => x.name))}`;
+      return tr(d.some((x) => x.cards === "no") ? "packing.suggestions.reasons.cashNo" : "packing.suggestions.reasons.cash", { countries: listJoin(d.map((x) => x.name)) });
     },
     items: () => [{ key: "usd-eur", label: tr("packing.suggestions.items.cash"), category: "Money" }],
   },

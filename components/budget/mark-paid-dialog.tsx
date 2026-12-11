@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ export const CARD_LABEL_KEY = "atlas:card-label";
 export function paidSummary(estimateBase: number, paidBase: number, currency: string) {
   const diff = round2(paidBase - estimateBase);
   const sign = diff > 0 ? "+" : diff < 0 ? "−" : "±";
-  return `Planned ${formatMoney(estimateBase, currency)} → actual ${formatMoney(paidBase, currency)} (${sign}${Math.abs(diff).toLocaleString("en", { maximumFractionDigits: 2 })})`;
+  return tr("budget.markPaid.varianceNote", { planned: formatMoney(estimateBase, currency), actual: formatMoney(paidBase, currency), diff: `${sign}${Math.abs(diff).toLocaleString("en", { maximumFractionDigits: 2 })}` });
 }
 
 /**
@@ -121,7 +122,7 @@ export function MarkPaidDialog({ expense, baseCurrency, userId, duringTrip, toda
               {diff === 0 ? t("budget.markPaid.exactly") : `${diff > 0 ? "+" : "−"}${formatMoney(Math.abs(diff), baseCurrency)} ${diff > 0 ? "over" : "under"} the estimate`}
             </span>
           ) : partial && value > 0 && rate > 0 ? (
-            <span>{formatMoney(Math.max(0, round2(estimateBase - paidBase)), baseCurrency)} stays planned</span>
+            <span>{tr("budget.markPaid.staysPlanned", { amount: formatMoney(Math.max(0, round2(estimateBase - paidBase)), baseCurrency) })}</span>
           ) : null}
         </p>
         {currency !== baseCurrency && (
@@ -156,11 +157,11 @@ export function MarkPaidDialog({ expense, baseCurrency, userId, duringTrip, toda
               <p className="text-xs text-muted">{t("budget.expenseForm.walletWillBeCreated", { currency })}</p>
             ) : after !== null && after < 0 ? (
               <p className="text-xs font-medium text-danger" role="alert">
-                This takes your {currency} wallet to {formatMoney(after, currency)}. You can still save it.
+                {tr("budget.markPaid.walletBelowZero", { currency, amount: formatMoney(after, currency) })}
               </p>
             ) : (
               <p className="num text-xs text-muted">
-                {t("common.from")} {wallet.label ?? t("budget.expenseForm.currencyCash", { currency })}: {formatMoney(after ?? 0, currency)} left after this.
+                {tr("budget.markPaid.walletLeft", { wallet: wallet.label ?? t("budget.expenseForm.currencyCash", { currency }), amount: formatMoney(after ?? 0, currency) })}
               </p>
             )}
           </div>
@@ -181,7 +182,7 @@ export function MarkPaidDialog({ expense, baseCurrency, userId, duringTrip, toda
           </Button>
           {files.length > 0 && (
             <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1 text-xs ring-1 ring-border">
-              {files.length} to attach
+              {tr("budget.markPaid.filesToAttach", { count: files.length })}
               <button type="button" onClick={() => setFiles([])} className="grid size-6 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={t("budget.expenseForm.removeToAttach")}>
                 <X className="size-3" />
               </button>

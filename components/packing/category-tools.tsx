@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { createElement, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
@@ -50,8 +51,8 @@ export function CategoryDialog({ mode, from, onClose }: { mode: "new" | "rename"
   const submit = () => {
     const n = name.trim();
     if (!n) return;
-    if (mode === "new") run(() => createCategory(data.trip.id, n, icon), `Added “${n}”`);
-    else if (from) run(() => renameCategory(data.trip.id, from, n, icon), "Category renamed");
+    if (mode === "new") run(() => createCategory(data.trip.id, n, icon), tr("packing.added", { name: n }));
+    else if (from) run(() => renameCategory(data.trip.id, from, n, icon), tr("packing.toasts.categoryRenamed"));
     onClose();
   };
   return (
@@ -129,7 +130,7 @@ export function ReorderDialog({ categories, onClose }: { categories: string[]; o
           </Button>
           <Button
             onClick={() => {
-              run(() => reorderCategories(data.trip.id, list), "Order saved");
+              run(() => reorderCategories(data.trip.id, list), tr("packing.toasts.orderSaved"));
               onClose();
             }}
           >
@@ -189,7 +190,7 @@ export function CategoryMenu({ name, onRename, onReorder }: { name: string; onRe
               destructive
               onSelect={async () => {
                 if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name }), description: builtin ? t("packing.categoryTools.itsItemsMoveGeneralCategory") : t("packing.categoryTools.deleteDescription"), confirmLabel: t("packing.categoryTools.deleteCategory") }))
-                  run(() => deleteCategory(data.trip.id, name), "Category deleted");
+                  run(() => deleteCategory(data.trip.id, name), tr("packing.toasts.categoryDeleted"));
               }}
             >
               <Trash2 /> {t("packing.item.delete")}

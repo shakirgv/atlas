@@ -85,7 +85,7 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
   };
   const restore = () => {
     setUi({ dismissed: [] });
-    if (data.ready && trip.prefs.dismissed.length) run(() => dismissSuggestions(trip.id, null), "Dismissed suggestions are back");
+    if (data.ready && trip.prefs.dismissed.length) run(() => dismissSuggestions(trip.id, null), tr("packing.suggestions.restored"));
     else toast.success(t("packing.suggestions.restored"));
   };
   const addSome = (list: Suggestion[]) => add(list.map((s) => ({ label: s.label, category: s.category, quantity: s.quantity, bookingId: s.bookingId })));
@@ -140,7 +140,7 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
           ))}
           {dismissed.length > 0 && (
             <button type="button" onClick={restore} className="self-start text-xs font-medium text-accent hover:underline">
-              {t("packing.share.show")} {tr("units.dismissedSuggestions", { count: dismissed.length })} again
+              {t("packing.suggestions.showDismissed", { count: dismissed.length })}
             </button>
           )}
         </div>

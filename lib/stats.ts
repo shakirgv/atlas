@@ -15,7 +15,7 @@ import { tr } from "@/lib/i18n";
 import { isDreamTrip } from "@/lib/map-status";
 import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONTINENT, UN_COUNTRY_CODES, type Continent } from "@/lib/continents";
 import { haversineKm } from "@/lib/utils";
-import { fmtDistance, compareText, fmtNumber } from "@/lib/format";
+import { fmtDistance, compareText, fmtNumber, monthNames } from "@/lib/format";
 import type { CollectionVisit } from "@/lib/collections";
 import type { StatsDish } from "@/lib/food";
 
@@ -495,7 +495,6 @@ export function timeline(m: StatsModel): TimelineYear[] {
     });
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A GitHub-style grid: the year, or the 12 months up to today for "All time". Weeks start on Monday. */
 export function calendar(m: StatsModel, year: YearFilter): Calendar {
@@ -518,7 +517,7 @@ export function calendar(m: StatsModel, year: YearFilter): Calendar {
   const months: CalendarMonth[] = [];
   for (let k = start.slice(0, 7); k <= end.slice(0, 7); k = addDays(`${k}-28`, 7).slice(0, 7)) {
     const ds = [...m.days.values()].filter((d) => d.date.startsWith(k) && d.date >= start && d.date <= end);
-    months.push({ key: k, label: `${MONTHS[Number(k.slice(5, 7)) - 1]}${year === "all" ? ` ${k.slice(2, 4)}` : ""}`, completed: ds.filter((d) => d.phase === "completed").length, planned: ds.filter((d) => d.phase === "planned").length });
+    months.push({ key: k, label: `${monthNames("short")[Number(k.slice(5, 7)) - 1]}${year === "all" ? ` ${k.slice(2, 4)}` : ""}`, completed: ds.filter((d) => d.phase === "completed").length, planned: ds.filter((d) => d.phase === "planned").length });
   }
   return { start, end, weeks, months };
 }

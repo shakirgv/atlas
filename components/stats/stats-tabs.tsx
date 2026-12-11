@@ -20,8 +20,8 @@ export function StatsTabs({ active }: { active: "overview" | "collections" }) {
   );
   return (
     <nav aria-label={t("stats.tabs.label")} className="-mx-1 flex items-center gap-1 border-b border-border px-1">
-      {tab("overview", "/stats", "Overview", BarChart3)}
-      {tab("collections", "/stats?tab=collections", "Collections", Library)}
+      {tab("overview", "/stats", t("stats.tabs.overview"), BarChart3)}
+      {tab("collections", "/stats?tab=collections", t("stats.tabs.collections"), Library)}
     </nav>
   );
 }

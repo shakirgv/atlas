@@ -1,6 +1,5 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { tr } from "@/lib/i18n";
 import { AlertCircle, Undo2 } from "lucide-react";
 import { extrasOf, orderCategories } from "@/lib/packing";
 import { dontForget, returnItems } from "@/lib/packing-return";
@@ -34,14 +33,14 @@ export function ReturnView() {
         <div className="mb-2 flex items-baseline justify-between">
           <span className="font-display text-xl font-semibold">
             <Undo2 className="mr-1.5 inline size-4" aria-hidden />
-            <span className="num">{total ? Math.round((done / total) * 100) : 0}%</span> packed for home
+            {t.rich("packing.returnTrip.percentPackedHome", { percent: total ? Math.round((done / total) * 100) : 0, strong: (c) => <span className="num">{c}</span> })}
           </span>
           <span className="num text-sm text-muted">
             {done}/{total}
           </span>
         </div>
         <Progress value={total ? (done / total) * 100 : 0} color="var(--wishlist)" />
-        {left.length > 0 && <p className="mt-2 text-xs text-muted">Left out: {tr("units.items", { count: left.length })} used up or marked “Leave behind” ({left.map((i) => extrasOf(i).name).slice(0, 4).join(", ")}{left.length > 4 ? "…" : ""}).</p>}
+        {left.length > 0 && <p className="mt-2 text-xs text-muted">{t("packing.returnTrip.leftOutLine", { count: left.length, names: `${left.map((i) => extrasOf(i).name).slice(0, 4).join(", ")}${left.length > 4 ? "…" : ""}` })}</p>}
         {!data.ready && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
             <AlertCircle className="size-3.5" aria-hidden /> {t("packing.returnTrip.migrationNote")}

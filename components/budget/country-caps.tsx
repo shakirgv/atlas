@@ -34,8 +34,8 @@ export function CapLine({ s, currency }: { s: Pick<ScopeTotals, "spent" | "plann
   const money = (n: number) => formatMoney(n, currency);
   return (
     <span className="num text-xs text-muted">
-      {money(s.spent)} spent · {money(s.planned)} planned / {money(s.cap)}
-      {s.over > 0 && <span className="ml-1.5 font-semibold text-danger">{money(s.over)} over</span>}
+      {tr("budget.capsCard.capLine", { spent: money(s.spent), planned: money(s.planned), cap: money(s.cap) })}
+      {s.over > 0 && <span className="ml-1.5 font-semibold text-danger">{tr("budget.capsCard.over", { amount: money(s.over) })}</span>}
     </span>
   );
 }
@@ -117,9 +117,9 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
   );
 
   const parts = [
-    cappedCountries.length === 1 ? `${cappedCountries[0]!.name} cap ${money(cappedCountries[0]!.cap)}` : cappedCountries.length ? `${tr("units.countryCaps", { count: cappedCountries.length })} ${money(cappedCountries.reduce((s, r) => s + r.cap, 0))}` : "No country caps",
-    `Getting there & back ${transitCap ? money(transitCap) : "—"}`,
-    `Unassigned ${caps.unassigned ? money(caps.unassigned) : "—"}`,
+    cappedCountries.length === 1 ? tr("budget.capsCard.countryCap", { name: cappedCountries[0]!.name, amount: money(cappedCountries[0]!.cap) }) : cappedCountries.length ? tr("budget.capsCard.countryCapsTotal", { count: cappedCountries.length, amount: money(cappedCountries.reduce((s, r) => s + r.cap, 0)) }) : tr("budget.capsCard.noCaps"),
+    tr("budget.capsCard.transit", { amount: transitCap ? money(transitCap) : "—" }),
+    tr("budget.capsCard.unassigned", { amount: caps.unassigned ? money(caps.unassigned) : "—" }),
   ];
 
   return (
@@ -193,7 +193,7 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
           )}
         </>
       )}
-      {transit && !transit.cap && transit.committed > 0 && <p className="num text-xs text-muted">Getting there & back: {money(transit.committed)} committed, no cap.</p>}
+      {transit && !transit.cap && transit.committed > 0 && <p className="num text-xs text-muted">{tr("budget.capsCard.transitNoCap", { amount: money(transit.committed) })}</p>}
       {tripId && <TransitCapEditor tripId={tripId} cap={transitCap} currency={currency} />}
     </div>
   );

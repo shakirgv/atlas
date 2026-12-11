@@ -26,14 +26,22 @@ import { CollectionMap, type MapItem } from "./collection-map";
 import { AddItemDialog, AddToTripDialog, CollectionDialog, ItemDialog, STATUS_COLOR, STATUS_LABEL } from "./collection-dialogs";
 
 const BUILTIN_META: Record<BuiltinCollection, { title: string; icon: typeof Landmark; blurb: string }> = {
-  unesco: { get title() { return tr("collections.builtin.unesco.title"); }, icon: Landmark, blurb: "Every site on the World Heritage List." },
-  capitals: { get title() { return tr("collections.builtin.capitals.title"); }, icon: Building2, blurb: "The capital of every UN country." },
-  wonders: { get title() { return tr("collections.builtin.wonders.title"); }, icon: Castle, blurb: "The New Seven Wonders, and the Great Pyramid of Giza." },
+  unesco: { get title() { return tr("collections.builtin.unesco.title"); }, icon: Landmark, get blurb() { return tr("collections.builtin.unesco.blurb"); } },
+  capitals: { get title() { return tr("collections.builtin.capitals.title"); }, icon: Building2, get blurb() { return tr("collections.builtin.capitals.blurb"); } },
+  wonders: { get title() { return tr("collections.builtin.wonders.title"); }, icon: Castle, get blurb() { return tr("collections.builtin.wonders.blurb"); } },
 };
 
-const TYPE_LABEL: Record<HeritageType, string> = { cultural: "Cultural", natural: "Natural", mixed: "Mixed" };
+const TYPE_LABEL: Record<HeritageType, string> = {
+  get cultural() { return tr("collections.types.cultural"); },
+  get natural() { return tr("collections.types.natural"); },
+  get mixed() { return tr("collections.types.mixed"); },
+};
 
-const EVIDENCE_LABEL = { place: "Visited place", memory: "Memory", city: "Visited city" } as const;
+const EVIDENCE_LABEL = {
+  get place() { return tr("collections.review.kindPlace"); },
+  get memory() { return tr("collections.review.kindMemory"); },
+  get city() { return tr("collections.review.kindCity"); },
+};
 
 type Selected = { kind: "countries" } | { kind: "continents" } | { kind: "builtin"; id: BuiltinCollection } | { kind: "custom"; id: string };
 const sameSel = (a: Selected, b: Selected) => a.kind === b.kind && ("id" in a ? a.id : "") === ("id" in b ? b.id : "");
@@ -102,7 +110,7 @@ export function CollectionsView({ data, tabs }: { data: CollectionsData; tabs: R
       {selected.kind === "builtin" && <BuiltinDetail key={selected.id} collection={selected.id} states={data.builtin[selected.id]} data={data} />}
       {custom && <CustomDetail key={custom.id} collection={custom} data={data} onDeleted={() => setSelected({ kind: "builtin", id: "unesco" })} />}
 
-      <p className="text-xs text-muted">UNESCO sites and capitals: a Wikidata snapshot (CC0) from {fmtDate(data.snapshot)}. Sources and licenses are in Settings → About.</p>
+      <p className="text-xs text-muted">{tr("collections.snapshotNote", { date: fmtDate(data.snapshot) })}</p>
       {creating && <CollectionDialog open onOpenChange={setCreating} initial={null} />}
     </PageTransition>
   );
@@ -227,7 +235,7 @@ function StatusChip({ status, derived }: { status: ItemStatus | null; derived?: 
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium" style={{ background: `color-mix(in srgb, ${STATUS_COLOR[status]} 16%, transparent)`, color: STATUS_COLOR[status] }}>
       {STATUS_LABEL[status]}
-      {derived ? <span className="font-normal opacity-80">· from your plans</span> : null}
+      {derived ? <span className="font-normal opacity-80">· {tr("collections.statuses.fromPlans")}</span> : null}
     </span>
   );
 }
@@ -287,7 +295,7 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
           </ul>
           {shown.length > limit && (
             <Button variant="secondary" size="sm" className="self-center" onClick={() => setLimit((n) => n + PAGE)}>
-              {t("common.show")} {Math.min(PAGE, shown.length - limit)} more
+              {tr("common.showMoreCount", { count: Math.min(PAGE, shown.length - limit) })}
             </Button>
           )}
         </>
@@ -299,7 +307,7 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
           open
           onOpenChange={(o) => !o && setOpen(null)}
           title={current.item.name}
-          description={[current.item.countries.map(countryName).join(", "), current.item.type ? TYPE_LABEL[current.item.type] : null, current.item.year ? `Inscribed ${current.item.year}` : null].filter(Boolean).join(" · ")}
+          description={[current.item.countries.map(countryName).join(", "), current.item.type ? TYPE_LABEL[current.item.type] : null, current.item.year ? tr("collections.types.inscribed", { year: current.item.year }) : null].filter(Boolean).join(" · ")}
           initial={{
             status: current.stored?.status ?? null,
             visited_on: current.stored?.visited_on ?? null,
@@ -343,7 +351,7 @@ function DetailHeader({ icon, title, description, progress, view, setView, actio
         </h2>
         {description && <p className="text-sm text-muted">{description}</p>}
         <p className="num mt-1 text-sm">
-          <span className="font-semibold">{progress.visited}</span> / {progress.total} visited · Planned {progress.planned}
+          {tr("collections.detail.progress", { visited: progress.visited, total: progress.total, planned: progress.planned })}
           {progress.wishlist ? ` · Wishlist ${progress.wishlist}` : ""}
         </p>
       </div>
@@ -512,7 +520,7 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
             disabled={pending}
             onClick={() => {
               setOpen(null);
-              run(() => removeCustomItem(current.id), `Removed ${current.name}`);
+              run(() => removeCustomItem(current.id), tr("collections.custom.removed", { name: current.name }));
             }}
           >
             <Trash2 /> {t("collections.custom.remove")}

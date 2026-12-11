@@ -161,21 +161,21 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
       </dl>
       <p className="mt-3 text-xs text-muted">
         {d.fromLog || p.fromLog ? (
-          <>
-            Great-circle legs from home through every city and back. Flights and hours in the air come from your{" "}
-            <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
-              {t("stats.flightLogLink")}
-            </Link>
-            .
-          </>
+          t.rich("stats.distanceNoteFromLog", {
+            link: (c) => (
+              <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
+                {c}
+              </Link>
+            ),
+          })
         ) : (
-          <>
-            Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight. Booked or logged flights replace this estimate in the{" "}
-            <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
-              {t("stats.flightsTabLink")}
-            </Link>
-            .
-          </>
+          t.rich("stats.distanceNoteEstimate", {
+            link: (c) => (
+              <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
+                {c}
+              </Link>
+            ),
+          })
         )}
       </p>
     </section>
@@ -264,8 +264,8 @@ export function SpendingCard({ spending, currency }: { spending: SpendingStats; 
         {t("stats.spending")}
       </CardTitle>
       <p className="mb-3 text-sm text-muted">
-        <span className="num font-display text-2xl font-semibold text-ink">{money(spending.total)}</span> spent · {money(spending.perDay)} a day
-        {spending.planned > 0 && <span className="ml-1">· {money(spending.planned)} planned</span>}
+        {t.rich("stats.spendingLine", { total: money(spending.total), perDay: money(spending.perDay), big: (c) => <span className="num font-display text-2xl font-semibold text-ink">{c}</span> })}
+        {spending.planned > 0 && <span className="ml-1">· {tr("stats.plannedAmount", { amount: money(spending.planned) })}</span>}
       </p>
       {!spending.total ? (
         <p className="text-sm text-muted">{t("stats.spendingLater")}</p>
@@ -279,7 +279,7 @@ export function SpendingCard({ spending, currency }: { spending: SpendingStats; 
                 <span className="min-w-0 truncate font-medium">{r.label}</span>
                 <span className="num shrink-0 text-muted">
                   {money(r.amount)}
-                  {r.days > 0 && <span className="ml-2 text-xs">{money(r.perDay)}/day</span>}
+                  {r.days > 0 && <span className="ml-2 text-xs">{tr("stats.amountPerDay", { amount: money(r.perDay) })}</span>}
                 </span>
               </div>
               <div className="h-2 rounded-full bg-surface-2">

@@ -43,7 +43,7 @@ export function TemplatesMenu({ compact }: { compact?: boolean }) {
     run(async () => {
       const res = await copyPackingFrom(t.id, data.trip.id);
       return res.ok ? { ok: true } : res;
-    }, `Copied from ${t.title}`);
+    }, tr("packing.copiedFrom", { title: t.title }));
   const tripItem = (t: (typeof others)[number]) => (
     <DropdownMenuItem key={t.id} onSelect={() => copyFrom(t)} disabled={!t.count}>
       <Copy /> <span className="truncate">{t.title}</span>
@@ -129,7 +129,7 @@ export function SaveTemplateButton() {
           className="flex flex-col gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            run(() => saveAsTemplate(data.trip.id, name), "Template saved");
+            run(() => saveAsTemplate(data.trip.id, name), tr("packing.templateSaved"));
             setName("");
             setOpen(false);
           }}
@@ -245,7 +245,7 @@ function ManageTemplates({ onClose }: { onClose: () => void }) {
   const save = () => {
     if (!draft || !valid) return;
     const payload = { name: draft.name.trim(), items: draft.items.map((i) => ({ ...i, label: i.label.trim() })), conditions: draft.conditions };
-    run(() => (draft.id ? updateTemplate(draft.id, payload) : createTemplate(payload)), draft.id ? "Template saved" : "Template created");
+    run(() => (draft.id ? updateTemplate(draft.id, payload) : createTemplate(payload)), draft.id ? tr("packing.templateSaved") : tr("packing.toasts.templateCreated"));
     setDraft(null);
   };
   return (
@@ -288,17 +288,17 @@ function ManageTemplates({ onClose }: { onClose: () => void }) {
                     <span className="block truncate text-sm font-medium">{t.name}</span>
                     <span className="block text-xs text-muted">
                       {tr("units.items", { count: t.items.length })}
-                      {hasConditions(t.conditions) ? " · recommended automatically" : ""}
+                      {hasConditions(t.conditions) ? ` · ${tr("packing.templateTools.recommendedAuto")}` : ""}
                     </span>
                   </button>
-                  <Button variant="ghost" size="icon-sm" aria-label={tx("packing.templateTools.duplicateNamed", { name: t.name })} onClick={() => run(() => duplicateTemplate(t.id!), "Template duplicated")}>
+                  <Button variant="ghost" size="icon-sm" aria-label={tx("packing.templateTools.duplicateNamed", { name: t.name })} onClick={() => run(() => duplicateTemplate(t.id!), tr("packing.toasts.templateDuplicated"))}>
                     <CopyPlus />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon-sm"
                     aria-label={tx("entry.deleteItem", { item: t.name })}
-                    onClick={async () => (await confirm({ title: tx("packing.deleteTemplateTitle", { name: t.name }), confirmLabel: tx("packing.deleteTemplate") })) && run(() => deleteTemplate(t.id!), "Template deleted")}
+                    onClick={async () => (await confirm({ title: tx("packing.deleteTemplateTitle", { name: t.name }), confirmLabel: tx("packing.deleteTemplate") })) && run(() => deleteTemplate(t.id!), tr("packing.templateDeleted"))}
                   >
                     <Trash2 />
                   </Button>

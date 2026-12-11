@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -100,13 +101,13 @@ function LimitRowItem({ row, limit, currency, tripId }: { row: CategoryTotals; l
         <>
           <CapBar spent={row.actual} planned={row.planned} cap={limit} />
           <p className={cn("num text-xs", over > 0 ? "font-medium text-danger" : "text-muted")}>
-            {formatMoney(row.actual, currency)} spent · {formatMoney(row.planned, currency)} planned / {formatMoney(limit, currency)}
+            {tr("budget.capsCard.capLine", { spent: formatMoney(row.actual, currency), planned: formatMoney(row.planned, currency), cap: formatMoney(limit, currency) })}
             {over > 0 && ` · ${formatMoney(over, currency)} over`}
           </p>
         </>
       ) : (
         <p className="num text-xs text-muted">
-          {formatMoney(row.actual, currency)} spent · {formatMoney(row.planned, currency)} planned
+          {tr("budget.limits.spentPlanned", { spent: formatMoney(row.actual, currency), planned: formatMoney(row.planned, currency) })}
         </p>
       )}
     </li>

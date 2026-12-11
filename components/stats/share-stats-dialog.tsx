@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { fmtNumber } from "@/lib/format";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +29,15 @@ type Theme = "light" | "dark";
 export type StatsShow = { countries: boolean; continents: boolean; km: boolean; days: boolean; badges: boolean; map: boolean; year: boolean };
 type Fonts = { display: string; body: string };
 
-const SHOW_LABELS: Record<keyof StatsShow, string> = { countries: "Countries", continents: "Continents", km: "Kilometres", days: "Days on the road", badges: "Top badges", map: "Mini map", year: "Year label" };
+const SHOW_LABELS: Record<keyof StatsShow, string> = {
+  get countries() { return tr("common.countries"); },
+  get continents() { return tr("stats.share.continents"); },
+  get km() { return tr("stats.share.kilometres"); },
+  get days() { return tr("stats.daysOnRoad"); },
+  get badges() { return tr("stats.share.topBadges"); },
+  get map() { return tr("stats.share.miniMap"); },
+  get year() { return tr("stats.share.yearLabel"); },
+};
 
 const nf = (n: number) => fmtNumber(Math.round(n), 0);
 
@@ -143,7 +152,7 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
   const [shape, setShape] = useState<Shape>("9:16");
   const [theme, setTheme] = useState<Theme>("dark");
   const [template, setTemplate] = useState<Template>("minimal");
-  const [title, setTitle] = useState("My travels");
+  const [title, setTitle] = useState(() => tx("map.export.myTravels"));
   const [show, setShow] = useState<StatsShow>({ countries: true, continents: true, km: true, days: true, badges: true, map: true, year: true });
   const [fonts, setFonts] = useState<Fonts>({ display: "serif", body: "sans-serif" });
   const [canShare, setCanShare] = useState(false);

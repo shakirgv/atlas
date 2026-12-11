@@ -129,7 +129,7 @@ export function DetailsDialog({ item, categories, onClose }: { item: PackingItem
       open
       onOpenChange={(o) => !o && onClose()}
       title={t("packing.details.title")}
-      description={data.ready ? undefined : "Only the name and category can be saved until supabase/migrations/023_packing.sql is run."}
+      description={data.ready ? undefined : tr("packing.itemDialogs.onlyNameCategory", { file: "supabase/migrations/023_packing.sql" })}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
