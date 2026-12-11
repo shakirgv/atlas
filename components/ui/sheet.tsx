@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import { X } from "lucide-react";
@@ -14,6 +15,7 @@ export function SheetContent({
   side = "right",
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: "right" | "left" }) {
+  const t = useTranslations();
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0" />
@@ -30,7 +32,7 @@ export function SheetContent({
         {children}
         <SheetPrimitive.Close className="absolute right-3 top-3 z-10 grid size-9 place-items-center rounded-full bg-surface/80 text-muted backdrop-blur transition-colors hover:bg-ink/5 hover:text-ink">
           <X className="size-4" />
-          <span className="sr-only">Close</span>
+          <span className="sr-only">{t("common.close")}</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Check, Copy, X, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -59,6 +60,7 @@ export function BigAction({ href, onClick, icon: Icon, children, external, disab
 
 /** Copies a value, with a tick for a moment. */
 export function CopyButton({ value, label, copiedText = "Copied" }: { value: string; label: string; copiedText?: string }) {
+  const t = useTranslations();
   const [done, setDone] = useState(false);
   const copy = async () => {
     try {
@@ -67,7 +69,7 @@ export function CopyButton({ value, label, copiedText = "Copied" }: { value: str
       toast.success(copiedText);
       setTimeout(() => setDone(false), 1500);
     } catch {
-      toast.error("Couldn't copy. Select the text instead.");
+      toast.error(t("sos.copyFailed"));
     }
   };
   return <BigAction icon={done ? Check : Copy} onClick={() => void copy()}>{label}</BigAction>;
@@ -93,6 +95,7 @@ export function SosHint({ children, className }: { children: React.ReactNode; cl
  * The screen is kept awake while it shows, where the browser allows.
  */
 export function FullScreenCard({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+  const tx = useTranslations();
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -113,7 +116,7 @@ export function FullScreenCard({ open, onClose, title, children }: { open: boole
     <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[100] flex flex-col overflow-y-auto bg-surface p-6 text-ink">
       <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center gap-6 text-center">{children}</div>
       <button type="button" onClick={onClose} className="mx-auto mt-6 inline-flex min-h-14 w-full max-w-sm items-center justify-center gap-2 rounded-2xl border border-border bg-surface-2 text-lg font-medium" autoFocus>
-        <X className="size-5" aria-hidden /> Close
+        <X className="size-5" aria-hidden /> {tx("common.close")}
       </button>
     </div>
   );

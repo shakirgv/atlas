@@ -1,7 +1,7 @@
+import { tr } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { scopeOf } from "@/lib/budget";
 import { countryTabHref } from "@/lib/country-tabs";
-import { pluralize } from "@/lib/plural";
 import { daysUntil, fmtDate, todayIso, toDate } from "@/lib/dates";
 import { documentWarnings } from "@/lib/document-warnings";
 import { isDreamTrip } from "@/lib/map-status";
@@ -36,7 +36,7 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
       if (w.id === "passport" || w.id === "recheck" || w.level === "info") continue;
       // "Apply for Kazakhstan e-Visa by 01 Feb": the one line that says what to do and when.
       const title = w.id === "apply_by" && r.applyBy && w.level === "warning" && w.label !== "Apply today" ? `Apply for ${r.name} ${REQUIREMENT_META[r.type].label} by ${fmtDate(r.applyBy, "dd MMM")}` : `${r.flag} ${r.name}: ${w.label}`;
-      out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title, detail: "Visa and entry", href: countryTabHref(r.tripCountryId, "entry") });
+      out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title, detail: tr("dashboard.alerts.visaAndEntry"), href: countryTabHref(r.tripCountryId, "entry") });
     }
   }
   const recheck = rows.filter((r) => r.warnings.some((w) => w.id === "recheck"));
@@ -45,11 +45,11 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
       id: "entry-recheck",
       level: "warning",
       kind: "entry",
-      title: recheck.length === 1 ? `Re-verify entry rules for ${recheck[0]!.name}` : `Re-verify entry rules for ${pluralize(recheck.length, "country")}`,
-      detail: "Last verified over 60 days ago, more than 30 days before departure, or never",
+      title: recheck.length === 1 ? tr("dashboard.alerts.recheckOne", { country: recheck[0]!.name }) : tr("dashboard.alerts.recheckOne", { country: tr("units.countries", { count: recheck.length }) }),
+      detail: tr("dashboard.alerts.recheckBody"),
       // One country opens its Entry tab, where "Check official sources" and "Mark as verified today" are.
       href: recheck.length === 1 ? countryTabHref(recheck[0]!.tripCountryId, "entry") : "/documents?tab=entry",
-      action: recheck.length === 1 ? "Re-verify" : undefined,
+      action: recheck.length === 1 ? tr("dashboard.alerts.reverifyAction") : undefined,
     });
   }
   return out;
@@ -60,7 +60,7 @@ export function jetLagAlerts(legs: LegView[], today = todayIso()): Alert[] {
   return legs.flatMap((l) => {
     const left = daysUntil(l.arrive, toDate(today)!);
     if (left === null || left < 0 || left > 14 || !l.jetlag || Math.abs(l.jetlag.shift) < JETLAG_STRONG_HOURS) return [];
-    return [{ id: `jetlag-${l.key}`, level: "info" as const, kind: "jetlag" as const, title: `Big time shift arriving in ${l.toName}`, detail: jetLagLabel(l.jetlag), href: `/itinerary?country=${l.tripCountryId}` }];
+    return [{ id: `jetlag-${l.key}`, level: "info" as const, kind: "jetlag" as const, title: tr("dashboard.alerts.timeShift", { place: l.toName }), detail: jetLagLabel(l.jetlag), href: `/itinerary?country=${l.tripCountryId}` }];
   });
 }
 
@@ -89,8 +89,8 @@ export function documentExpiryAlerts(documents: ExpiringDoc[], today = todayIso(
     id: `doc-${d.id}`,
     level: d.daysLeft < EXPIRY_URGENT_DAYS ? "danger" : "warning",
     kind: "document",
-    title: d.daysLeft < 0 ? `${d.title} has expired` : d.daysLeft === 0 ? `${d.title} expires today` : `${d.title} expires in ${pluralize(d.daysLeft, "day")}`,
-    detail: `Expiry date ${fmtDate(d.expiry_date)}`,
+    title: d.daysLeft < 0 ? tr("dashboard.alerts.documentExpired", { document: d.title }) : d.daysLeft === 0 ? tr("dashboard.alerts.documentExpiresToday", { document: d.title }) : `${d.title} expires in ${tr("units.days", { count: d.daysLeft })}`,
+    detail: tr("dashboard.alerts.expiryDate", { date: fmtDate(d.expiry_date) }),
     href: `/documents?open=${d.id}`,
   }));
 }
@@ -107,7 +107,7 @@ export function buildAlerts({ documents, trips, countries, expenses, entries = [
       id: "undated",
       level: "info",
       kind: "dates",
-      title: undated.length === 1 ? `${undated[0]!.flag} ${undated[0]!.name} has no dates` : `${pluralize(undated.length, "country")} have no dates`,
+      title: undated.length === 1 ? `${undated[0]!.flag} ${undated[0]!.name} has no dates` : `${tr("units.countries", { count: undated.length })} have no dates`,
       detail: undated.slice(0, 4).map((c) => c.name).join(", ") + (undated.length > 4 ? "…" : ""),
       href: `/countries/${undated[0]!.id}?edit=1`,
     });
@@ -120,7 +120,7 @@ export function buildAlerts({ documents, trips, countries, expenses, entries = [
     const spent = own.filter((e) => e.kind === "actual").reduce((s, e) => s + Number(e.amount_base), 0);
     const committed = own.reduce((s, e) => s + Number(e.amount_base), 0);
     if (committed > cap) {
-      alerts.push({ id: `budget-${c.id}`, level: spent > cap ? "danger" : "warning", kind: "budget", title: `${c.flag} ${c.name} is ${formatMoney(committed - cap, baseCurrency)} over its cap`, detail: `${formatMoney(spent, baseCurrency)} spent · ${formatMoney(committed - spent, baseCurrency)} planned / ${formatMoney(cap, baseCurrency)}`, href: countryTabHref(c.id, "budget") });
+      alerts.push({ id: `budget-${c.id}`, level: spent > cap ? "danger" : "warning", kind: "budget", title: tr("budget.alerts.capOver", { flag: c.flag, name: c.name, amount: formatMoney(committed - cap, baseCurrency) }), detail: tr("budget.capsCard.capLine", { spent: formatMoney(spent, baseCurrency), planned: formatMoney(committed - spent, baseCurrency), cap: formatMoney(cap, baseCurrency) }), href: countryTabHref(c.id, "budget") });
     }
   }
   const rank = { danger: 0, warning: 1, info: 2 };
@@ -154,10 +154,10 @@ export function ticketAlerts(places: TicketPlace[], scheduleOf: (id: string) => 
       id: `ticket-${p.id}`,
       level: soon.left <= 3 ? "danger" : "warning",
       kind: "places",
-      title: `Book tickets for ${p.name}`,
+      title: tr("places.alerts.bookTickets", { name: p.name }),
       detail: `Day ${soon.dayNumber} is ${soon.left === 0 ? "today" : soon.left === 1 ? "tomorrow" : `in ${soon.left} days`}`,
       href: `/places?open=${p.id}`,
-      action: "Open place",
+      action: tr("cities.map.openPlace"),
     });
   }
   if (rest.length) {
@@ -165,10 +165,10 @@ export function ticketAlerts(places: TicketPlace[], scheduleOf: (id: string) => 
       id: "tickets-to-book",
       level: "info",
       kind: "places",
-      title: pluralize(rest.length, "ticket") + " to book",
+      title: tr("units.tickets", { count: rest.length }) + " to book",
       detail: rest.slice(0, 4).map((p) => p.name).join(", ") + (rest.length > 4 ? "…" : ""),
       href: "/places?tickets=1",
-      action: "Show places",
+      action: tr("places.alerts.showPlaces"),
     });
   }
   return out;
@@ -183,10 +183,10 @@ export function mustSeeAlerts(places: TicketPlace[], scheduled: Set<string>): Al
       id: "must-see-unscheduled",
       level: "info",
       kind: "places",
-      title: `${pluralize(open.length, "must-see place")} not on your itinerary`,
+      title: `${tr("units.mustSeePlaces", { count: open.length })} not on your itinerary`,
       detail: open.slice(0, 4).map((p) => p.name).join(", ") + (open.length > 4 ? "…" : ""),
       href: "/places?must=1&unscheduled=1",
-      action: "Add to day",
+      action: tr("cities.places.addToDay"),
     },
   ];
 }

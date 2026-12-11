@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Frame timing for video export. Every exported video is rendered frame by frame from a pure function of time,
  * so frame i always shows time i / fps and carries the exact timestamp i × 1e6 / fps µs. Nothing here reads a
@@ -36,10 +37,10 @@ export function secondsLeft(done: number, total: number, elapsedMs: number): num
 
 /** "About 40 s left", "About 2 min left". */
 export function formatSecondsLeft(s: number | null): string {
-  if (s === null) return "Estimating time left…";
-  if (s < 5) return "Almost done";
-  if (s < 60) return `About ${Math.round(s / 5) * 5} s left`;
-  return `About ${Math.round(s / 60)} min left`;
+  if (s === null) return tr("video.estimating");
+  if (s < 5) return tr("video.almostDone");
+  if (s < 60) return tr("video.secondsLeft", { seconds: Math.round(s / 5) * 5 });
+  return tr("video.minutesLeft", { minutes: Math.round(s / 60) });
 }
 
 /**

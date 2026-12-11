@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState, useTransition } from "react";
 import { ChevronDown, Globe2, Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +8,6 @@ import { setTransitCap } from "@/actions/budget";
 import { capBar, continentOfScope, searchCountryBudgets, TOP_COUNTRIES, TRANSIT, type CapSummary, type ScopeTotals } from "@/lib/budget";
 import { SEVEN_CONTINENTS } from "@/lib/continents";
 import { formatMoney } from "@/lib/money";
-import { pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
@@ -54,13 +55,14 @@ function CapRow({ s, currency }: { s: ScopeTotals; currency: string }) {
 }
 
 function TransitCapEditor({ tripId, cap, currency }: { tripId: string; cap: number; currency: string }) {
+  const t = useTranslations();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(cap ? String(cap) : "");
   const [pending, start] = useTransition();
   if (!editing) {
     return (
       <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 text-xs font-medium text-accent">
-        <Pencil className="size-3" /> {cap ? "Edit the Getting there & back cap" : "Set a Getting there & back cap"}
+        <Pencil className="size-3" /> {cap ? t("budget.capsCard.editTransitCap") : t("budget.capsCard.setTransitCap")}
       </button>
     );
   }
@@ -76,12 +78,12 @@ function TransitCapEditor({ tripId, cap, currency }: { tripId: string; cap: numb
         });
       }}
     >
-      <Input autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={`Cap in ${currency}`} aria-label={`Getting there & back cap in ${currency}`} className="h-8 w-32" />
+      <Input autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder={`Cap in ${currency}`} aria-label={t("budget.capsCard.transitCapLabel", { currency })} className="h-8 w-32" />
       <Button type="submit" size="sm" disabled={pending}>
-        Save
+        {t("common.save")}
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-        Cancel
+        {t("common.cancel")}
       </Button>
     </form>
   );
@@ -94,6 +96,7 @@ type Grouping = "list" | "continent";
  * over-cap ones first. A big trip shows the top ten, with "Show all", search and continent groups.
  */
 export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, transitCap = 0 }: { scopes: ScopeTotals[]; caps: CapSummary; totalBudget: number; currency: string; tripId?: string | null; transitCap?: number }) {
+  const t = useTranslations();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [grouping, setGrouping] = useState<Grouping>("list");
@@ -114,7 +117,7 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
   );
 
   const parts = [
-    cappedCountries.length === 1 ? `${cappedCountries[0]!.name} cap ${money(cappedCountries[0]!.cap)}` : cappedCountries.length ? `${pluralize(cappedCountries.length, "country cap")} ${money(cappedCountries.reduce((s, r) => s + r.cap, 0))}` : "No country caps",
+    cappedCountries.length === 1 ? `${cappedCountries[0]!.name} cap ${money(cappedCountries[0]!.cap)}` : cappedCountries.length ? `${tr("units.countryCaps", { count: cappedCountries.length })} ${money(cappedCountries.reduce((s, r) => s + r.cap, 0))}` : "No country caps",
     `Getting there & back ${transitCap ? money(transitCap) : "—"}`,
     `Unassigned ${caps.unassigned ? money(caps.unassigned) : "—"}`,
   ];
@@ -122,26 +125,26 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
   return (
     <div className="flex flex-col gap-3">
       {totalBudget > 0 && (
-        <p className="num text-xs text-muted" aria-label="How the caps add up">
+        <p className="num text-xs text-muted" aria-label={t("budget.capsCard.breakdown")}>
           {parts.join(" + ")}
         </p>
       )}
       {caps.note && (
         <p className="rounded-lg bg-planned-soft px-2.5 py-1.5 text-xs">
-          {caps.note.kind === "capsOverBudget" ? `The caps add up to ${money(caps.note.amount)} more than the trip budget.` : `${money(caps.note.amount)} of planned costs are outside any cap.`}
+          {caps.note.kind === "capsOverBudget" ? t("budget.capsCard.capsOverBudget", { amount: money(caps.note.amount) }) : `${money(caps.note.amount)} of planned costs are outside any cap.`}
         </p>
       )}
       {!caps.rows.length ? (
-        <p className="text-sm text-muted">Give a country a budget cap (Country → Edit) to track it here. Caps are parts of the trip budget, not a second total.</p>
+        <p className="text-sm text-muted">{t("budget.caps.hint")}</p>
       ) : (
         <>
           {(big || caps.rows.length > TOP_COUNTRIES) && (
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative min-w-40 flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search countries" className="pl-9" aria-label="Search country caps" />
+                <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="pl-9" aria-label={t("budget.caps.search")} />
               </div>
-              <Segmented size="sm" value={grouping} onChange={setGrouping} options={[{ value: "list", label: "Top" }, { value: "continent", label: "By continent", icon: <Globe2 /> }]} />
+              <Segmented size="sm" value={grouping} onChange={setGrouping} options={[{ value: "list", label: t("budget.capsCard.top") }, { value: "continent", label: t("budget.capsCard.byContinent"), icon: <Globe2 /> }]} />
             </div>
           )}
           {grouping === "continent" && !searching ? (
@@ -151,8 +154,8 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium">
                     {g.name}
                     <span className="flex items-center gap-2 text-xs text-muted">
-                      {pluralize(g.list.length, "cap")}
-                      {g.list.some((r) => r.over > 0) && <span className="font-semibold text-danger">{g.list.filter((r) => r.over > 0).length} over</span>}
+                      {tr("units.caps", { count: g.list.length })}
+                      {g.list.some((r) => r.over > 0) && <span className="font-semibold text-danger">{t("budget.capsCard.over", { amount: g.list.filter((r) => r.over > 0).length })}</span>}
                       <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
                     </span>
                   </summary>
@@ -174,18 +177,18 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
                     <span className="font-medium">
                       {s.flag} {s.name}
                     </span>
-                    <span className="text-xs text-muted">No cap set</span>
+                    <span className="text-xs text-muted">{t("budget.caps.noCap")}</span>
                   </li>
                 ),
               )}
             </ul>
           ) : (
-            <EmptyState compact icon={Search} title="No matches" description="No country in this budget has that name." />
+            <EmptyState compact icon={Search} title={t("budget.capsCard.noMatches")} description={t("budget.caps.noMatch")} />
           )}
           {!searching && grouping === "list" && caps.rows.length > TOP_COUNTRIES && (
             <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
               <ChevronDown className={cn("transition-transform", open && "rotate-180")} />
-              {open ? "Show less" : `Show all ${caps.rows.length}`}
+              {open ? t("budget.capsCard.showLess") : t("budget.capsCard.showAll", { count: caps.rows.length })}
             </Button>
           )}
         </>

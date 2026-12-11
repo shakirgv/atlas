@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { geoPath, type GeoProjection } from "d3-geo";
 import { Camera } from "lucide-react";
 import { arcMidpoint } from "@/lib/geo";
@@ -72,17 +73,18 @@ export type Layers = { visited: boolean; planned: boolean; wishlist: boolean; dr
 export const DEFAULT_LAYERS: Layers = { visited: true, planned: true, wishlist: true, dream: false, route: true, cities: true, photos: false };
 
 export function MapLegend({ layers, onToggle, className, modes = [], hasPhotos, hasDream }: { layers: Layers; onToggle?: (key: keyof Layers) => void; className?: string; modes?: TransportMode[]; hasPhotos?: boolean; hasDream?: boolean }) {
+  const t = useTranslations();
   const items: { key: keyof Layers; label: string; color: string }[] = [
-    { key: "visited", label: "Visited", color: "var(--visited)" },
-    { key: "planned", label: "Planned", color: "var(--planned)" },
-    { key: "wishlist", label: "Wishlist", color: "var(--wishlist)" },
-    ...(hasDream ? [{ key: "dream" as const, label: "Dream", color: "var(--dream)" }] : []),
-    { key: "route", label: "Route", color: "var(--accent)" },
-    { key: "cities", label: "Cities", color: "var(--ink)" },
-    ...(hasPhotos ? [{ key: "photos" as const, label: "Photos", color: "var(--ink)" }] : []),
+    { key: "visited", label: t("enums.geoStatus.visited"), color: "var(--visited)" },
+    { key: "planned", label: t("enums.geoStatus.planned"), color: "var(--planned)" },
+    { key: "wishlist", label: t("enums.geoStatus.wishlist"), color: "var(--wishlist)" },
+    ...(hasDream ? [{ key: "dream" as const, label: t("map.dream"), color: "var(--dream)" }] : []),
+    { key: "route", label: t("common.route"), color: "var(--accent)" },
+    { key: "cities", label: t("common.cities"), color: "var(--ink)" },
+    ...(hasPhotos ? [{ key: "photos" as const, label: t("common.photos"), color: "var(--ink)" }] : []),
   ];
   return (
-    <div className={cn("flex flex-wrap gap-1.5", className)} role="group" aria-label="Map layers">
+    <div className={cn("flex flex-wrap gap-1.5", className)} role="group" aria-label={t("common.mapLayers")}>
       {items.map((i) => (
         <button
           key={i.key}

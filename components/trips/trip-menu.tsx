@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, ArchiveRestore, Copy, ImageDown, Sparkles, Trash2 } from "lucide-react";
@@ -15,6 +16,7 @@ export type MenuTrip = { id: string; title: string; dream: boolean; archived: bo
  * `onDeleted` lets the trip's own page leave once the trip is gone.
  */
 export function TripMenu({ trip, trigger, children, onDeleted }: { trip: MenuTrip; trigger: React.ReactNode; children?: React.ReactNode; onDeleted?: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
   const [pending, start] = useTransition();
@@ -27,24 +29,24 @@ export function TripMenu({ trip, trigger, children, onDeleted }: { trip: MenuTri
     });
   const duplicate = () =>
     start(async () => {
-      const loading = toast.loading(`Copying “${trip.title}”…`);
+      const loading = toast.loading(t("trips.toast.copying", { title: trip.title }));
       const res = await duplicateTrip(trip.id);
       if (!res.ok) return void toast.error(res.error, { id: loading });
       const id = res.data?.id;
-      toast.success("Trip duplicated", { id: loading, action: id ? { label: "Open", onClick: () => router.push(`/trips/${id}`) } : undefined });
+      toast.success(t("trips.toast.duplicated"), { id: loading, action: id ? { label: t("trips.toast.open"), onClick: () => router.push(`/trips/${id}`) } : undefined });
     });
 
   // One batch of locations and covers for this trip only, within the providers' daily limits.
   const enrich = () =>
     start(async () => {
-      const loading = toast.loading(`Filling in locations and covers for “${trip.title}”…`);
+      const loading = toast.loading(t("settings.enrichmentFields.enrichingTrip", { title: trip.title }));
       const res = await runEnrichmentNow(trip.id);
       if (!res.ok) return void toast.error(res.error, { id: loading });
       const r = res.data;
       const left = r.geocodeNotFound + r.coverNotFound;
-      toast.success(r.geocoded + r.covers ? `${r.geocoded} located, ${r.covers} covers added` : "Nothing left to fill in", {
+      toast.success(r.geocoded + r.covers ? t("settings.enrichmentFields.enrichDone", { located: r.geocoded, covers: r.covers }) : t("settings.enrichmentFields.enrichNothing"), {
         id: loading,
-        description: left ? `${left} not found: see Settings → Services → Background enrichment.` : undefined,
+        description: left ? t("settings.enrichmentFields.enrichNotFound", { count: left }) : undefined,
       });
     });
 
@@ -56,20 +58,20 @@ export function TripMenu({ trip, trigger, children, onDeleted }: { trip: MenuTri
           {children}
           {children ? <DropdownMenuSeparator /> : null}
           <DropdownMenuItem disabled={pending} onSelect={duplicate}>
-            <Copy /> Duplicate
+            <Copy /> {t("trips.menu.duplicate")}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={pending} onSelect={enrich}>
-            <ImageDown /> Enrich this trip
+            <ImageDown /> {t("trips.menu.enrich")}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={pending} onSelect={() => run(() => setTripDream(trip.id, !trip.dream), trip.dream ? "Back to planning" : "Marked as a dream")}>
-            <Sparkles /> {trip.dream ? "Unmark dream" : "Mark as dream"}
+            <Sparkles /> {trip.dream ? t("trips.menu.unmarkDream") : t("trips.menu.markDream")}
           </DropdownMenuItem>
           <DropdownMenuItem disabled={pending} onSelect={() => run(() => setTripArchived(trip.id, !trip.archived), trip.archived ? "Back in your trips" : "Trip archived")}>
-            {trip.archived ? <ArchiveRestore /> : <Archive />} {trip.archived ? "Unarchive" : "Archive"}
+            {trip.archived ? <ArchiveRestore /> : <Archive />} {trip.archived ? t("trips.menu.unarchive") : t("trips.menu.archive")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem destructive onSelect={() => setDeleting(true)}>
-            <Trash2 /> Delete
+            <Trash2 /> {t("trips.menu.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, ChevronDown, Images, LayoutGrid, List, Map as MapIcon, Plus, Search } from "lucide-react";
@@ -6,7 +8,6 @@ import type { CityVM } from "@/lib/data";
 import type { DisplayStatus } from "@/lib/types";
 import { GEO_STATUS_META } from "@/lib/status";
 import { cn } from "@/lib/utils";
-import { pluralize } from "@/lib/plural";
 import { fmtRangeCompact } from "@/lib/dates";
 import { daysNightsText } from "@/lib/stay";
 import { cityRange, miniRoute, statusCounts, type CityCardInfo } from "@/lib/city-list";
@@ -59,6 +60,7 @@ export function CitiesView({
   info?: Record<string, CityCardInfo>;
   currency?: string;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -78,18 +80,18 @@ export function CitiesView({
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Plan"
-        title="Cities"
-        description={cities.length ? `${pluralize(cities.length, "city", "cities")} pinned across ${pluralize(countries.length, "country", "countries")}.` : "Search cities and pin them on the map."}
+        eyebrow={tx("nav.groupPlan")}
+        title={tx("common.cities")}
+        description={cities.length ? `${tr("units.cities", { count: cities.length })} pinned across ${tr("units.countries", { count: countries.length })}.` : tx("cities.subtitle")}
         actions={
           <>
             {cities.length > 0 && (
               <Button variant="secondary" onClick={() => setCoversOpen(true)}>
-                <Images /> Manage covers
+                <Images /> {tx("countries.manageCovers")}
               </Button>
             )}
             <Button onClick={() => ws.openQuickAdd("city")}>
-              <Plus /> Add cities
+              <Plus /> {tx("cities.addDialog.title")}
             </Button>
           </>
         }
@@ -98,11 +100,11 @@ export function CitiesView({
       {!cities.length ? (
         <EmptyState
           icon={Building2}
-          title={countries.length ? "Add your first city" : "Add a country first"}
-          description={countries.length ? "Open a country and search as you type. Each city gets a pin and a photo." : "Cities live inside countries. Start by adding the countries on your route."}
+          title={countries.length ? tx("cities.emptyTitle") : tx("cities.emptyNeedCountry")}
+          description={countries.length ? tx("cities.emptyDescription") : tx("cities.emptyNeedCountryDescription")}
           action={
             <Button onClick={() => ws.openQuickAdd(countries.length ? "city" : "country")}>
-              <Plus /> {countries.length ? "Add cities" : "Add countries"}
+              <Plus /> {countries.length ? tx("cities.addDialog.title") : tx("common.addCountries")}
             </Button>
           }
         />
@@ -111,25 +113,25 @@ export function CitiesView({
           <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search cities" className="pl-9" aria-label="Search cities" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("common.searchCities")} className="pl-9" aria-label={tx("common.searchCities")} />
             </div>
             <div className="flex gap-2">
-              <NativeSelect value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country" className="flex-1 sm:w-48">
-                <option value="all">All countries</option>
+              <NativeSelect value={country} onChange={(e) => setCountry(e.target.value)} aria-label={tx("common.country")} className="flex-1 sm:w-48">
+                <option value="all">{tx("common.allCountries")}</option>
                 {countries.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.flag} {c.name}
                   </option>
                 ))}
               </NativeSelect>
-              <Segmented value={view} onChange={setView} options={[{ value: "grid", label: "Grid", icon: <LayoutGrid /> }, { value: "list", label: "List", icon: <List /> }, { value: "map", label: "Map", icon: <MapIcon /> }]} />
+              <Segmented value={view} onChange={setView} options={[{ value: "grid", label: tx("common.viewGrid"), icon: <LayoutGrid /> }, { value: "list", label: tx("cities.detail.list"), icon: <List /> }, { value: "map", label: tx("cities.detail.map"), icon: <MapIcon /> }]} />
             </div>
           </div>
           <div className="scrollbar-none -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
             {(["all", ...STATUSES] as const).map((s) => (
               <FilterChip key={s} active={status === s} onClick={() => setStatus(s)} aria-label={`${s === "all" ? "All" : GEO_STATUS_META[s].label} ${counts[s]}`}>
                 {s !== "all" && <span className="size-2 rounded-full" style={{ background: GEO_STATUS_META[s].color }} />}
-                {s === "all" ? "All" : GEO_STATUS_META[s].label} <span className="num opacity-70">{counts[s]}</span>
+                {s === "all" ? tx("cities.list.all") : GEO_STATUS_META[s].label} <span className="num opacity-70">{counts[s]}</span>
               </FilterChip>
             ))}
           </div>
@@ -138,7 +140,7 @@ export function CitiesView({
               className="h-[60vh] min-h-96 rounded-[16px] border border-border"
               markers={filtered.filter((c) => c.lat != null && c.lng != null).map((c) => ({ id: c.id, lat: c.lat!, lng: c.lng!, label: `${c.flag} ${c.name}`, color: GEO_STATUS_META[c.display].color, glyph: "" }))}
               onMarkerClick={(id) => router.push(`/cities/${id}`)}
-              emptyLabel="None of these cities has coordinates yet"
+              emptyLabel={tx("cities.noCoordinates")}
             />
           ) : grouped.length ? (
             <div className="flex flex-col gap-3">
@@ -174,7 +176,7 @@ export function CitiesView({
               })}
             </div>
           ) : (
-            <EmptyState compact icon={Search} title="No matches" description="Try a different filter." />
+            <EmptyState compact icon={Search} title={tx("common.noMatches")} description={tx("cities.tryFilter")} />
           )}
         </>
       )}

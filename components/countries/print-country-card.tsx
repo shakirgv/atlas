@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { countryTabHref } from "@/lib/country-tabs";
 import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -20,13 +21,14 @@ function Fact({ label, value }: { label: string; value: string | null | undefine
 
 /** One-page card: stays on a single A4 sheet, so long free text is clamped when printed. */
 export function PrintCountryCard({ code, countryId, override, notes, phrases, cities = [] }: { code: string; countryId: string; override: InfoOverride; notes: string | null; phrases: CountryPhrases["languages"]; cities?: { id: string; name: string; lines: { label: string; value: string }[] }[] }) {
+  const t = useTranslations();
   const info = getCountry(code);
   const m = mergeCountryInfo(code, override);
   const numbers = [
-    { label: "General", value: m.emergency_general.value },
-    { label: "Police", value: m.emergency_police.value },
-    { label: "Ambulance", value: m.emergency_ambulance.value },
-    { label: "Fire", value: m.emergency_fire.value },
+    { label: t("enums.emergency.general"), value: m.emergency_general.value },
+    { label: t("enums.emergency.police"), value: m.emergency_police.value },
+    { label: t("enums.emergency.ambulance"), value: m.emergency_ambulance.value },
+    { label: t("enums.emergency.fire"), value: m.emergency_fire.value },
   ].filter((n) => n.value);
   const embassy = [m.embassy_name.value, m.embassy_phone.value, m.embassy_emergency_phone.value && `Emergency: ${m.embassy_emergency_phone.value}`, m.embassy_email.value, m.embassy_address.value, m.embassy_url.value].filter(Boolean).join("\n");
 
@@ -35,24 +37,24 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases, ci
       <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" asChild>
           <Link href={countryTabHref(countryId, "essentials")}>
-            <ArrowLeft /> Back to Essentials
+            <ArrowLeft /> {t("countries.printCard.back")}
           </Link>
         </Button>
         <Button onClick={() => window.print()}>
-          <Printer /> Print / Save as PDF
+          <Printer /> {t("common.printOrPdf")}
         </Button>
       </div>
       <article data-testid="country-card" className="rounded-[16px] bg-white p-8 text-[#15181E] shadow-card print:p-0 print:shadow-none sm:p-12">
         <header className="flex items-center gap-4 border-b-2 border-[#15181E] pb-4">
           <span className="text-[56px] leading-none">{info?.flag}</span>
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.2em] text-[#61656e]">{APP_NAME} · Country card</p>
+            <p className="text-xs uppercase tracking-[0.2em] text-[#61656e]">{t("countries.printCard.heading", { app: APP_NAME })}</p>
             <h1 className="mt-1 text-[40px] font-semibold leading-none">{info?.name ?? code}</h1>
           </div>
         </header>
 
-        <section className="mt-5" aria-label="Emergency numbers">
-          <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">Emergency</h2>
+        <section className="mt-5" aria-label={t("countries.printCard.emergencyNumbers")}>
+          <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">{t("countries.essentials.emergency")}</h2>
           {numbers.length ? (
             <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {numbers.map((n) => (
@@ -63,32 +65,32 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases, ci
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-[#61656e]">No numbers saved. Check before you travel.</p>
+            <p className="mt-2 text-sm text-[#61656e]">{t("countries.printCard.noNumbers")}</p>
           )}
         </section>
 
         <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#E7E1D6] pt-5 sm:grid-cols-3">
-          <Fact label="Plug types" value={m.plugs.value?.join(", ")} />
-          <Fact label="Voltage" value={[m.voltage.value, m.frequency.value].filter(Boolean).join(" · ")} />
-          <Fact label="Driving side" value={m.driving ? `Drive on the ${m.driving}` : null} />
-          <Fact label="Calling code" value={info?.idd} />
-          <Fact label="Currency" value={info?.currencies.map((c) => c.code).join(", ")} />
-          <Fact label="Tap water" value={tapWaterLabel(m.tap_water.value)} />
-          <Fact label="Languages" value={info?.languages.slice(0, 4).join(", ")} />
+          <Fact label={t("countries.essentials.plugTypes")} value={m.plugs.value?.join(", ")} />
+          <Fact label={t("countries.essentials.voltage")} value={[m.voltage.value, m.frequency.value].filter(Boolean).join(" · ")} />
+          <Fact label={t("countries.essentials.drivingSide")} value={m.driving ? `Drive on the ${m.driving}` : null} />
+          <Fact label={t("countries.detail.callingCode")} value={info?.idd} />
+          <Fact label={t("common.currency")} value={info?.currencies.map((c) => c.code).join(", ")} />
+          <Fact label={t("countries.essentials.tapWater")} value={tapWaterLabel(m.tap_water.value)} />
+          <Fact label={t("countries.detail.languages")} value={info?.languages.slice(0, 4).join(", ")} />
         </dl>
 
         <dl className="mt-5 grid gap-4 border-t border-[#E7E1D6] pt-5 sm:grid-cols-2 print:grid-cols-2">
-          <Fact label="Embassy" value={embassy || null} />
-          <Fact label="Tipping" value={m.tipping.value} />
+          <Fact label={t("countries.essentials.embassy")} value={embassy || null} />
+          <Fact label={t("countries.essentials.tipping")} value={m.tipping.value} />
           <Fact
-            label="Payments"
+            label={t("countries.essentials.payments")}
             value={[cardsLabel(m.payments_cards.value) && `Cards: ${cardsLabel(m.payments_cards.value)}`, m.payments_networks.value, m.payments_cash.value, m.payments_atm.value, m.payments_cash_currency.value && `Bring: ${m.payments_cash_currency.value}`].filter(Boolean).join("\n") || null}
           />
         </dl>
 
         {phrases.some((g) => g.phrasebook.length) && (
-          <section className="print-break mt-5 border-t border-[#E7E1D6] pt-5" aria-label="Phrasebook">
-            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">Phrasebook</h2>
+          <section className="print-break mt-5 border-t border-[#E7E1D6] pt-5" aria-label={t("countries.essentials.phrasebook")}>
+            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">{t("countries.essentials.phrasebook")}</h2>
             {phrases
               .filter((g) => g.phrasebook.length)
               .map((g) => (
@@ -113,8 +115,8 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases, ci
         )}
 
         {cities.length > 0 && (
-          <section className="mt-5 border-t border-[#E7E1D6] pt-5" aria-label="Cities">
-            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">Cities</h2>
+          <section className="mt-5 border-t border-[#E7E1D6] pt-5" aria-label={t("countries.tabs.cities")}>
+            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">{t("countries.tabs.cities")}</h2>
             {cities.map((c) => (
               <div key={c.id} className="print-break mt-2">
                 <h3 className="text-sm font-semibold">{c.name}</h3>
@@ -132,13 +134,13 @@ export function PrintCountryCard({ code, countryId, override, notes, phrases, ci
         )}
 
         {notes && (
-          <section className="mt-5 border-t border-[#E7E1D6] pt-5" aria-label="Notes">
-            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">Notes</h2>
+          <section className="mt-5 border-t border-[#E7E1D6] pt-5" aria-label={t("countries.tabs.notes")}>
+            <h2 className="text-[11px] uppercase tracking-wider text-[#61656e]">{t("countries.tabs.notes")}</h2>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm print:line-clamp-[16]">{notes}</p>
           </section>
         )}
 
-        <p className="mt-5 text-[11px] text-[#61656e]">General information, verify before you travel.</p>
+        <p className="mt-5 text-[11px] text-[#61656e]">{t("countries.essentials.disclaimer")}</p>
       </article>
     </div>
   );

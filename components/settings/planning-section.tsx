@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { CalendarCog } from "lucide-react";
 import { updateSettings } from "@/actions/settings";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
@@ -15,30 +16,31 @@ const wholeIn = (min: number, max: number, unit: string) => (v: string) => (/^\d
 
 /** Settings → Planning defaults: values the planner, packing, visas and memories start from. */
 export function PlanningSection({ initial, margin, visaOn, passportCountry }: { initial: Prefs; margin: number; visaOn: boolean; passportCountry: string | null }) {
+  const t = useTranslations();
   const { prefs, save, commit } = usePrefs(initial);
   const p = prefs.planning;
   const planning = (patch: Partial<Prefs["planning"]>) => commit({ planning: patch });
   const categories = PLACE_CATEGORIES.filter((c) => c !== "stay" && c !== "transport");
 
   return (
-    <SettingsSection id="planning" icon={CalendarCog} title="Planning defaults" description="What new trips, stops, packing and visas start from. Anything you set on a trip wins.">
-      <SettingsSubheading first>Money</SettingsSubheading>
-      <SettingRow id="s-cash-margin" label="Cash margin (%)" htmlFor="s-margin" hint="The cash plan suggests bringing this much more than your cash estimates add up to.">
+    <SettingsSection id="planning" icon={CalendarCog} title={t("settings.planning.title")} description={t("settings.planning.description")}>
+      <SettingsSubheading first>{t("settings.planning.money")}</SettingsSubheading>
+      <SettingRow id="s-cash-margin" label={t("settings.cashMargin")} htmlFor="s-margin" hint={t("settings.cashMarginHint")}>
         <BlurField id="s-margin" inputMode="decimal" value={String(margin)} className={NUMBER_W} validate={(v) => (/^\d+(\.\d+)?$/.test(v.trim()) && Number(v) <= 50 ? null : "0–50%")} onCommit={(v) => updateSettings({ exchange_margin: v })} />
       </SettingRow>
 
-      <SettingsSubheading>Trips and stays</SettingsSubheading>
-      <SettingRow id="s-dream-trips" label="Show dream trips by default" hint="Dream trips appear in the trip lists and switcher without turning them on each time.">
-        <Switch checked={p.showDreamTrips} onCheckedChange={(v) => void save({ planning: { showDreamTrips: v } }, { planning: { showDreamTrips: !v } })} aria-label="Show dream trips by default" />
+      <SettingsSubheading>{t("settings.planning.tripsAndStays")}</SettingsSubheading>
+      <SettingRow id="s-dream-trips" label={t("settings.planning.showDreamTrips")} hint={t("settings.planning.showDreamTripsHint")}>
+        <Switch checked={p.showDreamTrips} onCheckedChange={(v) => void save({ planning: { showDreamTrips: v } }, { planning: { showDreamTrips: !v } })} aria-label={t("settings.planning.showDreamTrips")} />
       </SettingRow>
-      <SettingRow id="s-check-times" label="Default check-in and check-out" hint="Used for new stays and accommodation bookings without a time.">
+      <SettingRow id="s-check-times" label={t("settings.planning.checkTimes")} hint={t("settings.planning.checkTimesHint")}>
         <div className="flex items-start gap-2">
-          <BlurField id="s-check-in" type="time" aria-label="Default check-in time" value={p.checkIn} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ checkIn: v })} />
-          <BlurField id="s-check-out" type="time" aria-label="Default check-out time" value={p.checkOut} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ checkOut: v })} />
+          <BlurField id="s-check-in" type="time" aria-label={t("settings.planning.checkIn")} value={p.checkIn} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : t("validation.timeFormat"))} onCommit={(v) => planning({ checkIn: v })} />
+          <BlurField id="s-check-out" type="time" aria-label={t("settings.planning.checkOut")} value={p.checkOut} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : t("validation.timeFormat"))} onCommit={(v) => planning({ checkOut: v })} />
         </div>
       </SettingRow>
-      <SettingRow id="s-visit-durations" full label="Default visit durations" hint="How long the planner reserves for a place of each kind when the place has no time of its own.">
-        <Collapsible id="visit-durations" title="Durations by category" summary={categories.map((c) => `${PLACE_CATEGORY_META[c].label} ${formatDuration(p.visitMinutes[c] ?? 60)}`).slice(0, 3).join(" · ") + " …"}>
+      <SettingRow id="s-visit-durations" full label={t("settings.planning.visitDurations")} hint={t("settings.planning.visitDurationsHint")}>
+        <Collapsible id="visit-durations" title={t("settings.planning.durationsByCategory")} summary={categories.map((c) => `${PLACE_CATEGORY_META[c].label} ${formatDuration(p.visitMinutes[c] ?? 60)}`).slice(0, 3).join(" · ") + " …"}>
           <ul className="grid gap-2 sm:grid-cols-2">
             {categories.map((c) => {
               const M = PLACE_CATEGORY_META[c];
@@ -58,20 +60,20 @@ export function PlanningSection({ initial, margin, visaOn, passportCountry }: { 
         </Collapsible>
       </SettingRow>
 
-      <SettingsSubheading>Reminders</SettingsSubheading>
-      <SettingRow id="s-memory-prompt" label="Daily memory prompt" hint="During a trip, a gentle nudge to write down the day. Off hides it.">
+      <SettingsSubheading>{t("settings.planning.reminders")}</SettingsSubheading>
+      <SettingRow id="s-memory-prompt" label={t("settings.planning.memoryPrompt")} hint={t("settings.planning.memoryPromptHint")}>
         <div className="flex items-center gap-2">
-          {p.memoryPromptTime !== null ? <BlurField id="s-memory-time" type="time" aria-label="Memory prompt time" value={p.memoryPromptTime} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => planning({ memoryPromptTime: v })} /> : null}
-          <Switch checked={p.memoryPromptTime !== null} onCheckedChange={(v) => void save({ planning: { memoryPromptTime: v ? "19:00" : null } }, { planning: { memoryPromptTime: p.memoryPromptTime } })} aria-label="Daily memory prompt" />
+          {p.memoryPromptTime !== null ? <BlurField id="s-memory-time" type="time" aria-label={t("settings.planning.memoryPromptTime")} value={p.memoryPromptTime} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : t("validation.timeFormat"))} onCommit={(v) => planning({ memoryPromptTime: v })} /> : null}
+          <Switch checked={p.memoryPromptTime !== null} onCheckedChange={(v) => void save({ planning: { memoryPromptTime: v ? "19:00" : null } }, { planning: { memoryPromptTime: p.memoryPromptTime } })} aria-label={t("settings.planning.memoryPrompt")} />
         </div>
       </SettingRow>
-      <SettingRow id="s-packing-days" label="Start packing reminder" htmlFor="s-packing" hint="Days before a trip starts. 0 turns the reminder off.">
+      <SettingRow id="s-packing-days" label={t("settings.planning.packingDays")} htmlFor="s-packing" hint={t("settings.planning.packingDaysHint")}>
         <span className="flex items-center gap-1.5">
           <BlurField id="s-packing" inputMode="numeric" value={String(p.packingDays)} className="w-[88px]" validate={wholeIn(0, 30, "days")} onCommit={(v) => planning({ packingDays: Number(v) })} />
           <span className="text-xs text-muted">days</span>
         </span>
       </SettingRow>
-      <SettingRow id="s-visa-buffer" label="Visa “apply by” buffer" htmlFor="s-visa-buf" hint="Apply-by dates are this many days before the processing time runs out.">
+      <SettingRow id="s-visa-buffer" label={t("settings.planning.visaBuffer")} htmlFor="s-visa-buf" hint={t("settings.planning.visaBufferHint")}>
         <span className="flex items-center gap-1.5">
           <BlurField id="s-visa-buf" inputMode="numeric" value={String(p.visaBufferDays)} className="w-[88px]" validate={wholeIn(0, 90, "days")} onCommit={(v) => planning({ visaBufferDays: Number(v) })} />
           <span className="text-xs text-muted">days</span>

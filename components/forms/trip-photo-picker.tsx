@@ -1,9 +1,12 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Check, ChevronDown, Images } from "lucide-react";
 import { tripPhotoOptions } from "@/actions/memories";
 import type { TripPhotoOption } from "@/lib/memory-links";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 
 type Library = { key: string; photos: TripPhotoOption[]; ready: boolean; error: string | null };
 
@@ -30,6 +33,7 @@ export function useTripPhotos(tripId: string, memoryId?: string): Library {
 }
 
 export function TripPhotoPicker({ library, selected, onChange, disabled, defaultOpen }: { library: Library; selected: string[]; onChange: (ids: string[]) => void; disabled?: boolean; defaultOpen?: boolean }) {
+  const t = useTranslations();
   const [toggled, setToggled] = useState<boolean | null>(null);
   if (library.error) return <p className="text-xs text-muted">{library.error}</p>;
   if (!library.photos.length) return null;
@@ -38,8 +42,8 @@ export function TripPhotoPicker({ library, selected, onChange, disabled, default
     <div className="rounded-xl border border-border">
       <button type="button" onClick={() => setToggled(!open)} aria-expanded={open} className="flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left text-sm">
         <Images className="size-4 shrink-0 text-accent" />
-        <span className="flex-1 font-medium">Photos from this trip</span>
-        <span className="num text-xs text-muted">{selected.length ? `${selected.length} selected` : pluralize(library.photos.length, "photo")}</span>
+        <span className="flex-1 font-medium">{t("memories.composer.tripPhotos")}</span>
+        <span className="num text-xs text-muted">{selected.length ? t("common.selectedCount", { count: selected.length }) : tr("units.photos", { count: library.photos.length })}</span>
         <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
       </button>
       {open && (
@@ -52,7 +56,7 @@ export function TripPhotoPicker({ library, selected, onChange, disabled, default
                   type="button"
                   disabled={disabled}
                   aria-pressed={on}
-                  aria-label={p.caption ?? `Photo ${i + 1}`}
+                  aria-label={p.caption ?? t("memories.composer.photoNumber", { number: i + 1 })}
                   onClick={() => onChange(on ? selected.filter((id) => id !== p.id) : [...selected, p.id])}
                   className={cn("relative block aspect-square w-full overflow-hidden rounded-lg bg-surface-2", on && "ring-2 ring-accent ring-offset-1 ring-offset-surface")}
                 >

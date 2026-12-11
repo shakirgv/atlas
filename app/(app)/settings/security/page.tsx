@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { getVaultState } from "@/lib/vault";
@@ -8,7 +9,7 @@ import { DocumentPrivacySection } from "@/components/settings/document-privacy-s
 import { ShareLinksSettings } from "@/components/settings/share-links-section";
 import { ActivitySection } from "@/components/settings/activity-section";
 
-export const metadata: Metadata = { title: "Security & privacy" };
+export const metadata: Metadata = { get title() { return tr("settings.nav.groups.security"); } };
 
 export default async function SecuritySettingsPage() {
   const { supabase, scope } = await getScope();

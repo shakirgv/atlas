@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { daysBetween, todayIso } from "@/lib/dates";
 import { needsReverify } from "@/lib/entry";
 import { matchesName } from "@/lib/normalize-name";
@@ -154,9 +155,9 @@ const ENTRY_LABEL: Record<string, string> = {
 /** "Visa free ✓", "Visa needed ✗" or "Not checked": what the Entry tab says, in one word or two. */
 export function entryBadge(req: { requirement_type: string; status: string } | null | undefined): EntryBadge {
   const type = req?.requirement_type ?? "not_checked";
-  if (!ENTRY_LABEL[type]) return { tone: "muted", type: "not_checked", label: "Not checked" };
+  if (!ENTRY_LABEL[type]) return { tone: "muted", type: "not_checked", label: tr("countries.card.entryNotChecked") };
   const settled = req!.status === "not_needed" || req!.status === "approved" || type === "visa_free";
-  return { tone: settled ? "good" : "bad", type, label: settled ? `${ENTRY_LABEL[type]} ✓` : `${ENTRY_LABEL[type]} needed ✗` };
+  return { tone: settled ? "good" : "bad", type, label: settled ? `${ENTRY_LABEL[type]} ✓` : tr("countries.card.entryNeeded", { type: ENTRY_LABEL[type] }) };
 }
 
 /**
@@ -164,12 +165,12 @@ export function entryBadge(req: { requirement_type: string; status: string } | n
  * estimates added, documents linked. Never 100% while a check is open.
  */
 export function countryPrep(p: { cities: number; citiesPlanned: number; entryVerified: boolean; estimates: boolean; documents: boolean | { filled: number; total: number } }): CardPrep {
-  const docs = typeof p.documents === "boolean" ? { share: Number(p.documents), detail: "" } : { share: p.documents.total ? p.documents.filled / p.documents.total : 1, detail: `${p.documents.filled} of ${p.documents.total}` };
+  const docs = typeof p.documents === "boolean" ? { share: Number(p.documents), detail: "" } : { share: p.documents.total ? p.documents.filled / p.documents.total : 1, detail: tr("common.countOfTotal", { done: p.documents.filled, total: p.documents.total }) };
   const checks = [
-    { label: "Plan days in each city", share: p.cities ? p.citiesPlanned / p.cities : 0, detail: p.cities ? `${p.citiesPlanned} of ${p.cities}` : "Add a city first" },
-    { label: "Verify entry", share: Number(p.entryVerified), detail: "" },
-    { label: "Add estimates", share: Number(p.estimates), detail: "" },
-    { label: "Link documents", share: docs.share, detail: docs.detail },
+    { label: tr("countries.card.stepPlanDays"), share: p.cities ? p.citiesPlanned / p.cities : 0, detail: p.cities ? tr("common.countOfTotal", { done: p.citiesPlanned, total: p.cities }) : tr("countries.card.addCityFirst") },
+    { label: tr("countries.card.stepVerifyEntry"), share: Number(p.entryVerified), detail: "" },
+    { label: tr("countries.card.stepEstimates"), share: Number(p.estimates), detail: "" },
+    { label: tr("countries.card.stepDocuments"), share: docs.share, detail: docs.detail },
   ];
   const open = checks.filter((c) => c.share < 1);
   const raw = Math.round((checks.reduce((s, c) => s + c.share, 0) / checks.length) * 100);

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { moneyLocale } from "@/lib/format";
 import Link from "next/link";
 import { ArrowRightLeft, Camera, CloudSun, Luggage, Ticket, Wallet } from "lucide-react";
@@ -34,20 +35,21 @@ function Widget({ id, title, icon: Icon, href, linkLabel = "Open", children }: {
 }
 
 export function BudgetWidget({ tripId, total, spent, planned, onSetTotal }: { tripId: string; total: number; spent: number; planned: number; onSetTotal: () => void }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const money = (n: number) => formatMoney(n, ws.baseCurrency);
   const share = total ? (spent / total) * 100 : 0;
   return (
-    <Widget id="budget-title" title="Budget" icon={Wallet} href={`/trips/${tripId}?tab=budget`}>
+    <Widget id="budget-title" title={t("common.budget")} icon={Wallet} href={`/trips/${tripId}?tab=budget`}>
       {total || spent || planned ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span className="num font-display text-[28px] font-semibold">{money(spent)}</span>
-            <span className="num text-sm text-muted">{total ? `of ${money(total)}` : "spent"}</span>
+            <span className="num text-sm text-muted">{total ? t("trips.overview.budgetOf", { total: money(total) }) : "spent"}</span>
           </div>
           {total > 0 && <Progress value={share} color={share > 100 ? "var(--danger)" : "var(--visited)"} />}
           <div className="flex flex-wrap justify-between gap-x-3 text-sm text-muted">
-            <span>Planned {money(planned)}</span>
+            <span>{t("enums.geoStatus.planned")} {money(planned)}</span>
             {total > 0 && <span>Left {money(total - spent)}</span>}
           </div>
         </div>
@@ -70,12 +72,13 @@ export function BudgetWidget({ tripId, total, spent, planned, onSetTotal }: { tr
 
 /** Typical weather for the month of the stay. Says nothing when there is nothing to say. */
 export function WeatherWidget({ name, lat, lng, month }: { name: string; lat: number; lng: number; month: number }) {
+  const t = useTranslations();
   const { data, loading } = useClimate([{ lat, lng }]);
   const found = data[climateKey(lat, lng)]?.find((m) => m.month === month);
   if (!found && !loading) return null;
   const meta = found ? VERDICT_META[verdictForMonth(found)] : null;
   return (
-    <Widget id="weather-title" title={`${name} in ${MONTH_NAMES[month - 1]}`} icon={CloudSun}>
+    <Widget id="weather-title" title={t("trips.overview.weatherTitle", { place: name, month: MONTH_NAMES[month - 1] })} icon={CloudSun}>
       {found && meta ? (
         <>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -87,7 +90,7 @@ export function WeatherWidget({ name, lat, lng, month }: { name: string; lat: nu
             </span>
           </p>
           <p className="mt-1 text-xs text-muted">
-            About {Math.round(found.wetDays)} wet days. {CLIMATE_LABEL}.
+            {t("settings.about.title")} {Math.round(found.wetDays)} wet days. {CLIMATE_LABEL}.
           </p>
         </>
       ) : (
@@ -98,24 +101,26 @@ export function WeatherWidget({ name, lat, lng, month }: { name: string; lat: nu
 }
 
 export function CurrencyWidget({ base, code, rate, country }: { base: string; code: string; rate: number; country: string }) {
+  const t = useTranslations();
   return (
-    <Widget id="currency-title" title="Currency" icon={ArrowRightLeft} href="/budget?tab=cash" linkLabel="Cash">
+    <Widget id="currency-title" title={t("common.currency")} icon={ArrowRightLeft} href="/budget?tab=cash" linkLabel={t("trips.overview.cash")}>
       <p className="num font-display text-[24px] font-semibold">
         1 {base} ≈ {new Intl.NumberFormat(moneyLocale(), { maximumSignificantDigits: 4 }).format(rate)} {code}
       </p>
-      <p className="mt-1 text-xs text-muted">{country}. Rates are refreshed through the day.</p>
+      <p className="mt-1 text-xs text-muted">{t("trips.overview.ratesNote", { country })}</p>
     </Widget>
   );
 }
 
 export function NextBookingWidget({ tripId, title, when, code }: { tripId: string; title: string; when: string; code: string | null }) {
+  const t = useTranslations();
   return (
-    <Widget id="booking-title" title="Next booking" icon={Ticket} href={`/trips/${tripId}?tab=bookings`} linkLabel="All">
+    <Widget id="booking-title" title={t("trips.overview.nextBooking")} icon={Ticket} href={`/trips/${tripId}?tab=bookings`} linkLabel={t("common.all")}>
       <p className="font-medium">{title}</p>
       <p className="num text-sm text-muted">{when}</p>
       {code ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-muted">Confirmation</span>
+          <span className="text-muted">{t("trips.overview.confirmation")}</span>
           <code className="num select-all rounded-md bg-surface-2 px-2 py-0.5 font-medium ring-1 ring-border [overflow-wrap:anywhere]">{code}</code>
         </p>
       ) : null}
@@ -124,12 +129,13 @@ export function NextBookingWidget({ tripId, title, when, code }: { tripId: strin
 }
 
 export function PackingWidget({ tripId, packed, total }: { tripId: string; packed: number; total: number }) {
+  const t = useTranslations();
   return (
-    <Widget id="packing-title" title="Packing" icon={Luggage} href={`/trips/${tripId}?tab=packing`}>
+    <Widget id="packing-title" title={t("common.packing")} icon={Luggage} href={`/trips/${tripId}?tab=packing`}>
       {total ? (
         <>
           <p className="num mb-2 text-sm text-muted">
-            {packed} of {total} packed
+            {t("trips.steps.packing.progress", { packed, total })}
           </p>
           <Progress value={(packed / total) * 100} color="var(--visited)" />
         </>
@@ -147,9 +153,10 @@ export function PackingWidget({ tripId, packed, total }: { tripId: string; packe
 }
 
 export function MemoriesWidget({ tripId, memories }: { tripId: string; memories: MemoryVM[] }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   return (
-    <Widget id="mem-title" title="Memories" icon={Camera} href={`/trips/${tripId}?tab=memories`} linkLabel="All">
+    <Widget id="mem-title" title={t("common.memories")} icon={Camera} href={`/trips/${tripId}?tab=memories`} linkLabel={t("common.all")}>
       {memories.length ? (
         <ul className="flex flex-col gap-3">
           {memories.map((m) => (
@@ -159,7 +166,7 @@ export function MemoriesWidget({ tripId, memories }: { tripId: string; memories:
                   {m.photos[0]?.thumb_url ? <img src={m.photos[0].thumb_url} alt="" loading="lazy" className="size-full object-cover" /> : <Emoji emoji={m.mood ?? "📝"} />}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{m.title ?? "Untitled"}</span>
+                  <span className="block truncate text-sm font-medium">{m.title ?? t("common.untitled")}</span>
                   <span className="text-xs text-muted">{fmtDate(m.date)}</span>
                 </span>
               </Link>
@@ -168,7 +175,7 @@ export function MemoriesWidget({ tripId, memories }: { tripId: string; memories:
         </ul>
       ) : (
         <p className="text-sm text-muted">
-          Nothing yet.{" "}
+          {t("common.nothingYet")}{" "}
           <button type="button" className="font-medium text-accent" onClick={() => ws.openQuickAdd("memory")}>
             Write the first one
           </button>

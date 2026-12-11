@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,7 @@ async function act(id: string, action: "apply" | "undo" | "discard" | "edited", 
 
 /** A proposed change: readable diff, warnings, and Apply / Edit / Discard. Nothing is written before Apply. */
 export function ActionCard({ proposal, onChange }: { proposal: ProposalView; onChange: (p: ProposalView) => void }) {
+  const tx = useTranslations();
   const router = useRouter();
   const ws = useWorkspace();
   const [checked, setChecked] = useState<boolean[]>(() => proposal.rows.map(() => true));
@@ -42,7 +44,7 @@ export function ActionCard({ proposal, onChange }: { proposal: ProposalView; onC
       if (r.view) onChange(r.view);
       if (!r.ok) {
         if (r.view?.status === "expired") setExpired(true);
-        else toast.error(r.error ?? "Failed");
+        else toast.error(r.error ?? tx("common.failed"));
         return false;
       }
       if (action === "apply" || action === "undo") {
@@ -84,7 +86,7 @@ export function ActionCard({ proposal, onChange }: { proposal: ProposalView; onC
           return (
             <li key={i} className="flex items-start gap-2.5 py-2 text-[13px]">
               {multi ? (
-                <Checkbox checked={checked[i]} onCheckedChange={(v) => setChecked((c) => c.map((x, j) => (j === i ? v === true : x)))} aria-label={`Include ${row.label}`} className="mt-0.5" />
+                <Checkbox checked={checked[i]} onCheckedChange={(v) => setChecked((c) => c.map((x, j) => (j === i ? v === true : x)))} aria-label={tx("assistant.actionCard.include", { item: row.label })} className="mt-0.5" />
               ) : (
                 <Icon className={cn("mt-0.5 size-3.5 shrink-0", row.change === "remove" ? "text-danger" : "text-accent")} />
               )}
@@ -111,7 +113,7 @@ export function ActionCard({ proposal, onChange }: { proposal: ProposalView; onC
           ))}
         </ul>
       )}
-      {status === "expired" && <p className="px-3.5 pb-2.5 text-xs font-medium text-danger">Data changed: ask AI to refresh.</p>}
+      {status === "expired" && <p className="px-3.5 pb-2.5 text-xs font-medium text-danger">{tx("assistant.actionCard.dataChanged")}</p>}
       {status === "applied" && proposal.links.length > 0 && (
         <div className="flex flex-wrap gap-1.5 px-3.5 pb-2.5">
           {proposal.links.slice(0, 8).map((l, i) => (
@@ -125,17 +127,17 @@ export function ActionCard({ proposal, onChange }: { proposal: ProposalView; onC
         <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-2/50 px-3.5 py-2">
           {pending && proposal.applyable && (
             <Button size="sm" onClick={() => void run("apply")} disabled={Boolean(busy) || (multi && !checked.some(Boolean))}>
-              <Check /> {busy === "apply" ? "Applying…" : "Apply"}
+              <Check /> {busy === "apply" ? tx("assistant.actionCard.applying") : tx("common.apply")}
             </Button>
           )}
           {pending && proposal.edit && (
             <Button size="sm" variant="secondary" onClick={() => void edit()} disabled={Boolean(busy)}>
-              <Pencil /> {proposal.applyable ? "Edit" : "Open to finish"}
+              <Pencil /> {proposal.applyable ? tx("common.edit") : tx("assistant.actionCard.openToFinish")}
             </Button>
           )}
           {pending && (
             <Button size="sm" variant="ghost" onClick={() => void run("discard")} disabled={Boolean(busy)}>
-              <X /> Discard
+              <X /> {tx("common.discard")}
             </Button>
           )}
           {undoLeft > 0 && (
@@ -150,13 +152,14 @@ export function ActionCard({ proposal, onChange }: { proposal: ProposalView; onC
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const t = useTranslations();
   const map: Record<string, { label: string; cls: string }> = {
-    pending: { label: "Needs your OK", cls: "bg-accent-soft text-ink" },
-    applied: { label: "Applied ✓", cls: "bg-visited-soft text-visited" },
-    discarded: { label: "Discarded", cls: "bg-surface-2 text-muted" },
-    edited: { label: "Opened in editor", cls: "bg-planned-soft text-planned" },
-    expired: { label: "Out of date", cls: "bg-danger-soft text-danger" },
-    undone: { label: "Undone", cls: "bg-surface-2 text-muted" },
+    pending: { label: t("assistant.actionCard.needsOk"), cls: "bg-accent-soft text-ink" },
+    applied: { label: t("assistant.actionCard.applied"), cls: "bg-visited-soft text-visited" },
+    discarded: { label: t("assistant.actionCard.discarded"), cls: "bg-surface-2 text-muted" },
+    edited: { label: t("assistant.actionCard.openedInEditor"), cls: "bg-planned-soft text-planned" },
+    expired: { label: t("assistant.actionCard.outOfDate"), cls: "bg-danger-soft text-danger" },
+    undone: { label: t("assistant.actionCard.undone"), cls: "bg-surface-2 text-muted" },
   };
   const s = map[status] ?? map.pending!;
   return <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", s.cls)}>{s.label}</span>;

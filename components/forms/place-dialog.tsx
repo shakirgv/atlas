@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import type React from "react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -85,6 +86,7 @@ export function PlaceDialog({
   /** Opens the dialog with this section expanded (the drawer's "Add details" link). */
   openSection?: "visit" | null;
 }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const router = useRouter();
   const pathname = usePathname();
@@ -209,7 +211,7 @@ export function PlaceDialog({
   };
 
   const markers = useMemo(
-    () => (pinned ? [{ id: "pin", lat: lat as number, lng: lng as number, label: name || "New place", color: "var(--accent)", glyph: "●" }] : []),
+    () => (pinned ? [{ id: "pin", lat: lat as number, lng: lng as number, label: name || t("places.form.newPlace"), color: "var(--accent)", glyph: "●" }] : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lat, lng],
   );
@@ -230,7 +232,7 @@ export function PlaceDialog({
         const r = await saveLocalAddress({ kind: "place", id: savedId, local: local.address, translit: local.translit || null });
         if (!r.ok) toast.error(r.error);
       }
-      toast.success(place ? "Place updated" : "Place added");
+      toast.success(place ? t("places.form.updated") : t("places.form.added"));
       if (res.data?.needsMigration) toast.warning(MIGRATION_PLANNING_NOTE);
       if (res.data?.dayError) toast.error(res.data.dayError);
       const newId = !place ? (res.data as { id?: string } | undefined)?.id : undefined;
@@ -248,7 +250,7 @@ export function PlaceDialog({
       if (!place) return;
       const res = await createTicketBooking(place.id);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(res.data.created ? "Booking created" : "Already booked", { action: { label: "Open booking", onClick: () => router.push("/bookings") } });
+      toast.success(res.data.created ? t("places.dialog.bookingCreated") : t("places.dialog.alreadyBooked"), { action: { label: t("countries.editDialog.openBooking"), onClick: () => router.push("/bookings") } });
     });
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     if (!countryId) setCountryError(true);
@@ -267,28 +269,28 @@ export function PlaceDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={place ? "Edit place" : "Add a place"}
-      description={place ? undefined : "Search for it, drop a pin, or just type a name."}
+      title={place ? t("places.form.editTitle") : t("common.addAPlace")}
+      description={place ? undefined : t("places.form.description")}
       className="max-w-xl"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <SubmitButton form="place-form" pending={pending} disabled={!ws.cities.length}>
-            {place ? "Save changes" : similar.length ? "Add anyway" : "Add place"}
+            {place ? t("common.saveChanges") : similar.length ? t("places.form.addAnyway") : t("common.addPlace")}
           </SubmitButton>
         </>
       }
     >
       {!ws.cities.length ? (
-        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">Places belong to a city. Add a city first, then come back.</p>
+        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("places.form.needCity")}</p>
       ) : (
         <form id="place-form" onSubmit={onSubmit} className="flex flex-col gap-4 pb-2" data-testid="place-form">
           {!place && (
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={city ? `Search in ${city.name}…` : country ? `Search in ${country.name}…` : "Search places"} className="pl-9" aria-label="Search places" autoFocus />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={city ? t("places.form.searchIn", { city: city.name }) : country ? t("places.form.searchIn", { city: country.name }) : t("common.searchPlaces")} className="pl-9" aria-label={t("common.searchPlaces")} autoFocus />
               {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
               {results.length > 0 && query && (
                 <ul className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-surface p-1 shadow-xl">
@@ -325,8 +327,8 @@ export function PlaceDialog({
               )}
             </div>
           )}
-          <Field label="Name" htmlFor="place-name" error={errors.name?.message}>
-            <Input id="place-name" placeholder="Place name" {...register("name")} />
+          <Field label={t("common.name")} htmlFor="place-name" error={errors.name?.message}>
+            <Input id="place-name" placeholder={t("places.form.namePlaceholder")} {...register("name")} />
           </Field>
           {similar.length > 0 && !dupDismissed && (
             <div className="flex flex-col gap-2 rounded-xl border border-planned/40 bg-planned-soft p-3" role="status" data-testid="similar-places">
@@ -336,7 +338,7 @@ export function PlaceDialog({
                     <span className="flex min-w-0 items-center gap-2 text-sm">
                       <CopyCheck className="size-4 shrink-0" />
                       <span className="min-w-0">
-                        Looks like &lsquo;<span className="font-medium">{p.name}</span>&rsquo; is already saved
+                        {t("places.dialog.dupLooksLike", { name: p.name })}
                         <span className="text-muted">
                           {" · "}
                           {PLACE_STATUS_META[p.status as PlaceStatus]?.label ?? p.status}
@@ -345,10 +347,10 @@ export function PlaceDialog({
                     </span>
                     <span className="flex gap-1.5">
                       <Button type="button" size="sm" variant="secondary" onClick={() => openExisting(p.id)}>
-                        Open it
+                        {t("places.dialog.openIt")}
                       </Button>
                       <Button type="button" size="sm" variant="ghost" onClick={() => setDupDismissed(true)}>
-                        Add anyway
+                        {t("places.form.addAnyway")}
                       </Button>
                     </span>
                   </li>
@@ -356,19 +358,19 @@ export function PlaceDialog({
               </ul>
             </div>
           )}
-          <Field label="Country" htmlFor="place-country" error={countryError && !countryId ? "Choose a country" : undefined}>
+          <Field label={t("common.country")} htmlFor="place-country" error={countryError && !countryId ? t("places.form.chooseCountry") : undefined}>
             <Combobox
               id="place-country"
               value={countryId}
               onChange={pickCountry}
               invalid={countryError && !countryId}
               options={countryList.map((c) => ({ value: c.id, label: c.name, prefix: c.flag }))}
-              placeholder="Choose a country"
-              searchPlaceholder="Search countries"
-              emptyText="No country matches."
+              placeholder={t("places.form.chooseCountry")}
+              searchPlaceholder={t("common.searchCountries")}
+              emptyText={t("trips.countriesSection.noMatch")}
             />
           </Field>
-          <Field label="City" htmlFor="place-city" error={errors.city_id ? "Choose a city" : undefined}>
+          <Field label={t("common.city")} htmlFor="place-city" error={errors.city_id ? t("places.form.chooseCity") : undefined}>
             <Controller
               control={control}
               name="city_id"
@@ -380,14 +382,14 @@ export function PlaceDialog({
                   disabled={!countryId}
                   invalid={Boolean(errors.city_id)}
                   options={countryCities.map((c) => ({ value: c.id, label: c.name }))}
-                  placeholder={countryId ? "Choose a city" : "Choose a country first"}
-                  searchPlaceholder="Search cities"
-                  emptyText="No city matches."
+                  placeholder={countryId ? t("places.form.chooseCity") : t("places.form.chooseCountryFirst")}
+                  searchPlaceholder={t("common.searchCities")}
+                  emptyText={t("places.form.noCityMatch")}
                 />
               )}
             />
           </Field>
-          <Field label="Category">
+          <Field label={t("common.category")}>
             <Controller
               control={control}
               name="category"
@@ -401,7 +403,7 @@ export function PlaceDialog({
               )}
             />
           </Field>
-          <Field label="Status" hint={place?.status === "planned" ? "Planned automatically: it is on a day of your itinerary." : "Planned is set automatically when it goes on a day."}>
+          <Field label={t("common.status")} hint={place?.status === "planned" ? t("places.dialog.statusPlannedAuto") : t("places.dialog.statusPlannedHint")}>
             <Controller
               control={control}
               name="status"
@@ -410,38 +412,38 @@ export function PlaceDialog({
           </Field>
           {city && (
             <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2" data-testid="add-to-day">
-              <Field label="Add to day" htmlFor="place-day" hint={cityDays.length ? undefined : `No itinerary days in ${city.name} yet.`}>
+              <Field label={t("cities.places.addToDay")} htmlFor="place-day" hint={cityDays.length ? undefined : t("places.dialog.noDays", { city: city.name })}>
                 <NativeSelect id="place-day" {...register("add_to_day")}>
-                  <option value="">Not yet</option>
+                  <option value="">{t("places.dialog.notYet")}</option>
                   {cityDays.map((d) => (
                     <option key={d.id} value={d.id}>
-                      Day {d.day_number}
+                      {t("trips.countdown.day", { day: d.day_number })}
                       {d.date ? ` · ${fmtDate(d.date, "EEE d MMM")}` : ""}
                     </option>
                   ))}
                 </NativeSelect>
               </Field>
-              <Field label="Time" htmlFor="place-time">
+              <Field label={t("common.time")} htmlFor="place-time">
                 <Input id="place-time" type="time" disabled={!addToDay} {...register("add_time")} />
               </Field>
             </div>
           )}
 
-          <FormSection title="Location" summary={locationSummary} icon={MapPin} defaultOpen={Boolean(place)} forceOpen={Boolean(errors.address || errors.lat || errors.lng)}>
-            <Field label="Address" htmlFor="place-address" error={errors.address?.message}>
+          <FormSection title={t("common.location")} summary={locationSummary} icon={MapPin} defaultOpen={Boolean(place)} forceOpen={Boolean(errors.address || errors.lat || errors.lng)}>
+            <Field label={t("common.address")} htmlFor="place-address" error={errors.address?.message}>
               <Input id="place-address" {...register("address")} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Address (local language)" htmlFor="place-local-address" hint="For the SOS taxi card, in the local script.">
+              <Field label={t("places.dialog.localAddress")} htmlFor="place-local-address" hint={t("places.dialog.localAddressHint")}>
                 <Input id="place-local-address" value={local.address} onChange={(e) => setLocal({ ...local, address: e.target.value })} />
               </Field>
-              <Field label="Transliteration" htmlFor="place-local-translit">
+              <Field label={t("places.dialog.transliteration")} htmlFor="place-local-translit">
                 <Input id="place-local-translit" value={local.translit} onChange={(e) => setLocal({ ...local, translit: e.target.value })} />
               </Field>
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="flex items-center justify-between gap-2 text-[13px] font-medium">
-                Pin
+                {t("places.form.pin")}
                 {pinned ? (
                   <span className="num flex items-center gap-2 text-xs font-normal text-muted">
                     {(lat as number).toFixed(4)}, {(lng as number).toFixed(4)}
@@ -453,11 +455,11 @@ export function PlaceDialog({
                         setValue("lng", null);
                       }}
                     >
-                      Remove pin
+                      {t("places.form.removePin")}
                     </button>
                   </span>
                 ) : (
-                  <span className="text-xs font-normal text-muted">No pin yet</span>
+                  <span className="text-xs font-normal text-muted">{t("places.form.noPin")}</span>
                 )}
               </span>
               <MapView
@@ -473,24 +475,24 @@ export function PlaceDialog({
                   setValue("lng", Number(ln.toFixed(6)));
                 }}
               />
-              <span className="text-xs text-muted">Tap the map to set the exact spot.</span>
+              <span className="text-xs text-muted">{t("places.form.tapMap")}</span>
             </div>
           </FormSection>
 
-          <FormSection title="Visit details" summary={visitSummary} icon={NotebookPen} defaultOpen={Boolean(place) || openSection === "visit"} forceOpen={Boolean(errors.url || errors.cost_estimate || errors.rating || errors.opening_hours || errors.notes)}>
-            {status === "visited" && <Field label="Rating">
+          <FormSection title={t("places.form.visitDetails")} summary={visitSummary} icon={NotebookPen} defaultOpen={Boolean(place) || openSection === "visit"} forceOpen={Boolean(errors.url || errors.cost_estimate || errors.rating || errors.opening_hours || errors.notes)}>
+            {status === "visited" && <Field label={t("common.rating")}>
               <Controller
                 control={control}
                 name="rating"
                 render={({ field }) => (
-                  <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+                  <div className="flex gap-1" role="radiogroup" aria-label={t("common.rating")}>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button
                         key={n}
                         type="button"
                         role="radio"
                         aria-checked={field.value === n}
-                        aria-label={`${n} star${n > 1 ? "s" : ""}`}
+                        aria-label={t("common.starsLabel", { count: n })}
                         onClick={() => field.onChange(field.value === n ? null : n)}
                         className="grid size-9 place-items-center rounded-lg hover:bg-ink/5"
                       >
@@ -503,12 +505,12 @@ export function PlaceDialog({
             </Field>}
             <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] font-medium">
               <span className="flex items-center gap-2">
-                <Heart className={cn("size-4", mustSee ? "fill-accent text-accent" : "text-muted")} /> Must-see
+                <Heart className={cn("size-4", mustSee ? "fill-accent text-accent" : "text-muted")} /> {t("places.dialog.mustSee")}
               </span>
-              <Switch checked={Boolean(mustSee)} onCheckedChange={(v) => setValue("must_see", v, { shouldDirty: true })} aria-label="Must-see" />
+              <Switch checked={Boolean(mustSee)} onCheckedChange={(v) => setValue("must_see", v, { shouldDirty: true })} aria-label={t("places.dialog.mustSee")} />
             </label>
-            <Field label="Visit time">
-              <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label="Visit time">
+            <Field label={t("places.drawer.visitTime")}>
+              <div className="flex flex-wrap items-center gap-1.5" role="radiogroup" aria-label={t("places.drawer.visitTime")}>
                 {DURATION_PRESETS.map((m) => (
                   <button
                     key={m}
@@ -527,8 +529,8 @@ export function PlaceDialog({
                 <span className="flex items-center gap-1.5">
                   <Input
                     inputMode="numeric"
-                    aria-label="Custom visit time in minutes"
-                    placeholder="Custom"
+                    aria-label={t("places.dialog.customMinutes")}
+                    placeholder={t("places.dialog.custom")}
                     className="h-8 w-24"
                     value={visitMinutes != null && !(DURATION_PRESETS as readonly number[]).includes(Number(visitMinutes)) ? String(visitMinutes) : ""}
                     onChange={(e) => {
@@ -536,19 +538,19 @@ export function PlaceDialog({
                       setValue("visit_minutes", e.target.value.trim() ? e.target.value.replace(/\D/g, "") : null, { shouldDirty: true, shouldValidate: true });
                     }}
                   />
-                  <span className="text-xs text-muted">min</span>
+                  <span className="text-xs text-muted">{t("places.dialog.minutesUnit")}</span>
                 </span>
               </div>
               {errors.visit_minutes?.message && <p className="text-xs text-danger">{String(errors.visit_minutes.message)}</p>}
             </Field>
-            <Field label="Opening hours" htmlFor="place-hours" error={errors.opening_hours?.message}>
-              <Input id="place-hours" placeholder="Opening hours" {...register("opening_hours")} />
+            <Field label={t("places.drawer.openingHours")} htmlFor="place-hours" error={errors.opening_hours?.message}>
+              <Input id="place-hours" placeholder={t("places.drawer.openingHours")} {...register("opening_hours")} />
             </Field>
             <div className="grid grid-cols-[1fr_120px] gap-3">
-              <Field label="Cost estimate" htmlFor="place-cost" error={errors.cost_estimate?.message}>
-                <Input id="place-cost" inputMode="decimal" placeholder="Amount" {...register("cost_estimate")} />
+              <Field label={t("places.form.costEstimate")} htmlFor="place-cost" error={errors.cost_estimate?.message}>
+                <Input id="place-cost" inputMode="decimal" placeholder={t("common.amount")} {...register("cost_estimate")} />
               </Field>
-              <Field label="Currency" htmlFor="place-cur">
+              <Field label={t("common.currency")} htmlFor="place-cur">
                 <NativeSelect id="place-cur" {...register("cost_currency")}>
                   <option value="">{primaryCurrency(city?.country_code) ?? "—"}</option>
                   {CURRENCIES.map((c) => (
@@ -564,48 +566,48 @@ export function PlaceDialog({
                 <CostText parts={livePart} />
               </p>
             )}
-            <Field label="Link" htmlFor="place-url" error={errors.url?.message}>
+            <Field label={t("common.link")} htmlFor="place-url" error={errors.url?.message}>
               <Input id="place-url" type="url" placeholder="https://" {...register("url")} />
             </Field>
-            <Field label="Phone" htmlFor="place-phone" error={errors.phone?.message}>
+            <Field label={t("common.phone")} htmlFor="place-phone" error={errors.phone?.message}>
               <Input id="place-phone" type="tel" {...register("phone")} />
             </Field>
             <div className="flex flex-col gap-3 rounded-xl border border-border p-3" data-testid="ticket-block">
               <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] font-medium">
                 <span className="flex items-center gap-2">
-                  <Ticket className="size-4 text-accent" /> Ticket needed
+                  <Ticket className="size-4 text-accent" /> {t("places.dialog.ticketNeeded")}
                 </span>
-                <Switch checked={Boolean(ticketNeeded)} onCheckedChange={(v) => setValue("ticket_needed", v, { shouldDirty: true })} aria-label="Ticket needed" />
+                <Switch checked={Boolean(ticketNeeded)} onCheckedChange={(v) => setValue("ticket_needed", v, { shouldDirty: true })} aria-label={t("places.dialog.ticketNeeded")} />
               </label>
               {ticketNeeded && (
                 <>
-                  <Field label="Ticket price" htmlFor="place-ticket-price" error={errors.ticket_price?.message}>
-                    <Input id="place-ticket-price" inputMode="decimal" placeholder="Amount" {...register("ticket_price")} />
+                  <Field label={t("places.dialog.ticketPrice")} htmlFor="place-ticket-price" error={errors.ticket_price?.message}>
+                    <Input id="place-ticket-price" inputMode="decimal" placeholder={t("common.amount")} {...register("ticket_price")} />
                   </Field>
                   <label className="flex min-h-10 cursor-pointer items-center justify-between gap-3 text-[13px] font-medium">
-                    Booked
-                    <Switch checked={Boolean(ticketBooked)} onCheckedChange={(v) => setValue("ticket_booked", v, { shouldDirty: true })} aria-label="Booked" />
+                    {t("enums.bookingStatus.booked")}
+                    <Switch checked={Boolean(ticketBooked)} onCheckedChange={(v) => setValue("ticket_booked", v, { shouldDirty: true })} aria-label={t("enums.bookingStatus.booked")} />
                   </label>
-                  <Field label="Booking link" htmlFor="place-ticket-url" error={errors.ticket_url?.message}>
+                  <Field label={t("places.dialog.bookingLink")} htmlFor="place-ticket-url" error={errors.ticket_url?.message}>
                     <Input id="place-ticket-url" type="url" placeholder="https://" {...register("ticket_url")} />
                   </Field>
                   {ticketBooked && place && !place.ticket_booking_id && (
                     <div className="flex flex-wrap items-center gap-2">
                       <Button type="button" size="sm" variant="secondary" disabled={formState.isDirty || bookingPending} onClick={makeBooking}>
-                        {bookingPending && <Loader2 className="animate-spin" />} Create booking
+                        {bookingPending && <Loader2 className="animate-spin" />} {t("countries.editDialog.createBooking")}
                       </Button>
-                      <span className="text-xs text-muted">{formState.isDirty ? "Save your changes first." : "Adds it to Bookings, linked to this place and its day."}</span>
+                      <span className="text-xs text-muted">{formState.isDirty ? t("places.dialog.saveFirst") : t("places.dialog.bookingHint")}</span>
                     </div>
                   )}
                   {place?.ticket_booking_id && (
                     <a href="/bookings" className="text-[13px] font-medium text-accent">
-                      Open booking
+                      {t("countries.editDialog.openBooking")}
                     </a>
                   )}
                 </>
               )}
             </div>
-            <Field label="Notes" htmlFor="place-notes" error={errors.notes?.message}>
+            <Field label={t("common.notes")} htmlFor="place-notes" error={errors.notes?.message}>
               <Controller
                 control={control}
                 name="notes"
@@ -615,7 +617,7 @@ export function PlaceDialog({
                     value={field.value ?? ""}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
-                    ariaLabel="Notes"
+                    ariaLabel={t("common.notes")}
                     contentClassName="min-h-24 rounded-[10px] border border-border bg-surface px-3 py-2 text-sm focus:border-accent focus:ring-4 focus:ring-ring/30"
                   />
                 )}

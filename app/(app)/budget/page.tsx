@@ -1,8 +1,9 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { BudgetSection } from "@/components/sections/budget-section";
 
-export const metadata: Metadata = { title: "Budget" };
+export const metadata: Metadata = { get title() { return tr("budget.timeline.budgetLine"); } };
 
 export default async function BudgetPage({ searchParams }: PageProps<"/budget">) {
   const sp = await searchParams;

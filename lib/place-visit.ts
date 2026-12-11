@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** How long a visit takes, and the places close enough to walk to. Pure, so the defaults and the maths are tested. */
 import { haversineKm } from "@/lib/utils";
 import type { PlaceCategory } from "@/lib/types";
@@ -14,11 +15,11 @@ export const defaultVisitMinutes = (category: string): number | null => planning
 
 /** "30 min", "1 h", "1 h 30 min", "Half day". */
 export function formatDuration(minutes: number): string {
-  if (minutes === 240) return "Half day";
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes === 240) return tr("places.duration.halfDay");
+  if (minutes < 60) return tr("units.durationMinutes", { minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? tr("units.durationHoursMinutes", { hours: h, minutes: m }) : `${h} h`;
 }
 
 /** Hours with one decimal at most: 7.5 → "7.5 h", 8 → "8 h". */

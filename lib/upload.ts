@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import imageCompression from "browser-image-compression";
 import { createClient } from "@/lib/supabase/client";
 import { BUCKETS, MAX_UPLOAD_BYTES } from "@/lib/config";
@@ -35,7 +36,7 @@ function wallTime(d: Date) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}Z`;
 }
 
-export const TOO_LARGE = (name: string) => `${name} is over 25 MB. Export a smaller copy (or a JPEG instead of RAW) and try again.`;
+export const TOO_LARGE = (name: string) => tr("photos.tooLarge", { name });
 
 /** Re-draws an image on a canvas: the output never carries EXIF or GPS, whatever the input had. */
 async function reencode(blob: Blob, side: number, quality: number): Promise<Blob> {
@@ -165,7 +166,7 @@ export async function uploadPhotosIndexed(
         results[i] = { path, thumb_path: thumbPath, medium_path: mediumPath, width: img.width, height: img.height, ...img.exif };
         report({ status: "done", progress: 1 });
       } catch (e) {
-        report({ status: "error", progress: 1, error: e instanceof Error ? e.message : "Upload failed" });
+        report({ status: "error", progress: 1, error: e instanceof Error ? e.message : tr("common.uploadFailed") });
       }
     }
   };
@@ -175,7 +176,7 @@ export async function uploadPhotosIndexed(
 
 /** Upload an original document file to the private documents bucket. */
 export async function uploadDocumentFile(userId: string, documentId: string, file: File) {
-  if (file.size > MAX_UPLOAD_BYTES) throw new Error("File is larger than 25 MB");
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error(tr("errors.fileTooLarge"));
   const ext = (file.name.split(".").pop() ?? "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
   const path = `${userId}/document/${documentId}/${crypto.randomUUID()}.${ext}`;
   const supabase = createClient();

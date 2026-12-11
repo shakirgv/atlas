@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link, { useLinkStatus } from "next/link";
 import { useEffect, useRef } from "react";
 import { Camera, FileText, LayoutDashboard, ListChecks, Loader2, Luggage, PartyPopper, Ticket, Wallet } from "lucide-react";
@@ -6,14 +8,14 @@ import { TRIP_TABS, type TripTab } from "@/lib/trip-tabs";
 import { cn } from "@/lib/utils";
 
 const META: Record<TripTab, { label: string; icon: typeof Wallet }> = {
-  overview: { label: "Overview", icon: LayoutDashboard },
-  itinerary: { label: "Itinerary", icon: ListChecks },
-  bookings: { label: "Bookings", icon: Ticket },
-  events: { label: "Events", icon: PartyPopper },
-  budget: { label: "Budget", icon: Wallet },
-  packing: { label: "Packing", icon: Luggage },
-  documents: { label: "Documents", icon: FileText },
-  memories: { label: "Memories", icon: Camera },
+  overview: { get label() { return tr("common.overview"); }, icon: LayoutDashboard },
+  itinerary: { get label() { return tr("common.itinerary"); }, icon: ListChecks },
+  bookings: { get label() { return tr("common.bookings"); }, icon: Ticket },
+  events: { get label() { return tr("trips.tabs.events"); }, icon: PartyPopper },
+  budget: { get label() { return tr("common.budget"); }, icon: Wallet },
+  packing: { get label() { return tr("common.packing"); }, icon: Luggage },
+  documents: { get label() { return tr("common.documents"); }, icon: FileText },
+  memories: { get label() { return tr("common.memories"); }, icon: Camera },
 };
 
 function Icon({ tab }: { tab: TripTab }) {
@@ -24,6 +26,7 @@ function Icon({ tab }: { tab: TripTab }) {
 
 /** The trip's sections. Each is a link, so the address and the back button follow. */
 export function TripTabs({ tripId, active }: { tripId: string; active: TripTab }) {
+  const t = useTranslations();
   const current = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
     // Only the strip moves: scrollIntoView would also move the page.
@@ -32,7 +35,7 @@ export function TripTabs({ tripId, active }: { tripId: string; active: TripTab }
     if (link && strip) strip.scrollLeft = link.offsetLeft - strip.offsetLeft - 8;
   }, [active]);
   return (
-    <nav aria-label="Trip sections" className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
+    <nav aria-label={t("trips.tabs.label")} className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
       {TRIP_TABS.map((tab) => (
         <Link
           key={tab}

@@ -1,4 +1,6 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
@@ -83,8 +85,9 @@ export function DonutLegend({ data, currency }: { data: { category: ExpenseCateg
 
 /** Grouped bars: planned vs actual per country. */
 export function PlannedVsActual({ data, currency, height = 280 }: { data: { name: string; flag: string; planned: number; actual: number }[]; currency: string; height?: number }) {
+  const t = useTranslations();
   const reduce = useReducedMotion();
-  if (!data.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>Link expenses to countries to compare</div>;
+  if (!data.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>{t("budget.charts.linkExpenses")}</div>;
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -104,8 +107,9 @@ export function PlannedVsActual({ data, currency, height = 280 }: { data: { name
 
 /** Cumulative spend over time. */
 export function CumulativeSpend({ data, currency, budget, height = 260 }: { data: { date: string; spent: number }[]; currency: string; budget?: number; height?: number }) {
+  const t = useTranslations();
   const reduce = useReducedMotion();
-  if (data.length < 1) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>Your spending curve appears here</div>;
+  if (data.length < 1) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>{t("budget.charts.curve")}</div>;
   return (
     <div style={{ height }}>
       <ResponsiveContainer width="100%" height="100%">
@@ -120,7 +124,7 @@ export function CumulativeSpend({ data, currency, budget, height = 260 }: { data
           <XAxis dataKey="date" tick={axisTick} tickLine={false} axisLine={false} tickFormatter={(d: string) => fmtShort(d)} minTickGap={24} />
           <YAxis tick={axisTick} tickLine={false} axisLine={false} width="auto" tickFormatter={(v: number) => formatMoney(v, currency, { compact: true })} domain={[0, (max: number) => Math.max(max, budget ?? 0) * 1.05]} />
           <Tooltip content={<ChartTooltip currency={currency} labelFormat={(l) => fmtShort(l)} />} />
-          <Area type="monotone" dataKey="spent" name="Spent so far" stroke="var(--accent)" strokeWidth={2.5} fill="url(#spendFill)" isAnimationActive={!reduce} />
+          <Area type="monotone" dataKey="spent" name={t("budget.charts.spentSoFar")} stroke="var(--accent)" strokeWidth={2.5} fill="url(#spendFill)" isAnimationActive={!reduce} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -130,17 +134,18 @@ export function CumulativeSpend({ data, currency, budget, height = 260 }: { data
 export type TimelineDatum = { date: string; label: string; dayPlanned: number; daySpent: number; cumPlanned: number; cumSpent: number; ideal: number | null };
 
 function TimelineTooltip({ active, payload, currency }: { active?: boolean; payload?: { payload?: TimelineDatum }[]; currency: string }) {
+  const t = useTranslations();
   const d = payload?.[0]?.payload;
   if (!active || !d) return null;
   const money = (n: number) => formatMoney(n, currency);
   return (
     <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-lg">
       <p className="mb-1 font-medium">{d.label}</p>
-      <p className="num flex justify-between gap-4"><span className="text-muted">Planned that day</span> {money(d.dayPlanned - d.daySpent)}</p>
-      <p className="num flex justify-between gap-4"><span className="text-muted">Spent that day</span> {money(d.daySpent)}</p>
-      <p className="num mt-1 flex justify-between gap-4 border-t border-border pt-1"><span className="text-muted">Committed so far</span> {money(d.cumPlanned)}</p>
-      <p className="num flex justify-between gap-4"><span className="text-muted">Spent so far</span> {money(d.cumSpent)}</p>
-      {d.ideal !== null && <p className="num flex justify-between gap-4"><span className="text-muted">Even pace</span> {money(d.ideal)}</p>}
+      <p className="num flex justify-between gap-4"><span className="text-muted">{tr("budget.charts.plannedThatDay")}</span> {money(d.dayPlanned - d.daySpent)}</p>
+      <p className="num flex justify-between gap-4"><span className="text-muted">{tr("budget.charts.spentThatDay")}</span> {money(d.daySpent)}</p>
+      <p className="num mt-1 flex justify-between gap-4 border-t border-border pt-1"><span className="text-muted">{tr("budget.charts.committedSoFar")}</span> {money(d.cumPlanned)}</p>
+      <p className="num flex justify-between gap-4"><span className="text-muted">{t("cities.list.spentSoFar")}</span> {money(d.cumSpent)}</p>
+      {d.ideal !== null && <p className="num flex justify-between gap-4"><span className="text-muted">{t("budget.timeline.pace")}</span> {money(d.ideal)}</p>}
     </div>
   );
 }
@@ -151,7 +156,7 @@ function TimelineTooltip({ active, payload, currency }: { active?: boolean; payl
  */
 export function BudgetTimeline({ data, currency, budget, today, showPace, height = 300 }: { data: TimelineDatum[]; currency: string; budget?: number; today?: string | null; showPace?: boolean; height?: number }) {
   const reduce = useReducedMotion();
-  if (!data.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>Add trip dates or expenses to see the curve</div>;
+  if (!data.length) return <div className="grid place-items-center text-sm text-muted" style={{ height }}>{tr("budget.charts.needDates")}</div>;
   const todayPoint = today ? data.find((d) => d.date === today) : null;
   return (
     <div style={{ height }}>

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, LogOut, MonitorSmartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ import { EmptyState, SettingRow, SettingsSection, StatusChip } from "./ui";
 
 /** Settings → Sessions: every signed-in device, and signing them out. Single-account: sign-ups stay off. */
 export function SessionsSection() {
+  const t = useTranslations();
   const confirm = useConfirm();
   const [data, setData] = useState<{ sessions: SessionRow[]; migrationNeeded: boolean } | null>(null);
   const load = useCallback(() => void listSessions().then((r) => setData(r.ok ? r.data : { sessions: [], migrationNeeded: false })), []);
@@ -19,12 +21,12 @@ export function SessionsSection() {
   const others = data?.sessions.filter((s) => !s.current) ?? [];
 
   return (
-    <SettingsSection id="sessions" icon={MonitorSmartphone} title="Sessions" description="Where you're signed in. Atlas is a private, single-account app: sign-ups are disabled." status={data && !data.migrationNeeded ? <StatusChip>{data.sessions.length} active</StatusChip> : null}>
-      <SettingRow full label="Signed-in devices" hint="Location is the country only, and only for sign-ins since this list was added.">
+    <SettingsSection id="sessions" icon={MonitorSmartphone} title={t("settings.sessions.title")} description="Where you're signed in. Atlas is a private, single-account app: sign-ups are disabled." status={data && !data.migrationNeeded ? <StatusChip>{t("settings.sessions.activeCount", { count: data.sessions.length })}</StatusChip> : null}>
+      <SettingRow full label={t("settings.sessions.devices")} hint={t("settings.sessions.devicesHint")}>
         {!data ? (
           <Loader2 className="size-4 animate-spin text-muted" />
         ) : data.migrationNeeded ? (
-          <EmptyState>The device list needs one SQL step: run supabase/migrations/028_settings.sql in the Supabase SQL editor.</EmptyState>
+          <EmptyState>{t("settings.sessions.migration")}</EmptyState>
         ) : data.sessions.length ? (
           <ul className="divide-y divide-border rounded-xl border border-border">
             {data.sessions.map((s) => (
@@ -32,7 +34,7 @@ export function SessionsSection() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2 font-medium">
                     {s.label}
-                    {s.current ? <StatusChip tone="ok">This device</StatusChip> : null}
+                    {s.current ? <StatusChip tone="ok">{t("settings.sessions.thisDevice")}</StatusChip> : null}
                     {s.country ? (
                       <span className="text-xs font-normal text-muted">
                         {countryFlag(s.country)} {countryName(s.country)}
@@ -40,7 +42,7 @@ export function SessionsSection() {
                     ) : null}
                   </div>
                   <div className="text-xs text-muted">
-                    Signed in {fmtDateTime(s.createdAt)} · last active {fmtDateTime(s.lastActiveAt)}
+                    {t("settings.activity.events.signedIn")} {fmtDateTime(s.createdAt)} · last active {fmtDateTime(s.lastActiveAt)}
                   </div>
                 </div>
                 {!s.current ? (
@@ -48,43 +50,43 @@ export function SessionsSection() {
                     variant="ghost"
                     size="sm"
                     onClick={async () => {
-                      if (!(await confirm({ title: `Sign out ${s.label}?`, description: "That device has to sign in again. Its access stops at once.", confirmLabel: "Sign out" }))) return;
+                      if (!(await confirm({ title: t("settings.sessions.signOutDevice", { device: s.label }), description: t("settings.sessions.signOutDeviceBody"), confirmLabel: t("settings.sessions.signOut") }))) return;
                       const r = await endSession(s.id);
                       if (!r.ok) return void toast.error(r.error);
-                      toast.success("Signed out ✓");
+                      toast.success(t("settings.sessions.signedOut"));
                       load();
                     }}
                   >
-                    Sign out
+                    {t("settings.sessions.signOut")}
                   </Button>
                 ) : null}
               </li>
             ))}
           </ul>
         ) : (
-          <EmptyState>No sessions found.</EmptyState>
+          <EmptyState>{t("settings.sessions.none")}</EmptyState>
         )}
       </SettingRow>
-      <SettingRow label="Sign out of all other devices" hint="Their sign-ins stop working at once, and the document PIN has to be entered again everywhere, here too.">
+      <SettingRow label={t("settings.sessions.signOutOthersLabel")} hint={t("settings.sessions.signOutOthersBody")}>
         <Button
           variant="secondary"
           size="sm"
           disabled={!others.length}
           onClick={async () => {
-            if (!(await confirm({ title: "Sign out of all other devices?", description: "Every other device has to sign in again. The document PIN locks on all devices.", confirmLabel: "Sign out others" }))) return;
+            if (!(await confirm({ title: t("settings.sessions.signOutOthersTitle"), description: t("settings.sessions.signOutOthersHint"), confirmLabel: t("settings.sessions.signOutOthers") }))) return;
             const r = await signOutOtherDevices();
             if (!r.ok) return void toast.error(r.error);
-            toast.success("Other devices signed out ✓");
+            toast.success(t("settings.sessions.othersSignedOut"));
             load();
           }}
         >
-          Sign out others
+          {t("settings.sessions.signOutOthers")}
         </Button>
       </SettingRow>
-      <SettingRow label="Sign out" hint="Signing out also removes this device's offline document copies.">
+      <SettingRow label={t("settings.sessions.signOut")} hint={t("settings.sessions.thisDeviceHint")}>
         <form action={signOut}>
           <Button type="submit" variant="secondary" size="sm">
-            <LogOut /> Sign out
+            <LogOut /> {t("settings.sessions.signOut")}
           </Button>
         </form>
       </SettingRow>

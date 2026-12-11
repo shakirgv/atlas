@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { Award, Flag } from "lucide-react";
 import Link from "next/link";
@@ -7,7 +9,8 @@ import { SEVEN_CONTINENTS, type Continent } from "@/lib/continents";
 import { countryFlag, countryName } from "@/lib/countries";
 import { fmtDate } from "@/lib/dates";
 import type { FlagEntry, YearFilter } from "@/lib/stats";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { NativeSelect } from "@/components/ui/input";
 import { Progress, Segmented } from "@/components/ui/misc";
 
@@ -21,6 +24,7 @@ export function badgeColor(b: BadgeState) {
 
 /** One badge: icon, title, tier, a short description and either the date or the progress to the next tier. */
 export function BadgeCard({ badge: b }: { badge: BadgeState }) {
+  const t = useTranslations();
   const earned = b.tier > 0;
   const tier = tierName(b.def, b.tier);
   const nextTier = b.next !== null ? tierName(b.def, b.tier + 1) : null;
@@ -37,12 +41,12 @@ export function BadgeCard({ badge: b }: { badge: BadgeState }) {
           <>
             <Progress value={b.progress * 100} color={earned ? badgeColor(b) : "var(--muted)"} />
             <span className="num text-[11px] text-muted">
-              {b.def.tiers.length === 1 && b.next === 1 ? "Locked" : progressLabel(b)}
+              {b.def.tiers.length === 1 && b.next === 1 ? t("achievements.locked") : progressLabel(b)}
               {nextTier && earned ? ` to ${nextTier}` : ""}
             </span>
           </>
         )}
-        {earned && <span className="text-[11px] text-muted">{b.next === null ? "Earned" : "Since"} {fmtDate(b.tierDates[b.tier - 1]!)}</span>}
+        {earned && <span className="text-[11px] text-muted">{b.next === null ? t("achievements.earned") : t("achievements.since")} {fmtDate(b.tierDates[b.tier - 1]!)}</span>}
       </span>
     </li>
   );
@@ -60,13 +64,14 @@ export function BadgeGrid({ badges }: { badges: BadgeState[] }) {
 
 /** On /stats: the six badges closest to their next tier, and a link to the full collection. */
 export function AchievementsCard({ badges, year, yearLabel }: { badges: BadgeState[]; year: YearFilter; yearLabel: string }) {
+  const t = useTranslations();
   const earned = badges.filter((b) => b.tier > 0).length;
   const closest = closestBadges(badges);
   return (
-    <section className="card p-5" aria-label="Achievements">
+    <section className="card p-5" aria-label={t("achievements.title")}>
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-2 text-xl font-semibold">
-          <Award className="size-5 text-accent" /> Achievements
+          <Award className="size-5 text-accent" /> {t("achievements.title")}
         </h2>
         <p className="text-sm text-muted">
           {earned} of {badges.length} earned{yearLabel === "All time" ? "" : ` by the end of ${yearLabel}`} ·{" "}
@@ -75,7 +80,7 @@ export function AchievementsCard({ badges, year, yearLabel }: { badges: BadgeSta
           </Link>
         </p>
       </div>
-      {closest.length ? <BadgeGrid badges={closest} /> : <p className="text-sm text-muted">Every achievement is complete.</p>}
+      {closest.length ? <BadgeGrid badges={closest} /> : <p className="text-sm text-muted">{t("achievements.allComplete")}</p>}
     </section>
   );
 }
@@ -85,20 +90,21 @@ export const achievementsHref = (year: YearFilter) => (year === "all" ? "/stats/
 type FlagFilter = "all" | "visited" | "planned";
 
 export function FlagCollection({ flags }: { flags: FlagEntry[] }) {
+  const t = useTranslations();
   const [status, setStatus] = useState<FlagFilter>("all");
   const [continent, setContinent] = useState<Continent | "all">("all");
   const shown = useMemo(() => flags.filter((f) => (continent === "all" || f.continent === continent) && (status === "all" || f.status === status)), [flags, status, continent]);
   const visited = flags.filter((f) => f.status === "visited").length;
   return (
-    <section className="card p-5" aria-label="Flag collection">
+    <section className="card p-5" aria-label={t("stats.flagCollection")}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-xl font-semibold">
-          <Flag className="size-5 text-accent" /> Flag collection
+          <Flag className="size-5 text-accent" /> {t("stats.flagCollection")}
           <span className="num text-sm font-normal text-muted">{visited} / 195</span>
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          <NativeSelect aria-label="Continent" value={continent} onChange={(e) => setContinent(e.target.value as Continent | "all")} className="w-44">
-            <option value="all">All continents</option>
+          <NativeSelect aria-label={t("common.continent")} value={continent} onChange={(e) => setContinent(e.target.value as Continent | "all")} className="w-44">
+            <option value="all">{t("common.allContinents")}</option>
             {SEVEN_CONTINENTS.filter((c) => c !== "Antarctica").map((c) => (
               <option key={c} value={c}>
                 {c}
@@ -110,9 +116,9 @@ export function FlagCollection({ flags }: { flags: FlagEntry[] }) {
             value={status}
             onChange={setStatus}
             options={[
-              { value: "all", label: "All" },
-              { value: "visited", label: "Visited" },
-              { value: "planned", label: "Planned" },
+              { value: "all", label: t("common.all") },
+              { value: "visited", label: t("collections.statuses.visited") },
+              { value: "planned", label: t("stats.planned") },
             ]}
           />
         </div>
@@ -120,7 +126,7 @@ export function FlagCollection({ flags }: { flags: FlagEntry[] }) {
       {shown.length ? (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5">
           {shown.map((f) => {
-            const label = `${countryName(f.code)}${f.status === "visited" ? ` · ${pluralize(f.visits, "visit")}` : f.status === "planned" ? " · planned" : ""}`;
+            const label = `${countryName(f.code)}${f.status === "visited" ? ` · ${tr("units.visits", { count: f.visits })}` : f.status === "planned" ? " · planned" : ""}`;
             return (
               <li
                 key={f.code}
@@ -139,7 +145,7 @@ export function FlagCollection({ flags }: { flags: FlagEntry[] }) {
           })}
         </ul>
       ) : (
-        <p className="text-sm text-muted">No flags match.</p>
+        <p className="text-sm text-muted">{t("stats.noFlags")}</p>
       )}
     </section>
   );

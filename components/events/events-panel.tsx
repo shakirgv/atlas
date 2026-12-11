@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -37,12 +38,13 @@ function when(e: EventView) {
 }
 
 function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityName: string | null; stops: TimedStop[]; onEdit: () => void; onPlan: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done?: string) =>
     start(async () => {
       const res = await fn();
-      if (!res.ok) return void toast.error(res.error ?? "Failed");
+      if (!res.ok) return void toast.error(res.error ?? t("common.failed"));
       if (done) toast.success(done);
       router.refresh();
     });
@@ -57,21 +59,21 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
         {e.status !== "suggested" ? <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-medium text-bg">{STATUS_LABEL[e.status]}</span> : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label={`More for ${e.title}`}>
+            <Button size="icon-sm" variant="ghost" className="ml-auto" aria-label={t("events.moreFor", { title: e.title })}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={onEdit}>
-              <Pencil /> Edit
+              <Pencil /> {t("events.edit")}
             </DropdownMenuItem>
             {!holiday && !e.bookingId && e.tripId ? (
               <DropdownMenuItem onSelect={() => run(() => createEventBooking(e.id), "Booking created")}>
-                <Ticket /> Create booking
+                <Ticket /> {t("events.createBooking")}
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem onSelect={() => run(() => deleteEvent(e.id), "Event deleted")} className="text-danger">
-              <Trash2 /> Delete
+              <Trash2 /> {t("events.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -81,7 +83,7 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
           {holiday ? (
             <Tooltip content={HOLIDAY_TIP}>
               <span className="inline-flex cursor-help items-center gap-1.5">
-                Public holiday · {e.title}
+                {t("events.publicHoliday", { name: e.title })}
                 <Info className="size-3.5 text-muted" />
               </span>
             </Tooltip>
@@ -97,12 +99,12 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
             {[e.venue, cityName].filter(Boolean).join(" · ")}
           </p>
         ) : null}
-        {e.price !== null ? <p className="text-[13px] text-ink/80">{e.price === 0 ? "Free" : `From ${formatMoney(e.price, e.currency ?? "USD")}`}</p> : null}
+        {e.price !== null ? <p className="text-[13px] text-ink/80">{e.price === 0 ? t("events.free") : t("events.fromPrice", { price: formatMoney(e.price, e.currency ?? "USD") })}</p> : null}
         {!holiday && e.notes ? <p className="mt-1 text-[13px] text-ink/75">{e.notes}</p> : null}
       </div>
       {e.source === "ai" ? (
         <div className="rounded-[10px] bg-dream-soft/60 px-2.5 py-1.5 text-[12px]">
-          <p className="font-medium">Found by AI, not verified: check the source before you plan around it.</p>
+          <p className="font-medium">{t("events.aiUnverified")}</p>
           <ul className="mt-0.5 flex flex-col">
             {e.sources.map((s) => (
               <li key={s.url} className="truncate">
@@ -115,7 +117,7 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
         </div>
       ) : e.url ? (
         <a href={e.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex w-fit items-center gap-1 text-[13px] text-accent hover:underline">
-          {e.source === "ticketmaster" ? "Tickets on Ticketmaster" : "Event page"} <ExternalLink className="size-3.5" />
+          {e.source === "ticketmaster" ? t("events.ticketsOnTicketmaster") : t("events.eventPage")} <ExternalLink className="size-3.5" />
         </a>
       ) : null}
       {conflicts.length ? (
@@ -123,7 +125,7 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
           {conflicts.map((c) => (
             <li key={c.id} className="flex items-center gap-2 rounded-lg bg-danger-soft px-2 py-1 text-xs" role="status">
               <AlertTriangle className="size-3.5 shrink-0 text-danger" />
-              Overlaps {c.title}
+              {t("events.overlaps", { title: c.title })}
               {c.start ? ` (${fmtClock(c.start)}${c.end ? `–${fmtClock(c.end)}` : ""})` : ""}
             </li>
           ))}
@@ -133,24 +135,24 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
         <div className="flex flex-wrap items-center gap-1.5">
           {e.status === "dismissed" ? (
             <Button size="sm" variant="ghost" disabled={pending} onClick={() => status("dismissed")}>
-              <Undo2 /> Undo dismiss
+              <Undo2 /> {t("events.undoDismiss")}
             </Button>
           ) : (
             <>
               <Button size="sm" variant={e.status === "interested" ? "primary" : "secondary"} disabled={pending} onClick={() => status("interested")} aria-pressed={e.status === "interested"}>
-                <Star /> Interested
+                <Star /> {t("events.statuses.interested")}
               </Button>
               <Button size="sm" variant={e.status === "going" || e.status === "booked" ? "primary" : "secondary"} disabled={pending || e.status === "booked"} onClick={() => status("going")} aria-pressed={e.status === "going"}>
-                <PartyPopper /> Going
+                <PartyPopper /> {t("events.statuses.going")}
               </Button>
               <Button size="sm" variant="ghost" disabled={pending} onClick={() => status("dismissed")}>
-                <X /> Dismiss
+                <X /> {t("events.dismiss")}
               </Button>
               {e.itineraryItemId ? (
-                <span className="ml-auto text-[12px] font-medium text-muted">On the itinerary</span>
+                <span className="ml-auto text-[12px] font-medium text-muted">{t("events.onItinerary")}</span>
               ) : e.tripId ? (
                 <Button size="sm" variant="soft" className="ml-auto" disabled={pending} onClick={onPlan}>
-                  <CalendarPlus /> Add to itinerary
+                  <CalendarPlus /> {t("events.addToItinerary")}
                 </Button>
               ) : null}
             </>
@@ -159,13 +161,13 @@ function EventCard({ e, cityName, stops, onEdit, onPlan }: { e: EventView; cityN
       ) : e.status !== "dismissed" ? (
         <div>
           <Button size="sm" variant="ghost" disabled={pending} onClick={() => status("dismissed")}>
-            <X /> Hide
+            <X /> {t("events.hide")}
           </Button>
         </div>
       ) : (
         <div>
           <Button size="sm" variant="ghost" disabled={pending} onClick={() => status("dismissed")}>
-            <Undo2 /> Show again
+            <Undo2 /> {t("events.showAgain")}
           </Button>
         </div>
       )}
@@ -199,6 +201,7 @@ export type EventsPanelProps = {
 };
 
 export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEvents, unsupported = [], initialDate = null }: EventsPanelProps) {
+  const tx = useTranslations();
   const router = useRouter();
   const [category, setCategory] = useState<EventCategory | "">("");
   const [source, setSource] = useState<EventSource | "">("");
@@ -248,7 +251,7 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
 
   const findTm = () =>
     start(async () => {
-      if (!targetCity) return void toast.error("Pick a city to search");
+      if (!targetCity) return void toast.error(tx("events.pickCity"));
       const res = await findTicketmasterEvents(targetCity);
       if (!res.ok) return void toast.error(res.error);
       const name = cityName(targetCity) ?? "this city";
@@ -258,12 +261,12 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
     });
   const findAi = () =>
     start(async () => {
-      if (!targetCity) return void toast.error("Pick a city to search");
-      const t = toast.loading("Searching the web for events…");
+      if (!targetCity) return void toast.error(tx("events.pickCity"));
+      const t = toast.loading(tx("events.searchingWeb"));
       const res = await findEventsWithAi(targetCity);
       toast.dismiss(t);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(res.data.added ? `${res.data.added} ${res.data.added === 1 ? "event" : "events"} found by AI, unverified: check their sources.` : "AI found no new events with a source for those dates.");
+      toast.success(res.data.added ? `${res.data.added} ${res.data.added === 1 ? "event" : "events"} found by AI, unverified: check their sources.` : tx("events.aiNone"));
       router.refresh();
     });
 
@@ -271,11 +274,11 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => setEditing("new")}>
-          <Plus /> Add event
+          <Plus /> {tx("events.addEvent")}
         </Button>
         {!scope.tripId && !scope.cityId && trips.length > 1 ? (
-          <NativeSelect value={tripId} onChange={(e) => pickTrip(e.target.value)} aria-label="Trip" className="h-10 w-auto max-w-56">
-            <option value="">All trips</option>
+          <NativeSelect value={tripId} onChange={(e) => pickTrip(e.target.value)} aria-label={tx("events.trip")} className="h-10 w-auto max-w-56">
+            <option value="">{tx("events.allTrips")}</option>
             {trips.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -284,8 +287,8 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
           </NativeSelect>
         ) : null}
         {!scope.cityId && (ticketmaster || aiEvents) ? (
-          <NativeSelect value={searchCity} onChange={(e) => setSearchCity(e.target.value)} aria-label="City to search" className="h-10 w-auto max-w-56" disabled={!(tripId || scope.tripId) || !scopedCities.length}>
-            <option value="">{tripId || scope.tripId ? "City to search…" : "Pick a trip first…"}</option>
+          <NativeSelect value={searchCity} onChange={(e) => setSearchCity(e.target.value)} aria-label={tx("events.cityToSearch")} className="h-10 w-auto max-w-56" disabled={!(tripId || scope.tripId) || !scopedCities.length}>
+            <option value="">{tripId || scope.tripId ? tx("events.cityToSearchPlaceholder") : tx("events.pickTripFirst")}</option>
             {(tripId || scope.tripId ? scopedCities : []).map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -295,17 +298,17 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
         ) : null}
         {ticketmaster ? (
           <Button variant="secondary" onClick={findTm} disabled={busy}>
-            {busy ? <Loader2 className="animate-spin" /> : <Search />} Find events
+            {busy ? <Loader2 className="animate-spin" /> : <Search />} {tx("events.findEvents")}
           </Button>
         ) : null}
         {aiEvents ? (
           <Button variant="secondary" onClick={findAi} disabled={busy}>
-            <Sparkles /> Find events with AI
+            <Sparkles /> {tx("events.findWithAi")}
           </Button>
         ) : null}
       </div>
-      {!aiEvents ? <p className="text-[12px] text-muted">To let AI search the web for festivals, concerts and markets, turn on Web search in Settings → AI.</p> : null}
-      {!ticketmaster ? <p className="text-[12px] text-muted">Ticketmaster events appear here once TICKETMASTER_API_KEY is set (Settings → Integrations).</p> : null}
+      {!aiEvents ? <p className="text-[12px] text-muted">{tx("events.aiHint")}</p> : null}
+      {!ticketmaster ? <p className="text-[12px] text-muted">{tx("events.ticketmasterHint")}</p> : null}
       {tmNote ? <p className="rounded-[10px] bg-ink/5 px-3 py-2 text-[13px]">{tmNote}</p> : null}
       {unsupported.map((cc) => (
         <p key={cc} className="rounded-[10px] bg-planned-soft px-3 py-2 text-[13px]">
@@ -315,18 +318,18 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-1 basis-60">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search events, venues and cities" aria-label="Search events" className="h-9 pl-9" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={tx("events.searchPlaceholder")} aria-label={tx("events.searchLabel")} className="h-9 pl-9" />
         </div>
         {groups.length > 1 && !searching ? (
           <Button size="sm" variant="ghost" onClick={() => setCollapsed(allClosed ? new Set() : new Set(groups.map((g) => g.date)))}>
-            {allClosed ? <ChevronsUpDown /> : <ChevronsDownUp />} {allClosed ? "Expand all" : "Collapse all"}
+            {allClosed ? <ChevronsUpDown /> : <ChevronsDownUp />} {allClosed ? tx("events.expandAll") : tx("events.collapseAll")}
           </Button>
         ) : null}
       </div>
       <div className="flex flex-wrap gap-2">
         {!scope.cityId ? (
-          <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)} aria-label="City" className="h-9 w-auto">
-            <option value="">All cities</option>
+          <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)} aria-label={tx("events.city")} className="h-9 w-auto">
+            <option value="">{tx("events.allCities")}</option>
             {scopedCities.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -334,25 +337,25 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
             ))}
           </NativeSelect>
         ) : null}
-        <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as EventCategory | "")} aria-label="Category" className="h-9 w-auto">
-          <option value="">All categories</option>
+        <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as EventCategory | "")} aria-label={tx("events.category")} className="h-9 w-auto">
+          <option value="">{tx("events.allCategories")}</option>
           {EVENT_CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {CATEGORY_LABEL[c]}
             </option>
           ))}
         </NativeSelect>
-        <NativeSelect value={source} onChange={(e) => setSource(e.target.value as EventSource | "")} aria-label="Source" className="h-9 w-auto">
-          <option value="">All sources</option>
+        <NativeSelect value={source} onChange={(e) => setSource(e.target.value as EventSource | "")} aria-label={tx("events.source")} className="h-9 w-auto">
+          <option value="">{tx("events.allSources")}</option>
           {EVENT_SOURCES.map((s) => (
             <option key={s} value={s}>
               {SOURCE_BADGE[s]}
             </option>
           ))}
         </NativeSelect>
-        <NativeSelect value={status} onChange={(e) => setStatus(e.target.value as EventStatus | "" | "active")} aria-label="Status" className="h-9 w-auto">
-          <option value="active">All but dismissed</option>
-          <option value="">All</option>
+        <NativeSelect value={status} onChange={(e) => setStatus(e.target.value as EventStatus | "" | "active")} aria-label={tx("events.status")} className="h-9 w-auto">
+          <option value="active">{tx("events.allButDismissed")}</option>
+          <option value="">{tx("events.all")}</option>
           {(["suggested", "interested", "going", "booked", "dismissed"] as const).map((s) => (
             <option key={s} value={s}>
               {STATUS_LABEL[s]}
@@ -366,7 +369,7 @@ export function EventsPanel({ events, cities, stops, scope, ticketmaster, aiEven
         ) : null}
       </div>
       {!groups.length ? (
-        <EmptyState compact icon={PartyPopper} title={events.length ? "No events match" : "No events yet"} description={events.length ? (searching ? "Try a shorter search or other filters." : "Try other filters.") : "Public holidays appear on their own for trips with dates. Add your own, or find events for a city."} />
+        <EmptyState compact icon={PartyPopper} title={events.length ? tx("events.noMatchTitle") : tx("events.emptyTitle")} description={events.length ? (searching ? tx("events.noMatchSearch") : tx("events.noMatchDescription")) : tx("events.emptyDescription")} />
       ) : (
         <div className="flex flex-col gap-5">
           {groups.map((g) => (

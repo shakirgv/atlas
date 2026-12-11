@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Map posters (the Export dialog): what goes on them and where. Pure, so the SVG preview, the PNG/SVG
  * files and the video overlays all come from the same plan, and tests can check it.
@@ -14,9 +15,9 @@ import type { MapCity, RoutePoint } from "@/components/map/world-map";
 
 export type PosterTemplate = "minimal" | "postcard" | "boarding";
 export const POSTER_TEMPLATES: Record<PosterTemplate, { label: string; hint: string }> = {
-  minimal: { label: "Minimal", hint: "Title, map and your numbers." },
-  postcard: { label: "Postcard", hint: "A big photo, the map as an inset and a stamped date." },
-  boarding: { label: "Boarding pass", hint: "A ticket with a row per leg, over the map." },
+  minimal: { get label() { return tr("map.poster.templates.minimal"); }, get hint() { return tr("map.poster.templates.minimalHint"); } },
+  postcard: { get label() { return tr("map.poster.templates.postcard"); }, get hint() { return tr("map.poster.templates.postcardHint"); } },
+  boarding: { get label() { return tr("map.poster.templates.boarding"); }, get hint() { return tr("map.poster.templates.boardingHint"); } },
 };
 
 export type Framing = "trip" | "world";

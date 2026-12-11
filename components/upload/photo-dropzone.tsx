@@ -1,4 +1,6 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CircleCheck, ImagePlus, Loader2, TriangleAlert, X } from "lucide-react";
 import { IMAGE_ACCEPT, type UploadProgress } from "@/lib/upload";
@@ -21,6 +23,7 @@ export function PhotoDropzone({
   disabled?: boolean;
   compact?: boolean;
 }) {
+  const t = useTranslations();
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
 
@@ -39,7 +42,7 @@ export function PhotoDropzone({
       accepted.push({ file: f, preview: canPreview ? URL.createObjectURL(f) : null });
     }
     if (rejected) {
-      void import("sonner").then(({ toast }) => toast.error(`${rejected} file${rejected > 1 ? "s" : ""} skipped (images up to 25 MB only)`));
+      void import("sonner").then(({ toast }) => toast.error(tr("photos.dropzone.skipped", { count: rejected })));
     }
     onChange([...files, ...accepted].slice(0, 30));
   };
@@ -49,7 +52,7 @@ export function PhotoDropzone({
       <div
         role="button"
         tabIndex={0}
-        aria-label="Add photos"
+        aria-label={t("common.addPhotos")}
         aria-disabled={disabled}
         onClick={() => !disabled && inputRef.current?.click()}
         onKeyDown={(e) => {
@@ -77,8 +80,8 @@ export function PhotoDropzone({
       >
         <ImagePlus className="size-5 text-accent" />
         <span>
-          <span className="font-medium text-ink">Drop photos</span> or tap to choose
-          {!compact && <span className="block text-center text-xs">JPG, PNG, HEIC · compressed before upload</span>}
+          {t.rich("photos.dropzone.drop", { strong: (c) => <span className="font-medium text-ink">{c}</span> })}
+          {!compact && <span className="block text-center text-xs">{t("photos.dropzone.formats")}</span>}
         </span>
         <input
           ref={inputRef}
@@ -122,7 +125,7 @@ export function PhotoDropzone({
                     type="button"
                     onClick={() => onChange(files.filter((_, j) => j !== i))}
                     className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-black/55 text-white"
-                    aria-label={`Remove ${f.file.name}`}
+                    aria-label={t("common.removeNamed", { name: f.file.name })}
                   >
                     <X className="size-3.5" />
                   </button>

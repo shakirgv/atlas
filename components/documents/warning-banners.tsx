@@ -1,9 +1,10 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, ChevronDown, Info } from "lucide-react";
 import type { DocWarning } from "@/lib/document-warnings";
-import { pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +13,7 @@ const SEEN_KEY = "atlas:document-warnings-seen";
 export const BANNERS_SHOWN = 2;
 
 function Banner({ w, onReview }: { w: DocWarning; onReview: () => void }) {
+  const t = useTranslations();
   return (
     <div role="alert" className={cn("flex items-start gap-3 rounded-2xl border p-4", w.level === "danger" ? "border-danger/30 bg-danger-soft" : "border-planned/40 bg-planned-soft")}>
       <AlertTriangle className={cn("mt-0.5 size-5 shrink-0", w.level === "danger" ? "text-danger" : "text-[#b57a14] dark:text-planned")} />
@@ -21,7 +23,7 @@ function Banner({ w, onReview }: { w: DocWarning; onReview: () => void }) {
         <p className="text-sm text-muted">{w.detail}</p>
       </div>
       <Button size="sm" variant="secondary" onClick={onReview}>
-        Review
+        {t("common.review")}
       </Button>
     </div>
   );
@@ -32,6 +34,7 @@ function Banner({ w, onReview }: { w: DocWarning; onReview: () => void }) {
  * visit they start folded into one line. Dream trips: grey notes, folded under "Dream trips (N notes)".
  */
 export function WarningBanners({ warnings }: { warnings: DocWarning[] }) {
+  const tx = useTranslations();
   const router = useRouter();
   const real = warnings.filter((w) => !w.dream);
   const dream = warnings.filter((w) => w.dream);
@@ -67,11 +70,11 @@ export function WarningBanners({ warnings }: { warnings: DocWarning[] }) {
             <div className="flex flex-wrap gap-3 text-xs font-medium text-accent">
               {real.length > BANNERS_SHOWN && (
                 <button type="button" onClick={() => setAll((a) => !a)} aria-expanded={all}>
-                  {all ? "Show fewer" : `Show ${real.length - BANNERS_SHOWN} more`}
+                  {all ? tx("common.showFewer") : tx("common.showMoreCount", { count: real.length - BANNERS_SHOWN })}
                 </button>
               )}
               <button type="button" onClick={() => (setOpen(false), setAll(false))}>
-                Hide warnings
+                {tx("documents.warnings.hide")}
               </button>
             </div>
           </>
@@ -83,15 +86,15 @@ export function WarningBanners({ warnings }: { warnings: DocWarning[] }) {
             className="flex items-center gap-2.5 rounded-2xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-left text-sm"
           >
             <AlertTriangle className="size-4 shrink-0 text-danger" />
-            <span className="flex-1 font-medium">{pluralize(real.length, "document warning")}</span>
-            <span className="text-xs font-medium text-accent">Show</span>
+            <span className="flex-1 font-medium">{tr("units.documentWarnings", { count: real.length })}</span>
+            <span className="text-xs font-medium text-accent">{tx("common.show")}</span>
           </button>
         ))}
       {dream.length > 0 && (
         <div className="rounded-xl bg-surface-2 text-xs text-muted">
           <button type="button" onClick={() => setDreamOpen((o) => !o)} aria-expanded={dreamOpen} className="flex w-full items-center gap-2 px-3 py-2 text-left">
             <Info className="size-3.5 shrink-0" />
-            <span className="flex-1">Dream trips ({pluralize(dream.length, "note")})</span>
+            <span className="flex-1">Dream trips ({tr("units.notes", { count: dream.length })})</span>
             <ChevronDown className={cn("size-3.5 transition-transform", dreamOpen && "rotate-180")} />
           </button>
           {dreamOpen && (

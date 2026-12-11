@@ -67,7 +67,7 @@ export function Month({
   const names = weekdayNames("short");
   const weekdays = Array.from({ length: 7 }, (_, i) => names[(i + weekStartsOn()) % 7]!);
   return (
-    <div role="grid" aria-label={formatDate(month, "LLLL yyyy")} className="w-64 max-w-full shrink-0">
+    <div role="grid" aria-label={formatDate(month, "LLLL yyyy")} className="min-w-0 max-w-64 flex-1 basis-0">
       <p className="mb-1 text-center text-sm font-semibold" aria-hidden>
         {formatDate(month, "LLLL yyyy")}
       </p>
@@ -182,8 +182,9 @@ export function DateRangePicker({ id, value, onChange, defaultOpen = false, min,
   };
 
   const thisYear = new Date().getFullYear();
-  const from = Math.min(thisYear - 15, view.getFullYear());
-  const to = Math.max(thisYear + 20, view.getFullYear());
+  // Years to jump to: the allowed span when there is one, otherwise around today.
+  const from = Math.min(min ? Number(min.slice(0, 4)) : thisYear - 15, view.getFullYear());
+  const to = Math.max(max ? Number(max.slice(0, 4)) : thisYear + 20, view.getFullYear());
   const length = lengthText(value.start || null, value.end || null);
 
   return (
@@ -226,7 +227,7 @@ export function DateRangePicker({ id, value, onChange, defaultOpen = false, min,
               <ChevronRight />
             </Button>
           </div>
-          <div className="flex justify-center gap-5">
+          <div className="flex justify-center gap-4">
             {months.map((m) => (
               <Month key={isoDate(m)} month={m} range={value} hover={hover} cursor={tabStop} onPick={pick} onHover={setHover} onKey={onKey} min={min} max={max} />
             ))}

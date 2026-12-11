@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { getCountry } from "@/lib/countries";
 
 /** Languages Atlas knows by name. `speech` is the BCP-47 tag for speech synthesis and recognition. */
@@ -19,7 +20,7 @@ export const LANGUAGE_CATALOG: LanguageMeta[] = [
   { code: "sr", name: "Serbian", script: "Cyrillic", speech: "sr-RS" },
   { code: "bg", name: "Bulgarian", script: "Cyrillic", speech: "bg-BG" },
   { code: "mk", name: "Macedonian", script: "Cyrillic", speech: "mk-MK" },
-  { code: "en", name: "English", script: "Latin", speech: "en-GB" },
+  { code: "en", get name() { return tr("language.editor.english"); }, script: "Latin", speech: "en-GB" },
   { code: "it", name: "Italian", script: "Latin", speech: "it-IT" },
   { code: "fr", name: "French", script: "Latin", speech: "fr-FR" },
   { code: "de", name: "German", script: "Latin", speech: "de-DE" },

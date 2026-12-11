@@ -1,12 +1,13 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { setStoredValue, useStoredValue } from "@/lib/language/use-device";
 import { cn } from "@/lib/utils";
 
 export type ViewScope = "trip" | "all";
 
 const SCOPES = [
-  { value: "trip", label: "This trip" },
-  { value: "all", label: "All time" },
+  { value: "trip", get label() { return tr("common.thisTrip"); } },
+  { value: "all", get label() { return tr("common.allTime"); } },
 ] as const;
 
 /**

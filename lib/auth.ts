@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
@@ -32,7 +33,7 @@ export class AuthError extends Error {
 
 /** For Server Actions and Route Handlers: throw when there is no verified user. */
 export async function requireUser() {
-  if (!isSupabaseConfigured) throw new Error("Supabase is not configured yet.");
+  if (!isSupabaseConfigured) throw new Error(tr("errors.supabaseNotConfigured"));
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) throw new AuthError();

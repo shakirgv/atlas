@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -89,6 +90,7 @@ export function RichTextEditor({ value, onChange, placeholder, ariaLabel, id, au
 }
 
 function Toolbar({ editor }: { editor: Editor | null }) {
+  const t = useTranslations();
   const [linking, setLinking] = useState<string | null>(null);
   const state = useEditorState({
     editor,
@@ -121,48 +123,48 @@ function Toolbar({ editor }: { editor: Editor | null }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div role="toolbar" aria-label="Formatting" className="-mx-1 flex items-center gap-0.5 overflow-x-auto px-1 [scrollbar-width:none]">
-        <Btn label="Bold" active={state.bold} onClick={() => chain().toggleBold().run()}>
+      <div role="toolbar" aria-label={t("textEditor.toolbar")} className="-mx-1 flex items-center gap-0.5 overflow-x-auto px-1 [scrollbar-width:none]">
+        <Btn label={t("textEditor.bold")} active={state.bold} onClick={() => chain().toggleBold().run()}>
           <Bold />
         </Btn>
-        <Btn label="Italic" active={state.italic} onClick={() => chain().toggleItalic().run()}>
+        <Btn label={t("textEditor.italic")} active={state.italic} onClick={() => chain().toggleItalic().run()}>
           <Italic />
         </Btn>
-        <Btn label="Strikethrough" active={state.strike} onClick={() => chain().toggleStrike().run()}>
+        <Btn label={t("textEditor.strikethrough")} active={state.strike} onClick={() => chain().toggleStrike().run()}>
           <Strikethrough />
         </Btn>
         <Sep />
-        <Btn label="Heading" active={state.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
+        <Btn label={t("textEditor.heading")} active={state.h2} onClick={() => chain().toggleHeading({ level: 2 }).run()}>
           <Heading2 />
         </Btn>
-        <Btn label="Subheading" active={state.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
+        <Btn label={t("textEditor.subheading")} active={state.h3} onClick={() => chain().toggleHeading({ level: 3 }).run()}>
           <Heading3 />
         </Btn>
         <Sep />
-        <Btn label="Bulleted list" active={state.bullet} onClick={() => chain().toggleBulletList().run()}>
+        <Btn label={t("textEditor.bulletList")} active={state.bullet} onClick={() => chain().toggleBulletList().run()}>
           <List />
         </Btn>
-        <Btn label="Numbered list" active={state.ordered} onClick={() => chain().toggleOrderedList().run()}>
+        <Btn label={t("textEditor.numberedList")} active={state.ordered} onClick={() => chain().toggleOrderedList().run()}>
           <ListOrdered />
         </Btn>
-        <Btn label="Quote" active={state.quote} onClick={() => chain().toggleBlockquote().run()}>
+        <Btn label={t("textEditor.quote")} active={state.quote} onClick={() => chain().toggleBlockquote().run()}>
           <Quote />
         </Btn>
         <Sep />
         {state.link ? (
-          <Btn label="Remove link" active onClick={() => chain().extendMarkRange("link").unsetLink().run()}>
+          <Btn label={t("textEditor.removeLink")} active onClick={() => chain().extendMarkRange("link").unsetLink().run()}>
             <Unlink />
           </Btn>
         ) : (
-          <Btn label="Add link" active={linking !== null} onClick={() => setLinking(linking === null ? "" : null)}>
+          <Btn label={t("textEditor.addLink")} active={linking !== null} onClick={() => setLinking(linking === null ? "" : null)}>
             <Link2 />
           </Btn>
         )}
         <Sep />
-        <Btn label="Undo" disabled={!state.canUndo} onClick={() => chain().undo().run()}>
+        <Btn label={t("common.undo")} disabled={!state.canUndo} onClick={() => chain().undo().run()}>
           <Undo2 />
         </Btn>
-        <Btn label="Redo" disabled={!state.canRedo} onClick={() => chain().redo().run()}>
+        <Btn label={t("textEditor.redo")} disabled={!state.canRedo} onClick={() => chain().redo().run()}>
           <Redo2 />
         </Btn>
       </div>
@@ -185,15 +187,15 @@ function Toolbar({ editor }: { editor: Editor | null }) {
                 editor.commands.focus();
               }
             }}
-            placeholder="Paste or type a link"
-            aria-label="Link address"
+            placeholder={t("textEditor.linkPlaceholder")}
+            aria-label={t("textEditor.linkAddress")}
             className="h-8 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 text-sm outline-none focus-visible:border-accent max-md:text-base"
           />
           <button type="button" onClick={applyLink} className="h-8 rounded-lg px-2.5 text-sm font-medium text-accent hover:bg-ink/5">
-            Apply
+            {t("common.apply")}
           </button>
           <button type="button" onClick={() => setLinking(null)} className="h-8 rounded-lg px-2.5 text-sm text-muted hover:bg-ink/5">
-            Cancel
+            {t("common.cancel")}
           </button>
         </div>
       )}

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -14,6 +15,7 @@ export type EventCity = { id: string; name: string; tripId: string; tripTitle: s
 
 /** "Add event" and "Edit event": title, category, dates and times, city, venue (with a place search), link, price, notes. */
 export function EventDialog({ open, onOpenChange, event, cities, defaults }: { open: boolean; onOpenChange: (o: boolean) => void; event: EventView | null; cities: EventCity[]; defaults?: { cityId?: string | null; date?: string | null } }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [title, setTitle] = useState("");
@@ -69,10 +71,10 @@ export function EventDialog({ open, onOpenChange, event, cities, defaults }: { o
         currency: currency || null,
         notes: notes || null,
       };
-      if (input.price !== null && !Number.isFinite(input.price)) return void toast.error("Price must be a number");
+      if (input.price !== null && !Number.isFinite(input.price)) return void toast.error(tx("events.priceNumber"));
       const res = event ? await updateEvent(event.id, input) : await createEvent(input);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(event ? "Event saved" : "Event added");
+      toast.success(event ? tx("events.eventSaved") : tx("events.eventAdded"));
       onOpenChange(false);
       router.refresh();
     });
@@ -81,25 +83,25 @@ export function EventDialog({ open, onOpenChange, event, cities, defaults }: { o
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={event ? "Edit event" : "Add event"}
+      title={event ? tx("events.editEvent") : tx("events.addEvent")}
       className="sm:max-w-lg"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={pending || !title.trim() || !startDate}>
             {pending ? <Loader2 className="animate-spin" /> : null}
-            {event ? "Save" : "Add event"}
+            {event ? tx("common.save") : tx("events.addEvent")}
           </Button>
         </>
       }
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Title" className="sm:col-span-2">
+        <Field label={tx("events.fieldTitle")} className="sm:col-span-2">
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Kazan Jazz Festival" autoFocus maxLength={200} />
         </Field>
-        <Field label="Category">
+        <Field label={tx("events.category")}>
           <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as EventCategory)}>
             {EVENT_CATEGORIES.map((c) => (
               <option key={c} value={c}>
@@ -108,9 +110,9 @@ export function EventDialog({ open, onOpenChange, event, cities, defaults }: { o
             ))}
           </NativeSelect>
         </Field>
-        <Field label="City">
+        <Field label={tx("events.city")}>
           <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)}>
-            <option value="">No city</option>
+            <option value="">{tx("itinerary.day.noCity")}</option>
             {cities.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} · {c.tripTitle}
@@ -118,20 +120,20 @@ export function EventDialog({ open, onOpenChange, event, cities, defaults }: { o
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Starts">
+        <Field label={tx("events.starts")}>
           <div className="flex gap-2">
-            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label="Start date" />
-            <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} aria-label="Start time" className="w-28" />
+            <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} aria-label={tx("events.startDate")} />
+            <Input type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} aria-label={tx("events.startTime")} className="w-28" />
           </div>
         </Field>
-        <Field label="Ends (optional)">
+        <Field label={tx("events.endsOptional")}>
           <div className="flex gap-2">
-            <Input type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} aria-label="End date" />
-            <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} aria-label="End time" className="w-28" />
+            <Input type="date" value={endDate} min={startDate || undefined} onChange={(e) => setEndDate(e.target.value)} aria-label={tx("events.endDate")} />
+            <Input type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} aria-label={tx("events.endTime")} className="w-28" />
           </div>
         </Field>
-        <Field label="Venue" className="relative sm:col-span-2">
-          <Input value={venue} onChange={(e) => setVenue(e.target.value)} onFocus={() => setVenueOpen(true)} onBlur={() => setTimeout(() => setVenueOpen(false), 150)} placeholder="Search or type a venue" />
+        <Field label={tx("events.venue")} className="relative sm:col-span-2">
+          <Input value={venue} onChange={(e) => setVenue(e.target.value)} onFocus={() => setVenueOpen(true)} onBlur={() => setTimeout(() => setVenueOpen(false), 150)} placeholder={tx("events.venuePlaceholder")} />
           {venueOpen && results.length ? (
             <ul className="absolute inset-x-0 top-full z-10 mt-1 max-h-56 overflow-y-auto rounded-[10px] border border-border bg-surface p-1 shadow-lg">
               {results.slice(0, 6).map((r) => (
@@ -152,16 +154,16 @@ export function EventDialog({ open, onOpenChange, event, cities, defaults }: { o
             </ul>
           ) : null}
         </Field>
-        <Field label="Link" className="sm:col-span-2">
+        <Field label={tx("events.link")} className="sm:col-span-2">
           <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" inputMode="url" />
         </Field>
-        <Field label="Price (optional)">
+        <Field label={tx("events.priceOptional")}>
           <Input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="0" />
         </Field>
-        <Field label="Currency">
+        <Field label={tx("events.currency")}>
           <Input value={currency} onChange={(e) => setCurrency(e.target.value.toUpperCase().slice(0, 3))} placeholder="RUB" maxLength={3} />
         </Field>
-        <Field label="Notes" className="sm:col-span-2">
+        <Field label={tx("events.notes")} className="sm:col-span-2">
           <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
         </Field>
       </div>

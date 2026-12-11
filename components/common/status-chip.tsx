@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { CircleCheck, CircleDashed, Heart, Navigation, Plane, Sparkles, Star, Compass, FlaskConical } from "lucide-react";
 import { GEO_STATUS_META, PLACE_STATUS_META, TRIP_STATUS_META } from "@/lib/status";
 import type { DisplayStatus, PlaceStatus, TripStatus } from "@/lib/types";
@@ -36,7 +37,8 @@ function Chip({
 
 /** "Sample": a trip from Settings → Data → Sample data, kept out of stats, recap, share links and enrichment. */
 export function SampleChip(props: Props) {
-  return <Chip label="Sample" color="var(--muted)" soft="var(--surface-2)" Icon={FlaskConical} {...props} />;
+  const t = useTranslations();
+  return <Chip label={t("settings.sampleFields.chip")} color="var(--muted)" soft="var(--surface-2)" Icon={FlaskConical} {...props} />;
 }
 
 export function GeoStatusChip({ status, ...props }: Props & { status: DisplayStatus | "dream" }) {

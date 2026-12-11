@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
@@ -26,7 +27,7 @@ import { EventsSection } from "@/components/events/events-section";
 import { HolidayStrip } from "@/components/events/holiday-strip";
 import { loadEvents, syncTripHolidays } from "@/lib/server/events";
 
-export const metadata: Metadata = { title: "Trip" };
+export const metadata: Metadata = { get title() { return tr("common.trip"); } };
 
 type Query = Awaited<PageProps<"/trips/[id]">["searchParams"]>;
 

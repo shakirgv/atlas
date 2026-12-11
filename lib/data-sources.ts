@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Open data bundled with Atlas, and the outside services it reads, with their licenses: listed in
  * Settings → About → Data sources. Add a row whenever a dataset is bundled.
@@ -18,7 +19,7 @@ export type DataSource = {
 
 export const DATA_SOURCES: DataSource[] = [
   {
-    name: "Airports",
+    get name() { return tr("bookings.flights.statAirports"); },
     use: "Airport search, codes, cities, coordinates and time zones for bookings and the flight log",
     by: "mwgg/Airports",
     license: "MIT",
@@ -28,7 +29,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "bundled",
   },
   {
-    name: "Airlines",
+    get name() { return tr("bookings.flights.statAirlines"); },
     use: "Airline names and codes in the flight log. Kept as its own file; no logos or trademarks are shown",
     by: "OpenFlights.org contributors",
     license: "Open Database License (ODbL) 1.0",
@@ -38,7 +39,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "bundled",
   },
   {
-    name: "UNESCO World Heritage sites",
+    get name() { return tr("settings.about.sources.unescoSites.name"); },
     use: "The UNESCO collection in Stats → Collections: name, country, coordinates, type (cultural, natural, mixed), inscription year and area. A snapshot, rebuilt by scripts/gen-collections.mjs; its date is in data/collections.meta.json",
     by: "Wikidata contributors",
     license: "CC0 1.0",
@@ -48,7 +49,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "bundled",
   },
   {
-    name: "Capitals",
+    get name() { return tr("settings.about.sources.capitals.name"); },
     use: "The Capitals collection in Stats → Collections: each sovereign country's current capital with its coordinates. A snapshot, rebuilt by scripts/gen-collections.mjs",
     by: "Wikidata contributors",
     license: "CC0 1.0",
@@ -58,7 +59,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "bundled",
   },
   {
-    name: "Countries",
+    get name() { return tr("common.countries"); },
     use: "Country names, codes, capitals, currencies and languages",
     by: "mledoze/countries (world-countries)",
     license: "Open Database License (ODbL) 1.0",
@@ -68,7 +69,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "bundled",
   },
   {
-    name: "Country shapes",
+    get name() { return tr("settings.about.sources.countryShapes.name"); },
     use: "Country outlines on the maps",
     by: "Natural Earth, via world-atlas",
     license: "Public domain",
@@ -77,7 +78,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "bundled",
   },
   {
-    name: "Visa suggestions",
+    get name() { return tr("settings.about.sources.visaSuggestions.name"); },
     use: "Unverified visa hints by passport",
     by: "Ilya Ilyankou (passport-index-dataset)",
     license: "MIT",
@@ -87,7 +88,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "bundled",
   },
   {
-    name: "Map tiles",
+    get name() { return tr("settings.about.sources.mapTiles.name"); },
     use: "Base maps and labels",
     by: "TomTom",
     license: "TomTom terms of use",
@@ -96,7 +97,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "service",
   },
   {
-    name: "Public holidays",
+    get name() { return tr("settings.about.sources.holidays.name"); },
     use: "Holidays in the Events section",
     by: "Nager.Date",
     license: "MIT",
@@ -105,7 +106,7 @@ export const DATA_SOURCES: DataSource[] = [
     kind: "service",
   },
   {
-    name: "Dish suggestions",
+    get name() { return tr("settings.about.sources.dishSuggestions.name"); },
     use: "“Suggest dishes with AI” in the Food log: a country's iconic dishes, written by Claude on your own API key, labeled AI suggestions and saved only after you confirm. Not checked by anyone",
     by: "Anthropic (Claude)",
     license: "Anthropic Commercial Terms of Service",

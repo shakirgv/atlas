@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** The structured "How do I get here" leg of a country stop. Pure: server, browser and tests. */
 import { shiftIso } from "@/lib/dates";
 import type { TripCountryOutput } from "@/lib/validation";
@@ -23,7 +24,7 @@ export function legBooking(leg: LegFields, ctx: { tripId: string; tripCountryId:
     trip_country_id: ctx.tripCountryId,
     ...(ctx.cityId ? { city_id: ctx.cityId } : {}),
     type: (BOOKABLE as readonly string[]).includes(leg.transport_mode ?? "") ? (leg.transport_mode as (typeof BOOKABLE)[number]) : ("other" as const),
-    title: (code ? `${code} · ${route}` : route) || `To ${ctx.countryName}`,
+    title: (code ? `${code} · ${route}` : route) || tr("cash.history.to", { wallet: ctx.countryName }),
     from_label: leg.transport_from,
     to_label: leg.transport_to ?? ctx.countryName,
     start_at: at(leg.transport_depart_time, date),

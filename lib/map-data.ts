@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import "server-only";
 import { autoGeoStatus } from "@/lib/status";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ export async function loadMapData(supabase: ServerSupabase, scope: Scope) {
   const cityName = (id: string | null) => cityRows.find((c) => c.id === id)?.name ?? null;
 
   const st = scope.settings;
-  const home: LegHome | null = st?.home_lat != null && st?.home_lng != null ? { name: st.home_city ?? "Home", lat: st.home_lat, lng: st.home_lng } : null;
+  const home: LegHome | null = st?.home_lat != null && st?.home_lng != null ? { name: st.home_city ?? tr("nav.home"), lat: st.home_lat, lng: st.home_lng } : null;
 
   const trips: MapTrip[] = scope.trips.map((t) => {
     const own = all.filter((c) => c.trip_id === t.id);

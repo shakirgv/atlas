@@ -1,9 +1,11 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { Plus, Sun } from "lucide-react";
 import type { TodayAllowance } from "@/lib/budget";
 import { EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
 import type { ExpenseCategory } from "@/lib/types";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/shell/workspace";
 
@@ -14,25 +16,26 @@ export type TodayItem = { id: string; title: string | null; category: string; am
  * and today's spending so far. Shown on the Budget overview and the dashboard while a trip is on.
  */
 export function TodayCard({ today, items, currency, tripId, tripCountryId, compact }: { today: TodayAllowance; items: TodayItem[]; currency: string; tripId: string | null; tripCountryId?: string | null; compact?: boolean }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const over = today.left < 0;
   const share = today.allowance > 0 ? Math.min(1, today.spentToday / today.allowance) : 1;
   return (
-    <section className={cn("flex flex-col gap-3", compact ? "rounded-xl bg-surface-2 p-3" : "card p-5 lg:col-span-12")} aria-label="Today">
+    <section className={cn("flex flex-col gap-3", compact ? "rounded-xl bg-surface-2 p-3" : "card p-5 lg:col-span-12")} aria-label={t("budget.timeline.today")}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="flex items-center gap-1.5 text-sm text-muted">
-            <Sun className="size-4" /> Today
+            <Sun className="size-4" /> {t("budget.timeline.today")}
           </p>
           <p className={cn("num font-display font-semibold", compact ? "text-lg" : "text-2xl", over && "text-danger")}>
-            {over ? `${formatMoney(-today.left, currency)} over` : `${formatMoney(today.left, currency)} left`}
+            {over ? t("budget.capsCard.over", { amount: formatMoney(-today.left, currency) }) : t("budget.today.left", { amount: formatMoney(today.left, currency) })}
           </p>
           <p className="num text-xs text-muted">
-            of {formatMoney(today.allowance, currency)} for today · {pluralize(today.daysLeft, "day")} left
+            of {formatMoney(today.allowance, currency)} for today · {tr("units.days", { count: today.daysLeft })} left
           </p>
         </div>
         <Button size="sm" variant="secondary" onClick={() => ws.openQuickAdd({ kind: "expense", tripId: tripId ?? undefined, tripCountryId: tripCountryId ?? undefined })}>
-          <Plus /> Add
+          <Plus /> {t("common.add")}
         </Button>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-ink/8" aria-hidden>
@@ -40,7 +43,7 @@ export function TodayCard({ today, items, currency, tripId, tripCountryId, compa
       </div>
       {today.carryOver !== 0 && (
         <p className={cn("num text-xs", today.carryOver > 0 ? "text-success" : "text-danger")}>
-          {today.carryOver > 0 ? `${formatMoney(today.carryOver, currency)} left over from yesterday, spread across the days left` : `${formatMoney(-today.carryOver, currency)} over yesterday, taken from the days left`}
+          {today.carryOver > 0 ? t("budget.today.carryPlus", { amount: formatMoney(today.carryOver, currency) }) : t("budget.today.carryMinus", { amount: formatMoney(-today.carryOver, currency) })}
         </p>
       )}
       {items.length > 0 ? (
@@ -55,7 +58,7 @@ export function TodayCard({ today, items, currency, tripId, tripCountryId, compa
           {items.length > (compact ? 3 : 8) && <li className="text-xs text-muted">+{items.length - (compact ? 3 : 8)} more</li>}
         </ul>
       ) : (
-        <p className="text-xs text-muted">Nothing spent today yet.</p>
+        <p className="text-xs text-muted">{t("budget.today.nothingYet")}</p>
       )}
     </section>
   );

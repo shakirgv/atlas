@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Copy, Download, LockKeyhole, Printer } from "lucide-react";
@@ -22,6 +23,7 @@ function CodeField({ value, onChange, id }: { value: string; onChange: (v: strin
 
 /** Shown once after setup or regeneration: copy, download or print, and "I saved them" before closing. */
 function CodesDialog({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+  const t = useTranslations();
   const [saved, setSaved] = useState(false);
   const text = `Atlas recovery codes\nEach code works once, in place of the authenticator app's code.\n\n${codes.join("\n")}\n`;
   const download = () => {
@@ -45,11 +47,11 @@ function CodesDialog({ codes, onDone }: { codes: string[]; onDone: () => void })
       open
       dismissible={false}
       onOpenChange={() => saved && onDone()}
-      title="Save your recovery codes"
-      description="If you lose your phone, each code signs you in once instead of the app's code. They are shown only now."
+      title={t("settings.securityFields.saveCodesTitle")}
+      description={t("settings.securityFields.saveCodesBody")}
       footer={
         <Button onClick={onDone} disabled={!saved}>
-          Done
+          {t("common.done")}
         </Button>
       }
     >
@@ -60,18 +62,18 @@ function CodesDialog({ codes, onDone }: { codes: string[]; onDone: () => void })
           ))}
         </ul>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard.writeText(codes.join("\n")).then(() => toast.success("Copied"))}>
-            <Copy /> Copy
+          <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard.writeText(codes.join("\n")).then(() => toast.success(t("common.copied")))}>
+            <Copy /> {t("common.copy")}
           </Button>
           <Button variant="secondary" size="sm" onClick={download}>
-            <Download /> Download .txt
+            <Download /> {t("settings.securityFields.downloadTxt")}
           </Button>
           <Button variant="secondary" size="sm" onClick={print}>
-            <Printer /> Print
+            <Printer /> {t("common.print")}
           </Button>
         </div>
         <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={saved} onCheckedChange={(v) => setSaved(v === true)} /> I saved them somewhere safe
+          <Checkbox checked={saved} onCheckedChange={(v) => setSaved(v === true)} /> {t("settings.securityFields.savedThem")}
         </label>
       </div>
     </ResponsiveDialog>
@@ -79,6 +81,7 @@ function CodesDialog({ codes, onDone }: { codes: string[]; onDone: () => void })
 }
 
 function TwoFactor({ enabled }: { enabled: boolean }) {
+  const t = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [enroll, setEnroll] = useState<{ factorId: string; qr: string; secret: string } | null>(null);
@@ -107,7 +110,7 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
       const res = await confirmMfaEnroll(enroll.factorId, code);
       if (!res.ok) return void toast.error(res.error);
       setEnroll(null);
-      toast.success("Two-factor login is on");
+      toast.success(t("settings.security.mfaOn"));
       if (res.data.codes.length) setCodes(res.data.codes);
       router.refresh();
     });
@@ -119,7 +122,7 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
       if (!res.ok) return void toast.error(res.error);
       setDisabling(false);
       setCode("");
-      toast.success("Two-factor login is off");
+      toast.success(t("settings.security.mfaOff"));
       router.refresh();
     });
   };
@@ -137,35 +140,35 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
 
   return (
     <>
-      <SettingRow id="s-authenticator" label="Authenticator app" hint={enabled ? "Signing in asks for a code from your app. Even with your password, nobody can reach your data without it." : "Ask for a code from an authenticator app when signing in, so a leaked password isn't enough."}>
-        {enabled ? <StatusChip tone="ok">Enabled ✓</StatusChip> : <StatusChip>Off</StatusChip>}
+      <SettingRow id="s-authenticator" label={t("settings.security.authenticator")} hint={enabled ? t("settings.security.onDescription") : t("settings.security.offDescription")}>
+        {enabled ? <StatusChip tone="ok">{t("settings.securityFields.enabled")}</StatusChip> : <StatusChip>{t("common.off")}</StatusChip>}
         {enabled ? (
           <Button variant="secondary" size="sm" onClick={() => (setCode(""), setDisabling(true))}>
-            Turn off
+            {t("settings.security.turnOff")}
           </Button>
         ) : (
           <Button size="sm" onClick={begin} disabled={pending}>
-            Set up
+            {t("settings.security.setUp")}
           </Button>
         )}
       </SettingRow>
       {enabled ? (
         <SettingRow
           id="s-recovery-codes"
-          label="Recovery codes"
+          label={t("settings.securityFields.recoveryCodes")}
           hint={
             !status
-              ? "Checking…"
+              ? t("dashboard.headsUp.checking")
               : !status.available
-                ? "Recovery codes need SUPABASE_SERVICE_ROLE_KEY on the server."
+                ? t("settings.securityFields.recoveryUnavailable")
                 : status.ready
                   ? `${status.left} of ${status.total} codes left. Each signs you in once if you lose your phone.`
                   : "None yet. Regenerate them with a code from your app (if the app was set up before recovery codes existed, turn two-factor off and on again)."
           }
         >
-          {status?.ready ? <StatusChip tone={status.left <= 2 ? "warn" : "ok"}>{status.left} left</StatusChip> : null}
+          {status?.ready ? <StatusChip tone={status.left <= 2 ? "warn" : "ok"}>{t("budget.today.left", { amount: status.left })}</StatusChip> : null}
           <Button variant="secondary" size="sm" disabled={!status?.available} onClick={() => (setCode(""), setRegenerating(true))}>
-            Regenerate
+            {t("settings.securityFields.regenerate")}
           </Button>
         </SettingRow>
       ) : null}
@@ -174,21 +177,21 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && setEnroll(null)}
-          title="Set up your authenticator"
-          description="Scan this with your app, then type the code it shows."
+          title={t("settings.security.setUpTitle")}
+          description={t("settings.security.setUpDescription")}
           footer={
             <SubmitButton form="mfa-enroll" pending={pending} disabled={code.length !== 6}>
-              Turn on
+              {t("settings.security.turnOn")}
             </SubmitButton>
           }
         >
           <form id="mfa-enroll" onSubmit={confirm} className="flex flex-col items-center gap-4 pb-2">
-            <img src={enroll.qr} alt="QR code for your authenticator app" className="size-48 rounded-xl bg-white p-2" />
+            <img src={enroll.qr} alt={t("settings.security.qrAlt")} className="size-48 rounded-xl bg-white p-2" />
             <div className="w-full text-center">
               <p className="text-xs text-muted">Can&apos;t scan it? Enter this key:</p>
               <p className="mt-0.5 break-all font-mono text-sm">{enroll.secret}</p>
             </div>
-            <Field label="6-digit code" htmlFor="mfa-new" className="w-full">
+            <Field label={t("auth.mfa.codeLabel")} htmlFor="mfa-new" className="w-full">
               <CodeField id="mfa-new" value={code} onChange={setCode} />
             </Field>
           </form>
@@ -198,16 +201,16 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
         <ResponsiveDialog
           open
           onOpenChange={setDisabling}
-          title="Turn off two-factor login?"
-          description="Enter a current code to confirm. Your recovery codes stop working too."
+          title={t("settings.security.turnOffTitle")}
+          description={t("settings.securityFields.turnOffConfirm")}
           footer={
             <SubmitButton form="mfa-off" pending={pending} disabled={code.length !== 6}>
-              Turn off
+              {t("settings.security.turnOff")}
             </SubmitButton>
           }
         >
           <form id="mfa-off" onSubmit={disable} className="pb-2">
-            <Field label="6-digit code" htmlFor="mfa-current">
+            <Field label={t("auth.mfa.codeLabel")} htmlFor="mfa-current">
               <CodeField id="mfa-current" value={code} onChange={setCode} />
             </Field>
           </form>
@@ -217,16 +220,16 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
         <ResponsiveDialog
           open
           onOpenChange={setRegenerating}
-          title="Regenerate recovery codes?"
-          description="Confirm with a current code from your app. Every old recovery code stops working."
+          title={t("settings.securityFields.regenerateTitle")}
+          description={t("settings.securityFields.regenerateBody")}
           footer={
             <SubmitButton form="mfa-regen" pending={pending} disabled={code.length !== 6}>
-              Regenerate
+              {t("settings.securityFields.regenerate")}
             </SubmitButton>
           }
         >
           <form id="mfa-regen" onSubmit={regenerate} className="pb-2">
-            <Field label="6-digit code" htmlFor="mfa-regen-code">
+            <Field label={t("auth.mfa.codeLabel")} htmlFor="mfa-regen-code">
               <CodeField id="mfa-regen-code" value={code} onChange={setCode} />
             </Field>
           </form>
@@ -238,6 +241,7 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
 }
 
 function PinDialog({ hasPin, onOpenChange }: { hasPin: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [password, setPassword] = useState("");
@@ -251,7 +255,7 @@ function PinDialog({ hasPin, onOpenChange }: { hasPin: boolean; onOpenChange: (o
     start(async () => {
       const res = await setVaultPin({ password, pin });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(hasPin ? "PIN changed" : "PIN set. Sensitive documents are locked.");
+      toast.success(hasPin ? t("settings.security.pinChanged") : t("settings.security.pinSet"));
       onOpenChange(false);
       router.refresh();
     });
@@ -261,23 +265,23 @@ function PinDialog({ hasPin, onOpenChange }: { hasPin: boolean; onOpenChange: (o
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title={hasPin ? "Change your PIN" : "Set a PIN"}
-      description="Your password confirms it's you. Forgotten your PIN? Set a new one here."
+      title={hasPin ? t("settings.security.changePinTitle") : t("settings.security.setPin")}
+      description={t("settings.security.pinDescription")}
       footer={
         <SubmitButton form="pin-form" pending={pending} disabled={!valid}>
-          Save PIN
+          {t("settings.security.savePin")}
         </SubmitButton>
       }
     >
       <form id="pin-form" onSubmit={save} className="flex flex-col gap-4 pb-2">
-        <Field label="Account password" htmlFor="pin-password">
+        <Field label={t("settings.security.accountPassword")} htmlFor="pin-password">
           <Input id="pin-password" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="New PIN (4 to 8 digits)" htmlFor="pin-new">
+          <Field label={t("settings.security.newPin")} htmlFor="pin-new">
             <Input id="pin-new" type="password" inputMode="numeric" autoComplete="new-password" value={pin} onChange={(e) => setPin(digits(e.target.value))} />
           </Field>
-          <Field label="Repeat PIN" htmlFor="pin-again" error={again && pin !== again ? "Doesn't match" : undefined}>
+          <Field label={t("settings.security.repeatPin")} htmlFor="pin-again" error={again && pin !== again ? t("settings.security.noMatch") : undefined}>
             <Input id="pin-again" type="password" inputMode="numeric" autoComplete="new-password" value={again} onChange={(e) => setAgain(digits(e.target.value))} />
           </Field>
         </div>
@@ -287,6 +291,7 @@ function PinDialog({ hasPin, onOpenChange }: { hasPin: boolean; onOpenChange: (o
 }
 
 function RemovePinDialog({ onOpenChange }: { onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [password, setPassword] = useState("");
@@ -295,7 +300,7 @@ function RemovePinDialog({ onOpenChange }: { onOpenChange: (o: boolean) => void 
     start(async () => {
       const res = await removeVaultPin({ password });
       if (!res.ok) return void toast.error(res.error);
-      toast.success("PIN removed. Documents are no longer locked.");
+      toast.success(t("settings.security.pinRemoved"));
       onOpenChange(false);
       router.refresh();
     });
@@ -304,16 +309,16 @@ function RemovePinDialog({ onOpenChange }: { onOpenChange: (o: boolean) => void 
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title="Remove your PIN?"
-      description="Sensitive documents will open without a PIN."
+      title={t("settings.security.removePinTitle")}
+      description={t("settings.security.removePinBody")}
       footer={
         <SubmitButton form="pin-remove" pending={pending} disabled={!password}>
-          Remove PIN
+          {t("settings.security.removePin")}
         </SubmitButton>
       }
     >
       <form id="pin-remove" onSubmit={save} className="pb-2">
-        <Field label="Account password" htmlFor="pin-remove-password">
+        <Field label={t("settings.security.accountPassword")} htmlFor="pin-remove-password">
           <Input id="pin-remove-password" type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
       </form>
@@ -322,6 +327,7 @@ function RemovePinDialog({ onOpenChange }: { onOpenChange: (o: boolean) => void 
 }
 
 function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -352,22 +358,22 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
     <>
       <SettingRow
         id="s-pin"
-        label="PIN for sensitive documents"
-        hint={hasPin ? "Passport, ID, visa, residence permit, driving licence, student ID, bank statement, insurance and vaccination documents need the PIN to open, and any other document you mark as sensitive." : "Set a PIN to lock your passport, visas, ID and insurance, even when your phone is unlocked."}
+        label={tx("settings.security.pinSectionTitle")}
+        hint={hasPin ? tx("settings.security.pinOnHint") : tx("settings.security.pinOffHint")}
       >
-        {hasPin ? <StatusChip tone="ok">On ✓</StatusChip> : <StatusChip tone="warn">Off</StatusChip>}
+        {hasPin ? <StatusChip tone="ok">On ✓</StatusChip> : <StatusChip tone="warn">{tx("common.off")}</StatusChip>}
         <Button size="sm" variant={hasPin ? "secondary" : "primary"} onClick={() => setEditing(true)}>
-          {hasPin ? "Change PIN" : "Set a PIN"}
+          {hasPin ? tx("settings.security.changePin") : tx("settings.security.setPin")}
         </Button>
         {hasPin && (
           <Button size="sm" variant="ghost" onClick={() => setRemoving(true)}>
-            Remove
+            {tx("common.remove")}
           </Button>
         )}
       </SettingRow>
       {hasPin && (
         <>
-          <SettingRow id="s-lock-after" label="Lock again after" htmlFor="lock-timeout" hint="Without activity. The vault also locks when you tap Lock now, and after 5 wrong PINs for 5 minutes, then 15, then an hour.">
+          <SettingRow id="s-lock-after" label={tx("settings.security.lockAfter")} htmlFor="lock-timeout" hint={tx("settings.security.lockAfterHint")}>
             <NativeSelect id="lock-timeout" value={String(minutes)} className={SELECT_W} onChange={(e) => saveTimeout(Number(e.target.value), minutes)}>
               {[...LOCK_TIMEOUTS, ...((LOCK_TIMEOUTS as readonly number[]).includes(minutes) ? [] : [minutes])].map((m) => (
                 <option key={m} value={m}>
@@ -376,7 +382,7 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
               ))}
             </NativeSelect>
           </SettingRow>
-          <SettingRow label="Lock when this tab is hidden" hint="This browser only.">
+          <SettingRow label={tx("settings.security.lockOnHidden")} hint={tx("settings.securityFields.thisBrowserOnly")}>
             <Switch
               checked={hideLock}
               onCheckedChange={(v) => {
@@ -387,7 +393,7 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
                   localStorage.setItem(LOCK_ON_HIDE_KEY, v ? "0" : "1");
                 });
               }}
-              aria-label="Lock when this tab is hidden"
+              aria-label={tx("settings.security.lockOnHidden")}
             />
           </SettingRow>
         </>
@@ -400,12 +406,13 @@ function PinVault({ hasPin, timeout }: { hasPin: boolean; timeout: number }) {
 
 /** Settings → Security. */
 export function SecuritySection({ mfaEnabled, hasPin, timeout }: { mfaEnabled: boolean; hasPin: boolean; timeout: number }) {
+  const t = useTranslations();
   return (
-    <SettingsSection id="security" icon={LockKeyhole} title="Security" description="Protects your data even if your password leaks or your phone is unlocked." status={mfaEnabled ? <StatusChip tone="ok">Two-factor on</StatusChip> : <StatusChip tone="warn">Two-factor off</StatusChip>}>
+    <SettingsSection id="security" icon={LockKeyhole} title={t("settings.securityTitle")} description={t("settings.securityDescription")} status={mfaEnabled ? <StatusChip tone="ok">{t("settings.securityFields.twoFactorOn")}</StatusChip> : <StatusChip tone="warn">{t("settings.securityFields.twoFactorOff")}</StatusChip>}>
       <div data-testid="security-section" className="contents">
-        <SettingsSubheading first>Sign-in</SettingsSubheading>
+        <SettingsSubheading first>{t("settings.securityFields.signIn")}</SettingsSubheading>
         <TwoFactor enabled={mfaEnabled} />
-        <SettingsSubheading>Document PIN</SettingsSubheading>
+        <SettingsSubheading>{t("settings.securityFields.documentPin")}</SettingsSubheading>
         <PinVault hasPin={hasPin} timeout={timeout} />
       </div>
     </SettingsSection>

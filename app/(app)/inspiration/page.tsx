@@ -1,3 +1,5 @@
+import { getTranslations } from "next-intl/server";
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { DatabaseZap } from "lucide-react";
 import { getScope } from "@/lib/scope";
@@ -9,7 +11,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { InspirationBoard } from "@/components/inspiration/inspiration-board";
 
-export const metadata: Metadata = { title: "Inspiration" };
+export const metadata: Metadata = { get title() { return tr("inspiration.title"); } };
 
 /** Saving reads the link (up to 10 s) and AI extraction can take a while longer. */
 export const maxDuration = 60;
@@ -17,6 +19,7 @@ export const maxDuration = 60;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : null);
 
 export default async function InspirationPage({ searchParams }: PageProps<"/inspiration">) {
+  const tx = await getTranslations();
   const query = await searchParams;
   const { supabase, scope } = await getScope();
   const [data, cities, places, ai] = await Promise.all([
@@ -28,8 +31,8 @@ export default async function InspirationPage({ searchParams }: PageProps<"/insp
   if (data.missing) {
     return (
       <>
-        <PageHeader title="Inspiration" />
-        <EmptyState icon={DatabaseZap} title="One more SQL step" description={MIGRATION_031} />
+        <PageHeader title={tx("inspiration.title")} />
+        <EmptyState icon={DatabaseZap} title={tx("inspiration.migrationTitle")} description={MIGRATION_031} />
       </>
     );
   }

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import type { ParsedReceipt } from "@/lib/receipt-parse";
 
 const MAX_SIDE = 1600;
@@ -35,9 +36,9 @@ export async function scanReceipt(file: File): Promise<{ ok: true; receipt: Pars
     const image = await receiptImage(file);
     const res = await fetch("/api/budget/receipt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(image) });
     const json = (await res.json()) as { receipt?: ParsedReceipt; error?: string };
-    if (!res.ok || !json.receipt) return { ok: false, error: json.error ?? "Couldn't read that receipt. Fill in the form by hand." };
+    if (!res.ok || !json.receipt) return { ok: false, error: json.error ?? tr("budget.receiptScan.failed") };
     return { ok: true, receipt: json.receipt };
   } catch {
-    return { ok: false, error: "Couldn't read that receipt. Fill in the form by hand." };
+    return { ok: false, error: tr("budget.receiptScan.failed") };
   }
 }

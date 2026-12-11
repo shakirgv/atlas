@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { useStoredValue } from "./use-device";
 import { languageName, speechTag } from "./catalog";
@@ -66,7 +67,7 @@ export function isWindows() {
 export function missingVoiceHint(code: string) {
   const name = languageName(code);
   return isWindows()
-    ? `Install the ${name} speech pack in Windows Settings → Time & language → Speech, then reload.`
+    ? tr("language.speechPack", { language: name })
     : `No ${name} voice on this device. Add a ${name} text-to-speech voice in your system's language or accessibility settings, then reload.`;
 }
 

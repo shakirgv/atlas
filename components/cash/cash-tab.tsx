@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Archive, ArchiveRestore, ArrowDownUp, Banknote, ChevronDown, CircleAlert, CreditCard, Hand, Landmark, MoreHorizontal, Pencil, Plus, Receipt, Scale, ShoppingBag, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +11,6 @@ import { cashNeeds, cashPlan, type TripSpan } from "@/lib/budget";
 import { balanceSeries, cardPayments, CASH_TX_META, costOverMid, costSentence, walletHistory, type CashData, type TripCurrencies, type WalletView } from "@/lib/cash";
 import { fmtDate } from "@/lib/dates";
 import { formatMoney, type FxRates } from "@/lib/money";
-import { pluralize } from "@/lib/plural";
 import type { CashTransaction, CashTxType, Expense } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
@@ -23,11 +24,11 @@ import { EntryDialog, ExchangeDialog, WalletDialog, WithdrawDialog, type TripOpt
 const signed = (n: number, currency: string) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${formatMoney(Math.abs(n), currency)}`;
 
 const FILTERS: { value: string; label: string; types: CashTxType[] }[] = [
-  { value: "withdrawal", label: "Withdrawals", types: ["withdrawal"] },
-  { value: "exchange", label: "Exchanges", types: ["exchange_in", "exchange_out"] },
-  { value: "spend", label: "Spending", types: ["spend"] },
-  { value: "received", label: "Received", types: ["received"] },
-  { value: "adjustment", label: "Adjustments", types: ["adjustment"] },
+  { value: "withdrawal", get label() { return tr("cash.filters.withdrawals"); }, types: ["withdrawal"] },
+  { value: "exchange", get label() { return tr("cash.filters.exchanges"); }, types: ["exchange_in", "exchange_out"] },
+  { value: "spend", get label() { return tr("cash.filters.spending"); }, types: ["spend"] },
+  { value: "received", get label() { return tr("cash.txType.received"); }, types: ["received"] },
+  { value: "adjustment", get label() { return tr("cash.filters.adjustments"); }, types: ["adjustment"] },
 ];
 
 const DELETE_NOTE: Record<CashTxType, string> = {
@@ -57,6 +58,7 @@ function Sparkline({ points, className }: { points: { date: string; balance: num
 }
 
 function TxRow({ tx, currency, balanceAfter, counterpart, expense }: { tx: CashTransaction; currency: string; balanceAfter: number; counterpart: string | null; expense: Expense | null }) {
+  const t = useTranslations();
   const confirm = useConfirm();
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState(String(Math.abs(Number(tx.amount))));
@@ -92,14 +94,14 @@ function TxRow({ tx, currency, balanceAfter, counterpart, expense }: { tx: CashT
     return (
       <li className="py-2.5">
         <form onSubmit={save} className="flex flex-wrap items-center gap-2">
-          <Input aria-label={`Amount in ${currency}`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-28" autoFocus />
-          <Input aria-label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" />
-          <Input aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note" className="min-w-32 flex-1" />
+          <Input aria-label={t("common.amountIn", { currency })} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="w-28" autoFocus />
+          <Input aria-label={t("budget.expenseForm.date")} type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-40" />
+          <Input aria-label={t("budget.expenseForm.note")} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("budget.expenseForm.note")} className="min-w-32 flex-1" />
           <Button type="submit" size="sm" disabled={pending}>
-            Save
+            {t("common.save")}
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
         </form>
       </li>
@@ -126,35 +128,35 @@ function TxRow({ tx, currency, balanceAfter, counterpart, expense }: { tx: CashT
         <span className={cn("num text-[11px] text-muted", balanceAfter < 0 && "text-danger")}>= {formatMoney(balanceAfter, currency)}</span>
       </span>
       <DropdownMenu>
-        <DropdownMenuTrigger className="-my-1 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Transaction actions">
+        <DropdownMenuTrigger className="-my-1 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={t("cash.transactionActions")}>
           <MoreHorizontal className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem onSelect={() => setEditing(true)}>
-            <Pencil /> Edit
+            <Pencil /> {t("common.edit")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             destructive
             onSelect={async () => {
-              if (!(await confirm({ title: "Delete this transaction?", description: DELETE_NOTE[type], confirmLabel: "Delete" }))) return;
+              if (!(await confirm({ title: t("cash.deleteTransaction"), description: DELETE_NOTE[type], confirmLabel: t("budget.quickSpend.delete") }))) return;
               start(async () => {
                 const res = await deleteCashTransaction(tx.id);
                 if (!res.ok) return void toast.error(res.error);
-                toast.success("Transaction deleted", {
+                toast.success(t("cash.history.deleted"), {
                   action: {
-                    label: "Undo",
+                    label: t("cash.wallets.undo"),
                     onClick: () =>
                       void restoreCashTransactions(res.data).then((r) => {
                         if (!r.ok) toast.error(r.error);
-                        else toast.success("Transaction restored");
+                        else toast.success(t("cash.history.restored"));
                       }),
                   },
                 });
               });
             }}
           >
-            <Trash2 /> Delete
+            <Trash2 /> {t("budget.quickSpend.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -165,6 +167,7 @@ function TxRow({ tx, currency, balanceAfter, counterpart, expense }: { tx: CashT
 type Action = "withdraw" | "exchange" | "received" | "adjustment" | "edit";
 
 function WalletCard({ wallet, wallets, expenses, baseCurrency, onAction, onSpend, startOpen }: { wallet: WalletView; wallets: WalletView[]; expenses: Expense[]; baseCurrency: string; onAction: (a: Action) => void; onSpend?: () => void; startOpen?: boolean }) {
+  const tl = useTranslations();
   const confirm = useConfirm();
   const [open, setOpen] = useState(Boolean(startOpen));
   const [filter, setFilter] = useState("all");
@@ -177,66 +180,66 @@ function WalletCard({ wallet, wallets, expenses, baseCurrency, onAction, onSpend
   const allTx = wallets.flatMap((w) => w.transactions.map((t) => ({ t, currency: w.currency })));
   const counterpart = (tx: CashTransaction) => (tx.linked_transaction_id ? (allTx.find((x) => x.t.id === tx.linked_transaction_id)?.currency ?? tx.counter_currency) : null);
   const actions: { label: string; icon: typeof Landmark; run: () => void }[] = [
-    { label: "Withdraw", icon: Landmark, run: () => onAction("withdraw") },
-    { label: "Exchange", icon: ArrowDownUp, run: () => onAction("exchange") },
-    ...(onSpend ? [{ label: "Spend", icon: ShoppingBag, run: onSpend }] : []),
-    { label: "Received", icon: Hand, run: () => onAction("received") },
-    { label: "Adjust", icon: Scale, run: () => onAction("adjustment") },
+    { label: tl("cash.withdraw"), icon: Landmark, run: () => onAction("withdraw") },
+    { label: tl("cash.exchange"), icon: ArrowDownUp, run: () => onAction("exchange") },
+    ...(onSpend ? [{ label: tl("cash.txType.spend"), icon: ShoppingBag, run: onSpend }] : []),
+    { label: tl("cash.txType.received"), icon: Hand, run: () => onAction("received") },
+    { label: tl("cash.adjust"), icon: Scale, run: () => onAction("adjustment") },
   ];
 
   return (
-    <section className="card flex min-w-0 flex-col gap-3 p-5" aria-label={`${wallet.currency} wallet`}>
+    <section className="card flex min-w-0 flex-col gap-3 p-5" aria-label={tl("cash.walletName", { currency: wallet.currency })}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="eyebrow truncate">{wallet.label ?? `${wallet.currency} cash`}</p>
+          <p className="eyebrow truncate">{wallet.label ?? tl("cash.currencyCash", { currency: wallet.currency })}</p>
           <p className={cn("num mt-1 font-display text-[32px] font-semibold leading-none", wallet.balance < 0 && "text-danger")}>{formatMoney(wallet.balance, wallet.currency)}</p>
           <p className="num mt-1 text-xs text-muted">
             {wallet.currency !== baseCurrency && wallet.baseValue !== null ? `≈ ${formatMoney(wallet.baseValue, baseCurrency)} · ` : ""}
-            {wallet.lastActivity ? `Last activity ${fmtDate(wallet.lastActivity, "dd MMM")}` : "No activity yet"}
+            {wallet.lastActivity ? tl("cash.lastActivity", { date: fmtDate(wallet.lastActivity, "dd MMM") }) : tl("cash.noActivity")}
           </p>
         </div>
         <Sparkline points={series} className="mt-2 hidden shrink-0 sm:block" />
         <DropdownMenu>
-          <DropdownMenuTrigger className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={`${wallet.currency} wallet actions`}>
+          <DropdownMenuTrigger className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={tl("cash.walletActionsNamed", { currency: wallet.currency })}>
             <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem onSelect={() => onAction("edit")}>
-              <Pencil /> Label and alert
+              <Pencil /> {tl("cash.labelAndAlert")}
             </DropdownMenuItem>
             <DropdownMenuItem
               onSelect={() =>
                 start(async () => {
                   const res = await archiveWallet(wallet.id);
                   if (!res.ok) return void toast.error(res.error);
-                  toast.success(`${wallet.currency} wallet archived`, { action: { label: "Undo", onClick: () => void archiveWallet(wallet.id, false) } });
+                  toast.success(`${wallet.currency} wallet archived`, { action: { label: tl("cash.wallets.undo"), onClick: () => void archiveWallet(wallet.id, false) } });
                 })
               }
             >
-              <Archive /> Archive
+              <Archive /> {tl("cash.wallets.archive")}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               destructive
               onSelect={async () => {
-                if (!(await confirm({ title: `Delete the ${wallet.currency} wallet?`, description: "Its transactions are deleted. Expenses stay in your budget.", confirmLabel: "Delete wallet" }))) return;
+                if (!(await confirm({ title: tl("cash.deleteWalletTitle", { currency: wallet.currency }), description: tl("cash.deleteWalletBody"), confirmLabel: tl("cash.deleteWallet") }))) return;
                 start(async () => {
                   const res = await deleteWallet(wallet.id);
                   if (!res.ok) toast.error(res.error);
                 });
               }}
             >
-              <Trash2 /> Delete wallet
+              <Trash2 /> {tl("cash.deleteWallet")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
       {(wallet.low || wallet.balance < 0) && (
         <p className="inline-flex min-h-6 items-center gap-1 self-start rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-medium">
-          <CircleAlert className="size-3 text-danger" /> {wallet.balance < 0 ? "Balance is negative" : `Below ${formatMoney(Number(wallet.low_balance_alert), wallet.currency)}`}
+          <CircleAlert className="size-3 text-danger" /> {wallet.balance < 0 ? tl("cash.negative") : tl("cash.below", { amount: formatMoney(Number(wallet.low_balance_alert), wallet.currency) })}
         </p>
       )}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Wallet actions">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={tl("cash.walletActions")}>
         {actions.map((a) => (
           <Button key={a.label} variant="secondary" size="sm" onClick={a.run}>
             <a.icon /> {a.label}
@@ -244,16 +247,16 @@ function WalletCard({ wallet, wallets, expenses, baseCurrency, onAction, onSpend
         ))}
       </div>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-h-9 items-center justify-between border-t border-border pt-2 text-sm font-medium text-ink/80 hover:text-ink">
-        {pluralize(wallet.transactions.length, "transaction")}
+        {tr("units.transactions", { count: wallet.transactions.length })}
         <ChevronDown className={cn("size-4 text-muted transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <div className="flex flex-col gap-2">
           <Sparkline points={series} className="sm:hidden" />
           {used.length > 1 && (
-            <div className="scrollbar-none flex gap-1.5 overflow-x-auto" role="group" aria-label="Filter transactions">
+            <div className="scrollbar-none flex gap-1.5 overflow-x-auto" role="group" aria-label={tl("cash.filterTransactions")}>
               <FilterChip active={filter === "all"} onClick={() => setFilter("all")}>
-                All
+                {tl("common.all")}
               </FilterChip>
               {used.map((f) => (
                 <FilterChip key={f.value} active={filter === f.value} onClick={() => setFilter(f.value)}>
@@ -269,7 +272,7 @@ function WalletCard({ wallet, wallets, expenses, baseCurrency, onAction, onSpend
               ))}
             </ul>
           ) : (
-            <p className="py-3 text-sm text-muted">Nothing here yet.</p>
+            <p className="py-3 text-sm text-muted">{tl("common.nothingHereYet")}</p>
           )}
         </div>
       )}
@@ -279,19 +282,20 @@ function WalletCard({ wallet, wallets, expenses, baseCurrency, onAction, onSpend
 
 /** The "Card" pseudo-wallet: no balance, just what was paid by card. */
 function CardWallet({ expenses, baseCurrency }: { expenses: Expense[]; baseCurrency: string }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const { list, total } = useMemo(() => cardPayments(expenses), [expenses]);
   return (
-    <section className="card flex min-w-0 flex-col gap-3 p-5" aria-label="Card payments">
+    <section className="card flex min-w-0 flex-col gap-3 p-5" aria-label={t("cash.history.cardPayments")}>
       <div>
         <p className="eyebrow flex items-center gap-1.5">
-          <CreditCard className="size-3.5" /> Card
+          <CreditCard className="size-3.5" /> {t("cash.card")}
         </p>
         <p className="num mt-1 font-display text-[32px] font-semibold leading-none">{formatMoney(total, baseCurrency)}</p>
-        <p className="mt-1 text-xs text-muted">Paid by card · {pluralize(list.length, "payment")}</p>
+        <p className="mt-1 text-xs text-muted">Paid by card · {tr("units.payments", { count: list.length })}</p>
       </div>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} disabled={!list.length} className="flex min-h-9 items-center justify-between border-t border-border pt-2 text-sm font-medium text-ink/80 hover:text-ink disabled:opacity-50">
-        {list.length ? "Card payments" : "No card payments yet"}
+        {list.length ? t("cash.history.cardPayments") : t("cash.history.noCardPayments")}
         <ChevronDown className={cn("size-4 text-muted transition-transform", open && "rotate-180")} />
       </button>
       {open && (
@@ -299,7 +303,7 @@ function CardWallet({ expenses, baseCurrency }: { expenses: Expense[]; baseCurre
           {list.map((e) => (
             <li key={e.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
               <span className="min-w-0">
-                <span className="block truncate font-medium">{e.title || "Expense"}</span>
+                <span className="block truncate font-medium">{e.title || t("cash.history.expense")}</span>
                 <span className="num text-xs text-muted">
                   {fmtDate(e.date, "dd MMM yyyy")}
                   {e.card_label ? ` · ${e.card_label}` : ""}
@@ -319,6 +323,7 @@ function CardWallet({ expenses, baseCurrency }: { expenses: Expense[]; baseCurre
 
 /** "Cash needed for this trip": planned cash costs by currency, against the wallets, and what to bring. */
 function CashPlanCard({ expenses, cash, currencies, rates, baseCurrency, margin }: { expenses: Expense[]; cash: CashData; currencies: TripCurrencies; rates: FxRates | null; baseCurrency: string; margin: number }) {
+  const t = useTranslations();
   const plan = useMemo(() => {
     const needs = cashNeeds(expenses, { noCardCountries: new Map(Object.entries(currencies.noCard)), rates, baseCurrency });
     const balances: Record<string, number> = {};
@@ -328,9 +333,9 @@ function CashPlanCard({ expenses, cash, currencies, rates, baseCurrency, margin 
   if (!plan.rows.length) return null;
   const money = (n: number, c: string) => formatMoney(n, c);
   return (
-    <section className="card flex flex-col gap-3 p-5" aria-label="Cash needed for this trip">
+    <section className="card flex flex-col gap-3 p-5" aria-label={t("cash.plan.title")}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-semibold">Cash needed for this trip</h2>
+        <h2 className="text-xl font-semibold">{t("cash.plan.title")}</h2>
         <span className="num text-sm text-muted">≈ {money(plan.needBase, baseCurrency)}</span>
       </div>
       <ul className="flex flex-col gap-2">
@@ -358,7 +363,7 @@ function CashPlanCard({ expenses, cash, currencies, rates, baseCurrency, margin 
           </span>
         </p>
       ) : (
-        <p className="text-sm text-visited">Your wallets cover the cash this trip needs.</p>
+        <p className="text-sm text-visited">{t("cash.plan.covered")}</p>
       )}
       <p className="text-xs text-muted">Counts estimates paid in cash and, where my cards don&apos;t work, food, transport, activities and shopping.</p>
     </section>
@@ -391,6 +396,7 @@ export function CashTab({
   span?: TripSpan;
   today?: string;
 }) {
+  const t = useTranslations();
   const [dialog, setDialog] = useState<{ action: Action; wallet: WalletView } | null>(null);
   const [creating, setCreating] = useState(false);
   const [showOther, setShowOther] = useState(false);
@@ -421,28 +427,28 @@ export function CashTab({
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-stretch">
           <div className="card flex flex-col gap-1 p-4">
             <span className="flex items-center gap-2 text-[13px] text-muted">
-              <Banknote className="size-4 text-visited" /> Cash on hand
+              <Banknote className="size-4 text-visited" /> {t("cash.onHand")}
             </span>
             <span className="num font-display text-[24px] font-semibold leading-none">{formatMoney(cash.cashOnHand, baseCurrency)}</span>
             {cash.unconverted.length > 0 && <span className="text-xs text-muted">Without {cash.unconverted.join(", ")}: no rate right now</span>}
           </div>
           <div className="card flex flex-col gap-1 p-4">
             <span className="flex items-center gap-2 text-[13px] text-muted">
-              <Receipt className="size-4 text-accent" /> Fees paid
+              <Receipt className="size-4 text-accent" /> {t("cash.feesPaid")}
             </span>
             <span className="num font-display text-[24px] font-semibold leading-none">{formatMoney(cash.feesPaid, baseCurrency)}</span>
           </div>
           <Button variant="secondary" onClick={() => setCreating(true)} className="col-span-2 h-auto min-h-11 sm:col-span-1">
-            <Plus /> New wallet
+            <Plus /> {t("cash.newWallet")}
           </Button>
         </div>
       )}
       {cash.fit.missing.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5 text-sm" role="group" aria-label="Suggested wallets">
-          <span className="text-muted">Suggested for this trip:</span>
+          <span className="text-muted">{t("cash.wallets.suggested")}</span>
           {cash.fit.missing.map((c) => (
             <FilterChip key={c} disabled={pending} onClick={() => addWallet(c)}>
-              <Plus /> {c} wallet
+              <Plus /> {t("cash.walletName", { currency: c })}
             </FilterChip>
           ))}
         </div>
@@ -455,10 +461,10 @@ export function CashTab({
           <CardWallet expenses={tripExpenses} baseCurrency={baseCurrency} />
         </div>
       ) : (
-        <EmptyState icon={Wallet} title="Track your cash" description="One wallet per currency: what you hold, what ATMs charge you and your real exchange rate." action={<Button onClick={() => setCreating(true)}><Plus /> Add a wallet</Button>} />
+        <EmptyState icon={Wallet} title={t("cash.emptyTitle")} description={t("cash.emptyDescription")} action={<Button onClick={() => setCreating(true)}><Plus /> {t("cash.addWallet")}</Button>} />
       )}
       {cash.fit.other.length > 0 && (
-        <section className="flex flex-col gap-2" aria-label="Other wallets">
+        <section className="flex flex-col gap-2" aria-label={t("cash.wallets.otherLabel")}>
           <button type="button" onClick={() => setShowOther((o) => !o)} aria-expanded={showOther} className="flex items-center gap-1.5 self-start text-sm font-medium text-muted hover:text-ink">
             <ChevronDown className={cn("size-4 transition-transform", showOther && "rotate-180")} /> Other wallets ({cash.fit.other.length})
           </button>
@@ -467,7 +473,7 @@ export function CashTab({
               {cash.fit.other.map((w) => (
                 <li key={w.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                   <span>
-                    {w.label ?? `${w.currency} cash`} <span className="num text-muted">· {formatMoney(w.balance, w.currency)}</span>
+                    {w.label ?? t("cash.currencyCash", { currency: w.currency })} <span className="num text-muted">· {formatMoney(w.balance, w.currency)}</span>
                   </span>
                   <span className="flex gap-1">
                     <Button
@@ -481,7 +487,7 @@ export function CashTab({
                         })
                       }
                     >
-                      <Archive /> Archive
+                      <Archive /> {t("cash.wallets.archive")}
                     </Button>
                   </span>
                 </li>

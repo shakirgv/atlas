@@ -1,6 +1,7 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { pluralize } from "@/lib/plural";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "next-themes";
@@ -151,6 +152,7 @@ export type PinLayerProps<P extends Pin> = {
 
 /** HTML markers on a MapLibre map, optionally clustered, with tooltips, popups and keyboard access. */
 export function PinLayer<P extends Pin>({ map, pins, renderPin, pinLabel, pinZ, onPinClick, popupFor, openTip, cluster }: PinLayerProps<P>) {
+  const t = useTranslations();
   const [pool] = useState(() => new ElementPool());
   const markers = useRef(new Map<string, Marker>());
   const [zoom, setZoom] = useState(() => map.getZoom());
@@ -195,7 +197,7 @@ export function PinLayer<P extends Pin>({ map, pins, renderPin, pinLabel, pinZ, 
         <button
           type="button"
           className="atlas-pin-btn"
-          aria-label={label || "Map marker"}
+          aria-label={label || t("map.markerLabel")}
           onClick={() => {
             onPinClick?.(p);
             if (popupFor?.(p)) setPopupId(p.id);
@@ -234,7 +236,7 @@ export function PinLayer<P extends Pin>({ map, pins, renderPin, pinLabel, pinZ, 
           <button
             type="button"
             className="atlas-pin-btn"
-            aria-label={`${cluster!.label?.(it.count) ?? pluralize(it.count, "place")}. ${cluster!.onClick === "zoom" && !mustSpiderfy(it) ? "Zoom in" : "Show them"}`}
+            aria-label={`${cluster!.label?.(it.count) ?? tr("units.places", { count: it.count })}. ${cluster!.onClick === "zoom" && !mustSpiderfy(it) ? "Zoom in" : "Show them"}`}
             onClick={() => {
               const action = cluster!.onClick;
               if (action !== "zoom") return action(it.ids);

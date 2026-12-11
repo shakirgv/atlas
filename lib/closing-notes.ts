@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { todayIso } from "@/lib/dates";
 import type { CountryReview } from "@/lib/types";
 
@@ -49,7 +50,7 @@ export function nextVisitGroups(places: { name: string; status: string; city_nam
     else groups.push({ name: city, places: [p.name] });
   }
   const added = Array.from(new Set(chosen.filter((name) => !seen.has(name))));
-  return added.length ? [...groups, { name: "Added by you", places: added }] : groups;
+  return added.length ? [...groups, { name: tr("countries.closing.addedByYou"), places: added }] : groups;
 }
 
 /** Places I stayed, to offer when asking which hotel I'd recommend. */

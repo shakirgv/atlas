@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Heads-up items from bookings: money still to pay within 7 days, free cancellation ending within 3 days,
  * and online check-in that is open now. Pure: server, browser and tests.
@@ -11,7 +12,7 @@ import { clock, utcOf, zoneLabel } from "@/lib/booking-time";
 import { fmtDate } from "@/lib/dates";
 import { BOOKING_TYPE_META } from "@/lib/icons";
 import { formatMoney } from "@/lib/money";
-import { pluralize } from "@/lib/plural";
+
 import type { Booking, BookingType } from "@/lib/types";
 
 export const PAYMENT_DUE_DAYS = 7;
@@ -23,7 +24,7 @@ export type AlertBooking = { booking: Booking; zones: Zones; city: string | null
 const named = ({ booking: b, city }: AlertBooking) => (city && bookingGroup(b.type) === "stays" ? `${city} ${(BOOKING_TYPE_META[b.type as BookingType] ?? BOOKING_TYPE_META.other).label.toLowerCase()}` : b.title);
 
 const daysTo = (date: string, today: string) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
-const inDays = (n: number) => (n <= 0 ? "today" : n === 1 ? "tomorrow" : `in ${pluralize(n, "day")}`);
+const inDays = (n: number) => (n <= 0 ? "today" : n === 1 ? "tomorrow" : tr("places.duplicates.inCity", { city: tr("units.days", { count: n }) }));
 
 /** When online check-in opens and the flight leaves, as UTC moments. */
 export function checkInWindow(b: Booking, zones: Zones): { opens: Date; departs: Date; url: string; known: boolean } | null {
@@ -54,10 +55,10 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string, le
           id: `pay-${b.id}`,
           level: n <= 2 ? "warning" : "info",
           kind: "booking",
-          title: n < 0 ? `Payment for ${name} was due ${fmtDate(due.due, "d MMM")}` : `Pay ${amount ? `${amount} ` : ""}for ${name} ${inDays(n)}`,
-          detail: `${extrasOf(b).paymentStatus === "pay_at_property" ? "Pay at property" : "Deposit paid"} · due on ${fmtDate(due.due, "EEE d MMM")}`,
+          title: n < 0 ? tr("bookings.alerts.paymentOverdue", { name, date: fmtDate(due.due, "d MMM") }) : `Pay ${amount ? `${amount} ` : ""}for ${name} ${inDays(n)}`,
+          detail: tr("bookings.alerts.paymentDetail", { status: extrasOf(b).paymentStatus === "pay_at_property" ? "Pay at property" : "Deposit paid", date: fmtDate(due.due, "EEE d MMM") }),
           href: "/bookings",
-          action: "Bookings",
+          action: tr("common.bookings"),
         });
       }
     }
@@ -68,10 +69,10 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string, le
         id: `cancel-${b.id}`,
         level: "warning",
         kind: "booking",
-        title: `Free cancellation for ${name} ends ${cancel.daysLeft <= 1 ? "within a day" : `in ${pluralize(cancel.daysLeft, "day")}`}`,
-        detail: `Until ${fmtDate(cancel.until.slice(0, 10), "EEE d MMM")}, ${cancel.until.slice(11, 16)} local time. After that it's non-refundable.`,
+        title: `Free cancellation for ${name} ends ${cancel.daysLeft <= 1 ? "within a day" : `in ${tr("units.days", { count: cancel.daysLeft })}`}`,
+        detail: tr("bookings.alerts.freeCancelDetail", { date: fmtDate(cancel.until.slice(0, 10), "EEE d MMM"), time: cancel.until.slice(11, 16) }),
         href: "/bookings",
-        action: "Bookings",
+        action: tr("common.bookings"),
       });
     }
 
@@ -82,10 +83,10 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string, le
         id: `checkin-${b.id}`,
         level: "info",
         kind: "booking",
-        title: `Online check-in is open for ${b.title}`,
+        title: tr("bookings.alerts.checkInOpen", { title: b.title }),
         detail: [route, `departs ${fmtDate(b.start_at!.slice(0, 10), "EEE d MMM")} ${clock(b.start_at)}${item.zones.start ? ` ${zoneLabel(item.zones.start)}` : ""}`].filter(Boolean).join(" · "),
         href: w.url,
-        action: w.known ? "Check in" : "Find check-in",
+        action: w.known ? tr("bookings.alerts.checkIn") : tr("bookings.alerts.findCheckIn"),
       });
     }
   }

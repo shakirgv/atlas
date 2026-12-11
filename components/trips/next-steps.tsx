@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowRight, Check, Clock3 } from "lucide-react";
 import type { Step, TripProgress } from "@/lib/trip-progress";
@@ -6,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useWorkspace } from "@/components/shell/workspace";
 
 export function NextSteps({ progress, tripId, onEditTrip }: { progress: TripProgress; tripId: string; onEditTrip: () => void }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const next = progress.open[0]?.key;
   const act = (s: Step) => (s.action === "add-countries" ? () => ws.openQuickAdd({ kind: "country", tripId }) : s.action === "edit-trip" ? onEditTrip : null);
@@ -13,9 +15,9 @@ export function NextSteps({ progress, tripId, onEditTrip }: { progress: TripProg
     <section className="card p-5" aria-labelledby="next-steps">
       <div className="mb-3 flex items-center justify-between">
         <h2 id="next-steps" className="text-xl font-semibold">
-          Next steps
+          {t("trips.nextSteps.title")}
         </h2>
-        <span className="num text-sm text-muted">Prep {progress.percent}%</span>
+        <span className="num text-sm text-muted">{t("trips.prep.percent", { percent: progress.percent })}</span>
       </div>
       <div className="mb-4 flex gap-1" aria-hidden>
         {progress.steps.map((s) => (
@@ -42,10 +44,10 @@ export function NextSteps({ progress, tripId, onEditTrip }: { progress: TripProg
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className={cn("text-sm font-medium", done && "text-muted")}>{s.label}</span>
-                  {s.count && s.state === "partial" && <span className="num shrink-0 text-xs text-muted">{s.count.done} of {s.count.total}</span>}
+                  {s.count && s.state === "partial" && <span className="num shrink-0 text-xs text-muted">{t("common.countOfTotal", { done: s.count.done, total: s.count.total })}</span>}
                 </span>
                 <span className="line-clamp-2 text-xs text-muted">{s.hint}</span>
-                <span className="sr-only">{done ? "Done" : s.state === "partial" ? "Partly done" : s.state === "not_due" ? "Not yet due" : "To do"}</span>
+                <span className="sr-only">{done ? t("common.done") : s.state === "partial" ? t("trips.nextSteps.partlyDone") : s.state === "not_due" ? t("trips.nextSteps.notYetDue") : t("trips.nextSteps.toDo")}</span>
               </span>
               {!done && <ArrowRight className={cn("size-4 shrink-0", isNext ? "text-accent" : "text-muted")} />}
             </>

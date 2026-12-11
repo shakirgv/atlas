@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: PageProps<"/s/[token]">): Pro
   const { token } = await params;
   const share = await findShare(token);
   const view = share ? await loadPublicView(share) : null;
-  if (!share || !view) return { title: "Not found", robots: NOT_INDEXED };
+  if (!share || !view) return { title: tr("errors.notFound"), robots: NOT_INDEXED };
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "https";

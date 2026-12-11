@@ -1,6 +1,7 @@
+import { tr } from "@/lib/i18n";
 /** "Chrome on Windows", "Safari on iPhone": a short device label from a user agent. Pure, for tests. */
 export function deviceLabel(ua: string | null | undefined): string {
-  if (!ua) return "Unknown device";
+  if (!ua) return tr("settings.sessions.unknownDevice");
   const browser = /Edg\//.test(ua)
     ? "Edge"
     : /OPR\/|Opera/.test(ua)
@@ -29,8 +30,8 @@ export function deviceLabel(ua: string | null | undefined): string {
               : /Linux/.test(ua)
                 ? "Linux"
                 : null;
-  if (browser && os) return `${browser} on ${os}`;
-  return browser ?? os ?? "Unknown device";
+  if (browser && os) return tr("settings.sessions.deviceOn", { browser, system: os });
+  return browser ?? os ?? tr("settings.sessions.unknownDevice");
 }
 
 /** The session id inside a Supabase access token, without checking the signature (the server already did). */

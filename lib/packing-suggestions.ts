@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * "Suggested for this trip": every rule in one place. A rule has a condition on the trip and the items
  * it suggests, each with a short reason. To add one, add an entry to SUGGESTION_RULES.
@@ -77,7 +78,7 @@ const ENTRY_ITEMS: Record<string, string> = {
   vaccination: "Vaccination certificate",
 };
 
-const listJoin = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const listJoin = (xs: string[]) => (xs.length <= 1 ? xs.join("") : tr("settings.cleanup.pair", { a: xs.slice(0, -1).join(", "), b: xs.at(-1) ?? "" }));
 
 /** Plug types at the destination that home doesn't have. */
 export function missingPlugs(dest: string[], home: string[]) {
@@ -90,25 +91,25 @@ export const SUGGESTION_RULES: SuggestionRule[] = [
     id: "cold",
     group: "climate",
     when: (c) => c.coldest !== null && c.coldest.temp <= 0,
-    reason: (c) => `Typical low of ${deg(c.coldest!.temp)} in ${c.coldest!.place}`,
+    reason: (c) => tr("packing.suggestions.reasons.cold", { temp: deg(c.coldest!.temp), place: c.coldest!.place }),
     items: () => [
-      { key: "thermal", label: "Thermal base layers", category: "Clothes" },
-      { key: "gloves", label: "Warm gloves", category: "Clothes" },
-      { key: "hat", label: "Warm hat", category: "Clothes" },
-      { key: "scarf", label: "Scarf", category: "Clothes" },
-      { key: "handwarmers", label: "Hand warmers", category: "Gear" },
-      { key: "lipbalm", label: "Lip balm", category: "Toiletries" },
+      { key: "thermal", label: tr("packing.items.thermals"), category: "Clothes" },
+      { key: "gloves", label: tr("packing.suggestions.items.gloves"), category: "Clothes" },
+      { key: "hat", label: tr("packing.suggestions.items.hat"), category: "Clothes" },
+      { key: "scarf", label: tr("packing.suggestions.items.scarf"), category: "Clothes" },
+      { key: "handwarmers", label: tr("packing.items.handWarmers"), category: "Gear" },
+      { key: "lipbalm", label: tr("packing.items.lipBalm"), category: "Toiletries" },
     ],
   },
   {
     id: "hot",
     group: "climate",
     when: (c) => c.warmest !== null && c.warmest.temp >= 25,
-    reason: (c) => `Typical high of ${deg(c.warmest!.temp)} in ${c.warmest!.place}`,
+    reason: (c) => tr("packing.suggestions.reasons.hot", { temp: deg(c.warmest!.temp), place: c.warmest!.place }),
     items: () => [
-      { key: "sunscreen", label: "Sunscreen", category: "Toiletries" },
-      { key: "sunglasses", label: "Sunglasses", category: "Gear" },
-      { key: "hat", label: "Sun hat", category: "Clothes" },
+      { key: "sunscreen", label: tr("packing.suggestions.items.sunscreen"), category: "Toiletries" },
+      { key: "sunglasses", label: tr("packing.items.sunglasses"), category: "Gear" },
+      { key: "hat", label: tr("packing.suggestions.items.sunHat"), category: "Clothes" },
     ],
   },
   {
@@ -117,8 +118,8 @@ export const SUGGESTION_RULES: SuggestionRule[] = [
     when: (c) => c.wetShare !== null && c.wetShare > 0.3,
     reason: (c) => `Rain or snow on about ${Math.round(c.wetShare! * 100)}% of days${c.wettest ? ` in ${c.wettest}` : ""}`,
     items: () => [
-      { key: "umbrella", label: "Compact umbrella", category: "Gear" },
-      { key: "rainjacket", label: "Rain jacket", category: "Clothes" },
+      { key: "umbrella", label: tr("packing.suggestions.items.umbrella"), category: "Gear" },
+      { key: "rainjacket", label: tr("packing.suggestions.items.rainJacket"), category: "Clothes" },
     ],
   },
   {
@@ -127,36 +128,36 @@ export const SUGGESTION_RULES: SuggestionRule[] = [
     when: (c) => c.days !== null && c.days > 0,
     reason: (c) => `${c.days} day${c.days === 1 ? "" : "s"}: one a day up to a week, plus a spare`,
     items: (c) => [
-      { key: "socks", label: "Socks", category: "Clothes", quantity: Math.min(c.days!, 7) + 1 },
-      { key: "underwear", label: "Underwear", category: "Clothes", quantity: Math.min(c.days!, 7) + 1 },
+      { key: "socks", label: tr("packing.items.socks"), category: "Clothes", quantity: Math.min(c.days!, 7) + 1 },
+      { key: "underwear", label: tr("packing.items.underwear"), category: "Clothes", quantity: Math.min(c.days!, 7) + 1 },
     ],
   },
   {
     id: "laundry",
     group: "length",
     when: (c) => c.days !== null && c.days >= 8,
-    reason: (c) => `${c.days} days: you'll wash clothes on the way`,
-    items: () => [{ key: "laundry", label: "Laundry kit", category: "Toiletries" }],
+    reason: (c) => tr("packing.suggestions.reasons.laundry", { days: c.days ?? 0 }),
+    items: () => [{ key: "laundry", label: tr("packing.suggestions.items.laundry"), category: "Toiletries" }],
   },
   {
     id: "entry",
     group: "documents",
     when: (c) => c.entry.length > 0,
-    reason: (c) => `On the entry checklist for ${listJoin(Array.from(new Set(c.entry.map((e) => e.country))))}`,
+    reason: (c) => tr("packing.suggestions.reasons.entry", { countries: listJoin(Array.from(new Set(c.entry.map((e) => e.country)))) }),
     items: (c) => [
       ...c.entry.map((e) => ({ key: e.key ?? e.label.toLowerCase(), label: (e.key && ENTRY_ITEMS[e.key]) || e.label, category: "Documents" })),
-      { key: "passport-copy", label: "Passport copy", category: "Documents" },
+      { key: "passport-copy", label: tr("packing.suggestions.items.passportCopy"), category: "Documents" },
     ],
   },
   {
     id: "tickets",
     group: "bookings",
     when: (c) => c.bookings.some((b) => transport.has(b.type) || stays.has(b.type)),
-    reason: () => "Have each one on your phone or printed",
+    reason: () => tr("packing.suggestions.reasons.tickets"),
     items: (c) =>
       c.bookings
         .filter((b) => transport.has(b.type) || stays.has(b.type))
-        .map((b) => ({ key: b.id, label: transport.has(b.type) ? `${b.title} e-ticket` : `${b.title} confirmation`, category: "Documents", bookingId: b.id })),
+        .map((b) => ({ key: b.id, label: transport.has(b.type) ? tr("packing.suggestions.items.eTicket", { title: b.title }) : tr("packing.suggestions.items.confirmation", { title: b.title }), category: "Documents", bookingId: b.id })),
   },
   {
     id: "adapter",
@@ -168,7 +169,7 @@ export const SUGGESTION_RULES: SuggestionRule[] = [
     },
     items: (c) => {
       const types = Array.from(new Set(c.destinations.flatMap((d) => missingPlugs(d.plugs, c.home.plugs)))).sort();
-      return [{ key: types.join(""), label: `Power adapter (type ${types.join("/")})`, category: "Tech" }];
+      return [{ key: types.join(""), label: tr("packing.suggestions.items.adapter", { types: types.join("/") }), category: "Tech" }];
     },
   },
   {
@@ -179,7 +180,7 @@ export const SUGGESTION_RULES: SuggestionRule[] = [
       const d = c.destinations.filter((x) => x.cards === "no" || x.cards === "limited");
       return `Cards from home ${d.some((x) => x.cards === "no") ? "don't work" : "may not work"} in ${listJoin(d.map((x) => x.name))}`;
     },
-    items: () => [{ key: "usd-eur", label: "Cash (USD/EUR)", category: "Money" }],
+    items: () => [{ key: "usd-eur", label: tr("packing.suggestions.items.cash"), category: "Money" }],
   },
 ];
 

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,7 +16,6 @@ import type { CityVM, MemoryVM, PlaceVM } from "@/lib/data";
 import type { PlaceLinks } from "@/lib/place-duplicates";
 import { cityKey } from "@/lib/memory-filters";
 import type { Booking, ItineraryDay, ItineraryItem } from "@/lib/types";
-import { pluralize } from "@/lib/plural";
 import { daysNightsText, type TravelDay } from "@/lib/stay";
 import { dayOptions, localTimeLine, nextStop, placeDays, stayDayRows, type CityBudget } from "@/lib/city-page";
 import type { CityLeg } from "@/lib/city-legs";
@@ -110,6 +111,7 @@ export function CityDetail({
   home: { tz: string; name: string };
   editContext: CityEditContext;
 }) {
+  const tx = useTranslations();
   usePageTitle(city.name);
   const ws = useWorkspace();
   const router = useRouter();
@@ -167,11 +169,11 @@ export function CityDetail({
   );
 
   const onDelete = async () => {
-    if (!(await confirm({ title: `Delete ${city.name}?`, description: "Its places are deleted too. Days keep their stops but lose the city.", confirmLabel: "Delete city" }))) return;
+    if (!(await confirm({ title: tx("cities.detail.deleteTitle", { city: city.name }), description: tx("cities.detail.deleteBody"), confirmLabel: tx("cities.detail.deleteAction") }))) return;
     start(async () => {
       const res = await deleteCity(city.id);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`${city.name} deleted`);
+      toast.success(tx("cities.detail.deleted", { city: city.name }));
       router.push(countryTabHref(city.trip_country_id, "cities"));
     });
   };
@@ -179,7 +181,7 @@ export function CityDetail({
     start(async () => {
       const res = await setCityStatus(city.id, "visited");
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`${city.name} marked as visited`);
+      toast.success(tx("cities.detail.markedVisited", { city: city.name }));
       router.refresh();
     });
 
@@ -189,13 +191,13 @@ export function CityDetail({
         action={
           memories.length ? (
             <Button size="sm" variant="secondary" onClick={() => ws.openQuickAdd({ kind: "memory", cityId: city.id })}>
-              <Plus /> New memory
+              <Plus /> {tx("cities.detail.newMemory")}
             </Button>
           ) : null
         }
       >
         <span id="mem-title" className="flex items-center gap-2">
-          <Camera className="size-5 text-accent" /> Memories
+          <Camera className="size-5 text-accent" /> {tx("cities.detail.memories")}
         </span>
       </SectionTitle>
       {memories.length ? (
@@ -205,12 +207,12 @@ export function CityDetail({
           ))}
           {memories.length > 4 && (
             <Link href={`/memories?city=${encodeURIComponent(cityKey(city.country_code, city.name))}`} className="flex items-center gap-1 text-sm font-medium text-accent">
-              All {pluralize(memories.length, "memory", "memories")} <ArrowRight className="size-3.5" />
+              {tx("cities.list.all")} {tr("units.memories", { count: memories.length })} <ArrowRight className="size-3.5" />
             </Link>
           )}
         </div>
       ) : (
-        <EmptyState compact icon={Camera} title="No memories here yet" action={<Button size="sm" variant="secondary" onClick={() => ws.openQuickAdd({ kind: "memory", cityId: city.id })}>Write one</Button>} />
+        <EmptyState compact icon={Camera} title={tx("cities.detail.noMemories")} action={<Button size="sm" variant="secondary" onClick={() => ws.openQuickAdd({ kind: "memory", cityId: city.id })}>{tx("cities.detail.writeOne")}</Button>} />
       )}
     </section>
   );
@@ -220,19 +222,19 @@ export function CityDetail({
       <SectionTitle
         action={
           <div className="flex items-center gap-2">
-            <Segmented size="sm" value={view} onChange={setView} options={[{ value: "list", label: "List", icon: <List /> }, { value: "map", label: "Map", icon: <MapIcon /> }]} />
+            <Segmented size="sm" value={view} onChange={setView} options={[{ value: "list", label: tx("cities.detail.list"), icon: <List /> }, { value: "map", label: tx("cities.detail.map"), icon: <MapIcon /> }]} />
             <Button size="sm" onClick={() => ws.openQuickAdd({ kind: "place", cityId: city.id })}>
-              <Plus /> <span className="max-sm:sr-only">Add place</span>
+              <Plus /> <span className="max-sm:sr-only">{tx("cities.detail.addPlace")}</span>
             </Button>
           </div>
         }
       >
-        <span id="places-title">Places</span>
+        <span id="places-title">{tx("cities.detail.places")}</span>
       </SectionTitle>
       {onMap && hasMap ? (
         mapNode
       ) : !places.length ? (
-        <EmptyState icon={MapPin} title={`Nothing saved in ${city.name} yet`} description="Search for sights, cafés and food spots — or drop a pin." action={<Button onClick={() => ws.openQuickAdd({ kind: "place", cityId: city.id })}><Plus /> Add a place</Button>} />
+        <EmptyState icon={MapPin} title={tx("cities.detail.emptyPlaces", { city: city.name })} description={tx("cities.detail.emptyPlacesHint")} action={<Button onClick={() => ws.openQuickAdd({ kind: "place", cityId: city.id })}><Plus /> {tx("cities.detail.addAPlace")}</Button>} />
       ) : (
         <CityPlaces places={places} links={placeLinks} dayOf={dayOf} days={days} onSchedule={(p, dayId) => schedule(p, dayId)} />
       )}
@@ -256,22 +258,22 @@ export function CityDetail({
             <CoverActions kind="city" id={city.id} attribution={attribution} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <HeroButton aria-label="City actions" className="w-9 justify-center px-0">
+                <HeroButton aria-label={tx("cities.detail.actions")} className="w-9 justify-center px-0">
                   <MoreHorizontal />
                 </HeroButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem onSelect={() => setEditOpen(true)}>
-                  <Pencil /> Edit city
+                  <Pencil /> {tx("cities.detail.edit")}
                 </DropdownMenuItem>
                 {!city.arrive_date && !city.depart_date && city.status !== "visited" && (
                   <DropdownMenuItem onSelect={markVisited}>
-                    <Check /> Mark as visited without dates
+                    <Check /> {tx("cities.detail.markVisitedWithoutDates")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem destructive onSelect={onDelete}>
-                  <Trash2 /> Delete city
+                  <Trash2 /> {tx("cities.detail.deleteAction")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -281,7 +283,7 @@ export function CityDetail({
         <GeoStatusChip status={city.display} onPhoto />
         <h1 className="mt-3 text-[40px] font-semibold leading-none sm:text-[56px]">{city.name}</h1>
         <p className="mt-2 text-sm text-white/85">
-          {[dateText, stayText, pluralize(places.length, "place")].filter(Boolean).join(" · ")}
+          {[dateText, stayText, tr("units.places", { count: places.length })].filter(Boolean).join(" · ")}
         </p>
         {localTime && (
           <p className="mt-1 text-sm text-white/85" data-testid="local-time">
@@ -290,7 +292,7 @@ export function CityDetail({
         )}
         <div className="mt-4">
           <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)} className="border-white/20 bg-white/15 text-white backdrop-blur hover:bg-white/25">
-            <Pencil /> Edit details
+            <Pencil /> {tx("common.editDetails")}
           </Button>
         </div>
       </Hero>
@@ -306,7 +308,7 @@ export function CityDetail({
             {!onMap && hasMap && (
               <section className="min-w-0 max-lg:order-4" aria-labelledby="map-title">
                 <SectionTitle>
-                  <span id="map-title">City map</span>
+                  <span id="map-title">{tx("cities.detail.cityMap")}</span>
                 </SectionTitle>
                 {mapNode}
               </section>
@@ -323,9 +325,9 @@ export function CityDetail({
             </div>
             <section className="min-w-0 max-lg:order-11" aria-labelledby="notes-title">
               <SectionTitle>
-                <span id="notes-title">Notes</span>
+                <span id="notes-title">{tx("cities.detail.notes")}</span>
               </SectionTitle>
-              <NotesEditor initial={city.notes} onSave={(v) => saveCityNotes(city.id, v)} placeholder={`Neighbourhoods, transport tips, what to try in ${city.name}…`} />
+              <NotesEditor initial={city.notes} onSave={(v) => saveCityNotes(city.id, v)} placeholder={tx("cities.detail.notesPlaceholder", { city: city.name })} />
             </section>
           </div>
           <aside className="max-lg:contents lg:col-span-4 lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
@@ -345,7 +347,7 @@ export function CityDetail({
             </div>
             {city.country_code && (
               <div className="flex min-w-0 flex-col gap-6 max-lg:order-9">
-                <CountryPhraseList cca2={city.country_code} kind="favorites" title="Phrases" />
+                <CountryPhraseList cca2={city.country_code} kind="favorites" title={tx("cities.detail.phrases")} />
                 <CountryPhraseList cca2={city.country_code} kind="emergency" />
               </div>
             )}

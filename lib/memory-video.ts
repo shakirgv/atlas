@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** Timing for the memories video: a title intro, the photos, a route-map outro, never longer than 60 s. */
 
 export const VIDEO_INTRO = 2.5;
@@ -5,9 +6,9 @@ export const VIDEO_OUTRO = 3.5;
 export const VIDEO_MAX_SECONDS = 60;
 
 export const VIDEO_SHAPES = {
-  "9:16": { width: 1080, height: 1920, hint: "Stories" },
-  "1:1": { width: 1080, height: 1080, hint: "Square" },
-  "16:9": { width: 1920, height: 1080, hint: "Wide" },
+  "9:16": { width: 1080, height: 1920, get hint() { return tr("memories.video.stories"); } },
+  "1:1": { width: 1080, height: 1080, get hint() { return tr("memories.video.square"); } },
+  "16:9": { width: 1920, height: 1080, get hint() { return tr("memories.video.wide"); } },
 } as const;
 export type VideoShape = keyof typeof VIDEO_SHAPES;
 

@@ -1,5 +1,5 @@
+import { tr } from "@/lib/i18n";
 import { fmtDate, fmtRange, shiftIso } from "@/lib/dates";
-import { pluralize } from "@/lib/plural";
 
 export const SHIFT_MODES = ["extend", "move"] as const;
 export type ShiftMode = (typeof SHIFT_MODES)[number];
@@ -72,7 +72,7 @@ const isChange = (c: StopChange) => c.start_before !== c.start_after || c.end_be
 const dated = (r: { arrive_date: string | null; depart_date: string | null }) => Boolean(r.arrive_date || r.depart_date);
 
 export function shiftLabel(days: number, name: string) {
-  return `${days > 0 ? "+" : "−"}${pluralize(Math.abs(days), "day")} from ${name}`;
+  return `${days > 0 ? "+" : "−"}${tr("units.days", { count: Math.abs(days) })} from ${name}`;
 }
 
 const emptyPlan = (error: string | null): ShiftPlan => ({
@@ -161,7 +161,7 @@ export function planDateShift(data: ShiftData, input: ShiftInput): ShiftPlan {
     if (d.city_id && staysPut.has(d.city_id)) return false;
     return boundary !== null && d.date! > boundary;
   };
-  const dayName = (d: ShiftDay) => d.title || `Day ${d.day_number}`;
+  const dayName = (d: ShiftDay) => d.title || tr("trips.countdown.day", { day: d.day_number });
   const dayChange = (d: ShiftDay): DayChange => ({ id: d.id, trip_country_id: d.trip_country_id, name: dayName(d), stops: d.stops, before: d.date!, after: shiftIso(d.date!, n) });
 
   const skipped = { undated: [] as string[], visited: [] as string[] };
@@ -245,11 +245,11 @@ const STAYS = new Set(["hotel", "hostel", "apartment"]);
 function bookingConflict(type: string, start: string, end: string | null, stop: StopChange) {
   if (!stop.start_after || !stop.end_after) return null;
   const range = fmtRange(stop.start_after, stop.end_after);
-  if (start < stop.start_after || start > stop.end_after) return `Outside your new dates for ${stop.name} (${range})`;
-  if (end && end > stop.end_after) return `Ends after you leave ${stop.name} (${range})`;
+  if (start < stop.start_after || start > stop.end_after) return tr("dateShift.outsideDates", { place: stop.name, range });
+  if (end && end > stop.end_after) return tr("dateShift.endsAfterLeave", { place: stop.name, range });
   const endMoved = stop.end_before !== stop.end_after;
-  if (STAYS.has(type)) return endMoved && end && stop.end_before && end >= stop.end_before && end < stop.end_after ? `Ends before you leave ${stop.name} (${range})` : null;
-  return endMoved && start === stop.end_before ? `Leaves on your old last day in ${stop.name}. You now stay until ${fmtDate(stop.end_after)}` : null;
+  if (STAYS.has(type)) return endMoved && end && stop.end_before && end >= stop.end_before && end < stop.end_after ? tr("dateShift.endsBeforeLeave", { place: stop.name, range }) : null;
+  return endMoved && start === stop.end_before ? tr("dateShift.leavesOldDay", { place: stop.name, date: fmtDate(stop.end_after) }) : null;
 }
 
 /**

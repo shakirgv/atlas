@@ -1,11 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { CircleCheck, FileText, Plus, TriangleAlert, Upload } from "lucide-react";
 import type { DocSlot } from "@/lib/document-slots";
 import { slotCounts } from "@/lib/document-slots";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
 import type { DocumentRow } from "@/lib/types";
-import { pluralize } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionTitle } from "@/components/common/page-header";
 import { ExpiryChip } from "@/components/documents/expiry-chip";
@@ -17,6 +18,7 @@ type PassportIssue = { level: "danger"; label: string } | null;
 
 /** One required slot: a link to the document when filled, a grey dashed box with "Upload" when missing. */
 function Slot({ slot, onUpload }: { slot: DocSlot; onUpload: () => void }) {
+  const t = useTranslations();
   const meta = DOCUMENT_TYPE_META[slot.type] ?? DOCUMENT_TYPE_META.other;
   const body = (
     <>
@@ -25,7 +27,7 @@ function Slot({ slot, onUpload }: { slot: DocSlot; onUpload: () => void }) {
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-medium">{slot.label}</span>
-        <span className="truncate text-xs text-muted">{slot.doc ? slot.doc.title : slot.done ? "Ticked on the Entry tab" : "Missing"}</span>
+        <span className="truncate text-xs text-muted">{slot.doc ? slot.doc.title : slot.done ? t("countries.documentsTab.tickedOnEntry") : t("countries.documentsTab.missing")}</span>
         {slot.warning && (
           <span className="mt-0.5 inline-flex items-center gap-1 text-xs font-medium text-danger">
             <TriangleAlert className="size-3.5" /> {slot.warning}
@@ -40,12 +42,12 @@ function Slot({ slot, onUpload }: { slot: DocSlot; onUpload: () => void }) {
         {slot.doc ? (
           <Link href={`/documents?open=${slot.doc.id}`} className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-surface p-3 hover:bg-ink/[0.03]">
             {body}
-            <CircleCheck className="size-4 shrink-0 text-visited" aria-label="Filled" />
+            <CircleCheck className="size-4 shrink-0 text-visited" aria-label={t("countries.documentsTab.filled")} />
           </Link>
         ) : (
           <div className="flex min-h-16 items-center gap-3 rounded-xl border border-border bg-surface p-3">
             {body}
-            <CircleCheck className="size-4 shrink-0 text-visited" aria-label="Done" />
+            <CircleCheck className="size-4 shrink-0 text-visited" aria-label={t("countries.documentsTab.done")} />
           </div>
         )}
       </li>
@@ -54,8 +56,8 @@ function Slot({ slot, onUpload }: { slot: DocSlot; onUpload: () => void }) {
   return (
     <li className="flex min-h-16 items-center gap-3 rounded-xl border-2 border-dashed border-border p-3 text-muted">
       {body}
-      <Button size="sm" variant="secondary" onClick={onUpload} aria-label={`Upload ${slot.label}`}>
-        <Upload /> Upload
+      <Button size="sm" variant="secondary" onClick={onUpload} aria-label={t("countries.documentsTab.uploadSlot", { slot: slot.label })}>
+        <Upload /> {t("countries.documentsTab.upload")}
       </Button>
     </li>
   );
@@ -63,6 +65,7 @@ function Slot({ slot, onUpload }: { slot: DocSlot; onUpload: () => void }) {
 
 /** Prepare → Documents: what this trip requires, then every document linked to the country. */
 export function DocumentsTab({ tripId, tripCountryId, slots, documents, passportId, passportIssue }: { tripId: string; tripCountryId: string; slots: DocSlot[]; documents: DocumentRow[]; passportId: string | null; passportIssue: PassportIssue }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const counts = slotCounts(slots);
   const upload = (slot?: DocSlot) =>
@@ -74,9 +77,9 @@ export function DocumentsTab({ tripId, tripCountryId, slots, documents, passport
     });
   return (
     <div className="flex flex-col gap-6">
-      <section aria-label="Required for this trip">
+      <section aria-label={t("countries.documentsTab.required")}>
         <SectionTitle>
-          Required for this trip <span className="num ml-1 text-sm font-normal text-muted">{counts.filled} of {counts.total}</span>
+          {t("countries.documentsTab.required")} <span className="num ml-1 text-sm font-normal text-muted">{t("countries.card.stepOf", { done: counts.filled, total: counts.total })}</span>
         </SectionTitle>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {slots.map((s) => (
@@ -85,8 +88,8 @@ export function DocumentsTab({ tripId, tripCountryId, slots, documents, passport
         </ul>
       </section>
 
-      <section aria-label="All documents">
-        <SectionTitle action={<Button size="sm" onClick={() => upload()}><Plus /> Upload</Button>}>{pluralize(documents.length, "document")}</SectionTitle>
+      <section aria-label={t("documents.allDocuments")}>
+        <SectionTitle action={<Button size="sm" onClick={() => upload()}><Plus /> {t("countries.documentsTab.upload")}</Button>}>{tr("units.documents", { count: documents.length })}</SectionTitle>
         {documents.length ? (
           <ul className="card divide-y divide-border">
             {documents.map((d) => {
@@ -115,7 +118,7 @@ export function DocumentsTab({ tripId, tripCountryId, slots, documents, passport
             })}
           </ul>
         ) : (
-          <EmptyState compact icon={FileText} title="No documents for this country" description="Visas, tickets and bookings live here." />
+          <EmptyState compact icon={FileText} title={t("countries.detail.noDocuments")} description={t("countries.detail.noDocumentsHint")} />
         )}
       </section>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -28,6 +29,7 @@ import { COUNTRY_OPTIONS, useCityPlaces, useTripCities } from "./tried-sheet";
  * dish already on the list (same country) is flagged before saving.
  */
 export function DishDialog({ dish, photos = [], existing, defaults, onClose }: { dish: DishView | null; photos?: PhotoView[]; existing: readonly DishView[]; defaults?: { countryCode?: string | null; status?: DishStatus }; onClose: () => void }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -86,7 +88,7 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
       const up = await uploadDishPhotos(ws.userId, id, files.map((f) => f.file));
       if (up.error) toast.error(up.error);
       else if (up.failed) toast.error(up.failed === 1 ? "1 photo failed to upload" : `${up.failed} photos failed to upload`);
-      toast.success(dish ? "Dish saved" : `${input.name} added`);
+      toast.success(dish ? t("food.dialog.saved") : t("food.dialog.added", { name: input.name }));
       router.refresh();
       onClose();
     });
@@ -96,7 +98,7 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
       if (!dish) return;
       const res = await deleteDish(dish.id);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`${dish.name} deleted`);
+      toast.success(t("food.dialog.deleted", { name: dish.name }));
       router.refresh();
       onClose();
     });
@@ -105,17 +107,17 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={dish ? dish.name : "Add a dish"}
-      description={dish ? `${countryName(dish.country_code)} · ${DISH_CATEGORY_META[dish.category].label}` : "A dish to try, or one you already had."}
+      title={dish ? dish.name : t("food.addDish")}
+      description={dish ? `${countryName(dish.country_code)} · ${DISH_CATEGORY_META[dish.category].label}` : t("food.dialog.descriptionNew")}
       className="max-w-xl"
       footer={
         <>
           {dish && <InlineConfirmButton onConfirm={remove} disabled={pending} className="mr-auto" />}
           <Button variant="secondary" onClick={onClose} disabled={pending}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={save} disabled={!canSave}>
-            {pending ? "Saving…" : dup ? "Save anyway" : dish ? "Save changes" : "Add dish"}
+            {pending ? t("common.saving") : dup ? t("food.dialog.saveAnyway") : dish ? t("common.saveChanges") : t("food.dialog.addDish")}
           </Button>
         </>
       }
@@ -126,8 +128,8 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
             <AiChip />
           </div>
         )}
-        <Field label="Name (English)" htmlFor="dish-name">
-          <Input id="dish-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Borscht" autoFocus={!dish} maxLength={120} />
+        <Field label={t("food.dialog.name")} htmlFor="dish-name">
+          <Input id="dish-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("food.dialog.namePlaceholder")} autoFocus={!dish} maxLength={120} />
         </Field>
         {dup && (
           <p className="flex items-start gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm" role="alert">
@@ -138,16 +140,16 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
           </p>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Local name" htmlFor="dish-local">
+          <Field label={t("food.dialog.localName")} htmlFor="dish-local">
             <Input id="dish-local" value={localName} onChange={(e) => setLocalName(e.target.value)} placeholder="Борщ" maxLength={120} />
           </Field>
-          <Field label="Transliteration" htmlFor="dish-translit">
+          <Field label={t("food.dialog.transliteration")} htmlFor="dish-translit">
             <Input id="dish-translit" value={translit} onChange={(e) => setTranslit(e.target.value)} placeholder="borshch" maxLength={120} />
           </Field>
-          <Field label="Country" htmlFor="dish-country">
-            <Combobox id="dish-country" value={code} onChange={setCode} options={COUNTRY_OPTIONS} placeholder="Pick a country" searchPlaceholder="Search countries" emptyText="No such country" aria-label="Country" />
+          <Field label={t("food.dialog.country")} htmlFor="dish-country">
+            <Combobox id="dish-country" value={code} onChange={setCode} options={COUNTRY_OPTIONS} placeholder={t("food.dialog.pickCountry")} searchPlaceholder={t("food.dialog.searchCountries")} emptyText={t("food.dialog.noSuchCountry")} aria-label={t("food.dialog.country")} />
           </Field>
-          <Field label="Category" htmlFor="dish-category">
+          <Field label={t("food.dialog.category")} htmlFor="dish-category">
             <NativeSelect id="dish-category" value={category} onChange={(e) => setCategory(e.target.value as DishCategory)}>
               {DISH_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
@@ -157,11 +159,11 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
             </NativeSelect>
           </Field>
         </div>
-        <Field label="Short description" htmlFor="dish-description">
-          <Textarea id="dish-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Beetroot soup with sour cream" rows={2} maxLength={500} />
+        <Field label={t("food.dialog.description")} htmlFor="dish-description">
+          <Textarea id="dish-description" value={description} onChange={(e) => setDescription(e.target.value)} placeholder={t("food.dialog.descriptionPlaceholder")} rows={2} maxLength={500} />
         </Field>
-        <Field label="Dietary">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dietary">
+        <Field label={t("food.dialog.dietary")}>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("food.dialog.dietary")}>
             {DISH_FLAGS.map((f) => (
               <FilterChip key={f} active={flags.includes(f)} onClick={() => setFlags((x) => (x.includes(f) ? x.filter((y) => y !== f) : [...x, f]))}>
                 {DISH_FLAG_LABELS[f]}
@@ -169,21 +171,21 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
             ))}
           </div>
         </Field>
-        <Field label="Status">
+        <Field label={t("food.dialog.status")}>
           <Segmented value={status} onChange={setStatus} options={DISH_STATUSES.map((s) => ({ value: s, label: DISH_STATUS_LABELS[s] }))} className="self-start" />
         </Field>
         {tried && (
           <>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Tried on" htmlFor="dish-date">
-                <DatePicker id="dish-date" value={date} onChange={setDate} aria-label="Tried on" />
+              <Field label={t("food.dialog.triedOn")} htmlFor="dish-date">
+                <DatePicker id="dish-date" value={date} onChange={setDate} aria-label={t("food.dialog.triedOn")} />
               </Field>
-              <Field label="Rating">
+              <Field label={t("food.dialog.rating")}>
                 <StarRatingInput value={rating} onChange={setRating} />
               </Field>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="City" htmlFor="dish-city">
+              <Field label={t("food.tried.city")} htmlFor="dish-city">
                 <NativeSelect
                   id="dish-city"
                   value={cityId}
@@ -192,7 +194,7 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
                     setPlaceId("");
                   }}
                 >
-                  <option value="">Not on a trip</option>
+                  <option value="">{t("food.tried.notOnTrip")}</option>
                   {cities.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.label}
@@ -201,9 +203,9 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
                 </NativeSelect>
               </Field>
               {cityId ? (
-                <Field label="Place (optional)" htmlFor="dish-place">
+                <Field label={t("food.tried.place")} htmlFor="dish-place">
                   <NativeSelect id="dish-place" value={placeId} onChange={(e) => setPlaceId(e.target.value)} disabled={!places.length}>
-                    <option value="">{places.length ? "No place" : "No places in this city"}</option>
+                    <option value="">{places.length ? t("food.tried.noPlace") : t("food.tried.noPlacesInCity")}</option>
                     {places.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
@@ -212,7 +214,7 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
                   </NativeSelect>
                 </Field>
               ) : (
-                <Field label="City name (optional)" htmlFor="dish-city-name">
+                <Field label={t("food.tried.cityName")} htmlFor="dish-city-name">
                   <Input id="dish-city-name" value={cityName} onChange={(e) => setCityName(e.target.value)} maxLength={120} />
                 </Field>
               )}
@@ -220,10 +222,10 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
           </>
         )}
         <div className="grid grid-cols-[1fr_120px] gap-3">
-          <Field label="Price (optional)" htmlFor="dish-price" error={priceInvalid ? "Use a number like 4.50" : undefined}>
-            <Input id="dish-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Amount" />
+          <Field label={t("food.tried.price")} htmlFor="dish-price" error={priceInvalid ? t("food.tried.priceInvalid") : undefined}>
+            <Input id="dish-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder={t("food.tried.amount")} />
           </Field>
-          <Field label="Currency" htmlFor="dish-currency">
+          <Field label={t("food.tried.currency")} htmlFor="dish-currency">
             <NativeSelect id="dish-currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
               <option value="">{localCurrency}</option>
               {CURRENCIES.filter((c) => c !== localCurrency).map((c) => (
@@ -234,10 +236,10 @@ export function DishDialog({ dish, photos = [], existing, defaults, onClose }: {
             </NativeSelect>
           </Field>
         </div>
-        <Field label="Notes" htmlFor="dish-notes">
+        <Field label={t("food.dialog.notes")} htmlFor="dish-notes">
           <Textarea id="dish-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={2000} />
         </Field>
-        <Field label="Photos">
+        <Field label={t("food.dialog.photos")}>
           {dish ? <PhotoGrid photos={photos} entityType="dish" entityId={dish.id} columns="grid-cols-3 sm:grid-cols-4" /> : <PhotoDropzone files={files} onChange={(f) => setFiles(f.slice(0, 10))} disabled={pending} compact />}
         </Field>
       </div>

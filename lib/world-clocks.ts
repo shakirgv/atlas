@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * World clocks: home, the city I'm in, the next city and up to 3 zones of my own, with DST-aware offsets
  * from home, and a call planner that shows one moment in every zone. Pure: server, browser and tests.
@@ -39,7 +40,7 @@ export function offsetFromHome(tz: string, homeTz: string | null, at: Date): num
 
 /** "+1h", "−4h", "+5h 30m", or "same time". */
 export function offsetLabel(minutes: number): string {
-  if (!minutes) return "same time";
+  if (!minutes) return tr("clocks.sameTime");
   const abs = Math.abs(minutes);
   const h = Math.floor(abs / 60);
   const m = abs % 60;

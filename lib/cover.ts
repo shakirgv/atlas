@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import "server-only";
 import sharp from "sharp";
 import type { ServerSupabase } from "@/lib/supabase/server";
@@ -58,9 +59,9 @@ export async function storeCover(
   opts: { onlyIfEmpty?: boolean } = {},
 ) {
   const res = await safeFetch(candidate.url, { headers: { Accept: "image/*" }, timeoutMs: 20000 });
-  if (!res.ok) throw new Error(`Image download failed (${res.status})`);
+  if (!res.ok) throw new Error(tr("errors.imageDownloadFailed", { status: res.status }));
   const len = Number(res.headers.get("content-length") ?? 0);
-  if (len > 30 * 1024 * 1024) throw new Error("Image too large");
+  if (len > 30 * 1024 * 1024) throw new Error(tr("errors.imageTooLarge"));
   const input = Buffer.from(await res.arrayBuffer());
   const img = sharp(input, { failOn: "none" }).rotate();
   const full = await img.clone().resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true }).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });

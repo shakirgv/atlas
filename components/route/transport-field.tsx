@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { TRANSPORT_OPTIONS } from "@/lib/transport";
 import { cn } from "@/lib/utils";
 import { Field, Input } from "@/components/ui/input";
@@ -24,10 +25,11 @@ export function TransportField({
   isFirst?: boolean;
   previousStop?: string | null;
 }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-col gap-2">
-      <Field label="How do I get here?" hint={isFirst ? "For the first stop this means from home." : previousStop ? `From ${previousStop}, the previous stop.` : "From the previous stop."}>
-        <div role="radiogroup" aria-label="Transport mode" className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
+      <Field label={t("transport.howHere")} hint={isFirst ? t("transport.firstStopHint") : previousStop ? t("transport.fromPreviousNamed", { place: previousStop }) : t("transport.fromPrevious")}>
+        <div role="radiogroup" aria-label={t("transport.mode")} className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
           {TRANSPORT_OPTIONS.map((o) => {
             const active = value === o.value;
             return (

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -54,6 +55,7 @@ function Option({ active, count, onClick, children, extra }: { active: boolean; 
 }
 
 function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { f: BoardFilters; set: (p: Partial<BoardFilters>) => void; items: InspirationItemView[]; suggestions: SuggestionView[]; boards: BoardView[]; trips: TripOption[]; cities: CityOption[]; tags: string[] }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [, start] = useTransition();
   const live = items.filter((i) => i.status !== "archived");
@@ -84,8 +86,8 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
         if (e.key === "Enter") saveName();
         if (e.key === "Escape") setNaming(null);
       }}
-      placeholder="Board name"
-      aria-label="Board name"
+      placeholder={tx("inspiration.boardName")}
+      aria-label={tx("inspiration.boardName")}
       className="h-8 text-[13px]"
       maxLength={80}
     />
@@ -96,7 +98,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={`Rename ${b.name}`}
+          aria-label={tx("inspiration.renameBoard", { name: b.name })}
           onClick={() => setNaming({ id: b.id, name: b.name })}
         >
           <Pencil />
@@ -104,9 +106,9 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={`Delete ${b.name}`}
+          aria-label={tx("inspiration.deleteBoardLabel", { name: b.name })}
           onClick={async () => {
-            if (!(await confirm({ title: `Delete the board “${b.name}”?`, description: "Its items move to Someday.", confirmLabel: "Delete board" }))) return;
+            if (!(await confirm({ title: tx("inspiration.deleteBoardTitle", { name: b.name }), description: tx("inspiration.deleteBoardDescription"), confirmLabel: tx("inspiration.deleteBoard") }))) return;
             start(async () => {
               const res = await deleteBoard(b.id);
               if (!res.ok) toast.error(res.error);
@@ -121,9 +123,9 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
     );
   return (
     <div className="flex flex-col gap-4">
-      <FilterGroup title="Boards">
+      <FilterGroup title={tx("inspiration.boards")}>
         <Option active={!f.board} count={live.length} onClick={() => set({ board: null })}>
-          All boards
+          {tx("inspiration.allBoards")}
         </Option>
         {boards.map((b) =>
           naming?.id === b.id ? (
@@ -137,7 +139,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
         {naming && naming.id === null ? nameInput : null}
         <button type="button" onClick={() => setNaming({ id: null, name: "" })} className="flex items-center gap-1.5 rounded-[8px] px-2 py-1.5 text-left text-[13px] text-muted hover:bg-ink/5 hover:text-ink">
           <Plus className="size-3.5" />
-          New board
+          {tx("inspiration.newBoard")}
         </button>
       </FilterGroup>
       <label className="flex items-center gap-2 px-2 text-[13px]">
@@ -145,7 +147,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
         Has places to review <span className="text-muted">({pendingItems})</span>
       </label>
       {usedTrips.length ? (
-        <FilterGroup title="Trips">
+        <FilterGroup title={tx("inspiration.trips")}>
           {usedTrips.map((t) => (
             <Option key={t.id} active={f.trip === t.id} count={count((i) => i.tripId === t.id)} onClick={() => set({ trip: f.trip === t.id ? null : t.id })}>
               {t.title}
@@ -154,7 +156,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
         </FilterGroup>
       ) : null}
       {usedCities.length ? (
-        <FilterGroup title="Cities">
+        <FilterGroup title={tx("inspiration.cities")}>
           {usedCities.map((c) => (
             <Option key={c.id} active={f.city === c.id} onClick={() => set({ city: f.city === c.id ? null : c.id })}>
               {c.name}
@@ -162,16 +164,16 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
           ))}
         </FilterGroup>
       ) : null}
-      <FilterGroup title="Source">
+      <FilterGroup title={tx("inspiration.source")}>
         {INSPIRATION_SOURCES.filter((s) => items.some((i) => i.source === s)).map((s) => (
           <Option key={s} active={f.source === s} count={count((i) => i.source === s)} onClick={() => set({ source: f.source === s ? null : (s as InspirationSource) })}>
-            {s === "other" ? "Notes and screenshots" : SOURCE_LABEL[s]}
+            {s === "other" ? tx("inspiration.notesAndScreenshots") : SOURCE_LABEL[s]}
           </Option>
         ))}
       </FilterGroup>
-      <FilterGroup title="Status">
+      <FilterGroup title={tx("inspiration.status")}>
         <Option active={f.status === "active"} onClick={() => set({ status: "active" })}>
-          All but archived
+          {tx("inspiration.allButArchived")}
         </Option>
         {INSPIRATION_STATUSES.map((s) => (
           <Option key={s} active={f.status === s} count={items.filter((i) => i.status === s).length} onClick={() => set({ status: s as InspirationStatus })}>
@@ -180,7 +182,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
         ))}
       </FilterGroup>
       {tags.length ? (
-        <FilterGroup title="Tags">
+        <FilterGroup title={tx("inspiration.tags")}>
           <div className="flex flex-wrap gap-1 px-2">
             {tags.map((t) => (
               <button key={t} type="button" onClick={() => set({ tag: f.tag === t ? null : t })} aria-pressed={f.tag === t} className={cn("rounded-full px-2 py-0.5 text-[12px]", f.tag === t ? "bg-ink text-bg" : "bg-ink/5 hover:bg-ink/10")}>
@@ -195,6 +197,7 @@ function Filters({ f, set, items, suggestions, boards, trips, cities, tags }: { 
 }
 
 export function InspirationBoard({ items, suggestions, boards, trips, cities, places, aiReady, share, initial }: Props) {
+  const tx = useTranslations();
   const router = useRouter();
   const [f, setF] = useState<BoardFilters>({ ...NO_FILTERS, trip: initial?.trip ?? null, city: initial?.city ?? null });
   const [adding, setAdding] = useState<AddPrefill | null>(share ? { url: share.url, text: share.text, title: share.title } : null);
@@ -241,14 +244,14 @@ export function InspirationBoard({ items, suggestions, boards, trips, cities, pl
   return (
     <>
       <PageHeader
-        title="Inspiration"
-        description="Links, screenshots and notes for trips. AI suggests the places in them; nothing goes into Places until you add it."
+        title={tx("inspiration.title")}
+        description={tx("inspiration.description")}
         actions={
           <>
             <SaveToAtlas />
             <Button onClick={() => setAdding({})}>
               <Plus />
-              Add inspiration
+              {tx("inspiration.add")}
             </Button>
           </>
         }
@@ -259,33 +262,33 @@ export function InspirationBoard({ items, suggestions, boards, trips, cities, pl
           <div className="flex gap-2">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Search titles, notes and captions" className="pl-9" aria-label="Search inspiration" />
+              <Input value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder={tx("inspiration.searchPlaceholder")} className="pl-9" aria-label={tx("inspiration.searchLabel")} />
             </div>
             <Button variant="secondary" className="lg:hidden" onClick={() => setFiltersOpen(true)}>
               <ListFilter />
-              Filters
+              {tx("inspiration.filters")}
             </Button>
             {active ? (
               <Button variant="ghost" onClick={() => setF({ ...NO_FILTERS, q: f.q })}>
                 <X />
-                Clear
+                {tx("inspiration.clear")}
               </Button>
             ) : null}
           </div>
           {!items.length ? (
             <EmptyState
               icon={Lightbulb}
-              title="Nothing saved yet"
-              description="Paste a YouTube, TikTok or Instagram link, an article, a screenshot or a note. Tip: Ctrl/⌘+V anywhere on this page."
+              title={tx("inspiration.emptyTitle")}
+              description={tx("inspiration.emptyDescription")}
               action={
                 <Button onClick={() => setAdding({})}>
                   <Plus />
-                  Add inspiration
+                  {tx("inspiration.add")}
                 </Button>
               }
             />
           ) : !shown.length ? (
-            <EmptyState compact icon={Search} title="Nothing matches" description="Try other filters or a shorter search." />
+            <EmptyState compact icon={Search} title={tx("inspiration.noMatchTitle")} description={tx("inspiration.noMatchDescription")} />
           ) : (
             <div className="columns-1 gap-4 sm:columns-2 2xl:columns-3 [&>*]:mb-4 [&>*]:break-inside-avoid">
               {shown.map((i) => (
@@ -295,7 +298,7 @@ export function InspirationBoard({ items, suggestions, boards, trips, cities, pl
           )}
         </div>
       </div>
-      <ResponsiveSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="Filters">
+      <ResponsiveSheet open={filtersOpen} onOpenChange={setFiltersOpen} title={tx("inspiration.filters")}>
         <div className="p-4">{filters}</div>
       </ResponsiveSheet>
       <AddInspirationDialog open={adding !== null} onOpenChange={(o) => !o && setAdding(null)} prefill={adding && !adding.tripId && f.trip ? { ...adding, tripId: f.trip, cityId: adding.cityId ?? f.city } : adding} trips={trips.filter((t) => !t.dream)} cities={cities} boards={boards} aiReady={aiReady} onSaved={(id) => setOpenId(id)} />

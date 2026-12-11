@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -17,28 +18,29 @@ const blank = (): EmergencyContact => ({ id: crypto.randomUUID().slice(0, 12), n
 
 /** Settings → Safety & health: emergency contacts for the SOS page and the sleep profile the jet lag planner uses. */
 export function SafetySection({ initial }: { initial: Prefs }) {
+  const t = useTranslations();
   const { prefs, save, commit } = usePrefs(initial);
   const s = prefs.sleep;
   return (
-    <SettingsSection id="safety" icon={LifeBuoy} title="Safety & health" description="Emergency contacts for the SOS page, and your usual sleep times for the jet lag planner.">
-      <SettingsSubheading first>Emergency contacts</SettingsSubheading>
+    <SettingsSection id="safety" icon={LifeBuoy} title={t("settings.safety.title")} description={t("settings.safety.description")}>
+      <SettingsSubheading first>{t("settings.safety.contactsHeading")}</SettingsSubheading>
       <ContactsEditor initial={prefs.safety.contacts} />
 
-      <SettingsSubheading>Sleep profile</SettingsSubheading>
-      <SettingRow id="s-sleep-times" label="Usual bedtime and wake-up" hint="Jet lag plans move these step by step towards the destination's clock.">
+      <SettingsSubheading>{t("settings.safety.sleepHeading")}</SettingsSubheading>
+      <SettingRow id="s-sleep-times" label={t("settings.safety.sleepTimes")} hint={t("settings.safety.sleepTimesHint")}>
         <div className="flex items-start gap-2">
-          <BlurField id="s-bed" type="time" aria-label="Usual bedtime" value={s.bed} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => commit({ sleep: { bed: v } })} />
-          <BlurField id="s-wake" type="time" aria-label="Usual wake-up time" value={s.wake} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : "Use HH:MM")} onCommit={(v) => commit({ sleep: { wake: v } })} />
+          <BlurField id="s-bed" type="time" aria-label={t("settings.safety.bedtime")} value={s.bed} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : t("validation.timeFormat"))} onCommit={(v) => commit({ sleep: { bed: v } })} />
+          <BlurField id="s-wake" type="time" aria-label={t("settings.safety.wake")} value={s.wake} className="w-[128px]" validate={(v) => (TIME.test(v) ? null : t("validation.timeFormat"))} onCommit={(v) => commit({ sleep: { wake: v } })} />
         </div>
       </SettingRow>
-      <SettingRow id="s-sleep-adapt" label="How fast you adapt" hint="Normal moves your sleep 1 hour a day before a flight. Slow moves it 45 minutes a day.">
+      <SettingRow id="s-sleep-adapt" label={t("settings.safety.adapt")} hint={t("settings.safety.adaptHint")}>
         <Segmented
           id="s-adapt"
-          label="How fast you adapt"
+          label={t("settings.safety.adapt")}
           value={s.adapt}
           options={[
-            { value: "normal", label: "Normal" },
-            { value: "slow", label: "Slow" },
+            { value: "normal", label: t("settings.recapFields.speedNormal") },
+            { value: "slow", label: t("settings.recapFields.speedSlow") },
           ]}
           onChange={(v) => void save({ sleep: { adapt: v } }, { sleep: { adapt: s.adapt } })}
         />
@@ -49,6 +51,7 @@ export function SafetySection({ initial }: { initial: Prefs }) {
 }
 
 function ContactsEditor({ initial }: { initial: EmergencyContact[] }) {
+  const t = useTranslations();
   const router = useRouter();
   const [list, setList] = useState(initial);
   const [editing, setEditing] = useState<EmergencyContact | null>(null);
@@ -65,7 +68,7 @@ function ContactsEditor({ initial }: { initial: EmergencyContact[] }) {
     }
     setList(res.data);
     router.refresh();
-    savedToast(undo ? () => void saveEmergencyContacts(undo).then((r) => r.ok && (setList(r.data), toast.success("Undone"))) : undefined);
+    savedToast(undo ? () => void saveEmergencyContacts(undo).then((r) => r.ok && (setList(r.data), toast.success(t("common.undone")))) : undefined);
     return true;
   };
 
@@ -91,7 +94,7 @@ function ContactsEditor({ initial }: { initial: EmergencyContact[] }) {
     ) : null;
 
   return (
-    <SettingRow id="s-emergency-contacts" full label="People to call" hint="Shown on the SOS page with call, WhatsApp and Telegram buttons. Never sent to the AI.">
+    <SettingRow id="s-emergency-contacts" full label={t("settings.safety.contacts")} hint={t("settings.safety.contactsHint")}>
       {list.length ? (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {list.map((c) => (
@@ -106,10 +109,10 @@ function ContactsEditor({ initial }: { initial: EmergencyContact[] }) {
                 </span>
               </span>
               <span className="flex shrink-0 gap-1">
-                <Button size="icon" variant="ghost" aria-label={`Edit ${c.name}`} onClick={() => (setErrors({}), setEditing(c))}>
+                <Button size="icon" variant="ghost" aria-label={t("settings.safety.editContact", { name: c.name })} onClick={() => (setErrors({}), setEditing(c))}>
                   <Pencil className="size-4" />
                 </Button>
-                <Button size="icon" variant="ghost" aria-label={`Remove ${c.name}`} disabled={busy} onClick={() => void persist(list.filter((x) => x.id !== c.id), list)}>
+                <Button size="icon" variant="ghost" aria-label={t("settings.safety.removeContact", { name: c.name })} disabled={busy} onClick={() => void persist(list.filter((x) => x.id !== c.id), list)}>
                   <Trash2 className="size-4" />
                 </Button>
               </span>
@@ -117,34 +120,34 @@ function ContactsEditor({ initial }: { initial: EmergencyContact[] }) {
           ))}
         </ul>
       ) : (
-        <EmptyState>No emergency contacts yet.</EmptyState>
+        <EmptyState>{t("settings.safety.noContacts")}</EmptyState>
       )}
 
       {editing ? (
         <div className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
           {field("name", "Name", { autoFocus: true, maxLength: 80 })}
-          {field("relation", "Relation", { placeholder: "Partner, parent, friend…", maxLength: 60 })}
+          {field("relation", "Relation", { placeholder: t("settings.safety.relationPlaceholder"), maxLength: 60 })}
           {field("phone", "Phone", { type: "tel", inputMode: "tel", placeholder: "+994 50 123 45 67", maxLength: 40 })}
           {field("telegram", "Telegram username", { placeholder: "@name", maxLength: 40 })}
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <Switch checked={editing.whatsapp} onCheckedChange={(v) => setEditing({ ...editing, whatsapp: v })} aria-label="Reachable on WhatsApp" />
-            Reachable on WhatsApp at this number
+            <Switch checked={editing.whatsapp} onCheckedChange={(v) => setEditing({ ...editing, whatsapp: v })} aria-label={t("settings.safety.whatsappLabel")} />
+            {t("settings.safety.whatsapp")}
           </label>
           <div className="flex justify-end gap-2 sm:col-span-2">
             <Button variant="ghost" onClick={() => setEditing(null)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button disabled={busy} onClick={() => void submit()}>
-              Save contact
+              {t("settings.safety.saveContact")}
             </Button>
           </div>
         </div>
       ) : list.length < MAX_EMERGENCY_CONTACTS ? (
         <Button variant="secondary" size="sm" className="mt-3" onClick={() => (setErrors({}), setEditing(blank()))}>
-          <Plus className="size-4" /> Add contact
+          <Plus className="size-4" /> {t("settings.safety.addContact")}
         </Button>
       ) : (
-        <p className="mt-2 text-xs text-muted">Up to {MAX_EMERGENCY_CONTACTS} contacts.</p>
+        <p className="mt-2 text-xs text-muted">{t("settings.safety.maxContacts", { count: MAX_EMERGENCY_CONTACTS })}</p>
       )}
     </SettingRow>
   );

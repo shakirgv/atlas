@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Compass } from "lucide-react";
 import { toast } from "sonner";
@@ -11,6 +12,7 @@ import { SubmitButton } from "@/components/forms/form-bits";
 
 /** First run: ask for a display name and base currency. */
 export function WelcomeDialog({ open }: { open: boolean }) {
+  const t = useTranslations();
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("USD");
   const [dismissed, setDismissed] = useState(false);
@@ -20,7 +22,7 @@ export function WelcomeDialog({ open }: { open: boolean }) {
     start(async () => {
       const res = await completeWelcome({ display_name: name, base_currency: currency });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Welcome, ${name.split(" ")[0]}!`);
+      toast.success(t("shell.welcome.titleNamed", { name: name.split(" ")[0] }));
       setDismissed(true);
     });
   };
@@ -32,14 +34,14 @@ export function WelcomeDialog({ open }: { open: boolean }) {
             <div className="mb-2 grid size-11 place-items-center rounded-2xl bg-ink text-bg">
               <Compass className="size-5" />
             </div>
-            <DialogTitle>Welcome to {APP_NAME}</DialogTitle>
-            <DialogDescription>Two quick things and you are ready to plan.</DialogDescription>
+            <DialogTitle>{t("shell.welcome.titleApp", { app: APP_NAME })}</DialogTitle>
+            <DialogDescription>{t("shell.welcome.description")}</DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-4 pb-5">
-            <Field label="What should we call you?" htmlFor="welcome-name">
-              <Input id="welcome-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoFocus required maxLength={80} />
+            <Field label={t("shell.welcome.nameLabel")} htmlFor="welcome-name">
+              <Input id="welcome-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("shell.welcome.namePlaceholder")} autoFocus required maxLength={80} />
             </Field>
-            <Field label="Base currency" htmlFor="welcome-cur" hint="All budgets and totals are shown in this currency.">
+            <Field label={t("common.baseCurrency")} htmlFor="welcome-cur" hint={t("shell.welcome.currencyHint")}>
               <NativeSelect id="welcome-cur" value={currency} onChange={(e) => setCurrency(e.target.value)}>
                 {CURRENCIES.map((c) => (
                   <option key={c}>{c}</option>
@@ -49,7 +51,7 @@ export function WelcomeDialog({ open }: { open: boolean }) {
           </DialogBody>
           <DialogFooter>
             <SubmitButton pending={pending} disabled={!name.trim()} className="w-full sm:w-auto">
-              Start planning
+              {t("shell.welcome.action")}
             </SubmitButton>
           </DialogFooter>
         </form>

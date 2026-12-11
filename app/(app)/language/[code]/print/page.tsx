@@ -1,10 +1,11 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
 import { loadLanguage } from "@/lib/server/language";
 import { PrintPhrases } from "@/components/language/print-phrases";
 
-export const metadata: Metadata = { title: "Phrase sheet" };
+export const metadata: Metadata = { get title() { return tr("pageTitles.phraseSheet"); } };
 
 export default async function PrintPhrasesPage({ params }: PageProps<"/language/[code]/print">) {
   const { code } = await params;

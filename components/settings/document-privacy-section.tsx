@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { fmtBytes } from "@/lib/format";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -26,6 +27,7 @@ const bytes = fmtBytes;
 const noop = () => () => {};
 
 function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (changed: boolean) => void }) {
+  const t = useTranslations();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -37,7 +39,7 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
     setBusy(true);
     try {
       await changeOfflinePassphrase(hasOne ? current : null, next);
-      toast.success(hasOne ? "Offline passphrase changed ✓" : "Offline passphrase set ✓");
+      toast.success(hasOne ? t("settings.offline.passphraseChanged") : "Offline passphrase set ✓");
       onDone(true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't change the passphrase");
@@ -50,20 +52,20 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
       open
       onOpenChange={(o) => !o && onDone(false)}
       title={hasOne ? "Change the offline passphrase" : "Set an offline passphrase"}
-      description="It encrypts the copies on this device. It isn't your account password or PIN, and it can't be recovered."
+      description={t("settings.offline.passphraseHint")}
       footer={
         <Button type="submit" form="offline-pass" disabled={!valid || busy}>
-          {busy ? "Saving…" : "Save passphrase"}
+          {busy ? t("common.saving") : "Save passphrase"}
         </Button>
       }
     >
       <form id="offline-pass" onSubmit={submit} className="flex flex-col gap-4 pb-2">
         {hasOne ? (
-          <Field label="Current passphrase" htmlFor="op-current">
+          <Field label={t("settings.offline.currentPassphrase")} htmlFor="op-current">
             <Input id="op-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
           </Field>
         ) : null}
-        <Field label={`New passphrase (at least ${OFFLINE_MIN_PASSPHRASE} characters)`} htmlFor="op-new">
+        <Field label={t("settings.offline.newPassphrase", { min: OFFLINE_MIN_PASSPHRASE })} htmlFor="op-new">
           <Input id="op-new" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
         </Field>
         <div className="flex items-center gap-2" aria-live="polite">
@@ -74,7 +76,7 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
           </div>
           <span className="w-20 text-right text-xs text-muted">{next ? STRENGTH[strength] : ""}</span>
         </div>
-        <Field label="Repeat the new passphrase" htmlFor="op-again" error={again && again !== next ? "Doesn't match" : undefined}>
+        <Field label={t("settings.offline.repeatPassphrase")} htmlFor="op-again" error={again && again !== next ? t("settings.security.noMatch") : undefined}>
           <Input id="op-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
         </Field>
       </form>
@@ -84,6 +86,7 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
 
 /** Settings → Documents & offline: copies on this device, their passphrase and storage, and recent activity. */
 export function DocumentPrivacySection() {
+  const tx = useTranslations();
   const confirm = useConfirm();
   const [copies, setCopies] = useState<OfflineCopy[] | null>(null);
   const [hasPass, setHasPass] = useState(false);
@@ -127,24 +130,24 @@ export function DocumentPrivacySection() {
   const groups = useMemo(() => groupActivity((events ?? []).map((e) => ({ id: e.id, at: e.at, category: "document" as const, action: EVENT_LABELS[e.action] ?? e.action, title: e.title, detail: e.action === "emergency_opened" ? null : e.detail, newDevice: false, documentId: e.documentId }))).slice(0, 5), [events]);
 
   const removeAll = async () => {
-    if (!(await confirm({ title: "Remove offline copies?", description: "Every encrypted copy and the offline passphrase are removed from this device. Your documents in Atlas are not affected.", confirmLabel: "Remove copies" }))) return;
+    if (!(await confirm({ title: tx("settings.documents.removeAllTitle"), description: tx("settings.documents.removeAllBody"), confirmLabel: tx("settings.documents.removeAllAction") }))) return;
     await clearOfflineCopies();
     announceOfflineChange();
     loadCopies();
     void loadUsage();
-    toast.success("Offline copies removed from this device");
+    toast.success(tx("settings.documents.removed"));
   };
   const clearCache = async () => {
-    if (!(await confirm({ title: "Clear the offline cache?", description: "Pages and files kept for offline use are downloaded again when needed. Encrypted document copies stay.", confirmLabel: "Clear cache", destructive: false }))) return;
+    if (!(await confirm({ title: tx("settings.offline.clearCacheTitle"), description: tx("settings.offline.clearCacheBody"), confirmLabel: tx("settings.offline.clearCacheAction"), destructive: false }))) return;
     if (typeof caches !== "undefined") for (const name of await caches.keys()) if (name.startsWith("atlas")) await caches.delete(name);
     void loadUsage();
-    toast.success("Offline cache cleared ✓");
+    toast.success(tx("settings.offline.cacheCleared"));
   };
 
   return (
-    <SettingsSection id="documents" icon={FileLock} title="Documents & offline" description="Encrypted copies on this device, their passphrase and storage, and recent document activity." status={copies?.length ? <StatusChip tone="ok">{copies.length} offline</StatusChip> : null}>
-      <SettingsSubheading first>Offline copies</SettingsSubheading>
-      <SettingRow id="s-offline-copies" full label="On this device" hint="Open a document and choose Save offline to keep an encrypted copy here. Signing out removes them.">
+    <SettingsSection id="documents" icon={FileLock} title={tx("settings.documents.title")} description={tx("settings.documents.description")} status={copies?.length ? <StatusChip tone="ok">{copies.length} offline</StatusChip> : null}>
+      <SettingsSubheading first>{tx("settings.offline.offlineCopies")}</SettingsSubheading>
+      <SettingRow id="s-offline-copies" full label={tx("settings.offline.onThisDevice")} hint={tx("settings.documents.none")}>
         {copies === null ? (
           <Loader2 className="size-4 animate-spin text-muted" />
         ) : copies.length ? (
@@ -160,7 +163,7 @@ export function DocumentPrivacySection() {
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label={`Remove the ${m.label.toLowerCase()} copy`}
+                    aria-label={tx("settings.documents.removeOne", { type: m.label.toLowerCase() })}
                     onClick={async () => {
                       await removeOfflineCopy(c.id);
                       announceOfflineChange();
@@ -174,32 +177,32 @@ export function DocumentPrivacySection() {
             })}
           </ul>
         ) : (
-          <EmptyState>No offline copies on this device.</EmptyState>
+          <EmptyState>{tx("settings.offline.noCopies")}</EmptyState>
         )}
         <Button variant="ghost" size="sm" className="self-start" asChild>
           <a href="/offline-documents">
-            <ExternalLink /> Open offline documents
+            <ExternalLink /> {tx("settings.documents.openViewer")}
           </a>
         </Button>
       </SettingRow>
-      <SettingRow id="s-offline-passphrase" label="Offline passphrase" hint={hasPass ? "Set on this device. Changing it re-encrypts every copy here." : `Asked the first time you save a copy. At least ${OFFLINE_MIN_PASSPHRASE} characters.`}>
-        {hasPass ? <StatusChip tone="ok">Set ✓</StatusChip> : <StatusChip>Not set</StatusChip>}
+      <SettingRow id="s-offline-passphrase" label={tx("settings.offline.passphrase")} hint={hasPass ? "Set on this device. Changing it re-encrypts every copy here." : `Asked the first time you save a copy. At least ${OFFLINE_MIN_PASSPHRASE} characters.`}>
+        {hasPass ? <StatusChip tone="ok">{tx("settings.offline.set")}</StatusChip> : <StatusChip>{tx("settings.homeFields.notSet")}</StatusChip>}
         <Button size="sm" variant="secondary" disabled={!supported} onClick={() => setEditing(true)}>
-          {hasPass ? "Change" : "Set"}
+          {hasPass ? tx("common.change") : "Set"}
         </Button>
       </SettingRow>
-      <SettingRow id="s-offline-storage" label="Storage on this device" hint={usage ? `Atlas uses ${bytes(usage.used)}${usage.quota ? ` of ${bytes(usage.quota)} allowed` : ""}: encrypted copies (IndexedDB) and ${bytes(usage.cache)} of offline pages and files (cache).` : "Measuring…"}>
+      <SettingRow id="s-offline-storage" label={tx("settings.offline.storage")} hint={usage ? `Atlas uses ${bytes(usage.used)}${usage.quota ? ` of ${bytes(usage.quota)} allowed` : ""}: encrypted copies (IndexedDB) and ${bytes(usage.cache)} of offline pages and files (cache).` : "Measuring…"}>
         <Button size="sm" variant="secondary" onClick={() => void clearCache()}>
-          Clear offline cache
+          {tx("settings.offline.clearCache")}
         </Button>
       </SettingRow>
 
-      <SettingsSubheading>Recent activity</SettingsSubheading>
-      <SettingRow full label="Last 5 events" hint="Views, downloads, shares and changes. Repeats in a row are shown once.">
+      <SettingsSubheading>{tx("settings.offline.recentActivity")}</SettingsSubheading>
+      <SettingRow full label={tx("settings.offline.last5")} hint={tx("settings.offline.recentHint")}>
         {events === null ? (
           <Loader2 className="size-4 animate-spin text-muted" />
         ) : missing ? (
-          <EmptyState>The activity log starts once supabase/migrations/027_documents.sql has been run.</EmptyState>
+          <EmptyState>{tx("settings.documents.activityMigration")}</EmptyState>
         ) : groups.length ? (
           <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
             {groups.map((g) => (
@@ -207,16 +210,16 @@ export function DocumentPrivacySection() {
             ))}
           </ul>
         ) : (
-          <EmptyState>Nothing yet. Views, downloads, shares and changes show here for 12 months.</EmptyState>
+          <EmptyState>{tx("settings.documents.activityEmpty")}</EmptyState>
         )}
         <Link href="/settings/security#activity" className="text-sm font-medium text-accent">
-          Show all activity
+          {tx("settings.offline.showAllActivity")}
         </Link>
       </SettingRow>
 
-      <DangerRow label="Remove offline copies" hint="Every encrypted copy and the passphrase leave this device. Documents in Atlas stay.">
+      <DangerRow label={tx("settings.documents.removeAll")} hint={tx("settings.offline.removeCopiesHint")}>
         <Button variant="ghost" size="sm" className="text-danger hover:bg-danger-soft" disabled={!copies?.length && !hasPass} onClick={() => void removeAll()}>
-          <Trash2 /> Remove
+          <Trash2 /> {tx("common.remove")}
         </Button>
       </DangerRow>
       {editing ? (

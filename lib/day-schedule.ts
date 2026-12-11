@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Time on an itinerary day: the way between stops, what doesn't fit (overlaps, too little time to get there,
  * a place closed that day, a day too full) and the day's bar of blocks. Pure: server, browser and tests.
@@ -121,7 +122,7 @@ export function connectorFor(leg: Leg, routes: Map<string, RouteResult | null>, 
     return { minutes, meters: routed?.meters ?? null, label: OVERRIDE_LABEL[mode], manual: true, routed: false, mode, leg: { from: leg.from, to: leg.to, km: leg.km } };
   }
   const minutes = routed?.minutes ?? estimateMinutes(leg.km);
-  return { minutes, meters: routed?.meters ?? Math.round(leg.km * 1000), label: leg.mode === "pedestrian" ? "walk" : "by car/taxi", manual: false, routed: Boolean(routed), mode: leg.mode, leg: { from: leg.from, to: leg.to, km: leg.km } };
+  return { minutes, meters: routed?.meters ?? Math.round(leg.km * 1000), label: leg.mode === "pedestrian" ? "walk" : tr("itinerary.connector.byCar"), manual: false, routed: Boolean(routed), mode: leg.mode, leg: { from: leg.from, to: leg.to, km: leg.km } };
 }
 
 /** "650 m", "4.2 km". */
@@ -222,16 +223,16 @@ export function dayIssues(entries: PlanEntry[], connectors: Map<string, Connecto
       if (toMinutes(e.start) < toMinutes(prevEnd)) {
         const fixes: IssueFix[] = movable ? [move] : [];
         if (movable && prev.stop) fixes.push({ kind: "swap", withKey: prev.key });
-        add({ key: e.key, type: "overlap", text: `Starts before ${prev.title} ends (${prevEnd})`, fixes });
+        add({ key: e.key, type: "overlap", text: tr("itinerary.issues.overlap", { title: prev.title, time: prevEnd }), fixes });
       } else if (travel && toMinutes(e.start) - toMinutes(prevEnd) < travel) {
         const gap = toMinutes(e.start) - toMinutes(prevEnd);
-        add({ key: e.key, type: "tight", text: `${gap} min to get here; the way takes ${travel} min`, fixes: movable ? [move] : [] });
+        add({ key: e.key, type: "tight", text: tr("itinerary.issues.tight", { gap, travel }), fixes: movable ? [move] : [] });
       }
     }
     if (date && e.place?.opening_hours) {
       const closed = closedDays(e.place.opening_hours);
       const wd = weekday(date);
-      if (closed?.has(wd)) add({ key: e.key, type: "closed", text: `${e.place.name} is closed on ${WEEKDAY_NAMES[wd]}`, fixes: [{ kind: "hint", text: "Move to another day" }] });
+      if (closed?.has(wd)) add({ key: e.key, type: "closed", text: tr("itinerary.issues.closed", { place: e.place.name, weekday: WEEKDAY_NAMES[wd] }), fixes: [{ kind: "hint", text: tr("itinerary.issues.otherDay") }] });
     }
     if (e.start) prev = e;
   }

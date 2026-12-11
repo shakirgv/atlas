@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, type LucideIcon, Snowflake, Sun, Thermometer, ThermometerSun, ThumbsUp, Umbrella } from "lucide-react";
 
 /** Verdict thresholds (°C, mm, days). Tune them here. */
@@ -21,7 +22,7 @@ export const MONTH_NAMES = ["January", "February", "March", "April", "May", "Jun
 
 /** month is 1–12. */
 export function typicalWeatherLabel(month: number) {
-  return `Typical ${MONTH_NAMES[month - 1]} weather`;
+  return tr("climate.typicalMonth", { month: MONTH_NAMES[month - 1] });
 }
 
 export type ClimateMonth = { month: number; tmax: number; tmin: number; precip: number; wetDays: number };
@@ -34,12 +35,12 @@ export type ClimateStop = { name: string; lat: number; lng: number; arrive: stri
 const VERDICT_ORDER: Verdict[] = ["very_hot", "freezing", "cold", "rainy", "hot", "good"];
 
 export const VERDICT_META: Record<Verdict, { label: string; icon: LucideIcon; tone: VerdictTone }> = {
-  very_hot: { label: "Very hot", icon: ThermometerSun, tone: "danger" },
-  freezing: { label: "Freezing", icon: Snowflake, tone: "danger" },
-  cold: { label: "Cold", icon: Thermometer, tone: "info" },
-  rainy: { label: "Rainy season", icon: Umbrella, tone: "warning" },
-  hot: { label: "Hot", icon: Sun, tone: "warning" },
-  good: { label: "Good", icon: ThumbsUp, tone: "good" },
+  very_hot: { get label() { return tr("climate.verdict.veryHot"); }, icon: ThermometerSun, tone: "danger" },
+  freezing: { get label() { return tr("climate.verdict.freezing"); }, icon: Snowflake, tone: "danger" },
+  cold: { get label() { return tr("climate.verdict.cold"); }, icon: Thermometer, tone: "info" },
+  rainy: { get label() { return tr("climate.verdict.rainy"); }, icon: Umbrella, tone: "warning" },
+  hot: { get label() { return tr("climate.verdict.hot"); }, icon: Sun, tone: "warning" },
+  good: { get label() { return tr("climate.verdict.good"); }, icon: ThumbsUp, tone: "good" },
 };
 
 export function verdictForMonth(m: ClimateMonth): Verdict {
@@ -128,7 +129,7 @@ export function climateForStay(months: ClimateMonth[], arrive: string | null | u
 }
 
 export function verdictReason(m: ClimateMonth) {
-  return `${MONTH_NAMES[m.month - 1]}: ${Math.round(m.tmin)} to ${Math.round(m.tmax)} °C, ${Math.round(m.precip)} mm, ${Math.round(m.wetDays)} wet days`;
+  return tr("climate.monthSummary", { month: MONTH_NAMES[m.month - 1], min: Math.round(m.tmin), max: Math.round(m.tmax), rain: Math.round(m.precip), wetDays: Math.round(m.wetDays) });
 }
 
 /** Cache key: coordinates rounded to one decimal (about 11 km), which is plenty for climate normals. */
@@ -168,16 +169,16 @@ export function aggregateDaily(daily: DailySeries): ClimateMonth[] | null {
 
 /** WMO weather interpretation codes, as documented by Open-Meteo. */
 export function weatherFromCode(code: number): { label: string; icon: LucideIcon } {
-  if (code === 0) return { label: "Clear sky", icon: Sun };
-  if (code === 1) return { label: "Mainly clear", icon: Sun };
-  if (code === 2) return { label: "Partly cloudy", icon: CloudSun };
-  if (code === 3) return { label: "Overcast", icon: Cloud };
-  if (code === 45 || code === 48) return { label: "Fog", icon: CloudFog };
-  if (code >= 51 && code <= 57) return { label: "Drizzle", icon: CloudDrizzle };
-  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { label: "Rain", icon: CloudRain };
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: "Snow", icon: CloudSnow };
-  if (code >= 95 && code <= 99) return { label: "Thunderstorm", icon: CloudLightning };
-  return { label: "Unknown", icon: Cloud };
+  if (code === 0) return { label: tr("climate.sky.clear"), icon: Sun };
+  if (code === 1) return { label: tr("climate.sky.mainlyClear"), icon: Sun };
+  if (code === 2) return { label: tr("climate.sky.partlyCloudy"), icon: CloudSun };
+  if (code === 3) return { label: tr("climate.sky.overcast"), icon: Cloud };
+  if (code === 45 || code === 48) return { label: tr("climate.sky.fog"), icon: CloudFog };
+  if (code >= 51 && code <= 57) return { label: tr("climate.sky.drizzle"), icon: CloudDrizzle };
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return { label: tr("climate.sky.rain"), icon: CloudRain };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { label: tr("climate.sky.snow"), icon: CloudSnow };
+  if (code >= 95 && code <= 99) return { label: tr("climate.sky.thunderstorm"), icon: CloudLightning };
+  return { label: tr("climate.sky.unknown"), icon: Cloud };
 }
 
 export type ChartLabelCandidate = { key: string; text: string; /** Centre, in px from the plot's left edge. */ x: number; /** Centre, in px from the plot's top. */ y: number };

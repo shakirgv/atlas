@@ -1,3 +1,5 @@
+import { getTranslations } from "next-intl/server";
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DatabaseZap } from "lucide-react";
@@ -12,10 +14,11 @@ import { MIGRATION_010 } from "@/actions/_util";
 
 export async function generateMetadata({ params }: PageProps<"/language/[code]">): Promise<Metadata> {
   const { code } = await params;
-  return { title: languageMeta(code)?.name ?? "Language" };
+  return { title: languageMeta(code)?.name ?? tr("language.title") };
 }
 
 export default async function LanguageCodePage({ params, searchParams }: PageProps<"/language/[code]">) {
+  const t = await getTranslations();
   const { code } = await params;
   const sp = await searchParams;
   const meta = languageMeta(code);
@@ -27,7 +30,7 @@ export default async function LanguageCodePage({ params, searchParams }: PagePro
       throw e;
     });
   let data = await load();
-  if (!data) return <EmptyState icon={DatabaseZap} title="One more SQL step" description={MIGRATION_010} />;
+  if (!data) return <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_010} />;
   if (!data.language) {
     // Opened from a link (country page, dashboard) before the language was added.
     await supabase.from("languages").upsert({ code, name: meta.name, script: meta.script }, { onConflict: "user_id,code", ignoreDuplicates: true });
@@ -38,7 +41,7 @@ export default async function LanguageCodePage({ params, searchParams }: PagePro
   const aiOn = await languageAiOn(supabase);
   return (
     <div className="flex flex-col">
-      <PageHeader eyebrow="Language" title={meta.name} description={`${data.phrases.length} phrases · ${meta.script} script`} />
+      <PageHeader eyebrow={t("language.title")} title={meta.name} description={`${data.phrases.length} phrases · ${meta.script} script`} />
       <LanguageDetail language={data.language} phrases={data.phrases} cards={data.cards} settings={data.settings} newStartedToday={data.newStartedToday} aiOn={aiOn} tab={tab} />
     </div>
   );

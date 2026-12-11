@@ -4,6 +4,8 @@ import { addMonths, endOfMonth, startOfMonth } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { fmtDate, fmtRange, isoDate, toDate, todayIso } from "@/lib/dates";
+import { monthNames } from "@/lib/format";
+import { NativeSelect } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -12,7 +14,7 @@ import { dayForKey, Month, pickDay, type Range } from "./date-range-picker";
 
 /** The calendar inside both pickers: month arrows, one or two months, keyboard moves. */
 function Calendar({ range, onPick, months: count, min, max, start }: { range: Range; onPick: (day: string) => void; months: 1 | 2; min?: string; max?: string; start: string }) {
-  const t = useTranslations("datePicker");
+  const t = useTranslations();
   const [view, setView] = useState(() => startOfMonth(toDate(start)!));
   const [cursor, setCursor] = useState(start);
   const [hover, setHover] = useState("");
@@ -39,15 +41,36 @@ function Calendar({ range, onPick, months: count, min, max, start }: { range: Ra
     if (iso < first) setView(startOfMonth(next));
     else if (iso > last) setView(startOfMonth(count === 2 ? addMonths(next, -1) : next));
   };
+  // Years to jump to: the allowed range when there is one, otherwise far enough back for birth dates.
+  const thisYear = new Date().getFullYear();
+  const from = Math.min(min ? Number(min.slice(0, 4)) : thisYear - 100, view.getFullYear());
+  const to = Math.max(max ? Number(max.slice(0, 4)) : thisYear + 20, view.getFullYear());
+  const go = (month: Date) => setView(startOfMonth(month));
   return (
     <div ref={root} className="relative" onPointerLeave={() => setHover("")}>
-      <Button variant="ghost" size="icon-sm" aria-label={t("previousMonth")} className="absolute -top-1.5 start-0 z-10" onClick={() => setView(addMonths(view, -1))}>
-        <ChevronLeft />
-      </Button>
-      <Button variant="ghost" size="icon-sm" aria-label={t("nextMonth")} className="absolute -top-1.5 end-0 z-10" onClick={() => setView(addMonths(view, 1))}>
-        <ChevronRight />
-      </Button>
-      <div className="flex justify-center gap-5">
+      <div className="mb-2 flex items-center gap-2">
+        <Button variant="ghost" size="icon-sm" aria-label={t("datePicker.previousMonth")} onClick={() => go(addMonths(view, -1))}>
+          <ChevronLeft />
+        </Button>
+        <NativeSelect aria-label={t("common.month")} value={view.getMonth()} onChange={(e) => go(new Date(view.getFullYear(), Number(e.target.value), 1))} className="min-w-0 flex-1">
+          {monthNames().map((m, i) => (
+            <option key={m} value={i}>
+              {m}
+            </option>
+          ))}
+        </NativeSelect>
+        <NativeSelect aria-label={t("common.year")} value={view.getFullYear()} onChange={(e) => go(new Date(Number(e.target.value), view.getMonth(), 1))} className="w-24 shrink-0">
+          {Array.from({ length: to - from + 1 }, (_, i) => to - i).map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </NativeSelect>
+        <Button variant="ghost" size="icon-sm" aria-label={t("datePicker.nextMonth")} onClick={() => go(addMonths(view, 1))}>
+          <ChevronRight />
+        </Button>
+      </div>
+      <div className="flex justify-center gap-4">
         {months.map((m) => (
           <Month key={isoDate(m)} month={m} range={range} hover={hover} cursor={tabStop} onPick={(d) => (setCursor(d), onPick(d))} onHover={setHover} onKey={onKey} min={min} max={max} />
         ))}

@@ -1,3 +1,5 @@
+import { getTranslations } from "next-intl/server";
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
@@ -25,9 +27,10 @@ import { loadCountryDishes } from "@/lib/server/food";
 import { aiFeatureOn } from "@/lib/server/ai-on";
 import { ToTryHere } from "@/components/food/must-try";
 
-export const metadata: Metadata = { title: "City" };
+export const metadata: Metadata = { get title() { return tr("common.city"); } };
 
 export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
+  const tx = await getTranslations();
   const { id } = await params;
   const { supabase, scope } = await getScope();
   const { data: row } = await supabase.from("cities").select("trip_country_id, trip_countries(trip_id)").eq("id", id).maybeSingle();
@@ -105,7 +108,7 @@ export default async function CityPage({ params }: PageProps<"/cities/[id]">) {
         insp && !insp.missing ? (
           <section aria-labelledby="events-title">
             <SectionTitle>
-              <span id="events-title">Events</span>
+              <span id="events-title">{tx("nav.events")}</span>
             </SectionTitle>
             <EventsSection supabase={supabase} userId={scope.userId} tripIds={[tripId]} cityId={id} />
           </section>

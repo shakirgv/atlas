@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { createWallet, recordCashEntry, recordExchange, recordWithdrawal, updateWallet } from "@/actions/cash";
@@ -31,11 +32,12 @@ function CurrencySelect({ id, value, onChange, label }: { id?: string; value: st
 }
 
 function TripField({ trips, value, onChange, needed }: { trips: TripOpt[]; value: string; onChange: (v: string) => void; needed: boolean }) {
+  const tx = useTranslations();
   if (!needed) return null;
   return (
-    <Field label="Trip for the fee" htmlFor="cash-trip" hint="The fee is recorded as an expense on this trip.">
+    <Field label={tx("cash.feeTrip")} htmlFor="cash-trip" hint={tx("cash.feeTripHint")}>
       <NativeSelect id="cash-trip" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Pick a trip</option>
+        <option value="">{tx("common.pickTrip")}</option>
         {trips.map((t) => (
           <option key={t.id} value={t.id}>
             {t.title}
@@ -48,6 +50,7 @@ function TripField({ trips, value, onChange, needed }: { trips: TripOpt[]; value
 
 /** Effective rate against mid-market, updated as I type. */
 function RateNote({ paid, paidCurrency, received, receivedCurrency, fee, feeCurrency }: { paid: number; paidCurrency: string; received: number; receivedCurrency: string; fee: number; feeCurrency: string }) {
+  const t = useTranslations();
   const { rates } = useRates(paidCurrency, paidCurrency !== receivedCurrency);
   const mid = rateToBase(rates, receivedCurrency);
   const effective = effectiveRate(totalPaid({ paid, paidCurrency, receivedCurrency, fee, feeCurrency, mid }), received);
@@ -58,10 +61,10 @@ function RateNote({ paid, paidCurrency, received, receivedCurrency, fee, feeCurr
       <span className="num">
         1 {paidCurrency} = {(1 / effective).toFixed(1 / effective < 10 ? 4 : 2)} {receivedCurrency}
       </span>
-      <span className="text-muted"> {fee > 0 ? "with the fee" : "effective rate"}</span>
+      <span className="text-muted"> {fee > 0 ? t("cash.rate.withFee") : t("cash.rate.effective")}</span>
       <br />
-      <span className={sentence ? "font-medium" : "text-muted"}>{sentence ?? "No mid-market rate to compare with right now."}</span>
-      {sentence && rates?.approximate && <span className="text-muted"> Compared with an approximate rate.</span>}
+      <span className={sentence ? "font-medium" : "text-muted"}>{sentence ?? t("cash.rate.none")}</span>
+      {sentence && rates?.approximate && <span className="text-muted"> {t("cash.rate.approximate")}</span>}
     </p>
   );
 }
@@ -69,6 +72,7 @@ function RateNote({ paid, paidCurrency, received, receivedCurrency, fee, feeCurr
 type Common = { open: boolean; onOpenChange: (o: boolean) => void };
 
 function Shell({ open, onOpenChange, title, description, formId, pending, submit, children }: Common & { title: string; description?: string; formId: string; pending: boolean; submit: string; children: React.ReactNode }) {
+  const t = useTranslations();
   return (
     <ResponsiveDialog
       open={open}
@@ -78,7 +82,7 @@ function Shell({ open, onOpenChange, title, description, formId, pending, submit
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <SubmitButton form={formId} pending={pending}>
             {submit}
@@ -92,6 +96,7 @@ function Shell({ open, onOpenChange, title, description, formId, pending, submit
 }
 
 export function WithdrawDialog({ wallet, baseCurrency, trips, defaultTripId, ...common }: Common & { wallet: WalletView; baseCurrency: string; trips: TripOpt[]; defaultTripId: string | null }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [received, setReceived] = useState("");
   const [charged, setCharged] = useState("");
@@ -107,35 +112,35 @@ export function WithdrawDialog({ wallet, baseCurrency, trips, defaultTripId, ...
     start(async () => {
       const res = await recordWithdrawal({ wallet_id: wallet.id, date, received, charged, charged_currency: cardCurrency, fee, fee_currency: hasFee ? feeCurrency : null, trip_id: hasFee ? tripId : null });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${formatMoney(num(received), wallet.currency)} to your wallet`);
+      toast.success(t("cash.addedToWalletAmount", { amount: formatMoney(num(received), wallet.currency) }));
       common.onOpenChange(false);
     });
   };
 
   return (
-    <Shell {...common} title={`Withdraw ${wallet.currency}`} description="Getting cash isn't an expense. Only the fee is, and spending the cash later." formId="withdraw-form" pending={pending} submit="Save withdrawal">
+    <Shell {...common} title={t("cash.withdrawTitle", { currency: wallet.currency })} description={t("cash.withdrawDescription")} formId="withdraw-form" pending={pending} submit={t("cash.saveWithdrawal")}>
       <form id="withdraw-form" onSubmit={submit} className="flex flex-col gap-4 pb-2">
-        <Field label={`Cash received (${wallet.currency})`} htmlFor="w-received">
+        <Field label={t("cash.cashReceived", { currency: wallet.currency })} htmlFor="w-received">
           <Input id="w-received" autoFocus inputMode="decimal" value={received} onChange={(e) => setReceived(e.target.value)} placeholder="20000" required />
         </Field>
         <div className="grid grid-cols-[1fr_7rem] gap-2">
-          <Field label="Charged on my card" htmlFor="w-charged">
+          <Field label={t("cash.chargedOnCard")} htmlFor="w-charged">
             <Input id="w-charged" inputMode="decimal" value={charged} onChange={(e) => setCharged(e.target.value)} placeholder="150" required />
           </Field>
-          <Field label="Currency" htmlFor="w-card-cur">
-            <CurrencySelect id="w-card-cur" label="Card currency" value={cardCurrency} onChange={(v) => { setCardCurrency(v); setFeeCurrency(v); }} />
+          <Field label={t("common.currency")} htmlFor="w-card-cur">
+            <CurrencySelect id="w-card-cur" label={t("cash.cardCurrency")} value={cardCurrency} onChange={(v) => { setCardCurrency(v); setFeeCurrency(v); }} />
           </Field>
         </div>
         <div className="grid grid-cols-[1fr_7rem] gap-2">
-          <Field label="ATM or bank fee" htmlFor="w-fee" hint="Leave empty if there was none.">
+          <Field label={t("cash.atmOrBankFee")} htmlFor="w-fee" hint={t("cash.feeEmptyHint")}>
             <Input id="w-fee" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} placeholder="0" />
           </Field>
-          <Field label="Currency" htmlFor="w-fee-cur">
-            <CurrencySelect id="w-fee-cur" label="Fee currency" value={feeCurrency} onChange={setFeeCurrency} />
+          <Field label={t("common.currency")} htmlFor="w-fee-cur">
+            <CurrencySelect id="w-fee-cur" label={t("cash.feeCurrency")} value={feeCurrency} onChange={setFeeCurrency} />
           </Field>
         </div>
         <RateNote paid={num(charged)} paidCurrency={cardCurrency} received={num(received)} receivedCurrency={wallet.currency} fee={num(fee)} feeCurrency={feeCurrency} />
-        <Field label="Date" htmlFor="w-date">
+        <Field label={t("budget.expenseForm.date")} htmlFor="w-date">
           <Input id="w-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
         <TripField trips={trips} value={tripId} onChange={setTripId} needed={hasFee} />
@@ -182,6 +187,7 @@ function ExchangeNote({ given, givenCurrency, received, receivedCurrency, baseCu
 }
 
 export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurrency, ...common }: Common & { wallet: WalletView; wallets: WalletView[]; trips: TripOpt[]; defaultTripId: string | null; baseCurrency: string }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [fromId, setFromId] = useState(wallet.id);
   const [fromAmount, setFromAmount] = useState("");
@@ -199,19 +205,19 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurr
     start(async () => {
       const res = await recordExchange({ from_wallet_id: fromId, from_amount: fromAmount, to_currency: toCurrency, to_amount: toAmount, date, record_fee: recordFee, trip_id: recordFee ? tripId || null : null });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Exchanged ${formatMoney(num(fromAmount), from.currency)} into ${formatMoney(num(toAmount), toCurrency)}`);
+      toast.success(t("cash.exchanged", { from: formatMoney(num(fromAmount), from.currency), to: formatMoney(num(toAmount), toCurrency) }));
       common.onOpenChange(false);
     });
   };
 
   return (
-    <Shell {...common} title="Exchange cash" description="What you gave and what you got: the difference from the market rate is the real fee." formId="exchange-form" pending={pending} submit="Save exchange">
+    <Shell {...common} title={t("cash.exchangeTitle")} description="What you gave and what you got: the difference from the market rate is the real fee." formId="exchange-form" pending={pending} submit={t("cash.saveExchange")}>
       <form id="exchange-form" onSubmit={submit} className="flex flex-col gap-4 pb-2">
         <div className="grid grid-cols-[1fr_7rem] gap-2">
-          <Field label="I gave" htmlFor="x-from" hint={overdraw ? `More than the ${formatMoney(from.balance, from.currency)} in this wallet. It will go negative.` : undefined}>
+          <Field label={t("cash.iGave")} htmlFor="x-from" hint={overdraw ? t("cash.moreThanWallet", { amount: formatMoney(from.balance, from.currency) }) : undefined}>
             <Input id="x-from" autoFocus inputMode="decimal" value={fromAmount} onChange={(e) => setFromAmount(e.target.value)} required />
           </Field>
-          <Field label="From wallet" htmlFor="x-from-w">
+          <Field label={t("cash.fromWallet")} htmlFor="x-from-w">
             <NativeSelect id="x-from-w" value={fromId} onChange={(e) => setFromId(e.target.value)}>
               {wallets.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -222,14 +228,14 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurr
           </Field>
         </div>
         <div className="grid grid-cols-[1fr_7rem] gap-2">
-          <Field label="I got" htmlFor="x-to" hint={newWallet ? `A ${toCurrency} wallet will be created.` : undefined}>
+          <Field label={t("cash.iGot")} htmlFor="x-to" hint={newWallet ? t("cash.walletCreatedHint", { currency: toCurrency }) : undefined}>
             <Input id="x-to" inputMode="decimal" value={toAmount} onChange={(e) => setToAmount(e.target.value)} required />
           </Field>
-          <Field label="To wallet" htmlFor="x-to-c">
-            <CurrencySelect id="x-to-c" label="To currency" value={toCurrency} onChange={setToCurrency} />
+          <Field label={t("cash.toWallet")} htmlFor="x-to-c">
+            <CurrencySelect id="x-to-c" label={t("cash.toCurrency")} value={toCurrency} onChange={setToCurrency} />
           </Field>
         </div>
-        {from.currency !== toCurrency ? <ExchangeNote given={num(fromAmount)} givenCurrency={from.currency} received={num(toAmount)} receivedCurrency={toCurrency} baseCurrency={baseCurrency} /> : <p className="text-sm text-danger" role="alert">Pick two different currencies.</p>}
+        {from.currency !== toCurrency ? <ExchangeNote given={num(fromAmount)} givenCurrency={from.currency} received={num(toAmount)} receivedCurrency={toCurrency} baseCurrency={baseCurrency} /> : <p className="text-sm text-danger" role="alert">{t("cash.twoCurrencies")}</p>}
         <label className="flex items-start gap-2 text-sm">
           <Checkbox checked={recordFee} onCheckedChange={(v) => setRecordFee(v === true)} className="mt-0.5" />
           <span>
@@ -237,7 +243,7 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurr
             <span className="block text-xs text-muted">Compared with today&apos;s market rate.</span>
           </span>
         </label>
-        <Field label="Date" htmlFor="x-date">
+        <Field label={t("budget.expenseForm.date")} htmlFor="x-date">
           <Input id="x-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </Field>
         <TripField trips={trips} value={tripId} onChange={setTripId} needed={recordFee} />
@@ -248,6 +254,7 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurr
 
 /** "Received" adds an amount; "Adjust" sets the balance to what I counted and records the difference. */
 export function EntryDialog({ wallet, mode, ...common }: Common & { wallet: WalletView; mode: "received" | "adjustment" }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [value, setValue] = useState("");
   const [note, setNote] = useState("");
@@ -260,22 +267,22 @@ export function EntryDialog({ wallet, mode, ...common }: Common & { wallet: Wall
     start(async () => {
       const res = await recordCashEntry({ wallet_id: wallet.id, type: mode, date, amount: counted ? (diff ?? 0) : value, note });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(counted ? "Balance updated" : "Added to your wallet");
+      toast.success(counted ? t("cash.balanceUpdated") : t("cash.addedToWallet"));
       common.onOpenChange(false);
     });
   };
 
   return (
-    <Shell {...common} title={counted ? `Adjust ${wallet.currency}` : `Received ${wallet.currency}`} description={counted ? `Current balance: ${formatMoney(wallet.balance, wallet.currency)}` : "Change, a refund or a friend paying you back."} formId="entry-form" pending={pending} submit="Save">
+    <Shell {...common} title={counted ? t("cash.adjustTitle", { currency: wallet.currency }) : t("cash.receivedTitle", { currency: wallet.currency })} description={counted ? t("cash.currentBalance", { amount: formatMoney(wallet.balance, wallet.currency) }) : t("cash.receivedDescription")} formId="entry-form" pending={pending} submit={t("common.save")}>
       <form id="entry-form" onSubmit={submit} className="flex flex-col gap-4 pb-2">
-        <Field label={counted ? "What I counted" : "Amount"} htmlFor="e-amount" hint={diff !== null ? `A difference of ${diff > 0 ? "+" : ""}${formatMoney(diff, wallet.currency)}` : undefined}>
+        <Field label={counted ? t("cash.counted") : t("budget.toolbar.amount")} htmlFor="e-amount" hint={diff !== null ? `A difference of ${diff > 0 ? "+" : ""}${formatMoney(diff, wallet.currency)}` : undefined}>
           <Input id="e-amount" autoFocus inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} required />
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Date" htmlFor="e-date">
+          <Field label={t("budget.expenseForm.date")} htmlFor="e-date">
             <Input id="e-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </Field>
-          <Field label="Note" htmlFor="e-note">
+          <Field label={t("budget.expenseForm.note")} htmlFor="e-note">
             <Input id="e-note" value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
         </div>
@@ -286,6 +293,7 @@ export function EntryDialog({ wallet, mode, ...common }: Common & { wallet: Wall
 
 /** New wallet, or edit the label and low-balance alert of an existing one. */
 export function WalletDialog({ wallet, baseCurrency, taken, tripId, ...common }: Common & { wallet?: WalletView | null; baseCurrency: string; taken: string[]; tripId?: string | null }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const first = [baseCurrency, ...CURRENCIES].find((c) => !taken.includes(c)) ?? "USD";
   const [currency, setCurrency] = useState(wallet?.currency ?? first);
@@ -302,10 +310,10 @@ export function WalletDialog({ wallet, baseCurrency, taken, tripId, ...common }:
   };
 
   return (
-    <Shell {...common} title={wallet ? `${wallet.currency} wallet` : "New wallet"} description={wallet ? undefined : "One wallet per currency."} formId="wallet-form" pending={pending} submit={wallet ? "Save" : "Create wallet"}>
+    <Shell {...common} title={wallet ? t("cash.walletName", { currency: wallet.currency }) : t("cash.newWallet")} description={wallet ? undefined : t("cash.newWalletDescription")} formId="wallet-form" pending={pending} submit={wallet ? t("common.save") : t("cash.createWallet")}>
       <form id="wallet-form" onSubmit={submit} className="flex flex-col gap-4 pb-2">
         {!wallet && (
-          <Field label="Currency" htmlFor="wallet-cur">
+          <Field label={t("common.currency")} htmlFor="wallet-cur">
             <NativeSelect id="wallet-cur" value={currency} onChange={(e) => setCurrency(e.target.value)}>
               {CURRENCIES.filter((c) => !taken.includes(c)).map((c) => (
                 <option key={c} value={c}>
@@ -315,10 +323,10 @@ export function WalletDialog({ wallet, baseCurrency, taken, tripId, ...common }:
             </NativeSelect>
           </Field>
         )}
-        <Field label="Label (optional)" htmlFor="wallet-label">
-          <Input id="wallet-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Travel pouch" />
+        <Field label={t("cash.labelOptional")} htmlFor="wallet-label">
+          <Input id="wallet-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={t("cash.labelPlaceholder")} />
         </Field>
-        <Field label="Warn me below (optional)" htmlFor="wallet-alert" hint="Shows a low-balance chip on the wallet.">
+        <Field label={t("cash.warnBelow")} htmlFor="wallet-alert" hint={t("cash.warnBelowHint")}>
           <Input id="wallet-alert" inputMode="decimal" value={alert} onChange={(e) => setAlert(e.target.value)} />
         </Field>
       </form>

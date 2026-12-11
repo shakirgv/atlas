@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { changeLocale } from "@/actions/locale";
 import { NATIVE_NAMES, selectableLocales, type AppLocale } from "@/i18n/config";
 import { cn } from "@/lib/utils";
+import { NativeSelect } from "@/components/ui/select";
 
 /**
  * Every language switcher: native names, same URL after the change. `save` also stores the choice in the
@@ -26,28 +27,21 @@ export function useChangeLocale(save: boolean) {
   return { change, pending };
 }
 
-/** A native select with the languages, for Settings and the user menu. */
+/** The app's own select with the languages, for Settings and the user menu. */
 export function LanguageSelect({ save = true, className, id }: { save?: boolean; className?: string; id?: string }) {
   const t = useTranslations("i18n");
   const locale = useLocale() as AppLocale;
   const { change, pending } = useChangeLocale(save);
   return (
-    <span className={cn("relative inline-flex min-w-0 items-center", className)}>
-      <select
-        id={id}
-        value={locale}
-        disabled={pending}
-        aria-label={t("label")}
-        onChange={(e) => change(e.target.value as AppLocale)}
-        className="h-9 w-full min-w-0 appearance-none truncate rounded-[10px] border border-border bg-surface pe-8 ps-3 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-60"
-      >
+    <span className={cn("relative inline-flex min-w-0 items-center gap-2", className)}>
+      <NativeSelect id={id} value={locale} disabled={pending} aria-label={t("label")} onChange={(e) => change(e.target.value as AppLocale)} className="min-w-0 flex-1">
         {selectableLocales().map((l) => (
           <option key={l} value={l} lang={l === "en-XA" ? "en" : l}>
             {NATIVE_NAMES[l]}
           </option>
         ))}
-      </select>
-      {pending ? <Loader2 className="pointer-events-none absolute end-2.5 size-4 animate-spin text-muted" /> : <Globe className="pointer-events-none absolute end-2.5 size-4 text-muted" />}
+      </NativeSelect>
+      {pending ? <Loader2 className="size-4 shrink-0 animate-spin text-muted" aria-hidden /> : null}
     </span>
   );
 }
@@ -58,21 +52,15 @@ export function FooterLanguageSwitcher({ className }: { className?: string }) {
   const locale = useLocale() as AppLocale;
   const { change, pending } = useChangeLocale(false);
   return (
-    <label className={cn("inline-flex items-center gap-1.5 text-xs text-muted", className)}>
+    <div className={cn("inline-flex items-center gap-1.5 text-xs text-muted", className)}>
       {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Globe className="size-3.5" />}
-      <span className="sr-only">{t("label")}</span>
-      <select
-        value={locale}
-        disabled={pending}
-        onChange={(e) => change(e.target.value as AppLocale)}
-        className="cursor-pointer appearance-none bg-transparent pe-1 text-xs text-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-      >
+      <NativeSelect variant="ghost" value={locale} disabled={pending} aria-label={t("label")} onChange={(e) => change(e.target.value as AppLocale)} triggerClassName="h-auto px-0 text-xs text-muted hover:text-ink">
         {selectableLocales().map((l) => (
           <option key={l} value={l} lang={l === "en-XA" ? "en" : l}>
             {NATIVE_NAMES[l]}
           </option>
         ))}
-      </select>
-    </label>
+      </NativeSelect>
+    </div>
   );
 }

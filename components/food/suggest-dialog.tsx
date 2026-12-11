@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import { AiChip } from "./dish-bits";
  * "Add N dishes"; closing the dialog throws the suggestions away. Dishes already on the list can't be ticked.
  */
 export function SuggestDishesDialog({ countryCode, onClose }: { countryCode: string; onClose: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [list, setList] = useState<DishSuggestion[] | null>(null);
@@ -59,30 +61,30 @@ export function SuggestDishesDialog({ countryCode, onClose }: { countryCode: str
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && !pending && onClose()}
-      title={`Must-try dishes · ${country}`}
-      description="AI suggestions, written by AI and not verified. Tick the ones you want; nothing is saved until you add them."
+      title={t("food.suggest.title", { country })}
+      description={t("food.suggest.description")}
       className="max-w-2xl"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={pending}>
-            Discard
+            {t("common.discard")}
           </Button>
           <Button onClick={save} disabled={pending || !list || count === 0}>
-            {pending ? "Adding…" : count === 1 ? "Add 1 dish" : `Add ${count} dishes`}
+            {pending ? t("food.suggest.adding") : count === 1 ? "Add 1 dish" : `Add ${count} dishes`}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3 pb-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <AiChip label="AI suggestions" />
+          <AiChip label={t("food.suggest.chip")} />
           {list && fresh > 0 && (
             <span className="flex gap-1">
               <Button size="sm" variant="ghost" onClick={() => setPicked(list.map((d) => !d.duplicateOf))}>
-                Select all
+                {t("food.suggest.selectAll")}
               </Button>
               <Button size="sm" variant="ghost" onClick={() => setPicked(list.map(() => false))}>
-                Select none
+                {t("food.suggest.selectNone")}
               </Button>
             </span>
           )}
@@ -91,7 +93,7 @@ export function SuggestDishesDialog({ countryCode, onClose }: { countryCode: str
           <div className="flex flex-col items-start gap-2 rounded-xl bg-danger-soft p-4 text-sm" role="alert">
             <span>{error}</span>
             <Button size="sm" variant="secondary" onClick={load}>
-              Try again
+              {t("common.tryAgain")}
             </Button>
           </div>
         ) : !list ? (
@@ -130,7 +132,7 @@ export function SuggestDishesDialog({ countryCode, onClose }: { countryCode: str
         )}
         {list && (
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Sparkles className="size-3.5" aria-hidden /> Written by AI (Settings → AI → Smart suggestions). Check names and ingredients before you rely on them.
+            <Sparkles className="size-3.5" aria-hidden /> {t("food.suggest.footnote")}
           </p>
         )}
       </div>

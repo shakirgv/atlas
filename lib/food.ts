@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The Food log (/food), as one pure module: dish categories and dietary flags, duplicate matching, filters,
  * grouping and the numbers for Stats, badges and the recap. No database, no DOM, no clock: server, browser and
@@ -14,14 +15,14 @@ export const DISH_CATEGORIES = ["main", "street_food", "dessert", "drink", "snac
 export type DishCategory = (typeof DISH_CATEGORIES)[number];
 
 export const DISH_CATEGORY_META: Record<DishCategory, { label: string; icon: LucideIcon }> = {
-  main: { label: "Main", icon: UtensilsCrossed },
-  street_food: { label: "Street food", icon: Sandwich },
-  dessert: { label: "Dessert", icon: CakeSlice },
-  drink: { label: "Drink", icon: CupSoda },
-  snack: { label: "Snack", icon: Cookie },
-  breakfast: { label: "Breakfast", icon: EggFried },
-  soup: { label: "Soup", icon: Soup },
-  bread_pastry: { label: "Bread & pastry", icon: Croissant },
+  main: { get label() { return tr("food.categories.main"); }, icon: UtensilsCrossed },
+  street_food: { get label() { return tr("food.categories.street_food"); }, icon: Sandwich },
+  dessert: { get label() { return tr("food.categories.dessert"); }, icon: CakeSlice },
+  drink: { get label() { return tr("food.categories.drink"); }, icon: CupSoda },
+  snack: { get label() { return tr("food.categories.snack"); }, icon: Cookie },
+  breakfast: { get label() { return tr("food.categories.breakfast"); }, icon: EggFried },
+  soup: { get label() { return tr("food.categories.soup"); }, icon: Soup },
+  bread_pastry: { get label() { return tr("food.categories.bread_pastry"); }, icon: Croissant },
 };
 
 export const DISH_FLAGS = ["vegetarian", "vegan", "pork", "alcohol", "nuts", "spicy"] as const;

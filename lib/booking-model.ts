@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The booking model beyond the bare row: payment status, type groups, the type-specific `details`, and
  * safe reads of the columns 022_booking_details.sql adds (they are absent until it runs).
@@ -10,16 +11,16 @@ export const PAYMENT_STATUSES = ["not_paid", "deposit", "paid", "pay_at_property
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const BOOKING_STATUS_META: Record<"pending" | "booked" | "cancelled", { label: string; tip: string }> = {
-  pending: { label: "Pending", tip: "Not yet confirmed: held, requested or still to book." },
-  booked: { label: "Booked", tip: "Confirmed by the airline, hotel or provider." },
-  cancelled: { label: "Cancelled", tip: "Cancelled. Not counted in totals and hidden from the itinerary." },
+  pending: { get label() { return tr("enums.bookingStatus.pending"); }, get tip() { return tr("bookings.statusTip.pending"); } },
+  booked: { get label() { return tr("enums.bookingStatus.booked"); }, get tip() { return tr("bookings.statusTip.booked"); } },
+  cancelled: { get label() { return tr("enums.bookingStatus.cancelled"); }, get tip() { return tr("bookings.statusTip.cancelled"); } },
 };
 
 export const PAYMENT_STATUS_META: Record<PaymentStatus, { label: string; tip: string }> = {
-  not_paid: { label: "Not paid", tip: "Nothing paid yet." },
-  deposit: { label: "Deposit paid", tip: "Part is paid; the rest is due later." },
-  paid: { label: "Paid", tip: "Paid in full." },
-  pay_at_property: { label: "Pay at property", tip: "Paid on arrival, at the hotel or desk." },
+  not_paid: { get label() { return tr("enums.paymentStatus.not_paid"); }, get tip() { return tr("bookings.paymentTip.not_paid"); } },
+  deposit: { get label() { return tr("enums.paymentStatus.deposit"); }, get tip() { return tr("bookings.paymentTip.deposit"); } },
+  paid: { get label() { return tr("enums.paymentStatus.paid"); }, get tip() { return tr("bookings.paymentTip.paid"); } },
+  pay_at_property: { get label() { return tr("enums.paymentStatus.pay_at_property"); }, get tip() { return tr("bookings.paymentTip.pay_at_property"); } },
 };
 
 export const TRANSPORT_TYPES: readonly BookingType[] = ["flight", "train", "bus", "ferry", "car"];

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * A recap fixture shaped like the owner's data: a Russia trip in January 2027 and Kazakhstan in March 2027,
  * both created in 2026, a dream trip, photos whose EXIF dates go back to 2005, and downloaded covers.
@@ -65,7 +66,7 @@ export function recapFixture(today: string, prefs: Partial<RecapPrefs> = {}): Re
     memories: [
       { id: "m-snow", tripId: "ru", cityId: "c-msk", date: "2027-01-05", title: "Snow on Red Square", body: "It was **minus nineteen** and the square was silent. We walked until our faces hurt, then found hot tea in GUM and laughed about how unprepared we were for a real Russian winter.", mood: "🥶", favorite: true, isPrivate: false, excluded: false, coverPhotoId: "ph-snow", tmin: -19 },
       { id: "m-train", tripId: "ru", cityId: "c-spb", date: "2027-01-08", title: "Sapsan", body: "Fast train, slow thoughts.", mood: "😊", favorite: false, isPrivate: false, excluded: false, coverPhotoId: null, tmin: -8 },
-      { id: "m-secret", tripId: "ru", cityId: "c-spb", date: "2027-01-10", title: "Private", body: "A very long private note that must never be featured, shared or counted anywhere in the recap story at all, whatever its length is.", mood: "😢", favorite: true, isPrivate: true, excluded: false, coverPhotoId: null, tmin: -30 },
+      { id: "m-secret", tripId: "ru", cityId: "c-spb", date: "2027-01-10", title: tr("memories.card.private"), body: "A very long private note that must never be featured, shared or counted anywhere in the recap story at all, whatever its length is.", mood: "😢", favorite: true, isPrivate: true, excluded: false, coverPhotoId: null, tmin: -30 },
       { id: "m-out", tripId: "ru", cityId: "c-spb", date: "2027-01-11", title: "Left out", body: "Marked as left out of the recap.", mood: "😊", favorite: false, isPrivate: false, excluded: true, coverPhotoId: null, tmin: null },
       { id: "m-hermitage", tripId: "ru", cityId: "c-spb", date: "2027-01-12", title: null, body: "Cats in the Hermitage basement.", mood: "😊", favorite: false, isPrivate: false, excluded: false, coverPhotoId: null, tmin: -6 },
     ],

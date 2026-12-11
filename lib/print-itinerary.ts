@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { fmtRange } from "@/lib/dates";
 
 export const PRINT_SCOPES = ["country", "city", "range", "trip"] as const;
@@ -72,7 +73,7 @@ export function printHeading(
   const base = `${ctx.appName} · Itinerary`;
   let out: Omit<PrintHeading, "documentTitle">;
   if (sel.scope === "country" && ctx.country) {
-    out = { eyebrow: `${ctx.trip.title} · Itinerary`, flag: ctx.country.flag, title: ctx.country.name, range: span(ctx.country.arrive_date, ctx.country.depart_date) };
+    out = { eyebrow: tr("itinerary.print.documentTitle", { name: ctx.trip.title }), flag: ctx.country.flag, title: ctx.country.name, range: span(ctx.country.arrive_date, ctx.country.depart_date) };
   } else if (sel.scope === "city" && ctx.city) {
     out = { eyebrow: [ctx.trip.title, ctx.country?.name].filter(Boolean).join(" · "), flag: ctx.country?.flag ?? null, title: ctx.city.name, range: span(ctx.city.arrive_date, ctx.city.depart_date) };
   } else if (sel.scope === "range") {

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { normalizeName } from "@/lib/normalize-name";
 import type { Booking, ItineraryDay, ItineraryItem } from "@/lib/types";
 
@@ -188,7 +189,7 @@ function bookingEntry(b: TimelineBooking, part: Part, stop: TimelineStop | null)
     key: `booking:${b.id}:${part}`,
     type: b.type,
     time: bookingTime(checkout ? b.end_at : b.start_at) ?? stopTime(stop?.start_time ?? null),
-    title: checkout ? `Check-out · ${b.title}` : b.title,
+    title: checkout ? tr("bookings.checkOutNamed", { title: b.title }) : b.title,
     done: stop?.done ?? false,
     badge: bookingBadge(b),
     isCheckout: checkout,

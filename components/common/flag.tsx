@@ -1,12 +1,14 @@
+import { useTranslations } from "next-intl";
 import { countryFlag, countryName } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 
 /** Rounded-square flag chip for tight spots. */
 export function FlagChip({ code, className, size = "md", onPhoto }: { code: string; className?: string; size?: "sm" | "md" | "lg"; onPhoto?: boolean }) {
+  const t = useTranslations();
   return (
     <span
       role="img"
-      aria-label={`${countryName(code)} flag`}
+      aria-label={t("common.flagNamed", { country: countryName(code) })}
       className={cn(
         "inline-grid shrink-0 place-items-center rounded-[8px]",
         onPhoto ? "bg-black/45 backdrop-blur-md" : "bg-surface-2 ring-1 ring-border",

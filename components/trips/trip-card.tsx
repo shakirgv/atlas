@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { MoreHorizontal, Plane } from "lucide-react";
 import { Cover } from "@/components/common/cover";
@@ -7,7 +9,8 @@ import { Hint } from "@/components/ui/hint";
 import { fmtRange } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
 import type { TripListItem } from "@/lib/trip-list";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { PrepBar } from "./prep-bar";
 import { TripMenu, type MenuTrip } from "./trip-menu";
 
@@ -19,7 +22,7 @@ function Flags({ countries, onPhoto, className }: { countries: TripListItem["cou
   const more = countries.length - 5;
   return (
     <Hint
-      label={`${pluralize(countries.length, "country", "countries")}. Show the list`}
+      label={`${tr("units.countries", { count: countries.length })}. Show the list`}
       className={cn("relative z-10 inline-flex h-8 shrink-0 items-center gap-1 text-base", onPhoto && "bg-black/45 px-2 backdrop-blur-md", className)}
       contentClassName="p-0"
       content={
@@ -39,13 +42,14 @@ function Flags({ countries, onPhoto, className }: { countries: TripListItem["cou
 }
 
 function MenuButton({ trip, onPhoto }: { trip: TripListItem; onPhoto?: boolean }) {
+  const t = useTranslations();
   return (
     <TripMenu
       trip={menuTrip(trip)}
       trigger={
         <button
           type="button"
-          aria-label={`Actions for ${trip.title}`}
+          aria-label={t("trips.card.actions", { title: trip.title })}
           className={cn(
             "relative z-10 grid size-8 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-accent max-md:size-10",
             onPhoto ? "bg-black/45 text-white backdrop-blur-md hover:bg-black/60" : "text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5",
@@ -61,16 +65,17 @@ function MenuButton({ trip, onPhoto }: { trip: TripListItem; onPhoto?: boolean }
 const stretched = "absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 
 export function TripCard({ trip, baseCurrency }: { trip: TripListItem; baseCurrency: string }) {
+  const t = useTranslations();
   const facts = [
-    trip.dayCount ? pluralize(trip.dayCount, "day") : null,
-    pluralize(trip.cityCount, "city", "cities"),
+    trip.dayCount ? tr("units.days", { count: trip.dayCount }) : null,
+    tr("units.cities", { count: trip.cityCount }),
     trip.budget ? formatMoney(trip.budget, baseCurrency) : null,
   ].filter(Boolean);
   return (
     <article className="card card-hover group relative flex h-full flex-col overflow-hidden">
       <Cover src={trip.coverUrl} alt="" seed={trip.id} icon={Plane} className="aspect-[4/3]">
         <div className="photo-gradient absolute inset-0" />
-        <Link href={`/trips/${trip.id}`} className={stretched} aria-label={`Open ${trip.title}`} />
+        <Link href={`/trips/${trip.id}`} className={stretched} aria-label={t("trips.card.open", { title: trip.title })} />
         <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
           <Flags countries={trip.countries} onPhoto />
           <span className="flex items-center gap-1.5">
@@ -96,22 +101,23 @@ export function TripCard({ trip, baseCurrency }: { trip: TripListItem; baseCurre
 
 /** One compact line per trip for the list view. */
 export function TripRow({ trip, baseCurrency }: { trip: TripListItem; baseCurrency: string }) {
+  const t = useTranslations();
   return (
     <li className="relative flex items-center gap-3 px-3 py-2.5 hover:bg-ink/[0.03] sm:px-4 dark:hover:bg-white/[0.03]">
-      <Link href={`/trips/${trip.id}`} className={stretched} aria-label={`Open ${trip.title}`} />
+      <Link href={`/trips/${trip.id}`} className={stretched} aria-label={t("trips.card.open", { title: trip.title })} />
       <div className="grid min-w-0 flex-1 gap-x-4 gap-y-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.8fr)_13.5rem_5rem_6rem_9rem_7rem] lg:items-center">
         <span className="truncate font-medium">{trip.title}</span>
         <Flags countries={trip.countries} className="h-6 justify-self-start max-lg:hidden" />
         <span className="num truncate text-sm text-muted">{fmtRange(trip.start_date, trip.end_date)}</span>
-        <span className="num text-sm text-muted max-lg:hidden">{trip.dayCount ? pluralize(trip.dayCount, "day") : "—"}</span>
-        <span className="num text-sm text-muted max-lg:hidden">{pluralize(trip.countries.length, "country", "countries")}</span>
+        <span className="num text-sm text-muted max-lg:hidden">{trip.dayCount ? tr("units.days", { count: trip.dayCount }) : "—"}</span>
+        <span className="num text-sm text-muted max-lg:hidden">{tr("units.countries", { count: trip.countries.length })}</span>
         <span className="max-lg:hidden">{trip.prep ? <PrepBar prep={trip.prep} className="relative z-10 w-full" /> : <span className="text-sm text-muted">—</span>}</span>
         <span className="num truncate text-right text-sm max-lg:hidden">{trip.budget ? formatMoney(trip.budget, baseCurrency) : "—"}</span>
         {/* Narrow screens carry the same facts on a second line. */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted lg:hidden">
           <Flags countries={trip.countries} className="h-6" />
           <span className="num">
-            {[trip.dayCount ? pluralize(trip.dayCount, "day") : null, pluralize(trip.countries.length, "country", "countries"), trip.budget ? formatMoney(trip.budget, baseCurrency) : null].filter(Boolean).join(" · ")}
+            {[trip.dayCount ? tr("units.days", { count: trip.dayCount }) : null, tr("units.countries", { count: trip.countries.length }), trip.budget ? formatMoney(trip.budget, baseCurrency) : null].filter(Boolean).join(" · ")}
           </span>
           {trip.prep ? <PrepBar prep={trip.prep} className="relative z-10" /> : null}
         </div>

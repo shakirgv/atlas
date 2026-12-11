@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -17,6 +18,7 @@ import { SuggestionList } from "./suggestion-list";
 
 /** The video player, only after a click: until then no YouTube or TikTok script or cookie reaches the page. */
 function Embed({ item }: { item: InspirationItemView }) {
+  const t = useTranslations();
   const [on, setOn] = useState(false);
   const src = embedUrl(item.source, item.meta);
   if (!src) return null;
@@ -31,7 +33,7 @@ function Embed({ item }: { item: InspirationItemView }) {
         <span className="absolute inset-0 grid place-items-center">
           <span className="flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-sm font-medium">
             <Play className="size-4" />
-            Play here · loads {item.source === "youtube" ? "YouTube" : "TikTok"}
+            Play here · loads {item.source === "youtube" ? t("inspiration.sources.youtube") : t("inspiration.sources.tiktok")}
           </span>
         </span>
       </button>
@@ -68,6 +70,7 @@ export function InspirationDetail({
   aiReady: boolean;
   onClose: () => void;
 }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [note, setNote] = useState("");
@@ -91,7 +94,7 @@ export function InspirationDetail({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  if (!item) return <ResponsiveDialog open={false} onOpenChange={onClose} title="Inspiration">{null}</ResponsiveDialog>;
+  if (!item) return <ResponsiveDialog open={false} onOpenChange={onClose} title={tx("inspiration.title")}>{null}</ResponsiveDialog>;
 
   const save = (patch: Parameters<typeof updateInspiration>[1], done?: string) =>
     start(async () => {
@@ -118,7 +121,7 @@ export function InspirationDetail({
 
       <Embed item={item} />
       {item.type === "screenshot" && item.imageUrl ? (
-        <img src={item.imageUrl} alt="Saved screenshot" className="max-h-[70vh] w-full rounded-[12px] object-contain" />
+        <img src={item.imageUrl} alt={tx("inspiration.savedScreenshot")} className="max-h-[70vh] w-full rounded-[12px] object-contain" />
       ) : null}
       {!embedUrl(item.source, item.meta) && item.type === "link" && item.thumbUrl ? (
         <img src={item.thumbUrl} alt="" className="max-h-72 w-full rounded-[12px] object-cover" />
@@ -127,18 +130,18 @@ export function InspirationDetail({
 
       {item.caption ? (
         <section className="flex flex-col gap-1">
-          <h3 className="text-[13px] font-medium text-muted">{item.source === "article" ? "Article excerpt" : item.type === "link" ? "Caption and description" : "Text"}</h3>
+          <h3 className="text-[13px] font-medium text-muted">{item.source === "article" ? tx("inspiration.articleExcerpt") : item.type === "link" ? tx("inspiration.captionAndDescription") : tx("inspiration.text")}</h3>
           <p className={expanded || !long ? "whitespace-pre-line text-[14px] leading-relaxed" : "line-clamp-[8] whitespace-pre-line text-[14px] leading-relaxed"}>{item.caption}</p>
           {long ? (
             <button type="button" className="self-start text-[13px] font-medium text-accent hover:underline" onClick={() => setExpanded((v) => !v)}>
-              {expanded ? "Show less" : "Read more"}
+              {expanded ? tx("inspiration.showLess") : tx("inspiration.readMore")}
             </button>
           ) : null}
         </section>
       ) : item.type === "link" ? (
         <section className="flex flex-col gap-2 rounded-[12px] bg-accent-soft p-3">
-          <p className="text-[13px]">{item.meta.hint ?? "No caption could be read from this link."}</p>
-          <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} placeholder="Paste the caption here" aria-label="Caption" />
+          <p className="text-[13px]">{item.meta.hint ?? tx("inspiration.noCaption")}</p>
+          <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} placeholder={tx("inspiration.pasteCaption")} aria-label={tx("inspiration.caption")} />
           <div className="flex justify-end">
             <Button
               size="sm"
@@ -163,15 +166,15 @@ export function InspirationDetail({
       {aiReady ? (
         <Button variant="ghost" size="sm" className="self-start" disabled={pending} onClick={() => start(async () => void (await runExtractionToast(item.id, router)))}>
           {pending ? <Loader2 className="animate-spin" /> : item.extraction ? <RefreshCw /> : <Sparkles />}
-          {item.extraction ? "Find places again" : "Find places with AI"}
+          {item.extraction ? tx("inspiration.findAgain") : tx("inspiration.findWithAi")}
         </Button>
       ) : null}
 
       <section className="grid gap-3 sm:grid-cols-2">
-        <Field label="My note" className="sm:col-span-2">
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== (item.note ?? "") && save({ note })} rows={3} placeholder="Why I saved it" />
+        <Field label={tx("inspiration.myNote")} className="sm:col-span-2">
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} onBlur={() => note !== (item.note ?? "") && save({ note })} rows={3} placeholder={tx("inspiration.whySaved")} />
         </Field>
-        <Field label="Tags" hint="Separate with commas">
+        <Field label={tx("inspiration.tags")} hint={tx("inspiration.tagsHint")}>
           <Input
             value={tags}
             onChange={(e) => setTags(e.target.value)}
@@ -179,10 +182,10 @@ export function InspirationDetail({
               const next = [...new Set(tags.split(",").map((t) => t.trim().replace(/^#/, "")).filter(Boolean))].slice(0, 20);
               if (next.join(",") !== item.tags.join(",")) save({ tags: next });
             }}
-            placeholder="food, rooftop"
+            placeholder={tx("inspiration.tagsPlaceholder")}
           />
         </Field>
-        <Field label="Board">
+        <Field label={tx("inspiration.board")}>
           <NativeSelect value={item.boardId ?? ""} onChange={(e) => save({ boardId: e.target.value || null }, "Moved")}>
             {boards.map((b) => (
               <option key={b.id} value={b.id}>
@@ -191,9 +194,9 @@ export function InspirationDetail({
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Trip">
+        <Field label={tx("inspiration.trip")}>
           <NativeSelect value={item.tripId ?? ""} onChange={(e) => save({ tripId: e.target.value || null, cityId: null })}>
-            <option value="">No trip</option>
+            <option value="">{tx("inspiration.noTrip")}</option>
             {trips.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -201,9 +204,9 @@ export function InspirationDetail({
             ))}
           </NativeSelect>
         </Field>
-        <Field label="City">
+        <Field label={tx("inspiration.city")}>
           <NativeSelect value={item.cityId ?? ""} onChange={(e) => save({ cityId: e.target.value || null })}>
-            <option value="">Any city</option>
+            <option value="">{tx("inspiration.anyCity")}</option>
             {tripCities.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -217,12 +220,12 @@ export function InspirationDetail({
       <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-4">
         <Button variant="ghost" size="sm" disabled={pending} onClick={() => save({ status: item.status === "archived" ? "reviewed" : "archived" }, item.status === "archived" ? "Back on the board" : "Archived")}>
           {item.status === "archived" ? <ArchiveRestore /> : <Archive />}
-          {item.status === "archived" ? "Unarchive" : "Archive"}
+          {item.status === "archived" ? tx("inspiration.unarchive") : tx("inspiration.archive")}
         </Button>
         <InlineConfirmButton
           disabled={pending}
           icon={<Trash2 />}
-          confirmLabel="Click again to delete (added places stay)"
+          confirmLabel={tx("inspiration.deleteConfirm")}
           onConfirm={() =>
             start(async () => {
               const res = await deleteInspiration(item.id);

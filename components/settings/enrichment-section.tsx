@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { EyeOff, Loader2, MapPinned, Play, RefreshCw } from "lucide-react";
@@ -21,10 +23,10 @@ export const PROVIDER_NAMES: Record<string, string> = {
 };
 
 const GROUPS: { kind: FailedItem["kind"]; label: string }[] = [
-  { kind: "country", label: "Country covers" },
-  { kind: "city", label: "City covers" },
-  { kind: "place", label: "Place covers" },
-  { kind: "place-coords", label: "Coordinates" },
+  { kind: "country", get label() { return tr("settings.enrichment.kinds.countryCover"); } },
+  { kind: "city", get label() { return tr("settings.enrichment.kinds.cityCover"); } },
+  { kind: "place", get label() { return tr("settings.enrichment.kinds.placeCover"); } },
+  { kind: "place-coords", get label() { return tr("settings.enrichment.kinds.placeLocation"); } },
 ];
 
 function Stat({ label, value }: { label: string; value: number }) {
@@ -38,6 +40,7 @@ function Stat({ label, value }: { label: string; value: number }) {
 
 /** Settings → Background enrichment: per trip or all trips; what is missing, provider usage, manual fixes. */
 export function EnrichmentSection() {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const [scope, setScope] = useState<string>(ws.isAll || !ws.activeTripId ? "all" : ws.activeTripId);
   const [status, setStatus] = useState<EnrichmentStatus | null>(null);
@@ -65,8 +68,8 @@ export function EnrichmentSection() {
       const parts = [`${r.geocoded} located`, `${r.covers} covers`];
       if (r.geocodeNotFound + r.coverNotFound) parts.push(`${r.geocodeNotFound + r.coverNotFound} not found`);
       if (r.geocodeErrors + r.coverErrors) parts.push(`${r.geocodeErrors + r.coverErrors} to retry`);
-      toast.success(`Batch done: ${parts.join(", ")}.`);
-      if (r.capped.length) toast.message(`Today's cap reached for ${r.capped.map((p) => PROVIDER_NAMES[p] ?? p).join(", ")}.`);
+      toast.success(tx("settings.enrichment.batchDone", { summary: parts.join(", ") }));
+      if (r.capped.length) toast.message(tx("settings.enrichment.capReached", { providers: r.capped.map((p) => PROVIDER_NAMES[p] ?? p).join(", ") }));
       refresh();
     });
 
@@ -74,9 +77,9 @@ export function EnrichmentSection() {
     const r = await ignoreEnrichmentItem(f.kind, f.id, true);
     if (!r.ok) return void toast.error(r.error);
     setStatus((s) => (s ? { ...s, failed: s.failed.filter((x) => x !== f) } : s));
-    toast.success(`${f.name} ignored`, {
+    toast.success(tx("settings.enrichmentFields.ignored", { name: f.name }), {
       action: {
-        label: "Undo",
+        label: tx("settings.ui.undo"),
         onClick: () => void ignoreEnrichmentItem(f.kind, f.id, false).then(refresh),
       },
     });
@@ -86,10 +89,10 @@ export function EnrichmentSection() {
   const issues = status?.failed.length ?? 0;
 
   return (
-    <SettingsSection id="enrichment" icon={MapPinned} title="Background enrichment" description="Fills in missing place locations and cover photos a few at a time, within each provider's free daily limit." status={status ? <StatusChip tone={issues ? "warn" : "ok"}>{issues ? `${issues} to fix` : "All good ✓"}</StatusChip> : null}>
-      <SettingRow label="Scope" htmlFor="enrich-scope" hint="Counts, the batch and the fix list follow this. In All trips a country or city in several trips counts once. Sample trips are left out unless picked.">
+    <SettingsSection id="enrichment" icon={MapPinned} title={tx("settings.enrichmentTitle")} description={tx("settings.enrichmentDescription")} status={status ? <StatusChip tone={issues ? "warn" : "ok"}>{issues ? tx("settings.enrichmentFields.toFix", { count: issues }) : tx("settings.enrichmentFields.allGood")}</StatusChip> : null}>
+      <SettingRow label={tx("settings.enrichmentFields.scope")} htmlFor="enrich-scope" hint={tx("settings.enrichmentFields.scopeHint")}>
         <NativeSelect id="enrich-scope" value={scope} className={SELECT_W} onChange={(e) => setScope(e.target.value)}>
-          <option value="all">All trips</option>
+          <option value="all">{tx("settings.enrichmentFields.allTrips")}</option>
           {trips.map((t) => (
             <option key={t.id} value={t.id}>
               {t.title}
@@ -104,22 +107,22 @@ export function EnrichmentSection() {
         <Loader2 className="size-4 animate-spin text-muted" />
       ) : (
         <>
-          <SettingRow full label="Still missing">
+          <SettingRow full label={tx("settings.enrichmentFields.stillMissing")}>
             <div className={cn("grid grid-cols-2 gap-3 sm:grid-cols-4", loading && "opacity-60")}>
-              <Stat label="Places without coordinates" value={status.placesMissingCoords} />
-              <Stat label="Countries without a cover" value={status.coversMissing.countries} />
-              <Stat label="Cities without a cover" value={status.coversMissing.cities} />
-              <Stat label="Places without a cover" value={status.coversMissing.places} />
+              <Stat label={tx("settings.enrichment.placesNoCoordinates")} value={status.placesMissingCoords} />
+              <Stat label={tx("settings.enrichment.countriesNoCover")} value={status.coversMissing.countries} />
+              <Stat label={tx("settings.enrichment.citiesNoCover")} value={status.coversMissing.cities} />
+              <Stat label={tx("settings.enrichment.placesNoCover")} value={status.coversMissing.places} />
             </div>
           </SettingRow>
-          <SettingRow full label="Today's usage (UTC)" hint="Shared by every scope and the hourly job.">
+          <SettingRow full label={tx("settings.enrichment.usage")} hint={tx("settings.enrichmentFields.usageHint")}>
             <div className="grid gap-2">
               {status.usage.map((u) => {
                 const pct = Math.min(100, Math.round((u.today / u.daily) * 100));
                 return (
                   <div key={u.provider} className="grid grid-cols-[120px_1fr_auto] items-center gap-3 text-sm">
                     <span>{PROVIDER_NAMES[u.provider] ?? u.provider}</span>
-                    <div className="h-2 overflow-hidden rounded-full bg-border" role="meter" aria-valuemin={0} aria-valuemax={u.daily} aria-valuenow={u.today} aria-label={`${PROVIDER_NAMES[u.provider]} calls today`}>
+                    <div className="h-2 overflow-hidden rounded-full bg-border" role="meter" aria-valuemin={0} aria-valuemax={u.daily} aria-valuenow={u.today} aria-label={tx("settings.enrichment.calls", { provider: PROVIDER_NAMES[u.provider] })}>
                       <div className={cn("h-full rounded-full", pct >= 100 ? "bg-danger" : "bg-accent")} style={{ width: `${pct}%` }} />
                     </div>
                     <span className="tabular-nums text-xs text-muted">
@@ -131,15 +134,15 @@ export function EnrichmentSection() {
               })}
             </div>
           </SettingRow>
-          <SettingRow label="Run a batch now" hint="Runs on its own every hour, nearest trips first. Only empty values are filled: coordinates and covers you set yourself are never replaced.">
+          <SettingRow label={tx("settings.enrichment.runNow")} hint={tx("settings.enrichment.hourlyNote")}>
             <Button size="sm" onClick={run} disabled={running}>
-              <Play /> {running ? "Running…" : "Run now"}
+              <Play /> {running ? tx("settings.enrichment.running") : tx("settings.enrichmentFields.runNowButton")}
             </Button>
-            <Button size="sm" variant="ghost" onClick={refresh} disabled={loading || running} aria-label="Refresh">
+            <Button size="sm" variant="ghost" onClick={refresh} disabled={loading || running} aria-label={tx("common.refresh")}>
               <RefreshCw />
             </Button>
           </SettingRow>
-          <SettingRow full label="Needs a manual fix" hint="Not found automatically. Fix it by hand, or Ignore it so it stops appearing.">
+          <SettingRow full label={tx("settings.enrichment.needsFix")} hint={tx("settings.enrichmentFields.fixHint")}>
             {issues ? (
               <Collapsible id="enrichment-fixes" title={`${issues} ${issues === 1 ? "item" : "items"}`} summary={GROUPS.map((g) => [g.label, status.failed.filter((f) => f.kind === g.kind).length] as const).filter(([, n]) => n).map(([l, n]) => `${l} ${n}`).join(" · ")}>
                 <div className="flex flex-col gap-3">
@@ -160,10 +163,10 @@ export function EnrichmentSection() {
                               </div>
                               <span className="flex shrink-0 items-center gap-1">
                                 <Button variant="ghost" size="sm" onClick={() => void ignore(f)}>
-                                  <EyeOff /> Ignore
+                                  <EyeOff /> {tx("settings.enrichmentFields.ignore")}
                                 </Button>
                                 <Link href={f.href} className="px-2 text-sm font-medium text-accent">
-                                  Fix
+                                  {tx("settings.enrichment.fix")}
                                 </Link>
                               </span>
                             </li>
@@ -175,7 +178,7 @@ export function EnrichmentSection() {
                 </div>
               </Collapsible>
             ) : (
-              <EmptyState>Nothing to fix in this scope.</EmptyState>
+              <EmptyState>{tx("settings.enrichmentFields.nothingToFix")}</EmptyState>
             )}
           </SettingRow>
         </>

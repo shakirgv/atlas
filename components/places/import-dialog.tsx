@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { AlertTriangle, FileUp, Loader2, MapPinOff } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +9,7 @@ import { guessCategory, IMPORT_ACCEPT, isDuplicateOf, MAX_IMPORT_ROWS, nearestCi
 import { normalizeName } from "@/lib/normalize-name";
 import { PLACE_CATEGORIES, type PlaceCategory } from "@/lib/types";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
-import { pluralize } from "@/lib/utils";
+
 import type { GeoResult } from "@/lib/geocode";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -25,6 +27,7 @@ const GEOCODE_LIMIT = 200;
 
 /** Import from Google Maps: pick a file, check the preview, import the rows you want. The file is read in this browser. */
 export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const fileInput = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<Row[]>([]);
@@ -65,7 +68,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       const parsed = await parseImportFile(file);
       if (!parsed.rows.length) {
         setRows([]);
-        return void setError("No places found in this file. Use Saved Places.json, a KML or KMZ from My Maps, or the CSV of a saved list.");
+        return void setError(t("places.import.noPlaces"));
       }
       setFileName(file.name);
       setTruncated(parsed.truncated);
@@ -78,7 +81,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       setRows(withDuplicates(first));
     } catch (e) {
       setRows([]);
-      setError(e instanceof Error ? e.message : "This file could not be read.");
+      setError(e instanceof Error ? e.message : t("places.import.unreadable"));
     }
   };
 
@@ -121,7 +124,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     await Promise.all([worker(), worker(), worker()]);
     setRows((list) => withDuplicates(list.map((r) => (found.has(r.index) ? { ...r, ...found.get(r.index)! } : r))));
     setLocating(null);
-    toast.success(`${pluralize(found.size, "location")} found`);
+    toast.success(`${tr("units.locations", { count: found.size })} found`);
   };
 
   const chosen = rows.filter((r) => r.selected && r.cityId);
@@ -155,19 +158,19 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     <ResponsiveDialog
       open={open}
       onOpenChange={close}
-      title="Import from Google Maps"
-      description="Saved Places.json from Google Takeout, a My Maps KML or KMZ, or the CSV of a saved list. The file is read here in your browser and is never uploaded."
+      title={t("places.import.title")}
+      description={t("places.import.description")}
       className="max-w-4xl"
       footer={
         summary ? (
-          <Button onClick={() => close(false)}>Done</Button>
+          <Button onClick={() => close(false)}>{t("places.bulk.done")}</Button>
         ) : (
           <>
             <Button variant="secondary" onClick={() => close(false)}>
-              Cancel
+              {t("places.import.cancel")}
             </Button>
             <Button onClick={submit} disabled={!chosen.length || pending}>
-              {pending && <Loader2 className="animate-spin" />} Import {chosen.length ? pluralize(chosen.length, "place") : "places"}
+              {pending && <Loader2 className="animate-spin" />} {t("places.import.button")} {chosen.length ? tr("units.places", { count: chosen.length }) : "places"}
             </Button>
           </>
         )
@@ -175,16 +178,16 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     >
       {summary ? (
         <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-4 text-sm" role="status" data-testid="import-summary">
-          <p className="text-base font-semibold">{pluralize(summary.imported, "place")} imported</p>
-          <p className="text-muted">{pluralize(summary.skippedDuplicates, "place")} skipped as duplicates</p>
-          <p className="text-muted">{pluralize(summary.withoutPin, "place")} need a location. Open them in Places with the Missing pin filter.</p>
+          <p className="text-base font-semibold">{tr("units.places", { count: summary.imported })} imported</p>
+          <p className="text-muted">{tr("units.places", { count: summary.skippedDuplicates })} skipped as duplicates</p>
+          <p className="text-muted">{tr("units.places", { count: summary.withoutPin })} need a location. Open them in Places with the Missing pin filter.</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap items-center gap-3">
-            <input ref={fileInput} type="file" accept={IMPORT_ACCEPT} className="sr-only" aria-label="Choose a file to import" onChange={(e) => void onFile(e.target.files?.[0])} />
+            <input ref={fileInput} type="file" accept={IMPORT_ACCEPT} className="sr-only" aria-label={t("places.import.chooseFileLabel")} onChange={(e) => void onFile(e.target.files?.[0])} />
             <Button variant="secondary" onClick={() => fileInput.current?.click()}>
-              <FileUp /> {fileName ? "Choose another file" : "Choose a file"}
+              <FileUp /> {fileName ? t("places.import.chooseAnother") : t("places.import.chooseFile")}
             </Button>
             {fileName && <span className="truncate text-sm text-muted">{fileName}</span>}
           </div>
@@ -197,44 +200,44 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
             <>
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex min-w-48 flex-1 flex-col gap-1 text-[13px] font-medium">
-                  City for places without a location
-                  <Combobox value={defaultCity} onChange={applyDefaultCity} options={cityOptions} placeholder="Choose a city" searchPlaceholder="Search cities" emptyText="No city matches." />
+                  {t("places.import.defaultCity")}
+                  <Combobox value={defaultCity} onChange={applyDefaultCity} options={cityOptions} placeholder={t("places.form.chooseCity")} searchPlaceholder={t("places.import.searchCities")} emptyText={t("places.form.noCityMatch")} />
                 </label>
                 <Button variant="secondary" onClick={() => void locate()} disabled={!needsPin.length || Boolean(locating)}>
                   {locating ? <Loader2 className="animate-spin" /> : <MapPinOff />}
-                  {locating ? `Looking up ${locating.done}/${locating.total}` : `Find ${pluralize(Math.min(needsPin.length, GEOCODE_LIMIT), "location")}`}
+                  {locating ? t("places.import.lookingUp", { done: locating.done, total: locating.total }) : `Find ${tr("units.locations", { count: Math.min(needsPin.length, GEOCODE_LIMIT) })}`}
                 </Button>
               </div>
-              {truncated && <p className="text-xs text-muted">Only the first {MAX_IMPORT_ROWS} rows are used.</p>}
+              {truncated && <p className="text-xs text-muted">{t("places.import.truncated", { max: MAX_IMPORT_ROWS })}</p>}
               <p className="text-xs text-muted" data-testid="import-counts">
-                {pluralize(rows.length, "row")} · {chosen.length} selected · {dupCount} already saved · {missingCount} without a location. Looking up locations sends only the title and the city name to the search service.
+                {tr("units.rows", { count: rows.length })} · {chosen.length} selected · {dupCount} already saved · {missingCount} without a location. Looking up locations sends only the title and the city name to the search service.
               </p>
               <div className="max-h-[50vh] overflow-auto rounded-xl border border-border">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead className="sticky top-0 border-b border-border bg-surface text-left text-xs uppercase tracking-wider text-muted">
                     <tr>
                       <th className="w-10 px-3 py-2">
-                        <Checkbox checked={allOn} aria-label="Select all" onCheckedChange={(v) => setRows((list) => list.map((r) => (r.cityId && !r.duplicate ? { ...r, selected: v === true } : r)))} />
+                        <Checkbox checked={allOn} aria-label={t("places.import.selectAll")} onCheckedChange={(v) => setRows((list) => list.map((r) => (r.cityId && !r.duplicate ? { ...r, selected: v === true } : r)))} />
                       </th>
-                      <th className="px-3 py-2 font-medium">Name</th>
-                      <th className="px-3 py-2 font-medium">City</th>
-                      <th className="px-3 py-2 font-medium">Category</th>
-                      <th className="px-3 py-2 font-medium">Location</th>
+                      <th className="px-3 py-2 font-medium">{t("places.import.name")}</th>
+                      <th className="px-3 py-2 font-medium">{t("places.table.city")}</th>
+                      <th className="px-3 py-2 font-medium">{t("places.table.category")}</th>
+                      <th className="px-3 py-2 font-medium">{t("places.import.location")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {rows.slice(0, shown).map((r) => (
                       <tr key={r.index} className={r.duplicate ? "bg-planned-soft/50" : undefined}>
                         <td className="px-3 py-2">
-                          <Checkbox checked={r.selected} disabled={!r.cityId} aria-label={`Import ${r.name}`} onCheckedChange={(v) => patch(r.index, { selected: v === true })} />
+                          <Checkbox checked={r.selected} disabled={!r.cityId} aria-label={t("places.import.importRow", { name: r.name })} onCheckedChange={(v) => patch(r.index, { selected: v === true })} />
                         </td>
                         <td className="px-3 py-2">
                           <span className="font-medium">{r.name}</span>
-                          {r.duplicate && <span className="ml-2 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium">Already saved</span>}
+                          {r.duplicate && <span className="ml-2 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium">{t("places.import.alreadySaved")}</span>}
                         </td>
                         <td className="px-3 py-2">
-                          <NativeSelect value={r.cityId} onChange={(e) => patch(r.index, { cityId: e.target.value, selected: Boolean(e.target.value) })} aria-label={`City for ${r.name}`} className="h-9 min-w-36">
-                            <option value="">Pick a city</option>
+                          <NativeSelect value={r.cityId} onChange={(e) => patch(r.index, { cityId: e.target.value, selected: Boolean(e.target.value) })} aria-label={t("places.import.cityFor", { name: r.name })} className="h-9 min-w-36">
+                            <option value="">{t("places.import.pickCity")}</option>
                             {cities.map((c) => (
                               <option key={c.id} value={c.id}>
                                 {c.name}
@@ -243,7 +246,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                           </NativeSelect>
                         </td>
                         <td className="px-3 py-2">
-                          <NativeSelect value={r.category} onChange={(e) => patch(r.index, { category: e.target.value as PlaceCategory })} aria-label={`Category for ${r.name}`} className="h-9 min-w-32">
+                          <NativeSelect value={r.category} onChange={(e) => patch(r.index, { category: e.target.value as PlaceCategory })} aria-label={t("places.import.categoryFor", { name: r.name })} className="h-9 min-w-32">
                             {PLACE_CATEGORIES.map((c) => (
                               <option key={c} value={c}>
                                 {PLACE_CATEGORY_META[c].label}
@@ -251,7 +254,7 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                             ))}
                           </NativeSelect>
                         </td>
-                        <td className="px-3 py-2 text-xs text-muted">{r.lat != null ? <span className="num">{r.lat.toFixed(3)}, {r.lng!.toFixed(3)}</span> : "Needs a location"}</td>
+                        <td className="px-3 py-2 text-xs text-muted">{r.lat != null ? <span className="num">{r.lat.toFixed(3)}, {r.lng!.toFixed(3)}</span> : t("places.import.needsLocation")}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -259,10 +262,10 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               </div>
               {rows.length > shown && (
                 <Button variant="secondary" className="self-center" onClick={() => setShown((n) => n + PAGE)}>
-                  Show {Math.min(PAGE, rows.length - shown)} more
+                  {t("common.show")} {Math.min(PAGE, rows.length - shown)} more
                 </Button>
               )}
-              {rows.some((r) => !r.cityId) && <p className="text-xs text-muted">Rows without a city can&apos;t be imported until you pick one{defaultCity ? "" : ", or choose a city above"}. {cityName(defaultCity) && `Using ${cityName(defaultCity)} for the rest.`}</p>}
+              {rows.some((r) => !r.cityId) && <p className="text-xs text-muted">Rows without a city can&apos;t be imported until you pick one{defaultCity ? "" : ", or choose a city above"}. {cityName(defaultCity) && t("places.import.usingCity", { city: cityName(defaultCity) })}</p>}
             </>
           )}
         </div>

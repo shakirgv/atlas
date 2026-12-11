@@ -1,9 +1,10 @@
+import { tr } from "@/lib/i18n";
 /**
  * What the trip page shows, worked out from rows that are already loaded. Pure, so the page, the preview
  * and the tests build the same screen.
  */
 import { formatDate } from "@/lib/format";
-import { pluralize } from "@/lib/plural";
+
 import { countryAnchor } from "@/lib/countries";
 import { daysBetween, toDate } from "@/lib/dates";
 import { destinationCurrency } from "@/lib/good-to-know";
@@ -62,7 +63,7 @@ export function tripPageModel({
 
   const big = route.stops.length > COMPACT_ROUTE_OVER;
   const days = daysBetween(trip.start_date, trip.end_date);
-  const caption = big ? [pluralize(route.stops.length, "country"), days ? spanText(days) : null].filter(Boolean).join(" · ") : status === "dreaming" ? null : tripCountdown(trip, today);
+  const caption = big ? [tr("units.countries", { count: route.stops.length }), days ? spanText(days) : null].filter(Boolean).join(" · ") : status === "dreaming" ? null : tripCountdown(trip, today);
   const head = {
     prep: progress ? prepSummary(progress) : null,
     caption,

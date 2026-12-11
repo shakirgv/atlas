@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { epochMs, todayIso } from "@/lib/dates";
@@ -8,7 +9,7 @@ import { BackupSection } from "@/components/settings/backup-section";
 import { RecapSection, SampleSection } from "@/components/settings/data-sections";
 import { DangerSection } from "@/components/settings/danger-section";
 
-export const metadata: Metadata = { title: "Data" };
+export const metadata: Metadata = { get title() { return tr("settings.nav.groups.data"); } };
 export const maxDuration = 60;
 
 export default async function DataSettingsPage() {

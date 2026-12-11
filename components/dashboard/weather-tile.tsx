@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { CloudOff, Droplets } from "lucide-react";
 import { climateKey, monthsInStay, typicalWeatherLabel, verdictForStay, verdictReason, weatherFromCode, type ClimateMonth, type ForecastDay } from "@/lib/climate";
 import { fmtDate } from "@/lib/dates";
@@ -81,6 +82,7 @@ export function NormalsView({ months, stop }: { months: ClimateMonth[]; stop: We
 
 /** Typical weather for the travel month, plus the real forecast once the arrival date is within its range. */
 export function DestinationWeather({ stop }: { stop: WeatherStop }) {
+  const t = useTranslations();
   const forecast = useForecast(stop.lat, stop.lng, stop.forecastDue);
   const climate = useClimate([stop]);
   const months = climate.data[climateKey(stop.lat, stop.lng)];
@@ -96,7 +98,7 @@ export function DestinationWeather({ stop }: { stop: WeatherStop }) {
         </div>
       ) : (
         <p className="flex items-center gap-2 text-sm text-muted">
-          <CloudOff className="size-4 shrink-0" /> Weather unavailable
+          <CloudOff className="size-4 shrink-0" /> {t("dashboard.weather.unavailable")}
         </p>
       )}
       {forecastDays && (

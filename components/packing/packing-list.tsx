@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCorners, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -56,6 +57,7 @@ function Section({
   onMove: (i: PackingItem) => void;
   big?: boolean;
 }) {
+  const t = useTranslations();
   const { setState } = usePacking();
   const { setNodeRef, isOver } = useDroppable({ id: `group:${group.id}` });
   const packed = group.items.filter((i) => itemState(i) === "packed").length;
@@ -78,7 +80,7 @@ function Section({
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label={done ? `Untick all in ${group.title}` : `Tick all in ${group.title}`}
+            aria-label={done ? t("packing.list.untickAll", { group: group.title }) : t("packing.list.tickAll", { group: group.title })}
             title={done ? "Untick all" : group.tasks ? "Mark all done" : "Check all"}
             onClick={() => setState(group.items.filter((i) => (done ? true : itemState(i) !== "packed")).map((i) => i.id), done ? "ready" : "packed")}
           >
@@ -94,7 +96,7 @@ function Section({
             {group.items.map((i) => (
               <SortableItem key={i.id} item={i} showBag={showBag} showWeight={showWeight} onDetails={onDetails} onMove={onMove} big={big} />
             ))}
-            {!group.items.length && <li className="px-1 py-1.5 text-xs text-muted">Nothing here. Drag items in, or use “Move to…”.</li>}
+            {!group.items.length && <li className="px-1 py-1.5 text-xs text-muted">{t("packing.list.emptyGroup")}</li>}
           </ul>
         </SortableContext>
       )}

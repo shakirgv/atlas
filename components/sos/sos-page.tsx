@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -41,6 +42,7 @@ function ago(iso: string) {
  */
 /** `preview` (development only) shows fixed data for a fixed date instead of loading. */
 export function SosPage({ preview }: { preview?: { data: SosData; today: string } } = {}) {
+  const tx = useTranslations();
   const online = useOnline();
   const now = useNow(30_000);
   const [query] = useState(readQuery);
@@ -113,12 +115,12 @@ export function SosPage({ preview }: { preview?: { data: SosData; today: string 
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pb-16 pt-4 text-base sm:pt-6">
           <header className="no-print flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:text-ink" aria-label="Back to Atlas">
+              <Link href="/" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:text-ink" aria-label={tx("sos.backToAtlas")}>
                 <ArrowLeft className="size-4" /> Atlas
               </Link>
               <div className="ml-auto flex items-center gap-1">
                 <button type="button" onClick={() => setContrast(contrast === "on" ? "off" : "on")} aria-pressed={contrast === "on"} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-ink/5">
-                  <Contrast className="size-4" /> High contrast
+                  <Contrast className="size-4" /> {tx("sos.highContrast")}
                 </button>
                 {data && trip && <SosPrint data={data} trip={trip} country={country} stays={stays} privateOpen={privateOpen} />}
               </div>
@@ -128,16 +130,16 @@ export function SosPage({ preview }: { preview?: { data: SosData; today: string 
                 <Siren className="size-6" aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <h1 className="font-display text-3xl font-semibold leading-tight">SOS</h1>
-                <p className="truncate text-sm text-muted">{trip ? [when ? WHEN_LABEL[when] : null, trip.title, city?.name ?? country?.name].filter(Boolean).join(" · ") : "No trip"}</p>
+                <h1 className="font-display text-3xl font-semibold leading-tight">{tx("sos.title")}</h1>
+                <p className="truncate text-sm text-muted">{trip ? [when ? WHEN_LABEL[when] : null, trip.title, city?.name ?? country?.name].filter(Boolean).join(" · ") : tx("sos.noTrip")}</p>
               </div>
             </div>
             <Clocks now={now} homeTz={data?.home.tz ?? null} homeCity={data?.home.city ?? null} localTz={city?.tz ?? null} localCity={city?.name ?? null} />
             <OfflineStatus online={online} data={data} offline={loaded.offline} refreshing={refreshing} onRefresh={() => void refresh(today)} />
-            {query.today && <p className="rounded-lg bg-planned-soft px-3 py-2 text-sm">Showing {query.today} (simulated date).</p>}
+            {query.today && <p className="rounded-lg bg-planned-soft px-3 py-2 text-sm">{tx("sos.simulatedDate", { date: query.today })}</p>}
             {data && data.trips.length > 1 && (
               <div className="grid grid-cols-2 gap-2">
-                <NativeSelect aria-label="Trip" value={trip?.id ?? ""} onChange={(e) => (setTripId(e.target.value), setCityId(null))} triggerClassName="min-h-11">
+                <NativeSelect aria-label={tx("common.trip")} value={trip?.id ?? ""} onChange={(e) => (setTripId(e.target.value), setCityId(null))} triggerClassName="min-h-11">
                   {data.trips.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.title}
@@ -145,7 +147,7 @@ export function SosPage({ preview }: { preview?: { data: SosData; today: string 
                   ))}
                 </NativeSelect>
                 {trip && trip.cities.length > 1 ? (
-                  <NativeSelect aria-label="City" value={city?.id ?? ""} onChange={(e) => setCityId(e.target.value)} triggerClassName="min-h-11">
+                  <NativeSelect aria-label={tx("common.city")} value={city?.id ?? ""} onChange={(e) => setCityId(e.target.value)} triggerClassName="min-h-11">
                     {trip.cities.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -158,7 +160,7 @@ export function SosPage({ preview }: { preview?: { data: SosData; today: string 
               </div>
             )}
             {data && data.trips.length === 1 && trip && trip.cities.length > 1 && (
-              <NativeSelect aria-label="City" value={city?.id ?? ""} onChange={(e) => setCityId(e.target.value)} triggerClassName="min-h-11">
+              <NativeSelect aria-label={tx("common.city")} value={city?.id ?? ""} onChange={(e) => setCityId(e.target.value)} triggerClassName="min-h-11">
                 {trip.cities.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -170,7 +172,7 @@ export function SosPage({ preview }: { preview?: { data: SosData; today: string 
 
           {!data ? (
             <div className="card flex flex-col gap-3 p-5">
-              <p className="font-medium">{loaded.error === "signed_out" ? "Sign in to load your SOS page." : "Not cached yet. Open this page once while online."}</p>
+              <p className="font-medium">{loaded.error === "signed_out" ? tx("sos.signInToLoad") : tx("sos.notCached")}</p>
               <EmergencyNumbers country={null} />
             </div>
           ) : (
@@ -236,14 +238,15 @@ export function Clocks({ now, homeTz, homeCity, localTz, localCity }: { now: Dat
 }
 
 function OfflineStatus({ online, data, offline, refreshing, onRefresh }: { online: boolean; data: SosData | null; offline: boolean; refreshing: boolean; onRefresh: () => void }) {
+  const t = useTranslations();
   if (!data) return null;
   const when = ago(data.generatedAt);
   return (
     <div className={cn("flex items-center gap-2 rounded-lg px-3 py-2 text-sm", !online || offline ? "bg-planned-soft" : "bg-visited-soft")}>
       {!online || offline ? <WifiOff className="size-4 shrink-0" aria-hidden /> : <span className="size-2 shrink-0 rounded-full bg-visited" aria-hidden />}
-      <span className="flex-1">{!online || offline ? `Offline · showing the copy from ${when}` : `Offline ready · updated ${when}`}</span>
+      <span className="flex-1">{!online || offline ? t("sos.offlineShowing", { when }) : t("sos.offlineReady", { when })}</span>
       {online && (
-        <button type="button" onClick={onRefresh} disabled={refreshing} className="inline-flex items-center gap-1 font-medium text-ink/80 hover:text-ink" aria-label="Refresh">
+        <button type="button" onClick={onRefresh} disabled={refreshing} className="inline-flex items-center gap-1 font-medium text-ink/80 hover:text-ink" aria-label={t("common.refresh")}>
           <RefreshCw className={cn("size-4", refreshing && "animate-spin")} />
         </button>
       )}

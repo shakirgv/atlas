@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { CircleCheck, CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { ENTRY_STATUS_META, type EntryDisplayStatus, type EntryWarning } from "@/lib/entry";
 import type { EntryStatus } from "@/lib/types";
@@ -37,20 +38,22 @@ export function EntryWarningChip({ warning, className }: { warning: EntryWarning
 }
 
 export function EntryReadyChip({ className }: { className?: string }) {
+  const t = useTranslations();
   return (
     <span className={cn(chipClass, TONES.good.bg, className)}>
-      <CircleCheck className={TONES.good.icon} /> Ready
+      <CircleCheck className={TONES.good.icon} /> {t("entry.ready")}
     </span>
   );
 }
 
 /** The one status of a row on Visas & entry: Ready, Needs attention, Not checked, or where the application is. */
 export function EntryDisplayChip({ status, className }: { status: EntryDisplayStatus; className?: string }) {
+  const t = useTranslations();
   if (status === "ready") return <EntryReadyChip className={className} />;
   if (status === "attention") {
     return (
       <span className={cn(chipClass, TONES.danger.bg, className)}>
-        <CircleAlert className={TONES.danger.icon} /> Needs attention
+        <CircleAlert className={TONES.danger.icon} /> {t("entry.table.needsAttention")}
       </span>
     );
   }

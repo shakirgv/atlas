@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -24,7 +25,7 @@ export function usePrefs(initial: Prefs) {
     }
     setPrefs(res.data);
     router.refresh();
-    if (!quiet) savedToast(undo ? () => void write(undo, null, true).then(() => toast.success("Undone")) : undefined);
+    if (!quiet) savedToast(undo ? () => void write(undo, null, true).then(() => toast.success(tr("common.undone"))) : undefined);
     return { ok: true as const };
   };
   /** Saves `patch`; Undo puts back `undo` (the same keys with their old values). */

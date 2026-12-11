@@ -1,14 +1,16 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useState } from "react";
 import type { YearFilter } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 
 /** "All time" plus every year with trips, as a scrollable segmented control. */
 export function YearFilterControl({ years, value, onChange }: { years: number[]; value: YearFilter; onChange: (y: YearFilter) => void }) {
-  const options: { value: YearFilter; label: string }[] = [{ value: "all", label: "All time" }, ...years.map((y) => ({ value: y, label: String(y) }))];
+  const t = useTranslations();
+  const options: { value: YearFilter; label: string }[] = [{ value: "all", label: t("common.allTime") }, ...years.map((y) => ({ value: y, label: String(y) }))];
   return (
     <div className="-mx-1 overflow-x-auto px-1 pb-1">
-      <div role="radiogroup" aria-label="Year" className="inline-flex rounded-[10px] border border-border bg-surface p-0.5">
+      <div role="radiogroup" aria-label={t("common.year")} className="inline-flex rounded-[10px] border border-border bg-surface p-0.5">
         {options.map((o) => (
           <button
             key={String(o.value)}

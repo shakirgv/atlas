@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Car, Loader2, Maximize2, Pencil, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ type Draft = { local: string; translit: string; fromAi: boolean };
  * A local address can be typed, or suggested by AI and saved only after I check it.
  */
 export function TaxiCard({ targets, lang, langName, phrase, ai, online, onSaved }: { targets: TaxiTarget[]; lang: string | null; langName: string | null; phrase: EmergencyPhrase | null; ai: boolean; online: boolean; onSaved: (id: string, local: string | null, translit: string | null) => void }) {
+  const tx = useTranslations();
   const [pick, setPick] = useState<string>(targets[0]?.id ?? "");
   const [show, setShow] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -39,20 +41,20 @@ export function TaxiCard({ targets, lang, langName, phrase, ai, online, onSaved 
       if (!res.ok) return void toast.error(res.error);
       onSaved(target.id, draft.local.trim() || null, draft.translit.trim() || null);
       setDraft(null);
-      toast.success("Local address saved");
+      toast.success(tx("sos.taxi.saved"));
     });
 
   return (
-    <SosSection id="sos-taxi" icon={Car} title="Taxi card">
+    <SosSection id="sos-taxi" icon={Car} title={tx("sos.taxi.title")}>
       {!target ? (
-        <SosHint>No destinations yet: add a stay in Bookings or places to the city.</SosHint>
+        <SosHint>{tx("sos.taxi.none")}</SosHint>
       ) : (
         <>
           {targets.length > 1 && (
-            <NativeSelect aria-label="Destination" value={target.id} onChange={(e) => setPick(e.target.value)} triggerClassName="min-h-12 text-base">
+            <NativeSelect aria-label={tx("sos.taxi.destination")} value={target.id} onChange={(e) => setPick(e.target.value)} triggerClassName="min-h-12 text-base">
               {targets.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.kind === "stay" ? `Hotel · ${t.label}` : t.kind === "departure" ? `Departure · ${t.label}` : t.label}
+                  {t.kind === "stay" ? tx("sos.taxi.hotel", { name: t.label }) : t.kind === "departure" ? tx("sos.taxi.departure", { name: t.label }) : t.label}
                 </option>
               ))}
             </NativeSelect>
@@ -71,22 +73,22 @@ export function TaxiCard({ targets, lang, langName, phrase, ai, online, onSaved 
             {target.address && <p className="text-sm text-muted select-text">{target.address}</p>}
           </div>
           <BigAction icon={Maximize2} onClick={() => setShow(true)} className="border-transparent bg-ink text-bg hover:bg-ink/90">
-            Show to driver
+            {tx("sos.taxi.showToDriver")}
           </BigAction>
 
           {editable && !draft && (
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" size="sm" onClick={() => setDraft({ local: target.localAddress ?? "", translit: target.translit ?? "", fromAi: false })}>
-                <Pencil /> {target.localAddress ? "Edit local address" : "Add local address"}
+                <Pencil /> {target.localAddress ? tx("sos.taxi.editLocal") : tx("sos.taxi.addLocal")}
               </Button>
               {ai && online && lang && target.address && (
                 <Button variant="secondary" size="sm" onClick={translate} disabled={pending}>
-                  {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} Translate with AI
+                  {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} {tx("sos.taxi.translateAi")}
                 </Button>
               )}
             </div>
           )}
-          {editable && !target.localAddress && !draft && <SosHint>{langName ? `Add the address in ${langName} so a driver can read it.` : "Add the address in the local language so a driver can read it."}</SosHint>}
+          {editable && !target.localAddress && !draft && <SosHint>{langName ? tx("sos.taxi.addInLanguage", { language: langName }) : tx("sos.taxi.addInLocal")}</SosHint>}
 
           {draft && (
             <form
@@ -96,26 +98,26 @@ export function TaxiCard({ targets, lang, langName, phrase, ai, online, onSaved 
                 save();
               }}
             >
-              {draft.fromAi && <p className="text-sm font-medium text-planned">AI suggestion: check it before saving.</p>}
-              <Field label="Address (local language)" htmlFor="taxi-local">
+              {draft.fromAi && <p className="text-sm font-medium text-planned">{tx("sos.taxi.aiCheck")}</p>}
+              <Field label={tx("places.dialog.localAddress")} htmlFor="taxi-local">
                 <Textarea id="taxi-local" lang={lang ?? undefined} value={draft.local} onChange={(e) => setDraft({ ...draft, local: e.target.value })} className="min-h-20 text-base" />
               </Field>
-              <Field label="Transliteration" htmlFor="taxi-translit">
+              <Field label={tx("places.dialog.transliteration")} htmlFor="taxi-translit">
                 <Input id="taxi-translit" value={draft.translit} onChange={(e) => setDraft({ ...draft, translit: e.target.value })} />
               </Field>
               <div className="flex gap-2">
                 <Button type="submit" disabled={pending || !online}>
-                  {pending && <Loader2 className="animate-spin" />} Save
+                  {pending && <Loader2 className="animate-spin" />} {tx("common.save")}
                 </Button>
                 <Button variant="ghost" onClick={() => setDraft(null)}>
-                  Cancel
+                  {tx("common.cancel")}
                 </Button>
               </div>
-              {!online && <SosHint>Saving needs a connection.</SosHint>}
+              {!online && <SosHint>{tx("sos.taxi.needsConnection")}</SosHint>}
             </form>
           )}
 
-          <FullScreenCard open={show} onClose={() => setShow(false)} title="Show to driver">
+          <FullScreenCard open={show} onClose={() => setShow(false)} title={tx("sos.taxi.showToDriver")}>
             {phrase && (
               <div className="flex flex-col gap-1">
                 <p lang={lang ?? undefined} className="text-2xl font-medium sm:text-3xl">

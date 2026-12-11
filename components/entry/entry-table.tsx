@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { countryTabHref } from "@/lib/country-tabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -25,18 +27,18 @@ type Sort = EntrySort;
 export type { EntryTrip };
 
 const FILTERS: { value: Filter; label: string; test: (r: EntryRow) => boolean }[] = [
-  { value: "all", label: "All", test: () => true },
-  { value: "attention", label: "Needs attention", test: needsAttention },
-  { value: "ready", label: "Ready", test: (r) => entryDisplayStatus(r) === "ready" },
-  { value: "to_apply", label: "To apply", test: (r) => r.status === "to_apply" },
-  { value: "applied", label: "Applied", test: (r) => r.status === "applied" },
+  { value: "all", get label() { return tr("common.all"); }, test: () => true },
+  { value: "attention", get label() { return tr("entry.table.needsAttention"); }, test: needsAttention },
+  { value: "ready", get label() { return tr("entry.ready"); }, test: (r) => entryDisplayStatus(r) === "ready" },
+  { value: "to_apply", get label() { return tr("entry.status.toApply"); }, test: (r) => r.status === "to_apply" },
+  { value: "applied", get label() { return tr("entry.status.applied"); }, test: (r) => r.status === "applied" },
 ];
 
 const SORTS: { value: Sort; label: string }[] = [
-  { value: "route", label: "Dates (route order)" },
-  { value: "country", label: "Country" },
-  { value: "status", label: "Status" },
-  { value: "verified", label: "Verified date" },
+  { value: "route", get label() { return tr("entry.table.sortRoute"); } },
+  { value: "country", get label() { return tr("entry.table.colCountry"); } },
+  { value: "status", get label() { return tr("entry.table.colStatus"); } },
+  { value: "verified", get label() { return tr("entry.table.sortVerified"); } },
 ];
 
 const ALL_TRIPS = "__all";
@@ -66,6 +68,7 @@ export function EntryTable({
   passportCountry: string | null;
   suggestionsOn: boolean;
 }) {
+  const tx = useTranslations();
   const desktop = useMediaQuery("(min-width: 768px)", true);
   const [filter, setFilter] = useState<Filter>("all");
   const [trip, setTrip] = useState<string>(defaultTrip ?? ALL_TRIPS);
@@ -133,11 +136,11 @@ export function EntryTable({
   const chosen = allRows.filter((r) => selected.has(r.tripCountryId));
 
   if (!allRows.length) {
-    return <EmptyState icon={ShieldCheck} title="No countries yet" description="Add countries to a trip to track what you need to enter each one." />;
+    return <EmptyState icon={ShieldCheck} title={tx("entry.table.emptyTitle")} description={tx("entry.table.emptyDescription")} />;
   }
 
-  const tripOptions = [{ value: ALL_TRIPS, label: "All trips" }, ...trips.map((t) => ({ value: t.id, label: t.dream ? `${t.title} (dream)` : t.title }))];
-  const continentOptions = [{ value: ALL_CONTINENTS, label: "All continents" }, ...[...SEVEN_CONTINENTS, OTHER].filter((c) => tripRows.some((r) => (continentOfCountry(r.code) ?? OTHER) === c)).map((c) => ({ value: c, label: c }))];
+  const tripOptions = [{ value: ALL_TRIPS, label: tx("entry.table.allTrips") }, ...trips.map((t) => ({ value: t.id, label: t.dream ? tx("entry.table.dreamTrip", { trip: t.title }) : t.title }))];
+  const continentOptions = [{ value: ALL_CONTINENTS, label: tx("entry.table.allContinents") }, ...[...SEVEN_CONTINENTS, OTHER].filter((c) => tripRows.some((r) => (continentOfCountry(r.code) ?? OTHER) === c)).map((c) => ({ value: c, label: c }))];
 
   return (
     <div className="flex flex-col gap-4">
@@ -150,14 +153,14 @@ export function EntryTable({
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <label className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search countries" aria-label="Search countries" className="pl-9" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("entry.table.searchCountries")} aria-label={tx("entry.table.searchCountries")} className="pl-9" />
         </label>
-        <Combobox value={trip} onChange={setTrip} options={tripOptions} placeholder="All trips" searchPlaceholder="Search trips" emptyText="No such trip" aria-label="Trip" />
-        <Combobox value={continent} onChange={setContinent} options={continentOptions} placeholder="All continents" searchPlaceholder="Search continents" emptyText="No such continent" aria-label="Continent" />
-        <Combobox value={sort} onChange={(v) => setSort(v as Sort)} options={SORTS} placeholder="Sort" searchPlaceholder="Sort by" emptyText="No such order" aria-label="Sort by" />
+        <Combobox value={trip} onChange={setTrip} options={tripOptions} placeholder={tx("entry.table.allTrips")} searchPlaceholder={tx("trips.toolbar.searchLabel")} emptyText={tx("documents.form.noSuchTrip")} aria-label={tx("entry.table.trip")} />
+        <Combobox value={continent} onChange={setContinent} options={continentOptions} placeholder={tx("entry.table.allContinents")} searchPlaceholder={tx("entry.table.searchContinents")} emptyText={tx("entry.table.noSuchContinent")} aria-label={tx("entry.table.continent")} />
+        <Combobox value={sort} onChange={(v) => setSort(v as Sort)} options={SORTS} placeholder={tx("countries.sort")} searchPlaceholder={tx("entry.table.sortBy")} emptyText={tx("entry.table.noSuchOrder")} aria-label={tx("entry.table.sortBy")} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0" role="group" aria-label="Filter countries">
+        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0" role="group" aria-label={tx("entry.table.filter")}>
           {FILTERS.map((f) => (
             <FilterChip key={f.value} active={filter === f.value} onClick={() => setFilter(f.value)}>
               {f.label} <span className="num text-xs opacity-60">{narrowed.filter(f.test).length}</span>
@@ -166,32 +169,32 @@ export function EntryTable({
         </div>
         <div className="flex flex-wrap items-center gap-4 text-sm text-muted">
           <label className="flex items-center gap-2">
-            <Switch checked={grouped} onCheckedChange={setGrouped} aria-label="Group by continent" /> Group by continent
+            <Switch checked={grouped} onCheckedChange={setGrouped} aria-label={tx("entry.table.groupByContinent")} /> {tx("entry.table.groupByContinent")}
           </label>
           {dreamCount > 0 && trip === ALL_TRIPS && (
             <label className="flex items-center gap-2">
-              <Switch checked={withDream} onCheckedChange={setWithDream} aria-label="Include dream trips" />
-              Include dream trips <span className="num text-xs opacity-60">{dreamCount}</span>
+              <Switch checked={withDream} onCheckedChange={setWithDream} aria-label={tx("entry.table.includeDream")} />
+              {tx("entry.table.includeDream")} <span className="num text-xs opacity-60">{dreamCount}</span>
             </label>
           )}
         </div>
       </div>
       {visible.length ? (
-        <div className="card overflow-hidden" role="table" aria-label="Visas and entry" aria-rowcount={visible.length}>
+        <div className="card overflow-hidden" role="table" aria-label={tx("entry.table.label")} aria-rowcount={visible.length}>
           <div role="row" className="hidden items-center gap-2 border-b border-border px-4 py-2.5 text-xs text-muted md:grid md:grid-cols-[1.25rem_minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_1rem]">
             <span role="columnheader">
-              <Checkbox checked={stateOf(visibleIds)} onCheckedChange={(v) => toggle(visibleIds, v === true)} aria-label="Select all shown countries" />
+              <Checkbox checked={stateOf(visibleIds)} onCheckedChange={(v) => toggle(visibleIds, v === true)} aria-label={tx("entry.table.selectAllShown")} />
             </span>
-            <span role="columnheader" className="font-medium">Country</span>
-            <span role="columnheader" className="font-medium">Dates</span>
-            <span role="columnheader" className="font-medium">Requirement</span>
-            <span role="columnheader" className="font-medium">Status</span>
-            <span role="columnheader" className="font-medium">Verified</span>
+            <span role="columnheader" className="font-medium">{tx("entry.table.colCountry")}</span>
+            <span role="columnheader" className="font-medium">{tx("entry.table.colDates")}</span>
+            <span role="columnheader" className="font-medium">{tx("entry.requirementLabel")}</span>
+            <span role="columnheader" className="font-medium">{tx("entry.table.colStatus")}</span>
+            <span role="columnheader" className="font-medium">{tx("entry.table.colVerified")}</span>
             <span />
           </div>
           <div className="flex items-center gap-3 border-b border-border px-4 py-2.5 text-sm md:hidden">
-            <Checkbox checked={stateOf(visibleIds)} onCheckedChange={(v) => toggle(visibleIds, v === true)} aria-label="Select all shown countries" />
-            <span className="text-muted">Select all</span>
+            <Checkbox checked={stateOf(visibleIds)} onCheckedChange={(v) => toggle(visibleIds, v === true)} aria-label={tx("entry.table.selectAllShown")} />
+            <span className="text-muted">{tx("entry.table.selectAll")}</span>
           </div>
           <div ref={scroller} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} className="max-h-[70vh] overflow-y-auto overscroll-contain" data-testid="entry-table">
             <div className="relative" style={{ height: total }}>
@@ -201,7 +204,7 @@ export function EntryTable({
                   const open = !collapsed.has(item.key);
                   return (
                     <div key={`g-${item.key}`} role="row" style={{ top, height: GROUP_H }} className="absolute inset-x-0 flex items-center gap-3 border-b border-border bg-surface-2 px-4 text-sm">
-                      <Checkbox checked={stateOf(item.ids)} onCheckedChange={(v) => toggle(item.ids, v === true)} aria-label={`Select all in ${item.label}`} />
+                      <Checkbox checked={stateOf(item.ids)} onCheckedChange={(v) => toggle(item.ids, v === true)} aria-label={tx("entry.table.selectAllIn", { group: item.label })} />
                       <button
                         type="button"
                         aria-expanded={open}
@@ -230,20 +233,21 @@ export function EntryTable({
           {chosen.length > 0 && <EntryBulkBar rows={chosen} onClear={() => setSelected(new Set())} />}
         </div>
       ) : (
-        <p className="rounded-xl bg-surface-2 px-4 py-8 text-center text-sm text-muted">Nothing matches this filter.</p>
+        <p className="rounded-xl bg-surface-2 px-4 py-8 text-center text-sm text-muted">{tx("entry.table.noMatch")}</p>
       )}
     </div>
   );
 }
 
 export function EntryTableRow({ r, showTrip, checked, onCheck, suggestion }: { r: EntryRow; showTrip?: boolean; checked: boolean; onCheck: (on: boolean) => void; suggestion: ReturnType<typeof visaSuggestion> }) {
+  const t = useTranslations();
   const display = entryDisplayStatus(r);
   const passport = passportWarningOf(r);
   const first = display === "attention" ? rowWarnings(r).find((w) => w.level !== "info") : null;
   return (
     <div role="row" className="relative grid h-full grid-cols-[1.25rem_minmax(0,1fr)_1rem] content-start gap-x-3 gap-y-1 px-4 py-3 hover:bg-ink/[0.03] md:grid-cols-[1.25rem_minmax(0,2fr)_minmax(0,1.3fr)_minmax(0,1.6fr)_minmax(0,1.5fr)_minmax(0,0.9fr)_1rem] md:content-center md:gap-2 md:py-0 dark:hover:bg-white/[0.03]">
       <span role="cell" className="relative z-10 row-span-5 pt-0.5 md:row-span-1 md:pt-0">
-        <Checkbox checked={checked} onCheckedChange={(v) => onCheck(v === true)} aria-label={`Select ${r.name}`} />
+        <Checkbox checked={checked} onCheckedChange={(v) => onCheck(v === true)} aria-label={t("entry.table.selectCountry", { country: r.name })} />
       </span>
       <span role="cell" className="flex min-w-0 items-center gap-2.5 font-medium">
         <Link href={countryTabHref(r.tripCountryId, "entry")} className="flex min-w-0 items-center gap-2.5 after:absolute after:inset-0">
@@ -264,12 +268,12 @@ export function EntryTableRow({ r, showTrip, checked, onCheck, suggestion }: { r
       </span>
       <span role="cell" className="col-start-2 text-xs text-muted md:col-start-auto md:text-sm md:text-ink">
         <span className="block truncate">{fmtRange(r.arrive, r.depart)}</span>
-        {r.applyBy && <span className="block truncate text-xs font-medium text-[#8a5a10] dark:text-planned">Apply by {fmtDate(r.applyBy, "dd MMM")}</span>}
+        {r.applyBy && <span className="block truncate text-xs font-medium text-[#8a5a10] dark:text-planned">{t("entry.applyByLabel")} {fmtDate(r.applyBy, "dd MMM")}</span>}
       </span>
       <span role="cell" className="col-start-2 min-w-0 text-xs text-muted md:col-start-auto md:text-sm md:text-ink">
         <span className="block truncate">
           {requirementText(r)}
-          {r.draft && <span className="text-xs text-muted"> (draft)</span>}
+          {r.draft && <span className="text-xs text-muted"> {t("entry.table.draft")}</span>}
         </span>
         {suggestion && (
           <Tooltip content={suggestionSourceText(suggestion)}>
@@ -284,7 +288,7 @@ export function EntryTableRow({ r, showTrip, checked, onCheck, suggestion }: { r
         {first && <span className="max-w-full truncate text-xs text-muted">{first.label}</span>}
       </span>
       <span role="cell" className="col-start-2 text-xs text-muted md:col-start-auto">
-        <span className="md:hidden">Verified </span>
+        <span className="md:hidden">{t("entry.table.colVerified")} </span>
         {r.lastVerified ? fmtDate(r.lastVerified) : "never"}
       </span>
       <span role="cell" className="col-start-3 row-start-1 md:col-start-auto md:row-start-auto">

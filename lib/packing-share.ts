@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The public, read-only packing list at /share/[token]. It is a plan link (config.plan) of kind "trip" with
  * config.packing set, so it opens only under /share/ and never as the trip's plan or story.
@@ -58,7 +59,7 @@ export function buildPackingView(input: {
     const sorted = [...bags].sort((a, b) => a.order_index - b.order_index);
     groups = [
       ...sorted.map((b) => ({ heading: b.name, items: items.filter((i) => i.bag_id === b.id && !isBeforeYouGo(i.category)).map(toPublic) })),
-      { heading: "Not in a bag", items: items.filter((i) => !isBeforeYouGo(i.category) && !sorted.some((b) => b.id === i.bag_id)).map(toPublic) },
+      { heading: tr("packing.list.notInBag"), items: items.filter((i) => !isBeforeYouGo(i.category) && !sorted.some((b) => b.id === i.bag_id)).map(toPublic) },
     ];
   } else {
     const cats = orderCategories(parsePrefs(trip.packing_prefs), items.map((i) => i.category));
@@ -67,7 +68,7 @@ export function buildPackingView(input: {
   const s = packingStats(items);
   return {
     title: trip.title,
-    subtitle: config.list === "shopping" ? "Shopping list" : "Packing list",
+    subtitle: config.list === "shopping" ? tr("packing.views.shopping") : tr("settings.shareLinks.types.packing"),
     dateLine: trip.start_date || trip.end_date ? fmtRange(trip.start_date, trip.end_date) : null,
     groups: groups.filter((g) => g.items.length),
     packed: s.packed,
@@ -76,4 +77,4 @@ export function buildPackingView(input: {
   };
 }
 
-export const kgText = (grams: number) => `${kg(grams)} kg`;
+export const kgText = (grams: number) => tr("packing.bags.weight", { kg: kg(grams) });

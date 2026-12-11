@@ -1,5 +1,6 @@
+import { tr } from "@/lib/i18n";
 import { differenceInCalendarDays } from "date-fns";
-import { pluralize } from "@/lib/plural";
+
 import type { Alert } from "@/lib/alerts";
 import { fmtDate, toDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
@@ -75,7 +76,7 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
   const out: Alert[] = [];
 
   if (!documents.some((d) => d.type === "passport" && d.expiry_date)) {
-    out.push({ id: "passport-missing", level: "warning", kind: "passport", title: "No passport expiry saved", detail: "Add your passport so Atlas can check it covers the trip.", href: "/documents", action: "Add passport" });
+    out.push({ id: "passport-missing", level: "warning", kind: "passport", title: tr("trips.checks.noPassportTitle"), detail: tr("trips.checks.noPassportBody"), href: "/documents", action: tr("trips.checks.addPassport") });
   }
 
   const open = unbooked(stops, bookings, days, today, cityName);
@@ -87,7 +88,7 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
       title: open.length === 1 ? "1 flight or hotel isn't confirmed" : `${open.length} flights or hotels aren't confirmed`,
       detail: open.slice(0, 3).join(", ") + (open.length > 3 ? "…" : ""),
       href: "/bookings",
-      action: "Bookings",
+      action: tr("common.bookings"),
     });
   }
 
@@ -97,17 +98,17 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
       id: "no-stay",
       level: "warning",
       kind: "booking",
-      title: noStay.length === 1 ? `No stay booked in ${noStay[0]!.name}` : `${noStay.length} cities have no stay booked`,
+      title: noStay.length === 1 ? tr("trips.checks.noStayOne", { city: noStay[0]!.name }) : tr("trips.checks.noStayMany", { count: noStay.length }),
       detail: noStay.slice(0, 3).map((c) => c.name).join(", ") + (noStay.length > 3 ? "…" : ""),
       href: noStay.length === 1 ? `/cities/${noStay[0]!.id}` : "/bookings",
-      action: noStay.length === 1 ? "Add stay" : "Bookings",
+      action: noStay.length === 1 ? tr("trips.checks.addStay") : tr("common.bookings"),
     });
   }
 
   const left = departure ? differenceInCalendarDays(toDate(departure)!, toDate(today)!) : null;
   // In the last days: "Start packing: X items left", "X items not packed", "N things to buy".
   const reminders = packingReminders({ tripId: trip.id, left, items: packing });
-  for (const r of reminders) out.push({ id: `packing-${r.kind}`, level: r.level, kind: "packing", title: r.title, detail: r.detail, href: r.href, action: r.kind === "buy" ? "Shopping list" : "Packing" });
+  for (const r of reminders) out.push({ id: `packing-${r.kind}`, level: r.level, kind: "packing", title: r.title, detail: r.detail, href: r.href, action: r.kind === "buy" ? tr("packing.views.shopping") : tr("common.packing") });
   if (left !== null && left >= 0 && !reminders.some((r) => r.kind !== "buy")) {
     const share = packedShare(packing);
     const soon = left <= 7;
@@ -116,10 +117,10 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
         id: "packing",
         level: soon ? "warning" : "info",
         kind: "packing",
-        title: share === 0 ? "Packing not started" : `Packing is ${Math.round(share * 100)}% done`,
-        detail: left === 0 ? "You leave today." : `You leave in ${pluralize(left, "day")}, on ${fmtDate(departure)}.`,
+        title: share === 0 ? tr("trips.checks.packingNotStarted") : tr("trips.checks.packingProgress", { percent: Math.round(share * 100) }),
+        detail: left === 0 ? tr("trips.checks.leaveToday") : `You leave in ${tr("units.days", { count: left })}, on ${fmtDate(departure)}.`,
         href: `/packing?trip=${trip.id}`,
-        action: "Packing",
+        action: tr("common.packing"),
       });
     }
   }
@@ -130,21 +131,21 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
       id: "buffer",
       level: buffer < 0 ? "danger" : "warning",
       kind: "budget",
-      title: buffer < 0 ? "Estimates are over budget" : "Almost no budget buffer",
-      detail: `Estimates are ${Math.round((budget.planned / budget.total) * 100)}% of the budget. Buffer: ${formatMoney(buffer, currency)}.`,
+      title: buffer < 0 ? tr("trips.checks.overBudget") : tr("trips.checks.noBuffer"),
+      detail: tr("trips.checks.bufferBody", { percent: Math.round((budget.planned / budget.total) * 100), amount: formatMoney(buffer, currency) }),
       href: "/budget",
-      action: "Budget",
+      action: tr("common.budget"),
     });
   }
 
   const unpriced = unpricedLegs(legCosts);
   if (unpriced) {
-    out.push({ id: "leg-costs", level: "warning", kind: "budget", title: unpricedWarning(unpriced)!, detail: legCosts.filter((l) => l.amount == null).slice(0, 3).map((l) => l.label).join(", "), href: "/budget", action: "Budget" });
+    out.push({ id: "leg-costs", level: "warning", kind: "budget", title: unpricedWarning(unpriced)!, detail: legCosts.filter((l) => l.amount == null).slice(0, 3).map((l) => l.label).join(", "), href: "/budget", action: tr("common.budget") });
   }
 
   const insured = documents.some((d) => d.type === "insurance" && (!d.trip_id || d.trip_id === trip.id) && (!d.expiry_date || d.expiry_date >= (departure ?? today)));
   if (!insured) {
-    out.push({ id: "insurance", level: "warning", kind: "insurance", title: "No travel insurance saved", detail: "Save the policy so it's at hand on the road.", href: "/documents", action: "Add insurance" });
+    out.push({ id: "insurance", level: "warning", kind: "insurance", title: tr("trips.checks.noInsuranceTitle"), detail: tr("trips.checks.noInsuranceBody"), href: "/documents", action: tr("trips.checks.addInsurance") });
   }
   return out;
 }

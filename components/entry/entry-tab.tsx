@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { BadgeCheck, CalendarCheck, Check, ExternalLink, FileText, FileUp, Info, ListChecks, Loader2, Plus, ShieldCheck, Trash2, Wallet } from "lucide-react";
@@ -80,6 +81,7 @@ export function EntryTab({
   documents: EntryDocument[];
   suggestionsOn?: boolean;
 }) {
+  const tx = useTranslations();
   const today = todayIso();
   // A single valid passport is linked by itself; with several, the one that expires last is preselected.
   const autoPassport = passportToLink(documents, depart ?? today);
@@ -115,7 +117,7 @@ export function EntryTab({
       if (!res.ok) return void toast.error(res.error);
       if (!suggestion) return;
       setReq((r) => ({ ...r, requirement_type: suggestion.type, allowed_stay_days: suggestion.days, draft_source: "suggestion", last_verified_on: null, status: r.status !== "not_checked" ? r.status : needsApplication(suggestion.type) || suggestion.type === "visa_on_arrival" ? "to_apply" : "not_needed" }));
-      toast.success("Copied as a draft. Check an official source, then mark it as verified.");
+      toast.success(tx("entry.visaSuggestion.copied"));
     });
 
   /** To apply → Applied → Approved (or Rejected). Approving asks for the visa itself. */
@@ -131,7 +133,7 @@ export function EntryTab({
       const res = await addVisaFeeToBudget(tripCountryId);
       if (!res.ok) return void toast.error(res.error);
       setReq((r) => ({ ...r, expense_id: res.data.expenseId }));
-      toast.success("Added to the budget as a planned Visa expense");
+      toast.success(tx("entry.applicationTracking.added"));
     });
 
   /** Every field saves on its own; a failed save puts the old value back. `local` is what the server works out for itself. */
@@ -183,7 +185,7 @@ export function EntryTab({
       const res = await markEntryVerified(tripCountryId);
       if (!res.ok) return void toast.error(res.error);
       setReq((r) => ({ ...r, last_verified_on: res.data.date, draft_source: null }));
-      toast.success("Marked as verified today");
+      toast.success(tx("entry.markedVerified"));
     });
 
   /** Text and date inputs commit on blur, so half-typed values are never saved. */
@@ -200,34 +202,34 @@ export function EntryTab({
 
   const applicationFields = (
     <>
-          <Field label="Apply by" htmlFor="entry-apply-by" hint={!req.apply_by && fromProcessing ? `From the processing time: ${fmtDate(fromProcessing)} (arrival − ${req.processing_days} days − ${planningPrefs().visaBufferDays} days spare).` : !req.apply_by && applyHint ? `A month before arrival would be ${fmtDate(applyHint)}.` : undefined}>
+          <Field label={tx("entry.applyByLabel")} htmlFor="entry-apply-by" hint={!req.apply_by && fromProcessing ? tx("entry.applicationTracking.fromProcessing", { date: fmtDate(fromProcessing), days: req.processing_days ?? 0, buffer: planningPrefs().visaBufferDays }) : !req.apply_by && applyHint ? tx("entry.suggestion", { date: fmtDate(applyHint) }) : undefined}>
             {committed("apply_by", "date", { id: "entry-apply-by" })}
             {!req.apply_by && !fromProcessing && applyHint && (
               <button type="button" onClick={() => save({ apply_by: applyHint })} className="min-h-9 self-start text-xs font-medium text-accent">
-                Use {fmtDate(applyHint, "dd MMM")}
+                {tx("cities.localInfo.use")} {fmtDate(applyHint, "dd MMM")}
               </button>
             )}
           </Field>
-          <Field label="Processing time (days)" htmlFor="entry-processing" hint="How long the embassy or portal says it takes.">
-            {committed("processing_days", "number", { id: "entry-processing", min: 1, max: 365, inputMode: "numeric", placeholder: "e.g. 10" })}
+          <Field label={tx("entry.applicationTracking.processing")} htmlFor="entry-processing" hint={tx("entry.applicationTracking.processingHint")}>
+            {committed("processing_days", "number", { id: "entry-processing", min: 1, max: 365, inputMode: "numeric", placeholder: tx("entry.applicationTracking.processingPlaceholder") })}
           </Field>
-          <Field label="Application reference" htmlFor="entry-app-ref">
+          <Field label={tx("entry.applicationTracking.reference")} htmlFor="entry-app-ref">
             {committed("application_ref", "text", { id: "entry-app-ref", autoComplete: "off" })}
           </Field>
-          <Field label="Applied on" htmlFor="entry-applied">
+          <Field label={tx("entry.appliedOn")} htmlFor="entry-applied">
             {committed("applied_on", "date", { id: "entry-applied" })}
           </Field>
           {!visaFree && <div className="hidden sm:block" />}
-          <Field label="Valid from" htmlFor="entry-from">
+          <Field label={tx("entry.validFrom")} htmlFor="entry-from">
             {committed("valid_from", "date", { id: "entry-from" })}
           </Field>
-          <Field label="Valid until" htmlFor="entry-until">
+          <Field label={tx("entry.validUntil")} htmlFor="entry-until">
             {committed("valid_until", "date", { id: "entry-until" })}
           </Field>
-          <Field label="Fee" htmlFor="entry-fee">
+          <Field label={tx("entry.fee")} htmlFor="entry-fee">
             {committed("fee", "number", { id: "entry-fee", min: 0, step: "0.01", inputMode: "decimal" })}
           </Field>
-          <Field label="Fee currency" htmlFor="entry-fee-cur">
+          <Field label={tx("entry.feeCurrency")} htmlFor="entry-fee-cur">
             <Input
               key={req.fee_currency ?? ""}
               id="entry-fee-cur"
@@ -242,11 +244,11 @@ export function EntryTab({
             <div className="flex items-center sm:col-span-2">
               {req.expense_id ? (
                 <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                  <Check className="size-3.5 text-visited" /> In the budget as a planned Visa expense
+                  <Check className="size-3.5 text-visited" /> {tx("entry.applicationTracking.inBudget")}
                 </span>
               ) : (
                 <Button variant="secondary" size="sm" onClick={addToBudget} disabled={pending}>
-                  <Wallet /> Add the fee to the budget
+                  <Wallet /> {tx("entry.applicationTracking.addToBudget")}
                 </Button>
               )}
             </div>
@@ -259,22 +261,22 @@ export function EntryTab({
       {warnings.some((w) => w.id === "recheck") && (
         <div role="status" className="flex flex-col gap-3 rounded-xl bg-planned-soft p-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm">
-            <span className="font-semibold">Re-verify entry rules.</span>{" "}
-            {req.last_verified_on ? `Last verified ${fmtDate(req.last_verified_on)}; rules can change before you leave.` : "They have never been verified."}
+            <span className="font-semibold">{tx("entry.reverifyTitle")}</span>{" "}
+            {req.last_verified_on ? tx("entry.reverifyLast", { date: fmtDate(req.last_verified_on) }) : tx("entry.reverifyNever")}
           </p>
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button variant="secondary" size="sm" asChild>
               <a href={officialHref} target="_blank" rel="noopener noreferrer">
-                <ExternalLink /> Official source
+                <ExternalLink /> {tx("entry.officialSource")}
               </a>
             </Button>
             <Button size="sm" onClick={verify} disabled={pending}>
-              {pending ? <Loader2 className="animate-spin" /> : <CalendarCheck />} Mark as verified today
+              {pending ? <Loader2 className="animate-spin" /> : <CalendarCheck />} {tx("entry.markVerified")}
             </Button>
           </div>
         </div>
       )}
-      <section className="card flex flex-col gap-3 p-5" aria-label="Entry summary">
+      <section className="card flex flex-col gap-3 p-5" aria-label={tx("entry.summary")}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             {passport ? (
@@ -283,14 +285,14 @@ export function EntryTab({
               </p>
             ) : (
               <p className="text-sm">
-                <span className="font-medium">Which passport are you travelling on?</span>{" "}
+                <span className="font-medium">{tx("entry.whichPassport")}</span>{" "}
                 <Link href="/settings/account#home" className="font-medium text-accent">
-                  Set your passport country
+                  {tx("entry.setPassport")}
                 </Link>
               </p>
             )}
             <p className="mt-0.5 text-xs text-muted">
-              Nothing here is pre-filled: rules change and depend on your passport, so you enter them from an official source.
+              {tx("entry.notPrefilled")}
               {req.last_verified_on ? ` Last verified ${fmtDate(req.last_verified_on)}.` : " Not verified yet."}
             </p>
             {expiry && <p className="mt-0.5 text-xs text-muted">Your passport expires {fmtDate(expiry)}.</p>}
@@ -298,11 +300,11 @@ export function EntryTab({
           <div className="flex shrink-0 flex-wrap gap-2">
             <Button variant="secondary" size="sm" asChild>
               <a href={officialHref} target="_blank" rel="noopener noreferrer">
-                <ExternalLink /> Check official sources
+                <ExternalLink /> {tx("entry.checkOfficial")}
               </a>
             </Button>
             <Button size="sm" onClick={verify} disabled={pending || req.last_verified_on === today}>
-              {pending ? <Loader2 className="animate-spin" /> : <CalendarCheck />} {req.last_verified_on === today ? "Verified today" : "Mark as verified today"}
+              {pending ? <Loader2 className="animate-spin" /> : <CalendarCheck />} {req.last_verified_on === today ? tx("entry.verifiedToday") : tx("entry.markVerified")}
             </Button>
           </div>
         </div>
@@ -313,7 +315,7 @@ export function EntryTab({
               <span className="block text-xs">{suggestionSourceText(suggestion)}. A hint only: confirm it with an official source.</span>
             </p>
             <Button variant="secondary" size="sm" onClick={takeDraft} disabled={pending} className="shrink-0">
-              Use as draft
+              {tx("entry.visaSuggestion.useDraft")}
             </Button>
           </div>
         )}
@@ -321,12 +323,12 @@ export function EntryTab({
           <p className="flex items-start gap-2 rounded-xl bg-planned-soft p-3 text-sm">
             <Info className="mt-0.5 size-4 shrink-0" />
             <span>
-              <span className="font-medium">Draft from an unverified suggestion.</span> Check an official source, save its link below, then mark it as verified. Until then it can&rsquo;t be Ready.
+              <span className="font-medium">{tx("entry.visaSuggestion.draftTitle")}</span> Check an official source, save its link below, then mark it as verified. Until then it can&rsquo;t be Ready.
             </span>
           </p>
         )}
         {needsApplication(req.requirement_type) && (
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Application status">
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tx("entry.applicationTracking.status")}>
             {(["to_apply", "applied", "approved", "rejected"] as const).map((st) => (
               <Button key={st} size="sm" variant={req.status === st ? "primary" : "secondary"} aria-pressed={req.status === st} onClick={() => req.status !== st && moveTo(st)} disabled={pending}>
                 {ENTRY_STATUS_META[st].label}
@@ -337,10 +339,10 @@ export function EntryTab({
         {visaPrompt && (
           <div className="flex flex-col gap-2 rounded-xl bg-visited-soft p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
             <p>
-              <span className="font-medium">Approved.</span> Upload the visa so it&rsquo;s with your documents and linked here.
+              <span className="font-medium">{tx("entry.applicationTracking.approvedTitle")}</span> Upload the visa so it&rsquo;s with your documents and linked here.
             </p>
             <Button size="sm" onClick={() => setVisaDialog(true)} className="shrink-0" data-testid="upload-visa">
-              <FileUp /> Upload the visa
+              <FileUp /> {tx("entry.applicationTracking.uploadVisa")}
             </Button>
           </div>
         )}
@@ -348,14 +350,14 @@ export function EntryTab({
           <DocumentDialog
             open
             onOpenChange={setVisaDialog}
-            preset={{ type: "visa", title: countryLabel ? `${countryLabel} visa` : "Visa", tripId, tripCountryId }}
+            preset={{ type: "visa", title: countryLabel ? tx("entry.applicationTracking.visaTitle", { country: countryLabel }) : tx("enums.expenseCategory.visa"), tripId, tripCountryId }}
             onSaved={(id) => {
               setVisaPrompt(false);
               save({ document_id: id });
             }}
           />
         )}
-        <div className="flex flex-wrap items-center gap-1.5" aria-label="Entry status">
+        <div className="flex flex-wrap items-center gap-1.5" aria-label={tx("entry.entryStatus")}>
           <EntryStatusChip status={req.status} />
           {ready && <EntryReadyChip />}
           {warnings.map((w) => (
@@ -365,12 +367,12 @@ export function EntryTab({
       </section>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        <section className="card flex flex-col gap-4 p-5" aria-label="Requirement">
+        <section className="card flex flex-col gap-4 p-5" aria-label={tx("entry.requirementLabel")}>
           <h2 className="flex items-center gap-2 text-xl font-semibold">
-            <ShieldCheck className="size-5 text-accent" /> Requirement
+            <ShieldCheck className="size-5 text-accent" /> {tx("entry.requirementLabel")}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Type" htmlFor="entry-type">
+            <Field label={tx("common.type")} htmlFor="entry-type">
               <NativeSelect id="entry-type" value={req.requirement_type} onChange={(e) => changeType(e.target.value as RequirementType)}>
                 {REQUIREMENT_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -379,7 +381,7 @@ export function EntryTab({
                 ))}
               </NativeSelect>
             </Field>
-            <Field label="Status" htmlFor="entry-status">
+            <Field label={tx("entry.table.colStatus")} htmlFor="entry-status">
               <NativeSelect id="entry-status" value={req.status} onChange={(e) => save({ status: e.target.value as EntryStatus })}>
                 {ENTRY_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -388,36 +390,36 @@ export function EntryTab({
                 ))}
               </NativeSelect>
             </Field>
-            <Field label="Allowed stay (days)" htmlFor="entry-stay">
+            <Field label={tx("entry.allowedStay")} htmlFor="entry-stay">
               {committed("allowed_stay_days", "number", { id: "entry-stay", min: 1, inputMode: "numeric", placeholder: "e.g. 30" })}
             </Field>
             {!visaFree && applicationFields}
           </div>
           {visaFree && (
-            <MoreDetails label={savedApplication ? `Application and fees (${savedApplication} saved)` : "Application and fees"}>
+            <MoreDetails label={savedApplication ? tx("entry.applicationSaved", { count: savedApplication }) : tx("entry.application")}>
               <div className="grid gap-3 sm:grid-cols-2">{applicationFields}</div>
             </MoreDetails>
           )}
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <Field label="Official source" htmlFor="entry-url" hint="The government or embassy page you checked.">
+            <Field label={tx("entry.officialSource")} htmlFor="entry-url" hint={tx("entry.officialSourceHint")}>
               {committed("official_url", "url", { id: "entry-url", placeholder: "https://" })}
             </Field>
             <div className="flex flex-col gap-1.5" data-testid="entry-last-verified">
-              <p className="text-[13px] font-medium text-ink/90">Last verified</p>
-              <p className="flex h-10 items-center text-sm max-md:h-11">{req.last_verified_on ? fmtDate(req.last_verified_on) : <span className="text-muted">Not verified yet</span>}</p>
+              <p className="text-[13px] font-medium text-ink/90">{tx("entry.lastVerified")}</p>
+              <p className="flex h-10 items-center text-sm max-md:h-11">{req.last_verified_on ? fmtDate(req.last_verified_on) : <span className="text-muted">{tx("entry.notVerified")}</span>}</p>
             </div>
           </div>
           <Field
-            label="Passport validity rule"
+            label={tx("entry.validityRule")}
             htmlFor="entry-rule-months"
             hint={
               !passport
-                ? "Set your passport country first: a rule belongs to one passport."
+                ? tx("entry.ruleNeedsPassport")
                 : ruleApplies
-                  ? `Recorded for your ${countryName(passport)} passport.`
+                  ? tx("entry.ruleFor", { country: countryName(passport) })
                   : req.validity_rule_months && req.validity_rule_passport
-                    ? `A ${req.validity_rule_months}-month rule is recorded for a ${countryName(req.validity_rule_passport.trim())} passport, so it isn't applied to yours.`
-                    : "Only fill this in from an official source. With no rule, the passport's expiry date is only compared with your dates."
+                    ? tx("entry.ruleOtherPassport", { months: req.validity_rule_months, country: countryName(req.validity_rule_passport.trim()) })
+                    : tx("entry.ruleHint")
             }
           >
             <div className="grid gap-2 sm:grid-cols-2">
@@ -428,8 +430,8 @@ export function EntryTab({
                 min={1}
                 max={24}
                 inputMode="numeric"
-                placeholder="No rule"
-                aria-label="Months of validity needed"
+                placeholder={tx("entry.noRule")}
+                aria-label={tx("entry.monthsNeeded")}
                 disabled={!passport}
                 defaultValue={ruleApplies ? (req.validity_rule_months ?? "") : ""}
                 onBlur={(e) => {
@@ -438,22 +440,22 @@ export function EntryTab({
                 }}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               />
-              <NativeSelect aria-label="Counted from" value={ruleFrom} disabled={!ruleApplies} onChange={(e) => saveRule(req.validity_rule_months, e.target.value as ValidityRuleFrom)}>
-                <option value="departure">months after departure</option>
-                <option value="arrival">months after arrival</option>
+              <NativeSelect aria-label={tx("entry.countedFrom")} value={ruleFrom} disabled={!ruleApplies} onChange={(e) => saveRule(req.validity_rule_months, e.target.value as ValidityRuleFrom)}>
+                <option value="departure">{tx("entry.afterDeparture")}</option>
+                <option value="arrival">{tx("entry.afterArrival")}</option>
               </NativeSelect>
             </div>
           </Field>
-          <Field label="Notes" htmlFor="entry-notes">
+          <Field label={tx("common.notes")} htmlFor="entry-notes">
             <Textarea key={req.notes ?? ""} id="entry-notes" rows={3} defaultValue={req.notes ?? ""} onBlur={(e) => e.target.value !== (req.notes ?? "") && save({ notes: e.target.value })} />
           </Field>
         </section>
 
         <div className="flex min-w-0 flex-col gap-5">
-          <section className="card flex flex-col gap-3 p-5" aria-label="Checklist">
+          <section className="card flex flex-col gap-3 p-5" aria-label={tx("entry.checklist")}>
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-xl font-semibold">
-                <ListChecks className="size-5 text-accent" /> Checklist
+                <ListChecks className="size-5 text-accent" /> {tx("entry.checklist")}
               </h2>
               {req.checklist.length > 0 && (
                 <span className="num text-sm text-muted">
@@ -467,13 +469,13 @@ export function EntryTab({
                   <li key={item.id} className="flex items-center gap-2">
                     <Checkbox
                       checked={item.done}
-                      aria-label={`Done: ${item.label}`}
+                      aria-label={tx("entry.itemDone", { item: item.label })}
                       onCheckedChange={(v) => setChecklist(req.checklist.map((i) => (i.id === item.id ? { ...i, done: v === true } : i)))}
                     />
                     <input
                       key={item.label}
                       defaultValue={item.label}
-                      aria-label="Item name"
+                      aria-label={tx("entry.itemName")}
                       onBlur={(e) => {
                         const label = e.target.value.trim();
                         if (label && label !== item.label) setChecklist(req.checklist.map((i) => (i.id === item.id ? { ...i, label } : i)));
@@ -482,7 +484,7 @@ export function EntryTab({
                       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                       className={`min-h-10 min-w-0 flex-1 rounded-lg bg-transparent px-1 text-sm outline-none focus:bg-surface-2 ${item.done ? "text-muted line-through" : ""}`}
                     />
-                    <button type="button" onClick={() => setChecklist(req.checklist.filter((i) => i.id !== item.id))} className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={`Delete ${item.label}`}>
+                    <button type="button" onClick={() => setChecklist(req.checklist.filter((i) => i.id !== item.id))} className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={tx("entry.deleteItem", { item: item.label })}>
                       <Trash2 className="size-3.5" />
                     </button>
                   </li>
@@ -490,7 +492,7 @@ export function EntryTab({
               </ul>
             ) : (
               <button type="button" onClick={() => setChecklist(starterChecklist(req.requirement_type))} className="self-start rounded-lg text-sm font-medium text-accent">
-                Start from the usual list
+                {tx("entry.usualList")}
               </button>
             )}
             <form
@@ -500,34 +502,34 @@ export function EntryTab({
                 addItem();
               }}
             >
-              <Input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder="Add an item" aria-label="New checklist item" />
-              <Button type="submit" variant="secondary" size="icon" aria-label="Add item" disabled={!newItem.trim()}>
+              <Input value={newItem} onChange={(e) => setNewItem(e.target.value)} placeholder={tx("entry.addAnItem")} aria-label={tx("entry.newChecklistItem")} />
+              <Button type="submit" variant="secondary" size="icon" aria-label={tx("common.addItem")} disabled={!newItem.trim()}>
                 <Plus />
               </Button>
             </form>
           </section>
 
-          <section className="card flex flex-col gap-3 p-5" aria-label="Linked document">
+          <section className="card flex flex-col gap-3 p-5" aria-label={tx("entry.linkedDocument")}>
             <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <FileText className="size-5 text-accent" /> Linked document
+              <FileText className="size-5 text-accent" /> {tx("entry.linkedDocument")}
             </h2>
-            <NativeSelect value={req.document_id ?? ""} onChange={(e) => save({ document_id: e.target.value || null })} aria-label="Linked document">
-              <option value="">None</option>
+            <NativeSelect value={req.document_id ?? ""} onChange={(e) => save({ document_id: e.target.value || null })} aria-label={tx("entry.linkedDocument")}>
+              <option value="">{tx("common.none")}</option>
               {documents.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.title}
                 </option>
               ))}
             </NativeSelect>
-            {autoLinked && <p className="text-xs text-muted">{autoPassport!.several ? "Preselected: the passport that expires last." : "Linked automatically: your only valid passport."}</p>}
+            {autoLinked && <p className="text-xs text-muted">{autoPassport!.several ? tx("entry.passportPreselected") : tx("entry.passportAutoLinked")}</p>}
             {req.document_id ? (
               <Button variant="secondary" size="sm" asChild className="self-start">
                 <Link href={`/documents?open=${req.document_id}`}>
-                  <BadgeCheck /> Open document
+                  <BadgeCheck /> {tx("entry.openDocument")}
                 </Link>
               </Button>
             ) : (
-              !documents.length && <p className="text-xs text-muted">Upload your visa under Documents, then link it here.</p>
+              !documents.length && <p className="text-xs text-muted">{tx("entry.uploadVisaHint")}</p>
             )}
           </section>
         </div>

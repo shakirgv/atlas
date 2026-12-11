@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarSearch, ChevronDown, ChevronsDownUp, ChevronsUpDown, Search } from "lucide-react";
@@ -8,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { fmtRangeCompact, todayIso } from "@/lib/dates";
 import { currentStop, filterStops, regionGroups, stopOnDate, type CityStop, type CountryStop, type LegLine, type RegionGroup, type RouteView, type StopFilter } from "@/lib/route-view";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { offsetsOf, visibleRange } from "@/lib/virtual";
 import { BookingState, ReturnLeg } from "./route-legs";
 
@@ -23,12 +25,13 @@ const HEIGHT = { group: 56, stop: 80, city: 56, back: 72 } as const;
 
 /** The thin line into a stop. */
 function LegLineRow({ leg, tripId }: { leg: LegLine | null; tripId: string }) {
+  const t = useTranslations();
   if (!leg) return <div className="h-6" />;
   return (
     <div className="flex h-6 items-center gap-2 overflow-hidden pl-8">
       <span className="h-full w-px bg-border" aria-hidden />
       <TransportChip compact mode={leg.mode} note={leg.note} owner={leg.owner} toName={leg.toName} />
-      {leg.fromHome && <span className="truncate text-[11px] text-muted">From {leg.fromName}</span>}
+      {leg.fromHome && <span className="truncate text-[11px] text-muted">{t("trips.route.from", { place: leg.fromName })}</span>}
       <BookingState leg={leg} tripId={tripId} quiet />
       <JetLagChip short jetlag={leg.jetlag} from={leg.fromName} className="h-5 px-2 text-[11px]" />
     </div>
@@ -54,6 +57,7 @@ export function CompactRoute({
   regions: string[];
   focus: { id: string; n: number } | null;
 }) {
+  const t = useTranslations();
   const groups = useMemo(() => regionGroups(route.stops), [route.stops]);
   const [open, setOpen] = useState<Set<string>>(() => {
     const now = currentStop(route.stops, todayIso());
@@ -149,10 +153,10 @@ export function CompactRoute({
       <div className="sticky top-14 z-20 -mx-1 flex flex-wrap items-center gap-2 bg-surface px-1 py-2 md:top-16">
         <div className="relative min-w-0 flex-1 basis-40 sm:basis-48">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input type="search" aria-label="Search stops" placeholder="Search stops" className="pl-9" value={filter.query} onChange={(e) => onFilter({ ...filter, query: e.target.value })} />
+          <Input type="search" aria-label={t("trips.route.searchStops")} placeholder={t("trips.route.searchStops")} className="pl-9" value={filter.query} onChange={(e) => onFilter({ ...filter, query: e.target.value })} />
         </div>
-        <NativeSelect aria-label="Region" value={filter.region} onChange={(e) => onFilter({ ...filter, region: e.target.value })} className="w-32 shrink-0 sm:w-40">
-          <option value="">All regions</option>
+        <NativeSelect aria-label={t("common.region")} value={filter.region} onChange={(e) => onFilter({ ...filter, region: e.target.value })} className="w-32 shrink-0 sm:w-40">
+          <option value="">{t("common.allRegions")}</option>
           {regions.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -161,10 +165,10 @@ export function CompactRoute({
         </NativeSelect>
         <label className="relative flex items-center gap-1.5 text-xs text-muted">
           <CalendarSearch className="size-4" aria-hidden />
-          <span className="sr-only">Jump to date</span>
+          <span className="sr-only">{t("trips.route.jumpToDate")}</span>
           <Input
             type="date"
-            aria-label="Jump to date"
+            aria-label={t("trips.route.jumpToDate")}
             value={jump}
             className="w-36"
             onChange={(e) => {
@@ -176,15 +180,15 @@ export function CompactRoute({
         </label>
         <span className="ml-auto flex shrink-0">
           <Button size="sm" variant="ghost" onClick={() => setOpen(new Set(groups.map((g) => g.key)))}>
-            <ChevronsUpDown /> <span className="max-sm:sr-only">Expand all</span>
+            <ChevronsUpDown /> <span className="max-sm:sr-only">{t("common.expandAll")}</span>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => (setOpen(new Set()), setOpenStops(new Set()))}>
-            <ChevronsDownUp /> <span className="max-sm:sr-only">Collapse all</span>
+            <ChevronsDownUp /> <span className="max-sm:sr-only">{t("common.collapseAll")}</span>
           </Button>
         </span>
       </div>
 
-      {!items.length && <p className="py-6 text-center text-sm text-muted">No stop matches that search.</p>}
+      {!items.length && <p className="py-6 text-center text-sm text-muted">{t("trips.route.noStopMatch")}</p>}
 
       <div ref={scroller} onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} className="max-h-[70vh] overflow-y-auto overscroll-contain" style={{ height: total }} data-testid="compact-route">
         <div className="relative" style={{ height: total }}>
@@ -199,10 +203,10 @@ export function CompactRoute({
                 >
                   <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", !filtering && !open.has(item.group.key) && "-rotate-90")} />
                   <span className="shrink-0 font-semibold">{item.group.region}</span>
-                  <span className="num min-w-0 truncate text-xs text-muted">{fmtRangeCompact(item.group.from, item.group.to) || "No dates"}</span>
+                  <span className="num min-w-0 truncate text-xs text-muted">{fmtRangeCompact(item.group.from, item.group.to) || t("common.noDates")}</span>
                   <span className="num ml-auto shrink-0 text-xs text-muted">
-                    {pluralize(item.group.stops.length, "country", "countries")}
-                    {item.group.days ? ` · ${pluralize(item.group.days, "day")}` : ""}
+                    {tr("units.countries", { count: item.group.stops.length })}
+                    {item.group.days ? ` · ${tr("units.days", { count: item.group.days })}` : ""}
                   </span>
                 </button>
               ) : item.kind === "stop" ? (
@@ -215,8 +219,8 @@ export function CompactRoute({
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate text-sm font-medium">{item.stop.name}</span>
                         <span className="num truncate text-xs text-muted">
-                          {fmtRangeCompact(item.stop.arrive, item.stop.depart) || "No dates"}
-                          {item.stop.days ? ` · ${pluralize(item.stop.days, "day")}` : ""}
+                          {fmtRangeCompact(item.stop.arrive, item.stop.depart) || t("common.noDates")}
+                          {item.stop.days ? ` · ${tr("units.days", { count: item.stop.days })}` : ""}
                         </span>
                       </span>
                     </Link>
@@ -228,7 +232,7 @@ export function CompactRoute({
                         onClick={() => toggle(setOpenStops, item.stop.id)}
                         className="flex h-9 shrink-0 items-center gap-1 rounded-lg px-2 text-xs text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
                       >
-                        <span className="num">{pluralize(item.stop.cities.length, "city", "cities")}</span>
+                        <span className="num">{tr("units.cities", { count: item.stop.cities.length })}</span>
                         <ChevronDown className={cn("size-4 transition-transform", !openStops.has(item.stop.id) && "-rotate-90")} />
                       </button>
                     )}
@@ -247,7 +251,7 @@ export function CompactRoute({
                   <Link href={`/cities/${item.city.id}`} className="flex h-8 items-center justify-between gap-3 rounded-lg px-2 hover:bg-ink/[0.04]">
                     <span className="truncate text-sm">{item.city.name}</span>
                     <span className="num shrink-0 text-xs text-muted">
-                      {[fmtRangeCompact(item.city.arrive, item.city.depart), item.city.nights != null ? pluralize(item.city.nights, "night") : null].filter(Boolean).join(" · ")}
+                      {[fmtRangeCompact(item.city.arrive, item.city.depart), item.city.nights != null ? tr("units.nights", { count: item.city.nights }) : null].filter(Boolean).join(" · ")}
                     </span>
                   </Link>
                 </div>

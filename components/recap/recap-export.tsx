@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 /**
  * Recap exports: a slide as a 1080 × 1920 PNG, every slide in a ZIP, and the whole story as a video with its
  * animations. Each picture is the slide's own SVG (components/recap/recap-slide.tsx) rendered at a time t, with
@@ -111,7 +112,7 @@ export async function createRecapRenderer(story: RecapStory, fonts: SlideFonts, 
       root.render(<RecapSlideSvg slide={slide} story={story} t={t} duration={durations[index]!} fonts={fonts} accent={accents[index]!} assets={{ img, map: maps.get(index) }} label={slideSummary(slide, story)} />),
     );
     const el = host.querySelector("svg");
-    if (!el) throw new Error("Could not prepare the slides.");
+    if (!el) throw new Error(tr("recap.prepareFailed"));
     return serializeSvg(el, SIZE, css);
   };
   const image = async (index: number, t: number) => {

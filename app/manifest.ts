@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { MetadataRoute } from "next";
 import { APP_NAME, APP_TAGLINE } from "@/lib/config";
 
@@ -21,9 +22,9 @@ export default function manifest(): MetadataRoute.Manifest {
     // Android: Share from TikTok, Instagram, YouTube or Chrome opens "Add inspiration" with the link filled in.
     share_target: { action: "/inspiration", method: "GET", params: { title: "title", text: "text", url: "url" } },
     shortcuts: [
-      { name: "Add expense", url: "/budget", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Itinerary", url: "/itinerary", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
-      { name: "Inspiration", url: "/inspiration", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: tr("common.addExpense"), url: "/budget", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: tr("common.itinerary"), url: "/itinerary", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: tr("nav.inspiration"), url: "/inspiration", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
   };
 }

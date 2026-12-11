@@ -1,8 +1,9 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { DocumentsSection } from "@/components/sections/documents-section";
 
-export const metadata: Metadata = { title: "Documents" };
+export const metadata: Metadata = { get title() { return tr("documents.emergency.documents"); } };
 
 export default async function DocumentsPage({ searchParams }: PageProps<"/documents">) {
   const sp = await searchParams;

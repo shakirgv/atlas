@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Unverified visa suggestions from a bundled snapshot of the open passport-index-dataset
  * (MIT licence, see lib/data/visa-suggestions-LICENSE.txt). Only the Azerbaijani passport is bundled.
@@ -8,7 +9,6 @@
  */
 import snapshot from "@/lib/data/visa-suggestions-az.json";
 import { fmtDate } from "@/lib/dates";
-import { pluralize } from "@/lib/plural";
 import { REQUIREMENT_META } from "@/lib/entry";
 import type { RequirementType } from "@/lib/types";
 
@@ -43,8 +43,8 @@ export function visaSuggestion(passportCountry: string | null | undefined, desti
 /** "Visa free · 90 days". */
 export function suggestionText(s: Pick<VisaSuggestion, "type" | "days">) {
   const label = REQUIREMENT_META[s.type].label;
-  return s.days ? `${label} · ${pluralize(s.days, "day")}` : label;
+  return s.days ? `${label} · ${tr("units.days", { count: s.days })}` : label;
 }
 
 /** "Suggested (unverified, data from 18 Feb 2026)". */
-export const suggestionSourceText = (s: Pick<VisaSuggestion, "snapshot">) => `Suggested (unverified, data from ${fmtDate(s.snapshot)})`;
+export const suggestionSourceText = (s: Pick<VisaSuggestion, "snapshot">) => tr("entry.visaSuggestion.source", { date: fmtDate(s.snapshot) });

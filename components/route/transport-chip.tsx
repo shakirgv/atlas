@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,13 +28,14 @@ export function TransportChip({
   /** Icon only, for the thin lines of a long route. */
   compact?: boolean;
 }) {
+  const t = useTranslations();
   const meta = transportMeta(mode);
   const Icon = meta.icon;
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(note ?? "");
   const [pending, start] = useTransition();
   const chip = compact ? (
-    <span className={cn("grid size-5 place-items-center rounded-full", mode ? "bg-accent-soft" : "border border-dashed border-border", className)} title={mode ? meta.label : "Transport not set"}>
+    <span className={cn("grid size-5 place-items-center rounded-full", mode ? "bg-accent-soft" : "border border-dashed border-border", className)} title={mode ? meta.label : t("transport.notSet")}>
       <Icon className={cn("size-3", mode ? "text-accent" : "text-muted")} />
     </span>
   ) : (
@@ -45,7 +47,7 @@ export function TransportChip({
       )}
     >
       <Icon className={cn("size-3.5 shrink-0", mode ? "text-accent" : "text-muted")} />
-      <span className="truncate">{mode ? meta.label : owner ? "Add transport" : "Transport not set"}</span>
+      <span className="truncate">{mode ? meta.label : owner ? t("transport.addTransport") : t("transport.notSet")}</span>
       {note && <span className="truncate text-muted max-sm:hidden">· {note}</span>}
     </span>
   );
@@ -61,13 +63,13 @@ export function TransportChip({
   return (
     <Popover open={open} onOpenChange={(o) => (setOpen(o), o && setDraft(note ?? ""))}>
       <PopoverTrigger asChild>
-        <button type="button" className="max-w-full rounded-full focus-visible:outline-2 focus-visible:outline-accent" aria-label={`How do I get to ${toName ?? "this stop"}? Currently ${mode ? meta.label : "not set"}`}>
+        <button type="button" className="max-w-full rounded-full focus-visible:outline-2 focus-visible:outline-accent" aria-label={t("transport.howToGet", { place: toName ?? "this stop", mode: mode ? meta.label : "not set" })}>
           {chip}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80">
         <p className="mb-2 text-sm font-medium">How do I get to {toName ?? "here"}?</p>
-        <div role="radiogroup" aria-label="Transport mode" className="grid grid-cols-4 gap-1.5">
+        <div role="radiogroup" aria-label={t("transport.mode")} className="grid grid-cols-4 gap-1.5">
           {TRANSPORT_OPTIONS.map((o) => (
             <button
               key={o.value}
@@ -93,14 +95,14 @@ export function TransportChip({
             save(mode, draft);
           }}
         >
-          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Note, e.g. Pegasus PC123, 09:40" aria-label="Transport note" maxLength={160} />
+          <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("transport.notePlaceholder")} aria-label={t("transport.note")} maxLength={160} />
           <Button type="submit" size="sm" variant="secondary" disabled={pending} className="h-10">
-            {pending ? <Loader2 className="animate-spin" /> : "Save"}
+            {pending ? <Loader2 className="animate-spin" /> : t("common.save")}
           </Button>
         </form>
         {mode && (
           <button type="button" onClick={() => save(null, draft)} className="mt-2 text-xs font-medium text-muted hover:text-danger" disabled={pending}>
-            Clear mode
+            {t("transport.clearMode")}
           </button>
         )}
       </PopoverContent>

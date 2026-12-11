@@ -1,13 +1,16 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { BedDouble, Check, ChevronDown, Plus, Route } from "lucide-react";
 import type { Gap } from "@/lib/booking-gaps";
 import { fmtDate } from "@/lib/dates";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
 /** "Missing bookings": route legs and nights with nothing booked, each with "Add booking" prefilled. */
 export function GapsPanel({ gaps, onAdd }: { gaps: Gap[]; onAdd: (gap: Gap) => void }) {
+  const tx = useTranslations();
   const [open, setOpen] = useState(gaps.length > 0);
   if (!gaps.length) {
     return (
@@ -15,7 +18,7 @@ export function GapsPanel({ gaps, onAdd }: { gaps: Gap[]; onAdd: (gap: Gap) => v
         <span className="grid size-6 place-items-center rounded-full bg-visited-soft text-visited">
           <Check className="size-3.5" />
         </span>
-        All covered ✓ <span className="font-normal text-muted">Every leg and night of this trip has a booking.</span>
+        {tx("bookings.gaps.allCovered")} <span className="font-normal text-muted">{tx("bookings.gaps.allCoveredDescription")}</span>
       </p>
     );
   }
@@ -29,9 +32,9 @@ export function GapsPanel({ gaps, onAdd }: { gaps: Gap[]; onAdd: (gap: Gap) => v
         </span>
         <span className="min-w-0 flex-1">
           <span id="gaps-title" className="block font-semibold">
-            Missing bookings
+            {tx("bookings.gaps.title")}
           </span>
-          <span className="block text-xs text-muted">{[legs ? `${pluralize(legs, "leg")} without transport` : null, nights ? `${pluralize(nights, "night")} without a stay` : null].filter(Boolean).join(" · ")}</span>
+          <span className="block text-xs text-muted">{[legs ? `${tr("units.legs", { count: legs })} without transport` : null, nights ? `${tr("units.nights", { count: nights })} without a stay` : null].filter(Boolean).join(" · ")}</span>
         </span>
         <ChevronDown className={cn("size-4 text-muted transition-transform", open && "rotate-180")} />
       </button>
@@ -47,7 +50,7 @@ export function GapsPanel({ gaps, onAdd }: { gaps: Gap[]; onAdd: (gap: Gap) => v
                 </span>
               </p>
               <Button size="sm" variant="secondary" onClick={() => onAdd(g)}>
-                <Plus /> Add booking
+                <Plus /> {tx("common.addBooking")}
               </Button>
             </li>
           ))}

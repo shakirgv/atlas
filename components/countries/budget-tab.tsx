@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Fragment, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Search, Wallet } from "lucide-react";
 import { estimateGroups, type EstimateGroup } from "@/lib/budget";
@@ -68,13 +69,14 @@ function ItemButton({ e, money, fx, city, onEdit }: { e: Expense; money: (n: num
 }
 
 function EstimateCard({ group, money, fx, onAdd, onEdit }: { group: EstimateGroup; money: (n: number) => string; fx: LocalRate; onAdd: () => void; onEdit: (e: Expense) => void }) {
+  const t = useTranslations();
   const countryLevel = group.cityId === null;
   return (
     <section className="card p-4" aria-label={group.name}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="break-words font-semibold">{group.name}</h3>
-          {countryLevel && <p className="text-xs text-muted">Costs not tied to one city, such as international flights.</p>}
+          {countryLevel && <p className="text-xs text-muted">{t("countries.budgetTab.countryCostsHint")}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {group.total > 0 && (
@@ -83,8 +85,8 @@ function EstimateCard({ group, money, fx, onAdd, onEdit }: { group: EstimateGrou
               <Local amount={group.total} fx={fx} />
             </span>
           )}
-          <Button size="sm" variant="secondary" onClick={onAdd} aria-label={`Add estimate for ${group.name}`}>
-            <Plus /> Add
+          <Button size="sm" variant="secondary" onClick={onAdd} aria-label={t("countries.budgetTab.addEstimateFor", { city: group.name })}>
+            <Plus /> {t("common.add")}
           </Button>
         </div>
       </div>
@@ -114,11 +116,12 @@ function EstimateCard({ group, money, fx, onAdd, onEdit }: { group: EstimateGrou
 
 /** One horizontal bar split by category, with a legend that names each part. */
 function CategoryBar({ parts, money }: { parts: { category: string; total: number }[]; money: (n: number) => string }) {
+  const t = useTranslations();
   const sum = parts.reduce((s, p) => s + p.total, 0);
-  if (!sum) return <p className="text-sm text-muted">Add estimates to see where the money goes.</p>;
+  if (!sum) return <p className="text-sm text-muted">{t("countries.budgetTab.noEstimatesBar")}</p>;
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-2" role="img" aria-label="Estimated costs by category">
+      <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-2" role="img" aria-label={t("countries.budgetTab.byCategoryLabel")}>
         {parts.map((p) => (
           <span key={p.category} style={{ width: `${(p.total / sum) * 100}%`, background: (EXPENSE_CATEGORY_META[p.category as ExpenseCategory] ?? EXPENSE_CATEGORY_META.other).color }} />
         ))}
@@ -143,6 +146,7 @@ type Sort = "route" | "total";
 
 /** Cities as table rows (route order), categories as columns. A row opens its line items in place. */
 function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { groups: EstimateGroup[]; money: (n: number) => string; fx: LocalRate; onEdit: (e: Expense) => void; onAdd: (g: EstimateGroup) => void; initialQuery?: string }) {
+  const t = useTranslations();
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<Sort>("route");
   const [open, setOpen] = useState<string | null>(null);
@@ -152,28 +156,28 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
   const columns = BUDGET_COLUMNS.filter((c) => all.some((r) => r.byColumn[c] > 0));
   const sum = (pick: (r: (typeof all)[number]) => number) => all.reduce((s, r) => s + pick(r), 0);
   return (
-    <section className="card overflow-hidden" aria-label="Estimates by city">
+    <section className="card overflow-hidden" aria-label={t("countries.budgetTab.estimatesByCity")}>
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
         <div className="relative min-w-0 flex-1 sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search cities" aria-label="Search cities" className="pl-9" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("countries.budgetTab.searchCities")} aria-label={t("countries.budgetTab.searchCities")} className="pl-9" />
         </div>
-        <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort cities" className="w-auto">
-          <option value="route">Route order</option>
-          <option value="total">Highest total</option>
+        <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("countries.budgetTab.sortCities")} className="w-auto">
+          <option value="route">{t("countries.sortRoute")}</option>
+          <option value="total">{t("countries.budgetTab.sortTotal")}</option>
         </NativeSelect>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs text-muted">
-              <th className="px-3 py-2 font-medium">City</th>
+              <th className="px-3 py-2 font-medium">{t("countries.budgetTab.city")}</th>
               {columns.map((c) => (
                 <th key={c} className="px-3 py-2 text-right font-medium">
                   {EXPENSE_CATEGORY_META[c].label}
                 </th>
               ))}
-              <th className="px-3 py-2 text-right font-medium">Total</th>
+              <th className="px-3 py-2 text-right font-medium">{t("countries.budgetTab.total")}</th>
             </tr>
           </thead>
           <tbody>
@@ -211,10 +215,10 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
                             ))}
                           </ul>
                         ) : (
-                          <p className="px-2 py-1 text-sm text-muted">No estimates for {r.name} yet.</p>
+                          <p className="px-2 py-1 text-sm text-muted">{t("countries.budgetTab.noCityEstimates", { city: r.name })}</p>
                         )}
                         <Button size="sm" variant="secondary" className="mt-1" onClick={() => onAdd(group)}>
-                          <Plus /> Add estimate for {r.name}
+                          <Plus /> {t("countries.budgetTab.addEstimateFor", { city: r.name })}
                         </Button>
                       </td>
                     </tr>
@@ -225,14 +229,14 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
             {!rows.length && (
               <tr>
                 <td colSpan={columns.length + 2} className="px-3 py-4 text-center text-sm text-muted">
-                  No city matches “{query}”.
+                  {t("countries.budgetTab.noCityMatch", { query })}
                 </td>
               </tr>
             )}
           </tbody>
           <tfoot>
             <tr className="font-semibold">
-              <td className="px-3 py-2">All cities</td>
+              <td className="px-3 py-2">{t("countries.budgetTab.allCities")}</td>
               {columns.map((c) => (
                 <td key={c} className="num px-3 py-2 text-right">
                   {money(sum((r) => r.byColumn[c]))}
@@ -248,8 +252,9 @@ function CityTable({ groups, money, fx, onEdit, onAdd, initialQuery = "" }: { gr
 }
 
 function ByCategory({ groups, money, fx, onEdit }: { groups: EstimateGroup[]; money: (n: number) => string; fx: LocalRate; onEdit: (e: Expense) => void }) {
+  const t = useTranslations();
   const cats = itemsByCategory(groups);
-  if (!cats.length) return <EmptyState compact icon={Wallet} title="No city estimates yet" description="Add an estimate to a city to see it here." />;
+  if (!cats.length) return <EmptyState compact icon={Wallet} title={t("countries.budgetTab.noCityEstimatesTitle")} description={t("countries.budgetTab.noCityEstimatesBody")} />;
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       {cats.map((c) => (
@@ -277,6 +282,7 @@ function ByCategory({ groups, money, fx, onEdit }: { groups: EstimateGroup[]; mo
 
 /** The cap, what I expect to spend and what I have spent are three different numbers, so each gets its own tile. */
 export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = [], fx = null, focusCityId = null }: { country: CountryVM; cities: CityVM[]; expenses: Expense[]; baseCurrency: string; legCosts?: LegCost[]; fx?: LocalRate; /** From the city page: the budget opens on this city. */ focusCityId?: string | null }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const [editing, setEditing] = useState<Expense | null>(null);
   const [view, setView] = useStoredChoice("atlas-country-budget-view", VIEWS);
@@ -302,25 +308,25 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Tile label="Budget cap" value={cap ? money(cap) : "Not set"} note={cap ? undefined : "Set it under Edit details"}>
+        <Tile label={t("countries.detail.budgetCap")} value={cap ? money(cap) : "Not set"} note={cap ? undefined : t("countries.budgetTab.setUnderEdit")}>
           {cap > 0 && <Local amount={cap} fx={fx} />}
         </Tile>
-        <Tile label="Estimated costs" value={money(estimated)} note={cap && estimated ? (left >= 0 ? `${money(left)} under the cap` : `${money(-left)} over the cap`) : undefined}>
+        <Tile label={t("countries.budgetTab.estimatedCosts")} value={money(estimated)} note={cap && estimated ? (left >= 0 ? t("countries.budgetTab.underCap", { amount: money(left) }) : t("countries.budgetTab.overCap", { amount: money(-left) })) : undefined}>
           <Local amount={estimated} fx={fx} />
           {legWarning && <p className="mt-1 text-xs text-[#b57a14] dark:text-planned">{legWarning}</p>}
         </Tile>
-        <Tile label="Spent" value={money(spentTotal)} note={cap ? `${Math.round((spentTotal / cap) * 100)}% of the cap` : undefined}>
+        <Tile label={t("countries.detail.spent")} value={money(spentTotal)} note={cap ? `${Math.round((spentTotal / cap) * 100)}% of the cap` : undefined}>
           <Local amount={spentTotal} fx={fx} />
           {cap > 0 && <Progress className="mt-2" value={(spentTotal / cap) * 100} color={spentTotal > cap ? "var(--danger)" : "var(--visited)"} />}
         </Tile>
       </div>
 
-      <section className="card mt-4 flex flex-col gap-3 p-4" aria-label="Summary">
+      <section className="card mt-4 flex flex-col gap-3 p-4" aria-label={t("countries.budgetTab.summary")}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="font-semibold">Where the estimate goes</h3>
+          <h3 className="font-semibold">{t("countries.budgetTab.whereItGoes")}</h3>
           {hasDates && estimated > 0 && (
             <p className="num text-sm">
-              <span className="text-muted">Average per day </span>
+              <span className="text-muted">{t("countries.budgetTab.averagePerDay")} </span>
               <span className="font-semibold">{money(estimated / stayDays)}</span> <Local amount={estimated / stayDays} fx={fx} />
             </p>
           )}
@@ -336,13 +342,13 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
               value={view}
               onChange={setView}
               options={[
-                { value: "city", label: "By city" },
-                { value: "category", label: "By category" },
+                { value: "city", label: t("countries.budgetTab.byCity") },
+                { value: "category", label: t("countries.budgetTab.byCategory") },
               ]}
             />
           }
         >
-          Estimated costs
+          {t("countries.budgetTab.estimatedCosts")}
         </SectionTitle>
         {/* Costs for the whole country, "Getting here & back" first, stay apart from the cities. */}
         <div className="grid items-start gap-4 lg:grid-cols-2" data-testid="estimate-groups">
@@ -372,7 +378,7 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
         </div>
       </div>
       <div className="mt-6">
-        <SectionTitle action={<Button size="sm" onClick={() => ws.openQuickAdd({ kind: "expense", tripCountryId: country.id })}><Plus /> Add expense</Button>}>Spent</SectionTitle>
+        <SectionTitle action={<Button size="sm" onClick={() => ws.openQuickAdd({ kind: "expense", tripCountryId: country.id })}><Plus /> {t("common.addExpense")}</Button>}>{t("countries.detail.spent")}</SectionTitle>
         {spent.length ? (
           <ul className="card divide-y divide-border px-4">
             {spent.map((e) => (
@@ -380,7 +386,7 @@ export function BudgetTab({ country, cities, expenses, baseCurrency, legCosts = 
             ))}
           </ul>
         ) : (
-          <EmptyState compact icon={Wallet} title="Nothing spent yet" description="Log what you spend here as you go." />
+          <EmptyState compact icon={Wallet} title={t("countries.budgetTab.nothingSpent")} description={t("countries.budgetTab.nothingSpentHint")} />
         )}
       </div>
       {editing && <ExpenseSheet open onOpenChange={(o) => !o && setEditing(null)} expense={editing} />}

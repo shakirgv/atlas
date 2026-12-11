@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { compareText } from "@/lib/format";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -24,9 +26,9 @@ import { CollectionMap, type MapItem } from "./collection-map";
 import { AddItemDialog, AddToTripDialog, CollectionDialog, ItemDialog, STATUS_COLOR, STATUS_LABEL } from "./collection-dialogs";
 
 const BUILTIN_META: Record<BuiltinCollection, { title: string; icon: typeof Landmark; blurb: string }> = {
-  unesco: { title: "UNESCO World Heritage", icon: Landmark, blurb: "Every site on the World Heritage List." },
-  capitals: { title: "Capitals", icon: Building2, blurb: "The capital of every UN country." },
-  wonders: { title: "Seven Wonders", icon: Castle, blurb: "The New Seven Wonders, and the Great Pyramid of Giza." },
+  unesco: { get title() { return tr("collections.builtin.unesco.title"); }, icon: Landmark, blurb: "Every site on the World Heritage List." },
+  capitals: { get title() { return tr("collections.builtin.capitals.title"); }, icon: Building2, blurb: "The capital of every UN country." },
+  wonders: { get title() { return tr("collections.builtin.wonders.title"); }, icon: Castle, blurb: "The New Seven Wonders, and the Great Pyramid of Giza." },
 };
 
 const TYPE_LABEL: Record<HeritageType, string> = { cultural: "Cultural", natural: "Natural", mixed: "Mixed" };
@@ -37,6 +39,7 @@ type Selected = { kind: "countries" } | { kind: "continents" } | { kind: "builti
 const sameSel = (a: Selected, b: Selected) => a.kind === b.kind && ("id" in a ? a.id : "") === ("id" in b ? b.id : "");
 
 export function CollectionsView({ data, tabs }: { data: CollectionsData; tabs: React.ReactNode }) {
+  const t = useTranslations();
   const [selected, setSelected] = useState<Selected>({ kind: "builtin", id: "unesco" });
   const [creating, setCreating] = useState(false);
   const visitedFlags = data.flags.filter((f) => f.status === "visited").length;
@@ -50,23 +53,23 @@ export function CollectionsView({ data, tabs }: { data: CollectionsData; tabs: R
 
   return (
     <PageTransition className="flex flex-col gap-6">
-      <PageHeader eyebrow="Overview" title="Travel Stats" description="Collections to tick off: flags, World Heritage sites, capitals, wonders and your own lists." />
+      <PageHeader eyebrow={t("stats.tabs.overview")} title={t("nav.travelStats")} description={t("collections.description")} />
       {tabs}
       {data.missing && (
         <div className="card flex items-start gap-3 p-4 text-sm" role="status">
           <DatabaseZap className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
           <div>
-            <p className="font-medium">One more SQL step</p>
+            <p className="font-medium">{t("collections.migrationTitle")}</p>
             <p className="text-muted">Run supabase/migrations/033_collections.sql in the Supabase SQL editor, then reload. Until then you can browse every collection, but statuses, answers and your own collections aren&apos;t saved.</p>
           </div>
         </div>
       )}
       {data.suggestions.length > 0 && <ReviewPanel suggestions={data.suggestions} />}
 
-      <section aria-label="Collections">
+      <section aria-label={t("stats.tabs.collections")}>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-          <CollectionCard icon={<Flag className="size-5" />} title="Countries" progress={{ visited: visitedFlags, planned: plannedFlags, wishlist: 0, total: 195 }} active={selected.kind === "countries"} onClick={() => setSelected({ kind: "countries" })} />
-          <CollectionCard icon={<Globe2 className="size-5" />} title="Continents" progress={{ visited: data.continentsVisited, planned: 0, wishlist: 0, total: 7 }} active={selected.kind === "continents"} onClick={() => setSelected({ kind: "continents" })} />
+          <CollectionCard icon={<Flag className="size-5" />} title={t("achievements.groups.countries")} progress={{ visited: visitedFlags, planned: plannedFlags, wishlist: 0, total: 195 }} active={selected.kind === "countries"} onClick={() => setSelected({ kind: "countries" })} />
+          <CollectionCard icon={<Globe2 className="size-5" />} title={t("stats.continents")} progress={{ visited: data.continentsVisited, planned: 0, wishlist: 0, total: 7 }} active={selected.kind === "continents"} onClick={() => setSelected({ kind: "continents" })} />
           {(Object.keys(BUILTIN_META) as BuiltinCollection[]).map((id) => {
             const M = BUILTIN_META[id];
             return <CollectionCard key={id} icon={<M.icon className="size-5" />} title={M.title} progress={progress[id]} active={sameSel(selected, { kind: "builtin", id })} onClick={() => setSelected({ kind: "builtin", id })} />;
@@ -88,7 +91,7 @@ export function CollectionsView({ data, tabs }: { data: CollectionsData; tabs: R
               disabled={data.missing}
               className="flex h-full min-h-[112px] w-full flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-border p-4 text-sm font-medium text-muted transition-colors hover:border-ink/30 hover:text-ink disabled:opacity-50"
             >
-              <Plus className="size-5" aria-hidden /> New collection
+              <Plus className="size-5" aria-hidden /> {t("collections.newCollection")}
             </button>
           </li>
         </ul>
@@ -106,6 +109,7 @@ export function CollectionsView({ data, tabs }: { data: CollectionsData; tabs: R
 }
 
 function CollectionCard({ icon, title, progress, active, onClick }: { icon: React.ReactNode; title: string; progress: Progress; active: boolean; onClick: () => void }) {
+  const t = useTranslations();
   const pct = progress.total ? (progress.visited / progress.total) * 100 : 0;
   return (
     <li>
@@ -124,7 +128,7 @@ function CollectionCard({ icon, title, progress, active, onClick }: { icon: Reac
           <span className="text-sm font-normal text-muted"> / {progress.total}</span>
         </span>
         <Bar value={pct} color="var(--visited)" />
-        <span className="text-xs text-muted">{progress.planned ? `Planned ${progress.planned}` : "Nothing planned"}</span>
+        <span className="text-xs text-muted">{progress.planned ? t("collections.card.planned", { count: progress.planned }) : t("collections.card.nothingPlanned")}</span>
       </button>
     </li>
   );
@@ -132,6 +136,7 @@ function CollectionCard({ icon, title, progress, active, onClick }: { icon: Reac
 
 /** "To review (N)": every "Did you visit…?" across the built-in collections. */
 function ReviewPanel({ suggestions }: { suggestions: Suggestion[] }) {
+  const t = useTranslations();
   const [showAll, setShowAll] = useState(false);
   const [pending, start] = useTransition();
   const [done, setDone] = useState<Set<string>>(() => new Set());
@@ -143,28 +148,28 @@ function ReviewPanel({ suggestions }: { suggestions: Suggestion[] }) {
       const res = await answerSuggestion(s.collection, s.key, yes, { kind: s.evidence.kind, id: s.evidence.id, date: s.evidence.date, tripId: s.evidence.tripId });
       if (!res.ok) return void toast.error(res.error);
       setDone((d) => new Set(d).add(`${s.collection}|${s.key}`));
-      toast.success(yes ? `${s.name}: visited` : "Got it, not asked again");
+      toast.success(yes ? t("collections.review.markedVisited", { name: s.name }) : t("collections.review.notAskedAgain"));
     });
   return (
-    <section className="card p-5" aria-label={`To review (${open.length})`}>
-      <h2 className="mb-1 text-lg font-semibold">To review ({open.length})</h2>
-      <p className="mb-3 text-sm text-muted">Places and memories near these sites. Nothing counts until you say yes.</p>
+    <section className="card p-5" aria-label={t("collections.review.title", { count: open.length })}>
+      <h2 className="mb-1 text-lg font-semibold">{t("collections.review.title", { count: open.length })}</h2>
+      <p className="mb-3 text-sm text-muted">{t("collections.review.description")}</p>
       <ul className="flex flex-col divide-y divide-border">
         {shown.map((s) => (
           <li key={`${s.collection}|${s.key}`} className="flex flex-wrap items-center gap-3 py-2.5">
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium">Did you visit {s.name}?</p>
+              <p className="text-sm font-medium">{t("collections.review.question", { name: s.name })}</p>
               <p className="text-xs text-muted">
-                {BUILTIN_META[s.collection].title} · {EVIDENCE_LABEL[s.evidence.kind]}: {s.evidence.name || "Untitled"}
+                {BUILTIN_META[s.collection].title} · {EVIDENCE_LABEL[s.evidence.kind]}: {s.evidence.name || t("common.untitled")}
                 {s.evidence.date ? `, ${fmtDate(s.evidence.date)}` : ""}
               </p>
             </div>
             <div className="flex gap-2">
               <Button size="sm" disabled={pending} onClick={() => answer(s, true)}>
-                <Check /> Yes
+                <Check /> {t("collections.review.yes")}
               </Button>
               <Button size="sm" variant="secondary" disabled={pending} onClick={() => answer(s, false)}>
-                <X /> No
+                <X /> {t("collections.review.no")}
               </Button>
             </div>
           </li>
@@ -172,7 +177,7 @@ function ReviewPanel({ suggestions }: { suggestions: Suggestion[] }) {
       </ul>
       {open.length > 5 && (
         <Button variant="link" size="sm" className="mt-2" onClick={() => setShowAll((v) => !v)}>
-          {showAll ? "Show fewer" : `Show all ${open.length}`}
+          {showAll ? t("common.showFewer") : t("common.showAllCount", { count: open.length })}
         </Button>
       )}
     </section>
@@ -183,33 +188,34 @@ type StatusFilter = ItemStatus | "none" | "all";
 const PAGE = 120;
 
 function Filters({ query, setQuery, country, setCountry, countries, status, setStatus, type, setType, showType }: { query: string; setQuery: (v: string) => void; country: string; setCountry: (v: string) => void; countries: string[]; status: StatusFilter; setStatus: (v: StatusFilter) => void; type: HeritageType | "all"; setType: (v: HeritageType | "all") => void; showType: boolean }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-[12rem] flex-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name or country" aria-label="Search the collection" className="pl-9" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("collections.filters.search")} aria-label={t("collections.filters.searchLabel")} className="pl-9" />
       </div>
-      <NativeSelect aria-label="Country" value={country} onChange={(e) => setCountry(e.target.value)} className="w-48">
-        <option value="">All countries</option>
+      <NativeSelect aria-label={t("collections.filters.country")} value={country} onChange={(e) => setCountry(e.target.value)} className="w-48">
+        <option value="">{t("collections.filters.allCountries")}</option>
         {countries.map((c) => (
           <option key={c} value={c}>
             {countryFlag(c)} {countryName(c)}
           </option>
         ))}
       </NativeSelect>
-      <NativeSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="w-36">
-        <option value="all">Any status</option>
-        <option value="visited">Visited</option>
-        <option value="planned">Planned</option>
-        <option value="wishlist">Wishlist</option>
-        <option value="none">No status</option>
+      <NativeSelect aria-label={t("collections.filters.status")} value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} className="w-36">
+        <option value="all">{t("collections.filters.anyStatus")}</option>
+        <option value="visited">{t("collections.statuses.visited")}</option>
+        <option value="planned">{t("stats.planned")}</option>
+        <option value="wishlist">{t("collections.statuses.wishlist")}</option>
+        <option value="none">{t("collections.statuses.noStatus")}</option>
       </NativeSelect>
       {showType && (
-        <NativeSelect aria-label="Type" value={type} onChange={(e) => setType(e.target.value as HeritageType | "all")} className="w-36">
-          <option value="all">Any type</option>
-          <option value="cultural">Cultural</option>
-          <option value="natural">Natural</option>
-          <option value="mixed">Mixed</option>
+        <NativeSelect aria-label={t("collections.filters.type")} value={type} onChange={(e) => setType(e.target.value as HeritageType | "all")} className="w-36">
+          <option value="all">{t("collections.filters.anyType")}</option>
+          <option value="cultural">{t("collections.types.cultural")}</option>
+          <option value="natural">{t("collections.types.natural")}</option>
+          <option value="mixed">{t("collections.types.mixed")}</option>
         </NativeSelect>
       )}
     </div>
@@ -237,6 +243,7 @@ function useCollectionFilters<T extends { item: { name: string; countries: strin
 }
 
 function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollection; states: ItemState[]; data: CollectionsData }) {
+  const t = useTranslations();
   const M = BUILTIN_META[collection];
   const [view, setView] = useState<"map" | "list">("list");
   const [limit, setLimit] = useState(PAGE);
@@ -251,11 +258,11 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
       <DetailHeader icon={<M.icon className="size-5 text-accent" />} title={M.title} description={M.blurb} progress={p} view={view} setView={setView} />
       <Filters {...filters} showType={collection === "unesco"} />
       <p className="text-xs text-muted">
-        {shown.length === states.length ? `${states.length} items` : `${shown.length} of ${states.length} items`}
+        {shown.length === states.length ? `${states.length} items` : t("collections.detail.itemCountFiltered", { shown: shown.length, total: states.length })}
       </p>
       {view === "map" ? (
         <div className="h-[420px] overflow-hidden rounded-xl border border-border">
-          <CollectionMap items={mapItems} selected={open} onPick={setOpen} label={`Map of ${M.title}`} />
+          <CollectionMap items={mapItems} selected={open} onPick={setOpen} label={t("collections.detail.mapLabel", { name: M.title })} />
         </div>
       ) : shown.length ? (
         <>
@@ -272,7 +279,7 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
                       {s.item.year ? ` · ${s.item.year}` : ""}
                     </span>
                   </span>
-                  {s.suggestion && <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">To review</span>}
+                  {s.suggestion && <span className="shrink-0 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{t("collections.review.toReview")}</span>}
                   <StatusChip status={s.status} derived={s.derived} />
                 </button>
               </li>
@@ -280,12 +287,12 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
           </ul>
           {shown.length > limit && (
             <Button variant="secondary" size="sm" className="self-center" onClick={() => setLimit((n) => n + PAGE)}>
-              Show {Math.min(PAGE, shown.length - limit)} more
+              {t("common.show")} {Math.min(PAGE, shown.length - limit)} more
             </Button>
           )}
         </>
       ) : (
-        <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>
+        <p className="py-6 text-center text-sm text-muted">{t("collections.detail.nothingMatches")}</p>
       )}
       {current && (
         <ItemDialog
@@ -301,7 +308,7 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
             trip_id: current.stored?.trip_id ?? null,
             note: current.stored?.note ?? null,
           }}
-          derivedHint={current.derived && current.plannedBy ? `Shown as Planned: ${current.plannedBy.name} is on your plans. Pick a status to override.` : null}
+          derivedHint={current.derived && current.plannedBy ? t("collections.detail.derivedHint", { name: current.plannedBy.name }) : null}
           links={data.links}
           onSave={(v) => saveBuiltinItem(collection, current.item.key, v)}
         >
@@ -316,7 +323,7 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
                 setOpen(null);
               }}
             >
-              <CalendarPlus /> Add to a trip as Want to go
+              <CalendarPlus /> {t("collections.detail.addToTrip")}
             </Button>
           )}
         </ItemDialog>
@@ -327,6 +334,7 @@ function BuiltinDetail({ collection, states, data }: { collection: BuiltinCollec
 }
 
 function DetailHeader({ icon, title, description, progress, view, setView, actions }: { icon: React.ReactNode; title: string; description?: string | null; progress: Progress; view: "map" | "list"; setView: (v: "map" | "list") => void; actions?: React.ReactNode }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
@@ -346,8 +354,8 @@ function DetailHeader({ icon, title, description, progress, view, setView, actio
           value={view}
           onChange={setView}
           options={[
-            { value: "map", label: "Map", icon: <MapIcon /> },
-            { value: "list", label: "List", icon: <List /> },
+            { value: "map", label: t("collections.detail.map"), icon: <MapIcon /> },
+            { value: "list", label: t("collections.detail.list"), icon: <List /> },
           ]}
         />
       </div>
@@ -356,6 +364,7 @@ function DetailHeader({ icon, title, description, progress, view, setView, actio
 }
 
 function CustomDetail({ collection, data, onDeleted }: { collection: CustomCollectionView; data: CollectionsData; onDeleted: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const confirm = useConfirm();
   const [view, setView] = useState<"map" | "list">("list");
@@ -375,7 +384,7 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done?: string) =>
     start(async () => {
       const res = await fn();
-      if (!res.ok) return void toast.error(res.error ?? "Failed");
+      if (!res.ok) return void toast.error(res.error ?? t("common.failed"));
       if (done) toast.success(done);
       router.refresh();
     });
@@ -407,38 +416,38 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
         actions={
           <>
             <Button size="sm" onClick={() => setAdding(true)}>
-              <Plus /> Add
+              <Plus /> {t("collections.custom.add")}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="icon-sm" variant="ghost" aria-label="Collection actions">
+                <Button size="icon-sm" variant="ghost" aria-label={t("collections.custom.actions")}>
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={() => setEditing(true)}>
-                  <Pencil /> Rename or edit
+                  <Pencil /> {t("collections.custom.edit")}
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={index <= 0 || pending} onSelect={() => moveCollection(-1)}>
-                  <ArrowLeft /> Move earlier
+                  <ArrowLeft /> {t("collections.custom.moveEarlier")}
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={index >= data.custom.length - 1 || pending} onSelect={() => moveCollection(1)}>
-                  <ArrowRight /> Move later
+                  <ArrowRight /> {t("collections.custom.moveLater")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="text-danger"
                   onSelect={async () => {
-                    if (!(await confirm({ title: `Delete “${collection.name}”?`, description: `Its ${collection.items.length} items go with it. Your places stay.`, confirmLabel: "Delete collection" }))) return;
+                    if (!(await confirm({ title: t("collections.custom.deleteTitle", { name: collection.name }), description: `Its ${collection.items.length} items go with it. Your places stay.`, confirmLabel: t("collections.custom.delete") }))) return;
                     start(async () => {
                       const res = await deleteCollection(collection.id);
                       if (!res.ok) return void toast.error(res.error);
-                      toast.success("Collection deleted");
+                      toast.success(t("collections.custom.deleted"));
                       onDeleted();
                       router.refresh();
                     });
                   }}
                 >
-                  <Trash2 /> Delete collection
+                  <Trash2 /> {t("collections.custom.delete")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -447,10 +456,10 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
       />
       {collection.items.length > 0 && <Filters {...filters} showType={false} />}
       {!collection.items.length ? (
-        <p className="py-6 text-center text-sm text-muted">Nothing here yet. Add one of your places, or search for any location.</p>
+        <p className="py-6 text-center text-sm text-muted">{t("collections.custom.empty")}</p>
       ) : view === "map" ? (
         <div className="h-[420px] overflow-hidden rounded-xl border border-border">
-          <CollectionMap items={mapItems} selected={open} onPick={setOpen} label={`Map of ${collection.name}`} />
+          <CollectionMap items={mapItems} selected={open} onPick={setOpen} label={t("collections.detail.mapLabel", { name: collection.name })} />
         </div>
       ) : shown.length ? (
         <ul className="flex flex-col divide-y divide-border">
@@ -470,10 +479,10 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
               </button>
               {!filtered && (
                 <span className="flex shrink-0">
-                  <Button size="icon-sm" variant="ghost" aria-label={`Move ${s.name} up`} disabled={pending || s.id === collection.items[0]?.id} onClick={() => moveItem(s, -1)}>
+                  <Button size="icon-sm" variant="ghost" aria-label={t("collections.custom.moveUp", { name: s.name })} disabled={pending || s.id === collection.items[0]?.id} onClick={() => moveItem(s, -1)}>
                     <ArrowUp />
                   </Button>
-                  <Button size="icon-sm" variant="ghost" aria-label={`Move ${s.name} down`} disabled={pending || s.id === collection.items.at(-1)?.id} onClick={() => moveItem(s, 1)}>
+                  <Button size="icon-sm" variant="ghost" aria-label={t("collections.custom.moveDown", { name: s.name })} disabled={pending || s.id === collection.items.at(-1)?.id} onClick={() => moveItem(s, 1)}>
                     <ArrowDown />
                   </Button>
                 </span>
@@ -482,7 +491,7 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
           ))}
         </ul>
       ) : (
-        <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>
+        <p className="py-6 text-center text-sm text-muted">{t("collections.detail.nothingMatches")}</p>
       )}
       {current && (
         <ItemDialog
@@ -506,7 +515,7 @@ function CustomDetail({ collection, data, onDeleted }: { collection: CustomColle
               run(() => removeCustomItem(current.id), `Removed ${current.name}`);
             }}
           >
-            <Trash2 /> Remove from the collection
+            <Trash2 /> {t("collections.custom.remove")}
           </Button>
         </ItemDialog>
       )}

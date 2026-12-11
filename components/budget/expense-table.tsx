@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, Banknote, CircleCheck, Download, FileArchive, Flag, Loader2, MoreHorizontal, Paperclip, Pencil, Plane, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -11,8 +13,9 @@ import { EXPENSE_CATEGORIES, type Booking, type Expense, type ExpenseCategory, t
 import { EXPENSE_CATEGORY_META, formatMoney, round2 } from "@/lib/money";
 import { EXPENSE_CATEGORY_ICON } from "@/lib/icons";
 import { fmtDate } from "@/lib/dates";
-import { pluralize } from "@/lib/plural";
+
 import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
@@ -72,9 +75,10 @@ function Th({ k, sort, onSort, children, className }: { k: SortKey; sort: Sort; 
 
 /** "+AZN 22" in red when the payment came out above its estimate, green below. */
 export function VarianceChip({ value, currency }: { value: number | null; currency: string }) {
+  const t = useTranslations();
   if (value === null || Math.abs(value) < 0.005) return null;
   return (
-    <span className={cn("num rounded-full px-1.5 py-0.5 text-[11px] font-medium", value > 0 ? "bg-danger-soft text-danger" : "bg-visited-soft text-ink")} title={value > 0 ? "Above the estimate" : "Below the estimate"}>
+    <span className={cn("num rounded-full px-1.5 py-0.5 text-[11px] font-medium", value > 0 ? "bg-danger-soft text-danger" : "bg-visited-soft text-ink")} title={value > 0 ? t("budget.markPaid.aboveEstimate") : t("budget.markPaid.belowEstimate")}>
       {value > 0 ? "+" : "−"}
       {formatMoney(Math.abs(value), currency)}
     </span>
@@ -106,6 +110,7 @@ export function ExpenseTable({
   scopeCtx?: ScopeContext;
   bookings?: Booking[];
 }) {
+  const t = useTranslations();
   const confirm = useConfirm();
   const [, start] = useTransition();
   const [sort, setSort] = useState<Sort>({ key: "date", dir: -1 });
@@ -205,14 +210,14 @@ export function ExpenseTable({
         list.map((x, i) => ({ id: x.id, name: names[i]! })),
         async (id) => {
           const url = res.data[id];
-          if (!url) throw new Error("No link");
+          if (!url) throw new Error(t("budget.table.noLink"));
           const r = await fetch(url);
           if (!r.ok) throw new Error(String(r.status));
           return r.arrayBuffer();
         },
         (done, total) => setZipping({ done, total }),
       );
-      if (failed.length === list.length) throw new Error("Could not download the receipts.");
+      if (failed.length === list.length) throw new Error(t("budget.table.downloadFailed"));
       const blob = await zip.generateAsync({ type: "blob" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -223,7 +228,7 @@ export function ExpenseTable({
       if (failed.length) toast.warning(`${failed.length} receipt${failed.length === 1 ? "" : "s"} could not be added to the ZIP`);
       else toast.success(`Saved ${list.length} receipt${list.length === 1 ? "" : "s"}`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not build the ZIP");
+      toast.error(e instanceof Error ? e.message : t("budget.table.zipFailed"));
     } finally {
       setZipping(null);
     }
@@ -233,9 +238,9 @@ export function ExpenseTable({
   const chips = [
     ...[...scopes].map((k) => ({ key: `s:${k}`, label: scopeOptions.find((o) => o.key === k)?.name ?? k, clear: () => setScopes(new Set([...scopes].filter((x) => x !== k))) })),
     ...(category !== "all" ? [{ key: "cat", label: EXPENSE_CATEGORY_META[category as ExpenseCategory].label, clear: () => setCategory("all") }] : []),
-    ...(kind !== "all" ? [{ key: "kind", label: kind === "planned" ? "Planned" : "Spent", clear: () => setKind("all") }] : []),
-    ...(range.start ? [{ key: "dates", label: range.end ? `${fmtDate(range.start)} – ${fmtDate(range.end)}` : `From ${fmtDate(range.start)}`, clear: () => setRange({ start: "", end: "" }) }] : []),
-    ...(receiptFilter !== "all" ? [{ key: "receipt", label: receiptFilter === "has" ? "Has receipt" : over ? `Missing receipt over ${base} ${over}` : "Missing receipt", clear: () => (setReceiptFilter("all"), setOver("")) }] : []),
+    ...(kind !== "all" ? [{ key: "kind", label: kind === "planned" ? t("budget.planned") : t("budget.spent"), clear: () => setKind("all") }] : []),
+    ...(range.start ? [{ key: "dates", label: range.end ? `${fmtDate(range.start)} – ${fmtDate(range.end)}` : t("budget.toolbar.from", { date: fmtDate(range.start) }), clear: () => setRange({ start: "", end: "" }) }] : []),
+    ...(receiptFilter !== "all" ? [{ key: "receipt", label: receiptFilter === "has" ? t("budget.table.hasReceipt") : over ? t("budget.toolbar.missingOver", { currency: base, amount: over }) : t("budget.table.missingReceipt"), clear: () => (setReceiptFilter("all"), setOver("")) }] : []),
   ];
   const clearAll = () => {
     setScopes(new Set());
@@ -249,8 +254,8 @@ export function ExpenseTable({
   const filters = (inSheet: boolean) => (
     <>
       <ScopeFilter options={scopeOptions} value={scopes} onChange={setScopes} className={inSheet ? "w-full" : "w-40 shrink-0"} />
-      <NativeSelect value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category" className={inSheet ? "w-full" : "w-40 shrink-0"}>
-        <option value="all">All categories</option>
+      <NativeSelect value={category} onChange={(e) => setCategory(e.target.value)} aria-label={t("common.category")} className={inSheet ? "w-full" : "w-40 shrink-0"}>
+        <option value="all">{t("budget.toolbar.allCategories")}</option>
         {EXPENSE_CATEGORIES.map((c) => (
           <option key={c} value={c}>
             {EXPENSE_CATEGORY_META[c].label}
@@ -263,52 +268,52 @@ export function ExpenseTable({
         onChange={setKind}
         className={inSheet ? "w-full [&>button]:flex-1 [&>button]:justify-center" : "shrink-0 self-center"}
         options={[
-          { value: "planned", label: "Planned" },
-          { value: "actual", label: "Spent" },
-          { value: "all", label: "Both" },
+          { value: "planned", label: t("budget.planned") },
+          { value: "actual", label: t("budget.spent") },
+          { value: "all", label: t("budget.categoryView.both") },
         ]}
       />
       <DateRangeField value={range} onChange={setRange} className={inSheet ? "w-full" : "w-48 shrink-0"} />
-      <NativeSelect value={receiptFilter} onChange={(e) => setReceiptFilter(e.target.value)} aria-label="Receipts" className={inSheet ? "w-full" : "w-36 shrink-0"}>
-        <option value="all">Any receipt</option>
-        <option value="has">Has receipt</option>
-        <option value="missing">Missing receipt</option>
+      <NativeSelect value={receiptFilter} onChange={(e) => setReceiptFilter(e.target.value)} aria-label={t("budget.table.receipts")} className={inSheet ? "w-full" : "w-36 shrink-0"}>
+        <option value="all">{t("budget.table.anyReceipt")}</option>
+        <option value="has">{t("budget.table.hasReceipt")}</option>
+        <option value="missing">{t("budget.table.missingReceipt")}</option>
       </NativeSelect>
-      {receiptFilter === "missing" && <Input inputMode="decimal" value={over} onChange={(e) => setOver(e.target.value)} placeholder={`Over ${base}`} aria-label={`Only above this amount in ${base}`} className={inSheet ? "w-full" : "w-24 shrink-0"} />}
+      {receiptFilter === "missing" && <Input inputMode="decimal" value={over} onChange={(e) => setOver(e.target.value)} placeholder={t("budget.table.over", { currency: base })} aria-label={t("budget.table.onlyAbove", { currency: base })} className={inSheet ? "w-full" : "w-24 shrink-0"} />}
     </>
   );
 
   return (
-    <section className="card overflow-hidden" aria-label="Expenses">
+    <section className="card overflow-hidden" aria-label={t("budget.table.title")}>
       <div className="flex flex-col gap-2 border-b border-border p-4">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search expenses" className="pl-9" aria-label="Search expenses" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("budget.table.search")} className="pl-9" aria-label={t("budget.table.search")} />
           </div>
           <div className="hidden items-center gap-2 xl:flex">{filters(false)}</div>
           <Button variant="secondary" className="xl:hidden" onClick={() => setFiltersOpen(true)} aria-label={`Filters${chips.length ? `, ${chips.length} on` : ""}`}>
-            <SlidersHorizontal /> Filters{chips.length ? ` · ${chips.length}` : ""}
+            <SlidersHorizontal /> {t("budget.toolbar.filters")}{chips.length ? ` · ${chips.length}` : ""}
           </Button>
           <DropdownMenu>
-            <DropdownMenuTrigger className="grid size-10 shrink-0 place-items-center rounded-xl border border-border text-muted hover:bg-ink/5" aria-label="Export">
+            <DropdownMenuTrigger className="grid size-10 shrink-0 place-items-center rounded-xl border border-border text-muted hover:bg-ink/5" aria-label={t("budget.toolbar.export")}>
               {zipping ? <Loader2 className="size-4 animate-spin" /> : <MoreHorizontal className="size-4" />}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={exportCsv} disabled={!rows.length}>
-                <Download /> Export CSV
+                <Download /> {t("budget.toolbar.csv")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void downloadZip()} disabled={!zipRows.length || Boolean(zipping)}>
-                <FileArchive /> {zipping ? `Receipts ${zipping.done}/${zipping.total}` : "Receipts ZIP"}
+                <FileArchive /> {zipping ? t("budget.toolbar.receiptsProgress", { done: zipping.done, total: zipping.total }) : t("budget.table.receiptsZip")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
         {chips.length > 0 && (
-          <ul className="flex flex-wrap items-center gap-1.5" aria-label="Active filters">
+          <ul className="flex flex-wrap items-center gap-1.5" aria-label={t("budget.toolbar.activeFilters")}>
             {chips.map((c) => (
               <li key={c.key}>
-                <button type="button" onClick={c.clear} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1.5 text-xs ring-1 ring-border hover:ring-ink/30" aria-label={`Remove filter ${c.label}`}>
+                <button type="button" onClick={c.clear} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1.5 text-xs ring-1 ring-border hover:ring-ink/30" aria-label={t("budget.toolbar.removeFilter", { label: c.label })}>
                   {c.label} <X className="size-3 text-muted" />
                 </button>
               </li>
@@ -316,23 +321,23 @@ export function ExpenseTable({
             {chips.length > 1 && (
               <li>
                 <button type="button" onClick={clearAll} className="px-1.5 text-xs font-medium text-accent">
-                  Clear all
+                  {t("budget.toolbar.clearAll")}
                 </button>
               </li>
             )}
           </ul>
         )}
       </div>
-      <ResponsiveSheet open={filtersOpen} onOpenChange={setFiltersOpen} title="Filters">
+      <ResponsiveSheet open={filtersOpen} onOpenChange={setFiltersOpen} title={t("budget.toolbar.filters")}>
         <div className="flex flex-col gap-3 p-5 pt-8">
-          <h2 className="text-lg font-semibold">Filters</h2>
+          <h2 className="text-lg font-semibold">{t("budget.toolbar.filters")}</h2>
           {filters(true)}
           <div className="mt-2 flex gap-2">
             <Button variant="secondary" className="flex-1" onClick={clearAll}>
-              Clear all
+              {t("budget.toolbar.clearAll")}
             </Button>
             <Button className="flex-1" onClick={() => setFiltersOpen(false)}>
-              Show {pluralize(rows.length, "expense")}
+              {t("common.show")} {tr("units.expenses", { count: rows.length })}
             </Button>
           </div>
         </div>
@@ -342,17 +347,17 @@ export function ExpenseTable({
           <table className="w-full min-w-[820px] text-sm">
             <thead className="border-b border-border bg-surface-2 text-left text-xs uppercase tracking-wider text-muted">
               <tr>
-                <Th k="date" sort={sort} onSort={onSort}>Date</Th>
-                <Th k="title" sort={sort} onSort={onSort}>Expense</Th>
-                <Th k="category" sort={sort} onSort={onSort}>Category</Th>
-                <th className="px-3 py-3 font-medium">Kind</th>
-                {foreign && <th className="px-3 py-3 text-right font-medium">Amount</th>}
+                <Th k="date" sort={sort} onSort={onSort}>{t("budget.expenseForm.date")}</Th>
+                <Th k="title" sort={sort} onSort={onSort}>{t("budget.table.expense")}</Th>
+                <Th k="category" sort={sort} onSort={onSort}>{t("common.category")}</Th>
+                <th className="px-3 py-3 font-medium">{t("budget.table.kind")}</th>
+                {foreign && <th className="px-3 py-3 text-right font-medium">{t("budget.toolbar.amount")}</th>}
                 <Th k="amount_base" sort={sort} onSort={onSort} className="text-right">
                   {base}
                 </Th>
                 <th className="px-1 py-3 font-medium">
                   <Paperclip className="size-3.5" />
-                  <span className="sr-only">Receipts</span>
+                  <span className="sr-only">{t("budget.table.receipts")}</span>
                 </th>
                 <th className="w-10" />
               </tr>
@@ -374,7 +379,7 @@ export function ExpenseTable({
                         value={e.date}
                         onChange={(d) => d && d !== e.date && save(e, { date: d })}
                         pattern=""
-                        aria-label="Edit date"
+                        aria-label={t("budget.table.editDate")}
                         className="num h-8 w-auto border-transparent bg-transparent px-1.5 text-muted shadow-none hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5 [&>svg]:hidden"
                       />
                     </td>
@@ -388,14 +393,14 @@ export function ExpenseTable({
                               <span className="line-clamp-1 whitespace-pre-line">{e.title || EXPENSE_CATEGORY_META[cat]?.label}</span>
                               {e.payment_method === "cash" && (
                                 <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-normal text-muted">
-                                  <Banknote className="size-3" /> Cash
+                                  <Banknote className="size-3" /> {t("budget.cash")}
                                 </span>
                               )}
                             </span>
                             {where && <span className="text-xs text-muted">{where}</span>}
                             {perDay !== null && days && (
                               <span className="num text-xs text-muted">
-                                {formatMoney(perDay, e.currency)} × {pluralize(days, "day")} = {formatMoney(Number(e.amount), e.currency)}
+                                {formatMoney(perDay, e.currency)} × {tr("units.days", { count: days })} = {formatMoney(Number(e.amount), e.currency)}
                               </span>
                             )}
                             {e.review_note && (
@@ -405,8 +410,8 @@ export function ExpenseTable({
                             )}
                           </button>
                           {booking && (
-                            <Tooltip content={`Booking: ${booking.title}`}>
-                              <button type="button" onClick={() => setOpenBooking(booking)} className="grid size-6 shrink-0 place-items-center rounded-md text-accent hover:bg-accent-soft" aria-label={`Open booking ${booking.title}`}>
+                            <Tooltip content={t("budget.booking.label", { title: booking.title })}>
+                              <button type="button" onClick={() => setOpenBooking(booking)} className="grid size-6 shrink-0 place-items-center rounded-md text-accent hover:bg-accent-soft" aria-label={t("budget.booking.open", { title: booking.title })}>
                                 <Plane className="size-3.5" />
                               </button>
                             </Tooltip>
@@ -417,7 +422,7 @@ export function ExpenseTable({
                     <td className="px-3 py-2">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <button type="button" aria-label="Change category" className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium" style={{ background: `${EXPENSE_CATEGORY_META[cat]?.color}1f` }}>
+                          <button type="button" aria-label={t("budget.table.changeCategory")} className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium" style={{ background: `${EXPENSE_CATEGORY_META[cat]?.color}1f` }}>
                             <Icon className="size-3.5" style={{ color: EXPENSE_CATEGORY_META[cat]?.color }} />
                             {EXPENSE_CATEGORY_META[cat]?.label}
                           </button>
@@ -439,18 +444,18 @@ export function ExpenseTable({
                     </td>
                     <td className="px-3 py-2">
                       {cancelled ? (
-                        <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-medium">Cancelled</span>
+                        <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-medium">{t("budget.toolbar.cancelled")}</span>
                       ) : e.kind === "actual" ? (
                         <span className="inline-flex items-center gap-1">
-                          <span className="rounded-full bg-visited-soft px-2 py-1 text-xs font-medium text-ink">Spent</span>
+                          <span className="rounded-full bg-visited-soft px-2 py-1 text-xs font-medium text-ink">{t("budget.spent")}</span>
                           <VarianceChip value={varianceOf(e)} currency={base} />
                         </span>
                       ) : onMarkPaid ? (
-                        <button type="button" onClick={() => onMarkPaid(e)} className="group/paid inline-flex items-center gap-1 rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink hover:ring-1 hover:ring-planned" aria-label={`Mark ${e.title || "this estimate"} as paid`}>
-                          Planned <CircleCheck className="size-3 opacity-50 group-hover/paid:opacity-100" />
+                        <button type="button" onClick={() => onMarkPaid(e)} className="group/paid inline-flex items-center gap-1 rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink hover:ring-1 hover:ring-planned" aria-label={t("budget.markPaid.markNamed", { title: e.title || "this estimate" })}>
+                          {t("budget.planned")} <CircleCheck className="size-3 opacity-50 group-hover/paid:opacity-100" />
                         </button>
                       ) : (
-                        <span className="rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink">Planned</span>
+                        <span className="rounded-full bg-planned-soft px-2 py-1 text-xs font-medium text-ink">{t("budget.planned")}</span>
                       )}
                     </td>
                     {foreign && (
@@ -460,7 +465,7 @@ export function ExpenseTable({
                         ) : e.currency === base ? (
                           <span className="text-muted">—</span>
                         ) : (
-                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label="Edit amount">
+                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label={t("budget.table.editAmount")}>
                             {formatMoney(Number(e.amount), e.currency)}
                           </button>
                         )}
@@ -473,12 +478,12 @@ export function ExpenseTable({
                         ) : isEditing("amount") ? (
                           <Input autoFocus inputMode="decimal" value={draft} onChange={(ev) => setDraft(ev.target.value)} onBlur={() => commitDraft(e)} onKeyDown={(ev) => ev.key === "Enter" && commitDraft(e)} className="ml-auto h-8 w-28 text-right" />
                         ) : (
-                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label="Edit amount">
+                          <button type="button" onClick={() => (setEditing({ id: e.id, field: "amount" }), setDraft(String(e.amount)))} className="hover:text-accent" aria-label={t("budget.table.editAmount")}>
                             {formatMoney(Number(e.amount_base), base)}
                           </button>
                         )
                       ) : (
-                        <Tooltip content={`1 ${e.currency} = ${Number(e.fx_rate).toFixed(Number(e.fx_rate) < 0.01 ? 6 : 4)} ${base} · rate of ${fmtDate(e.created_at ?? e.date)}`}>
+                        <Tooltip content={t("budget.toolbar.rateTooltip", { currency: e.currency, rate: Number(e.fx_rate).toFixed(Number(e.fx_rate) < 0.01 ? 6 : 4), base, date: fmtDate(e.created_at ?? e.date) })}>
                           <span tabIndex={0} className="cursor-help underline decoration-dotted decoration-muted underline-offset-4">
                             {formatMoney(Number(e.amount_base), base)}
                           </span>
@@ -490,39 +495,39 @@ export function ExpenseTable({
                     </td>
                     <td className="px-2 py-2">
                       <DropdownMenu>
-                        <DropdownMenuTrigger className="grid size-8 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Expense actions">
+                        <DropdownMenuTrigger className="grid size-8 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={t("budget.table.actions")}>
                           <MoreHorizontal className="size-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
                           {onMarkPaid && e.kind === "planned" && !cancelled && (
                             <DropdownMenuItem onSelect={() => onMarkPaid(e)}>
-                              <CircleCheck /> Mark as paid
+                              <CircleCheck /> {t("budget.markPaid.title")}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem onSelect={() => onEdit(e)}>
-                            <Pencil /> Edit all fields
+                            <Pencil /> {t("budget.table.editAll")}
                           </DropdownMenuItem>
                           {booking && (
                             <DropdownMenuItem onSelect={() => setOpenBooking(booking)}>
-                              <Plane /> Open booking
+                              <Plane /> {t("countries.editDialog.openBooking")}
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuItem onSelect={() => setManaging(e.id)}>
-                            <Paperclip /> Receipts
+                            <Paperclip /> {t("budget.table.receipts")}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             destructive
                             onSelect={async () => {
-                              if (!(await confirm({ title: "Delete this expense?", confirmLabel: "Delete expense" }))) return;
+                              if (!(await confirm({ title: t("budget.table.deleteTitle"), confirmLabel: t("budget.table.deleteAction") }))) return;
                               start(async () => {
                                 const res = await deleteExpense(e.id);
                                 if (!res.ok) toast.error(res.error);
-                                else toast.success("Expense deleted");
+                                else toast.success(t("budget.table.deleted"));
                               });
                             }}
                           >
-                            <Trash2 /> Delete
+                            <Trash2 /> {t("budget.quickSpend.delete")}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -534,7 +539,7 @@ export function ExpenseTable({
             <tfoot className="border-t border-border bg-surface-2">
               <tr>
                 <td colSpan={foreign ? 5 : 4} className="px-3 py-3 text-sm text-muted">
-                  {pluralize(rows.length, "expense")}
+                  {tr("units.expenses", { count: rows.length })}
                 </td>
                 <td className="num px-3 py-3 text-right font-semibold">{formatMoney(total, base)}</td>
                 <td />
@@ -545,19 +550,19 @@ export function ExpenseTable({
           {rows.length > limit && (
             <div className="flex flex-wrap items-center justify-center gap-2 border-t border-border px-3 py-3 text-sm">
               <span className="text-muted">
-                Showing {limit} of {rows.length}
+                {t("budget.table.showing", { shown: limit, total: rows.length })}
               </span>
               <Button variant="secondary" size="sm" onClick={() => setLimit((n) => n + PAGE)}>
-                Show {Math.min(PAGE, rows.length - limit)} more
+                {t("common.show")} {Math.min(PAGE, rows.length - limit)} more
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setLimit(rows.length)}>
-                Show all
+                {t("budget.table.showAll")}
               </Button>
             </div>
           )}
         </div>
       ) : (
-        <p className="px-4 py-12 text-center text-sm text-muted">No expenses match these filters.</p>
+        <p className="px-4 py-12 text-center text-sm text-muted">{t("budget.table.noMatch")}</p>
       )}
       {managed && <ReceiptsDialog expense={managed} receipts={receipts[managed.id] ?? []} userId={userId} onOpenChange={(o) => !o && setManaging(null)} />}
       {openBooking && <BookingDialog open onOpenChange={(o) => !o && setOpenBooking(null)} booking={openBooking} />}

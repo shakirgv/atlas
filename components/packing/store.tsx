@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -16,7 +18,6 @@ import {
 import { stateFields, type ItemState } from "@/lib/packing";
 import type { PackingPageData } from "@/lib/server/packing-data";
 import type { PackingItem } from "@/lib/types";
-import { pluralize } from "@/lib/utils";
 
 type Result = { ok: boolean; error?: string };
 type ItemPatch = Parameters<typeof updatePackingItem>[1];
@@ -94,6 +95,7 @@ const subscribeOnline = (cb: () => void) => {
 const isNetworkError = (e: unknown) => e instanceof TypeError || (e instanceof Error && /fetch|network|failed to/i.test(e.message));
 
 export function PackingProvider({ data, children }: { data: PackingPageData; children: React.ReactNode }) {
+  const t = useTranslations();
   const router = useRouter();
   const tripId = data.trip.id;
   const [pending, start] = useTransition();
@@ -139,10 +141,10 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
       start(async () => {
         try {
           const res = await fn();
-          if (!res.ok) return void toast.error(res.error ?? "Something went wrong");
+          if (!res.ok) return void toast.error(res.error ?? t("packing.somethingWrong"));
           if (done) toast.success(done);
         } catch (e) {
-          toast.error(isNetworkError(e) ? "You're offline. This change needs a connection." : "Something went wrong");
+          toast.error(isNetworkError(e) ? "You're offline. This change needs a connection." : t("packing.somethingWrong"));
         }
       }),
     [],
@@ -165,10 +167,10 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
       start(async () => {
         try {
           const res = await send();
-          if (!res.ok) toast.error(res.error ?? "Something went wrong");
+          if (!res.ok) toast.error(res.error ?? t("packing.somethingWrong"));
         } catch (e) {
           if (isNetworkError(e)) enqueue(ids, fields);
-          else toast.error("Something went wrong");
+          else toast.error(t("packing.somethingWrong"));
         }
       });
     },
@@ -209,15 +211,15 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
           const res = await deletePackingItems(ids);
           if (!res.ok) {
             setOverlay((o) => ({ ...o, gone: o.gone.filter((g) => !ids.includes(g)) }));
-            return void toast.error(res.error ?? "Something went wrong");
+            return void toast.error(res.error ?? t("packing.somethingWrong"));
           }
           const rows = res.data.rows;
-          toast.success(rows.length === 1 ? `Deleted “${rows[0]!.label}”` : `Deleted ${pluralize(rows.length, "item")}`, {
-            action: { label: "Undo", onClick: () => run(() => restorePackingItems(rows), rows.length === 1 ? "Item restored" : "Items restored") },
+          toast.success(rows.length === 1 ? t("packing.deletedOne", { name: rows[0]!.label }) : `Deleted ${tr("units.items", { count: rows.length })}`, {
+            action: { label: t("common.undo"), onClick: () => run(() => restorePackingItems(rows), rows.length === 1 ? "Item restored" : "Items restored") },
           });
         } catch {
           setOverlay((o) => ({ ...o, gone: o.gone.filter((g) => !ids.includes(g)) }));
-          toast.error("You're offline. Deleting needs a connection.");
+          toast.error(t("packing.offlineDelete"));
         }
       });
     },
@@ -229,11 +231,11 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
       start(async () => {
         try {
           const res = await addPackingItems(tripId, list);
-          if (!res.ok) return void toast.error(res.error ?? "Something went wrong");
+          if (!res.ok) return void toast.error(res.error ?? t("packing.somethingWrong"));
           if (res.data.warning) toast.warning(res.data.warning);
           else if (res.data.added === 0) toast.info(list.length === 1 ? "It's on the list already" : "They're all on the list already");
         } catch {
-          toast.error("You're offline. Adding items needs a connection.");
+          toast.error(t("packing.offlineAdd"));
         }
       }),
     [tripId],
@@ -250,7 +252,7 @@ export function PackingProvider({ data, children }: { data: PackingPageData; chi
         if (!res.ok) return void toast.error(res.error ?? "Couldn't sync the packing list");
         const left = readQueue(tripId).filter((c) => !sent.some((s) => s.id === c.id && s.field === c.field && s.at === c.at));
         writeQueue(tripId, left);
-        toast.success(`Synced ${pluralize(sent.length, "offline change")}`);
+        toast.success(`Synced ${tr("units.offlineChanges", { count: sent.length })}`);
         router.refresh();
       })
       .catch(() => {

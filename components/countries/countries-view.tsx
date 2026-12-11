@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
@@ -35,6 +36,7 @@ const STATUSES: (DisplayStatus | "all")[] = ["all", "ongoing", "planned", "visit
 type ListCountry = CountryVM & { stopIds?: string[]; tripIds?: string[] };
 
 function SortableCard({ c, cityCount, dayCount, showTrip, draggable, stats, currency }: { c: ListCountry; cityCount: number; dayCount: number; showTrip: boolean; draggable: boolean; stats?: CountryCardStats; currency: string }) {
+  const t = useTranslations();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.id, disabled: !draggable });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative", isDragging && "z-20 opacity-90")}>
@@ -42,7 +44,7 @@ function SortableCard({ c, cityCount, dayCount, showTrip, draggable, stats, curr
       {draggable && (
         <button
           type="button"
-          aria-label={`Drag to reorder ${c.name}`}
+          aria-label={t("countries.dragReorder", { name: c.name })}
           className="absolute right-3 top-3 grid size-8 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-white active:cursor-grabbing"
           {...attributes}
           {...listeners}
@@ -74,6 +76,7 @@ export function CountriesView({
   tripId: string | null;
   currency: string;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const params = useSearchParams();
   const scope = useViewScope(SCOPE_KEY, Boolean(tripId));
@@ -150,26 +153,26 @@ export function CountriesView({
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Plan"
-        title="Countries"
-        description={countries.length ? (singleTrip ? `${countries.length} on your route.` : `${countries.length} on your route across all trips.`) : "Build the route one flag at a time."}
+        eyebrow={tx("countries.tabs.plan")}
+        title={tx("common.countries")}
+        description={countries.length ? (singleTrip ? tx("countries.countOnRoute", { count: countries.length }) : tx("countries.countAcrossTrips", { count: countries.length })) : tx("countries.subtitle")}
         actions={
           <>
             {countries.length > 0 && (
               <>
                 <Button variant="secondary" onClick={() => setTool("covers")}>
-                  <Images /> Manage covers
+                  <Images /> {tx("countries.manageCovers")}
                 </Button>
                 <Button variant="secondary" onClick={() => setTool("shift")}>
-                  <CalendarClock /> Shift dates
+                  <CalendarClock /> {tx("countries.shiftDates")}
                 </Button>
                 <Button variant="secondary" onClick={() => setTool("reorder")}>
-                  <ListOrdered /> Reorder route
+                  <ListOrdered /> {tx("countries.reorderRoute")}
                 </Button>
               </>
             )}
             <Button onClick={() => ws.openQuickAdd("country")}>
-              <Plus /> Add countries
+              <Plus /> {tx("countries.addDialog.title")}
             </Button>
           </>
         }
@@ -180,11 +183,11 @@ export function CountriesView({
       {!countries.length ? (
         <EmptyState
           icon={Flag}
-          title="Add your first country"
-          description="Search the full list, tick as many as you like, then drag them into route order."
+          title={tx("countries.emptyTitle")}
+          description={tx("countries.emptyDescription")}
           action={
             <Button onClick={() => ws.openQuickAdd("country")}>
-              <Plus /> Add countries
+              <Plus /> {tx("countries.addDialog.title")}
             </Button>
           }
         />
@@ -194,19 +197,19 @@ export function CountriesView({
             <div className="flex flex-col gap-2 sm:flex-row">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder="Search countries" className="pl-9" aria-label="Search countries" />
+                <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder={tx("entry.table.searchCountries")} className="pl-9" aria-label={tx("entry.table.searchCountries")} />
               </div>
               <div className="grid grid-cols-2 gap-2 sm:flex">
-                <ScopeToggle storageKey={SCOPE_KEY} value={scope} hasTrip={Boolean(tripId)} label="Countries shown" allLabel="All trips" className="col-span-2 self-center" />
-                <NativeSelect value={continent} onChange={(e) => set({ continent: e.target.value })} aria-label="Continent" className="sm:w-40">
-                  <option value="all">All continents</option>
+                <ScopeToggle storageKey={SCOPE_KEY} value={scope} hasTrip={Boolean(tripId)} label={tx("countries.scopeLabel")} allLabel={tx("entry.table.allTrips")} className="col-span-2 self-center" />
+                <NativeSelect value={continent} onChange={(e) => set({ continent: e.target.value })} aria-label={tx("entry.table.continent")} className="sm:w-40">
+                  <option value="all">{tx("entry.table.allContinents")}</option>
                   {continents.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </NativeSelect>
                 {!singleTrip && trips.length > 1 && (
-                  <NativeSelect value={tripFilter} onChange={(e) => set({ trip: e.target.value })} aria-label="Trip" className="sm:w-44">
-                    <option value="all">All trips</option>
+                  <NativeSelect value={tripFilter} onChange={(e) => set({ trip: e.target.value })} aria-label={tx("entry.table.trip")} className="sm:w-44">
+                    <option value="all">{tx("entry.table.allTrips")}</option>
                     {trips.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.title}
@@ -214,18 +217,18 @@ export function CountriesView({
                     ))}
                   </NativeSelect>
                 )}
-                <NativeSelect value={sort} onChange={(e) => set({ sort: e.target.value as ListSort })} aria-label="Sort" className="sm:w-40">
-                  <option value="route">Route order</option>
-                  <option value="date">Arrival date</option>
-                  <option value="name">Name</option>
+                <NativeSelect value={sort} onChange={(e) => set({ sort: e.target.value as ListSort })} aria-label={tx("countries.sort")} className="sm:w-40">
+                  <option value="route">{tx("countries.sortRoute")}</option>
+                  <option value="date">{tx("countries.sortArrival")}</option>
+                  <option value="name">{tx("common.name")}</option>
                 </NativeSelect>
                 <Segmented
                   value={view}
                   onChange={(v) => set({ view: v })}
                   className="justify-self-start"
                   options={[
-                    { value: "grid", label: "Covers", icon: <LayoutGrid /> },
-                    { value: "list", label: "List", icon: <List /> },
+                    { value: "grid", label: tx("countries.covers"), icon: <LayoutGrid /> },
+                    { value: "list", label: tx("common.viewList"), icon: <List /> },
                   ]}
                 />
               </div>
@@ -234,24 +237,24 @@ export function CountriesView({
               {STATUSES.map((s) => (
                 <FilterChip key={s} active={status === s} onClick={() => set({ status: s })}>
                   {s !== "all" && <span className="size-2 rounded-full" style={{ background: GEO_STATUS_META[s].color }} />}
-                  {s === "all" ? "All" : GEO_STATUS_META[s].label}
+                  {s === "all" ? tx("common.all") : GEO_STATUS_META[s].label}
                   <span className="num text-xs opacity-60">{counts[s] ?? 0}</span>
                 </FilterChip>
               ))}
               <span aria-hidden className="my-1 w-px shrink-0 bg-border" />
               <FilterChip active={missingDates} onClick={() => set({ missingDates: !missingDates })}>
-                <CalendarX2 /> Missing dates
+                <CalendarX2 /> {tx("countries.missingDates")}
                 <span className="num text-xs opacity-60">{counts.missingDates}</span>
               </FilterChip>
               <FilterChip active={missingItinerary} onClick={() => set({ missingItinerary: !missingItinerary })}>
-                <ListX /> Missing itinerary
+                <ListX /> {tx("countries.missingItinerary")}
                 <span className="num text-xs opacity-60">{counts.missingItinerary}</span>
               </FilterChip>
             </div>
           </div>
           <div onClickCapture={onListClick}>
           {!filtered.length ? (
-            <EmptyState compact icon={Search} title="No matches" description="Try another filter or search term." />
+            <EmptyState compact icon={Search} title={tx("common.noMatches")} description={tx("countries.noMatchHint")} />
           ) : view === "list" ? (
             <CountriesList countries={filtered} numbers={numbers} cityCounts={Object.fromEntries(filtered.map((c) => [c.id, cityCountFor(c)]))} stats={stats} showTrip={!singleTrip} />
           ) : (
@@ -268,7 +271,7 @@ export function CountriesView({
           </div>
           {draggable && filtered.length > 1 && (
             <p className="mt-4 text-center text-xs text-muted">
-              Drag the handle on a card to change the route order. With the keyboard, focus the handle, press Space, move with the arrow keys and press Space again.
+              {tx("countries.dragHint")}
             </p>
           )}
         </>

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -11,9 +13,10 @@ import { Segmented } from "@/components/ui/misc";
 import { Checkbox } from "@/components/ui/misc";
 
 /** Small print mark for the verification state: ✓ verified, AI = not verified AI text, M = manual. */
-const mark = (p: Phrase) => (p.verified ? "✓" : p.source === "ai" ? "AI" : "M");
+const mark = (p: Phrase) => (p.verified ? "✓" : p.source === "ai" ? tr("language.sources.ai") : "M");
 
 export function PrintPhrases({ language, phrases }: { language: Language; phrases: Phrase[] }) {
+  const t = useTranslations();
   const present = PHRASE_CATEGORIES.filter((c) => phrases.some((p) => p.category === c));
   const [cats, setCats] = useState<string[]>(present);
   const [size, setSize] = useState<"a4" | "a6">("a4");
@@ -28,17 +31,17 @@ export function PrintPhrases({ language, phrases }: { language: Language; phrase
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Button variant="ghost" asChild>
             <Link href={`/language/${language.code}`}>
-              <ArrowLeft /> Back to {language.name}
+              <ArrowLeft /> {t("language.print.back", { language: language.name })}
             </Link>
           </Button>
           <Button onClick={() => window.print()}>
-            <Printer /> Print / Save as PDF
+            <Printer /> {t("common.printOrPdf")}
           </Button>
         </div>
         <div className="flex flex-wrap items-center gap-4 text-sm">
-          <Segmented value={size} onChange={setSize} options={[{ value: "a4", label: "A4 sheet" }, { value: "a6", label: "A6 pocket" }]} />
+          <Segmented value={size} onChange={setSize} options={[{ value: "a4", label: t("language.print.a4") }, { value: "a6", label: t("language.print.a6") }]} />
           <label className="flex items-center gap-2">
-            <Checkbox checked={translit} onCheckedChange={(v) => setTranslit(v === true)} /> Transliteration column
+            <Checkbox checked={translit} onCheckedChange={(v) => setTranslit(v === true)} /> {t("language.print.translitColumn")}
           </label>
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -51,8 +54,8 @@ export function PrintPhrases({ language, phrases }: { language: Language; phrase
       </div>
       <article className={cn("rounded-[16px] bg-white text-[#15181E] shadow-card print:rounded-none print:p-0 print:shadow-none", small ? "mx-auto max-w-[105mm] p-4" : "p-8")}>
         <header className="mb-3 flex items-baseline justify-between border-b-2 border-[#15181E] pb-2">
-          <h1 className={cn("font-semibold", small ? "text-lg" : "text-3xl")}>{language.name} phrases</h1>
-          <p className="text-[10px] uppercase tracking-wider text-[#61656e]">{APP_NAME} · ✓ verified · AI not verified · M manual</p>
+          <h1 className={cn("font-semibold", small ? "text-lg" : "text-3xl")}>{t("language.print.title", { language: language.name })}</h1>
+          <p className="text-[10px] uppercase tracking-wider text-[#61656e]">{t("language.print.legend", { app: APP_NAME })}</p>
         </header>
         <div className={cn("gap-x-6", small ? "columns-1" : "columns-2")}>
           {groups.map((g) => (
@@ -75,7 +78,7 @@ export function PrintPhrases({ language, phrases }: { language: Language; phrase
             </section>
           ))}
         </div>
-        {!groups.length && <p className="text-sm text-[#61656e]">Pick at least one category.</p>}
+        {!groups.length && <p className="text-sm text-[#61656e]">{t("language.print.pickCategory")}</p>}
       </article>
     </div>
   );

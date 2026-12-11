@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CircleCheck, Eye, ImageOff, ImagePlus, Loader2, RefreshCw, RotateCcw, Search, TriangleAlert, Upload, X } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +9,8 @@ import { refreshAfterBatch, savePhotos } from "@/actions/photos";
 import { MAX_UPLOAD_BYTES } from "@/lib/config";
 import { IMAGE_ACCEPT, toJpegIfHeic, uploadPhotos } from "@/lib/upload";
 import type { PhotoMeta } from "@/lib/validation";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { FilterChip, Progress, Skeleton } from "@/components/ui/misc";
@@ -52,7 +55,7 @@ function useRealBackend(): CoverBackend {
         const [meta] = await uploadPhotos(ws.userId, row.kind, row.id, [file], (_, p) => {
           if (p.status === "error") reason = p.error;
         });
-        if (!meta) throw new Error(reason ?? "Upload failed");
+        if (!meta) throw new Error(reason ?? tr("common.uploadFailed"));
         return meta;
       },
       save: async (row, meta) => {
@@ -68,12 +71,13 @@ function useRealBackend(): CoverBackend {
 }
 
 function Thumb({ src, alt }: { src: string | null; alt: string }) {
+  const t = useTranslations();
   return (
     <span className="relative block h-12 w-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-surface-2 ring-1 ring-border">
       {src ? (
         <img src={src} alt={alt} loading="lazy" decoding="async" className="size-full object-cover" />
       ) : (
-        <span className="grid size-full place-items-center text-muted" title="No photo">
+        <span className="grid size-full place-items-center text-muted" title={t("covers.manage.noPhoto")}>
           <ImageOff className="size-4" />
         </span>
       )}
@@ -82,15 +86,16 @@ function Thumb({ src, alt }: { src: string | null; alt: string }) {
 }
 
 const KINDS: { value: Kind; label: string; noun: string; plural: string }[] = [
-  { value: "country", label: "Countries", noun: "Country", plural: "countries" },
-  { value: "city", label: "Cities", noun: "City", plural: "cities" },
-  { value: "place", label: "Places", noun: "Place", plural: "places" },
+  { value: "country", get label() { return tr("common.countries"); }, noun: "Country", plural: "countries" },
+  { value: "city", get label() { return tr("common.cities"); }, noun: "City", plural: "cities" },
+  { value: "place", get label() { return tr("common.places"); }, noun: "Place", plural: "places" },
 ];
 
 const ROW_GRID = "md:grid-cols-[minmax(0,1.1fr)_5rem_minmax(0,1.05fr)_minmax(0,1.35fr)]";
 
 /** Manage covers: pick new photos row by row, see them, and only then save them all at once. Countries, cities and places alike. */
 export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, backend }: { tab: Kind; onOpenChange: (open: boolean) => void; tripIds: string[]; backend?: CoverBackend }) {
+  const t = useTranslations();
   const real = useRealBackend();
   const api = backend ?? real;
   const [rows, setRows] = useState<Record<Kind, CoverRow[]> | null>(null);
@@ -148,8 +153,8 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
     const key = target.current;
     if (!file || !key) return;
     const isImage = file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name);
-    if (!isImage) return void toast.error("That file isn't a photo.");
-    if (file.size > MAX_UPLOAD_BYTES) return void toast.error("That photo is larger than 25 MB.");
+    if (!isImage) return void toast.error(t("covers.manage.notPhoto"));
+    if (file.size > MAX_UPLOAD_BYTES) return void toast.error(t("covers.manage.tooLarge"));
     const canShow = /image\/(jpeg|png|webp|gif|avif)/.test(file.type);
     const preview = canShow ? URL.createObjectURL(file) : null;
     if (preview) urls.current.add(preview);
@@ -194,7 +199,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
       });
       return true;
     } catch (e) {
-      patch(key, { status: "failed", error: e instanceof Error ? e.message : "Could not save this photo" });
+      patch(key, { status: "failed", error: e instanceof Error ? e.message : t("covers.manage.saveFailed") });
       return false;
     }
   };
@@ -219,8 +224,8 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
     await Promise.all(Array.from({ length: WORKERS }, worker));
     if (savedCount) await api.refresh().catch(() => undefined);
     setSaving(false);
-    if (savedCount === items.length) toast.success(`${pluralize(savedCount, "cover")} updated`);
-    else toast.error(`${pluralize(items.length - savedCount, "cover")} could not be saved`, { description: "Retry them from their rows. The others are done." });
+    if (savedCount === items.length) toast.success(`${tr("units.covers", { count: savedCount })} updated`);
+    else toast.error(`${tr("units.covers", { count: items.length - savedCount })} could not be saved`, { description: t("covers.manage.retryRows") });
   };
 
   const openItems = () => allRows.flatMap((row) => {
@@ -236,7 +241,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
   const requestClose = (open: boolean) => {
     if (open) return;
     if (viewing) return setViewing(null);
-    if (saving) return void toast("Still saving", { description: "This window can close when it's done." });
+    if (saving) return void toast(t("covers.manage.stillSaving"), { description: t("covers.manage.canClose") });
     if (unsaved) return setLeaving(true);
     onOpenChange(false);
   };
@@ -265,22 +270,22 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
       open
       onOpenChange={requestClose}
       dismissible={!unsaved && !saving}
-      title="Manage covers"
-      description="Pick new photos row by row. Nothing on the site changes until you save."
+      title={t("covers.manage.title")}
+      description={t("covers.manage.description")}
       className="h-[min(88vh,820px)] max-w-5xl"
       bodyClassName="flex flex-col overflow-hidden pb-0"
       footer={
         leaving ? (
           <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="unsaved-warning">
             <p className="text-sm font-medium">
-              {pluralize(unsaved, "photo")} {unsaved === 1 ? "isn't" : "aren't"} saved yet. Close without saving?
+              {tr("units.photos", { count: unsaved })} {unsaved === 1 ? "isn't" : "aren't"} saved yet. Close without saving?
             </p>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button variant="danger" onClick={() => onOpenChange(false)}>
-                Close without saving
+                {t("covers.manage.closeWithout")}
               </Button>
               <Button variant="secondary" onClick={() => setLeaving(false)} autoFocus>
-                Keep editing
+                {t("covers.manage.keepEditing")}
               </Button>
             </div>
           </div>
@@ -290,29 +295,29 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
               {batch && saving ? (
                 <>
                   <p className="num text-sm font-medium" data-testid="covers-progress">
-                    {batch.saved}/{batch.total} saved
+                    {t("covers.manage.progress", { saved: batch.saved, total: batch.total })}
                   </p>
                   <Progress value={((batch.saved + batch.failed) / batch.total) * 100} color="var(--visited)" />
                 </>
               ) : failed ? (
                 <p className="text-sm font-medium text-danger">
-                  {pluralize(failed, "photo")} failed{unsaved > failed ? `, ${unsaved - failed} ready` : ""}
+                  {tr("units.photos", { count: failed })} failed{unsaved > failed ? `, ${unsaved - failed} ready` : ""}
                 </p>
               ) : unsaved ? (
                 <p className="text-sm font-medium" data-testid="covers-ready">
-                  {pluralize(unsaved, "change")} ready
+                  {tr("units.changes", { count: unsaved })} ready
                 </p>
               ) : (
-                <p className="text-sm text-muted">{batch ? "All saved." : "No changes yet."}</p>
+                <p className="text-sm text-muted">{batch ? t("covers.manage.allSaved") : t("covers.manage.noChangesYet")}</p>
               )}
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
               <Button variant="secondary" onClick={() => requestClose(false)} disabled={saving}>
-                Close
+                {t("common.close")}
               </Button>
               <Button onClick={saveAll} disabled={!unsaved || saving} data-testid="covers-save">
                 {saving && <Loader2 className="animate-spin" />}
-                {failed && unsaved === failed ? `Retry failed (${failed})` : "Save all changes"}
+                {failed && unsaved === failed ? t("covers.manage.retryFailed", { count: failed }) : t("covers.manage.saveAll")}
               </Button>
             </div>
           </div>
@@ -321,7 +326,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3" data-testid="manage-covers">
         <Tabs value={tab} onValueChange={(v) => setTab(v as Kind)}>
-          <TabsList aria-label="Covers of">
+          <TabsList aria-label={t("covers.manage.coversOf")}>
             {KINDS.map((k) => (
               <TabsTrigger key={k.value} value={k.value}>
                 {k.label}
@@ -333,11 +338,11 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
         <div className="flex flex-col gap-2 md:flex-row md:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${kindMeta.plural}`} className="pl-9" aria-label="Search by name" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("memories.filter.searchNamed", { field: kindMeta.plural })} className="pl-9" aria-label={t("common.searchByName")} />
           </div>
           {tab !== "country" && (
-            <NativeSelect value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)} aria-label="Filter by country" className="md:w-48">
-              <option value="all">All countries</option>
+            <NativeSelect value={countryFilter} onChange={(e) => setCountryFilter(e.target.value)} aria-label={t("covers.manage.filterByCountry")} className="md:w-48">
+              <option value="all">{t("common.allCountries")}</option>
               {countries.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.flag} {c.name}
@@ -346,8 +351,8 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
             </NativeSelect>
           )}
           {tab === "place" && (
-            <NativeSelect value={activeCity} onChange={(e) => setCityFilter(e.target.value)} aria-label="Filter by city" className="md:w-44">
-              <option value="all">All cities</option>
+            <NativeSelect value={activeCity} onChange={(e) => setCityFilter(e.target.value)} aria-label={t("covers.manage.filterByCity")} className="md:w-44">
+              <option value="all">{t("common.allCities")}</option>
               {cityOptions.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -357,19 +362,19 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
           )}
           <div className="flex gap-1.5">
             <FilterChip active={show === "missing"} onClick={() => setShow(show === "missing" ? "all" : "missing")}>
-              No photo
+              {t("covers.manage.noPhoto")}
             </FilterChip>
             <FilterChip active={show === "selected"} onClick={() => setShow(show === "selected" ? "all" : "selected")}>
-              Selected
+              {t("common.selected")}
             </FilterChip>
           </div>
         </div>
 
         <div className={cn("hidden gap-3 border-b border-border px-1 pb-1.5 text-xs font-medium text-muted md:grid", ROW_GRID)} aria-hidden>
           <span>{kindMeta.noun}</span>
-          <span>Current</span>
-          <span>Actions</span>
-          <span>Status</span>
+          <span>{t("common.current")}</span>
+          <span>{t("common.actions")}</span>
+          <span>{t("common.status")}</span>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto pb-3">
@@ -382,7 +387,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
               ))}
             </div>
           ) : !visible.length ? (
-            <p className="py-10 text-center text-sm text-muted">{rows[tab].length ? "Nothing matches these filters." : tab === "country" ? "No countries on this route yet." : `No ${kindMeta.plural} yet.`}</p>
+            <p className="py-10 text-center text-sm text-muted">{rows[tab].length ? t("covers.manage.nothingMatches") : tab === "country" ? t("covers.manage.noCountries") : `No ${kindMeta.plural} yet.`}</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border">
               {visible.map((row) => {
@@ -399,36 +404,36 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
                         {row.group ? <span className="block truncate text-xs text-muted">{row.group}</span> : null}
                       </span>
                     </div>
-                    <Thumb src={row.thumb} alt={`Current cover of ${row.name}`} />
+                    <Thumb src={row.thumb} alt={t("covers.manage.currentOf", { name: row.name })} />
                     <div className="flex flex-wrap items-center gap-1">
                       {row.url && (
-                        <Button variant="ghost" size="sm" className="px-2" onClick={() => setViewing({ url: row.url!, name: row.name })} aria-label={`View the cover of ${row.name}`}>
-                          <Eye /> View
+                        <Button variant="ghost" size="sm" className="px-2" onClick={() => setViewing({ url: row.url!, name: row.name })} aria-label={t("covers.manage.viewOf", { name: row.name })}>
+                          <Eye /> {t("common.view")}
                         </Button>
                       )}
                       <Button variant={row.url ? "ghost" : "secondary"} size="sm" className="px-2" disabled={busy} onClick={() => choose(key)} aria-label={`${draft ? "Replace the new photo of" : row.url ? "Change the cover of" : "Upload a cover for"} ${row.name}`}>
                         {draft && draft.status !== "saved" ? <RefreshCw /> : row.url ? <ImagePlus /> : <Upload />}
-                        {draft && draft.status !== "saved" ? "Replace" : row.url ? "Change" : "Upload photo"}
+                        {draft && draft.status !== "saved" ? t("common.replace") : row.url ? t("common.change") : t("covers.uploadPhoto")}
                       </Button>
                     </div>
                     <div className="col-span-2 flex min-w-0 items-center gap-2 md:col-span-1" data-testid="cover-status">
                       {!draft ? (
-                        <span className="text-[13px] text-muted">No change</span>
+                        <span className="text-[13px] text-muted">{t("covers.manage.noChange")}</span>
                       ) : draft.status === "saved" ? (
                         <span className="flex items-center gap-1.5 text-[13px] font-medium text-visited">
-                          <CircleCheck className="size-4" /> Saved
+                          <CircleCheck className="size-4" /> {t("common.saved")}
                         </span>
                       ) : (
                         <>
                           {pendingDraft && (
-                            <button type="button" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-accent" onClick={() => draft.preview && setViewing({ url: draft.preview, name: `${row.name}, new photo` })} aria-label={`See the new photo of ${row.name}`}>
-                              <Thumb src={draft.preview} alt={`New photo for ${row.name}`} />
+                            <button type="button" className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-accent" onClick={() => draft.preview && setViewing({ url: draft.preview, name: t("covers.manage.newPhotoNamed", { name: row.name }) })} aria-label={t("covers.manage.seeNew", { name: row.name })}>
+                              <Thumb src={draft.preview} alt={t("covers.manage.newFor", { name: row.name })} />
                             </button>
                           )}
                           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                             {busy ? (
                               <span className="flex items-center gap-1.5 text-[13px] text-muted">
-                                <Loader2 className="size-3.5 animate-spin" /> Saving…
+                                <Loader2 className="size-3.5 animate-spin" /> {t("common.saving")}
                               </span>
                             ) : draft.status === "failed" ? (
                               <>
@@ -438,19 +443,19 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
                                 </span>
                                 <span className="flex gap-1">
                                   <Button variant="secondary" size="sm" className="h-7 px-2" disabled={saving} onClick={() => retry(row)}>
-                                    <RotateCcw /> Retry
+                                    <RotateCcw /> {t("common.retry")}
                                   </Button>
                                   <Button variant="ghost" size="sm" className="h-7 px-2" disabled={saving} onClick={() => cancel(key)}>
-                                    Cancel
+                                    {t("common.cancel")}
                                   </Button>
                                 </span>
                               </>
                             ) : (
                               <>
-                                <span className="truncate text-[13px] font-medium">New photo selected</span>
+                                <span className="truncate text-[13px] font-medium">{t("covers.manage.newSelected")}</span>
                                 {!draft.preview && <span className="truncate text-xs text-muted">{draft.file.name}</span>}
-                                <button type="button" onClick={() => cancel(key)} disabled={saving} className="inline-flex w-fit items-center gap-1 text-xs text-muted hover:text-ink" aria-label={`Cancel the new photo of ${row.name}`}>
-                                  <X className="size-3" /> Cancel
+                                <button type="button" onClick={() => cancel(key)} disabled={saving} className="inline-flex w-fit items-center gap-1 text-xs text-muted hover:text-ink" aria-label={t("covers.manage.cancelNew", { name: row.name })}>
+                                  <X className="size-3" /> {t("common.cancel")}
                                 </button>
                               </>
                             )}
@@ -480,7 +485,7 @@ export function ManageCoversDialog({ tab: initialTab, onOpenChange, tripIds, bac
         <div className="absolute inset-0 z-20 flex flex-col bg-black/90" role="dialog" aria-label={viewing.name}>
           <div className="flex items-center justify-between gap-3 p-3 text-white">
             <p className="min-w-0 truncate text-sm font-medium">{viewing.name}</p>
-            <button type="button" autoFocus onClick={() => setViewing(null)} className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Close the photo">
+            <button type="button" autoFocus onClick={() => setViewing(null)} className="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 hover:bg-white/20" aria-label={t("covers.manage.closePhoto")}>
               <X className="size-4" />
             </button>
           </div>

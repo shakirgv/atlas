@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useState, useTransition } from "react";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Bot, FlaskConical, Loader2, Trash2 } from "lucide-react";
@@ -12,12 +14,13 @@ import { useConfirm } from "@/components/ui/confirm";
 import { autosave, BlurField, Collapsible, DangerRow, EmptyState, NUMBER_W, SELECT_W, SettingRow, SettingsSection, SettingsSubheading, StatusChip } from "./ui";
 
 const usd = (n: number) => `$${n.toFixed(n < 1 ? 3 : 2)}`;
-const FEATURE_NAMES: Record<string, string> = { ...Object.fromEntries(AI_FEATURES.map((f) => [f, AI_FEATURE_META[f].label])), title: "Chat titles", test: "Key test" };
+const FEATURE_NAMES: Record<string, string> = { ...Object.fromEntries(AI_FEATURES.map((f) => [f, AI_FEATURE_META[f].label])), get title() { return tr("settings.ai.chatTitles"); }, test: "Key test" };
 
 type Form = { monthlyLimit: string; dailyLimit: string; assistantModel: string; extractionModel: string; retention: "forever" | "90" | "30"; features: Record<AiFeature, boolean> };
 
 /** Settings → AI. Every control saves on its own; limits when you leave the field. */
 export function AiSection() {
+  const t = useTranslations();
   const confirm = useConfirm();
   const [status, setStatus] = useState<AiStatus | null>(null);
   const [usage, setUsage] = useState<UsageReport | null>(null);
@@ -65,16 +68,16 @@ export function AiSection() {
   /** For BlurField: the toast and Undo come from the field. */
   const commit = (patch: Partial<Form>) => write(patch).then((x) => x.r);
 
-  const header = status.migrationNeeded ? null : status.keyConfigured ? <StatusChip tone="ok">API key configured ✓</StatusChip> : <StatusChip tone="danger">API key missing</StatusChip>;
+  const header = status.migrationNeeded ? null : status.keyConfigured ? <StatusChip tone="ok">{t("settings.aiFields.keyConfigured")}</StatusChip> : <StatusChip tone="danger">{t("settings.ai.keyMissing")}</StatusChip>;
 
   return (
-    <SettingsSection id="ai" icon={Bot} title="AI" description="Atlas AI on the Claude API: your spend limit, models, features and privacy." status={header}>
+    <SettingsSection id="ai" icon={Bot} title={t("settings.aiTitle")} description={t("settings.aiDescription")} status={header}>
       {status.migrationNeeded ? (
         <EmptyState>Run supabase/migrations/009_ai.sql in the Supabase SQL editor, then reload this page.</EmptyState>
       ) : (
         <>
-          <SettingsSubheading first>Status</SettingsSubheading>
-          <SettingRow label="Claude API" hint={status.keyConfigured ? (limit ? "A tiny call to the cheapest model checks the key. It counts toward usage." : "Set a monthly limit to enable AI and the test.") : "Set ANTHROPIC_API_KEY in Vercel. The key is never shown here."}>
+          <SettingsSubheading first>{t("settings.shareLinks.status")}</SettingsSubheading>
+          <SettingRow label={t("settings.aiFields.claudeApi")} hint={status.keyConfigured ? (limit ? "A tiny call to the cheapest model checks the key. It counts toward usage." : t("settings.ai.limitToEnable")) : "Set ANTHROPIC_API_KEY in Vercel. The key is never shown here."}>
             <Button
               variant="secondary"
               size="sm"
@@ -83,33 +86,33 @@ export function AiSection() {
                 startTest(async () => {
                   const r = await testAi();
                   if (!r.ok) return void toast.error(r.error);
-                  toast.success(`AI works (${r.data.model}, ${usd(r.data.costUsd)})`);
+                  toast.success(t("settings.ai.works", { model: r.data.model, cost: usd(r.data.costUsd) }));
                   void load();
                 })
               }
             >
-              <FlaskConical /> {testing ? "Testing…" : "Test"}
+              <FlaskConical /> {testing ? t("settings.ai.testing") : t("settings.ai.test")}
             </Button>
           </SettingRow>
 
-          <SettingsSubheading>Limits</SettingsSubheading>
-          <SettingRow id="s-ai-limits" label="Monthly limit (USD)" htmlFor="ai-month" hint="Required. AI stops at 100% and warns at 80%. Resets on the 1st (UTC).">
-            <BlurField id="ai-month" inputMode="decimal" placeholder="e.g. 10" value={form.monthlyLimit} className={NUMBER_W} validate={(v) => (Number(v) > 0 && Number(v) <= 10000 ? null : "Enter a monthly limit above 0")} onCommit={(v) => commit({ monthlyLimit: v })} />
+          <SettingsSubheading>{t("settings.aiFields.limits")}</SettingsSubheading>
+          <SettingRow id="s-ai-limits" label={t("settings.ai.monthlyLimit")} htmlFor="ai-month" hint={t("settings.ai.monthlyLimitHint")}>
+            <BlurField id="ai-month" inputMode="decimal" placeholder={t("settings.aiFields.limitPlaceholder")} value={form.monthlyLimit} className={NUMBER_W} validate={(v) => (Number(v) > 0 && Number(v) <= 10000 ? null : t("settings.ai.enterMonthlyLimit"))} onCommit={(v) => commit({ monthlyLimit: v })} />
           </SettingRow>
-          <SettingRow label="Daily limit (USD, optional)" htmlFor="ai-day" hint="Leave empty for no daily limit.">
-            <BlurField id="ai-day" inputMode="decimal" placeholder="None" value={form.dailyLimit} className={NUMBER_W} validate={(v) => (v === "" || (Number(v) > 0 && (!form.monthlyLimit || Number(v) <= Number(form.monthlyLimit))) ? null : "Above 0 and not above the monthly limit")} onCommit={(v) => commit({ dailyLimit: v })} />
+          <SettingRow label={t("settings.ai.dailyLimit")} htmlFor="ai-day" hint={t("settings.ai.noDailyLimit")}>
+            <BlurField id="ai-day" inputMode="decimal" placeholder={t("common.none")} value={form.dailyLimit} className={NUMBER_W} validate={(v) => (v === "" || (Number(v) > 0 && (!form.monthlyLimit || Number(v) <= Number(form.monthlyLimit))) ? null : "Above 0 and not above the monthly limit")} onCommit={(v) => commit({ dailyLimit: v })} />
           </SettingRow>
-          <SettingRow full label={<>This month: {usd(spent)}{limit ? ` of ${usd(limit)}` : ""}</>} hint={usage ? `Projected by month end: ${usd(usage.projection)}` : undefined}>
+          <SettingRow full label={<>This month: {usd(spent)}{limit ? ` of ${usd(limit)}` : ""}</>} hint={usage ? t("settings.ai.projected", { amount: usd(usage.projection) }) : undefined}>
             {limit ? <Progress value={(spent / limit) * 100} color={spent / limit >= 1 ? "var(--danger)" : spent / limit >= 0.8 ? "var(--accent)" : "var(--visited)"} /> : null}
             {usage && usage.byDay.some((d) => d.cost > 0) ? (
-              <Collapsible id="ai-usage" className="mt-3" title="Usage by day and feature" summary={`${usage.byFeature.length} features used this month`}>
+              <Collapsible id="ai-usage" className="mt-3" title={t("settings.aiFields.usageByDay")} summary={`${usage.byFeature.length} features used this month`}>
                 <div className="grid gap-4 md:grid-cols-[1fr_200px]">
-                  <div className="h-40" aria-label="Spend by day">
+                  <div className="h-40" aria-label={t("settings.ai.spendByDay")}>
                     <ResponsiveContainer>
                       <BarChart data={usage.byDay.map((d) => ({ day: Number(d.date.slice(8)), cost: Number(d.cost.toFixed(4)) }))}>
                         <XAxis dataKey="day" tickLine={false} axisLine={false} fontSize={11} />
                         <YAxis tickLine={false} axisLine={false} fontSize={11} width={40} tickFormatter={(v: number) => `$${v}`} />
-                        <Tooltip formatter={(v) => usd(Number(v))} labelFormatter={(l) => `Day ${l}`} />
+                        <Tooltip formatter={(v) => usd(Number(v))} labelFormatter={(l) => t("settings.ai.dayLabel", { day: String(l) })} />
                         <Bar dataKey="cost" fill="var(--accent)" radius={[3, 3, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
@@ -129,43 +132,42 @@ export function AiSection() {
             ) : null}
           </SettingRow>
 
-          <SettingsSubheading>Models</SettingsSubheading>
-          <SettingRow id="s-ai-models" label="Assistant model" htmlFor="ai-am" hint="The chat and its tools.">
+          <SettingsSubheading>{t("settings.aiFields.models")}</SettingsSubheading>
+          <SettingRow id="s-ai-models" label={t("settings.ai.assistantModel")} htmlFor="ai-am" hint={t("settings.aiFields.assistantHint")}>
             <NativeSelect id="ai-am" value={form.assistantModel} className={SELECT_W} disabled={!limit} onChange={(e) => change({ assistantModel: e.target.value })}>
               {AI_MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.label} (${m.price.input}/${m.price.output} per MTok)
+                  {t("settings.ai.modelPrice", { model: m.label, input: m.price.input, output: m.price.output })}
                 </option>
               ))}
             </NativeSelect>
           </SettingRow>
-          <SettingRow label="Extraction model" htmlFor="ai-em" hint="Booking parse, receipt scan, chat titles.">
+          <SettingRow label={t("settings.ai.extractionModel")} htmlFor="ai-em" hint={t("settings.ai.extractionHint")}>
             <NativeSelect id="ai-em" value={form.extractionModel} className={SELECT_W} disabled={!limit} onChange={(e) => change({ extractionModel: e.target.value })}>
               {AI_MODELS.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.label} (${m.price.input}/${m.price.output} per MTok)
+                  {t("settings.ai.modelPrice", { model: m.label, input: m.price.input, output: m.price.output })}
                 </option>
               ))}
             </NativeSelect>
           </SettingRow>
 
-          <SettingsSubheading>Features</SettingsSubheading>
+          <SettingsSubheading>{t("settings.ai.features")}</SettingsSubheading>
           <div id="s-ai-features" className="scroll-mt-24">
             {AI_FEATURES.map((f) => (
               <SettingRow key={f} label={AI_FEATURE_META[f].label} hint={AI_FEATURE_META[f].hint}>
                 <Switch checked={form.features[f] ?? AI_FEATURE_META[f].default} disabled={!limit} onCheckedChange={(v) => change({ features: { ...form.features, [f]: v } })} aria-label={AI_FEATURE_META[f].label} />
               </SettingRow>
             ))}
-            {!limit ? <EmptyState className="mt-2">Set a monthly limit first: the features turn on with it.</EmptyState> : null}
+            {!limit ? <EmptyState className="mt-2">{t("settings.aiFields.setLimitFirst")}</EmptyState> : null}
           </div>
 
-          <SettingsSubheading>Privacy</SettingsSubheading>
-          <SettingRow full label="What the AI can and can't see">
-            <Collapsible id="ai-privacy" title="Read the details" summary="tools only, never documents, PIN or share links">
+          <SettingsSubheading>{t("settings.aiFields.privacy")}</SettingsSubheading>
+          <SettingRow full label={t("settings.ai.privacyTitle")}>
+            <Collapsible id="ai-privacy" title={t("settings.aiFields.readDetails")} summary={t("settings.aiFields.privacySummary")}>
               <div className="text-[13px] leading-relaxed text-muted">
                 <p>
-                  It can read, through tools and only when needed: trips, countries, cities, itinerary, places, bookings (without confirmation numbers or linked documents), expenses and budget, packing list, short memory excerpts,
-                  weather and exchange rates. It never sees documents (files, numbers or any document field), your vault PIN or passphrase, loyalty numbers, sign-in sessions or share links. Every change it suggests waits for your OK.
+                  {t("settings.ai.privacyBody")}
                 </p>
                 <p className="mt-1">
                   Messages are sent to Anthropic&apos;s Claude API to answer. Conversations are stored in your Atlas database; server logs hold only ids, token counts and errors. Web search, when on, sends the search query to Anthropic&apos;s
@@ -175,8 +177,8 @@ export function AiSection() {
             </Collapsible>
           </SettingRow>
 
-          <SettingsSubheading>Conversations</SettingsSubheading>
-          <SettingRow id="s-ai-retention" label="Conversation retention" htmlFor="ai-ret" hint="Older chats are deleted automatically.">
+          <SettingsSubheading>{t("settings.aiFields.conversations")}</SettingsSubheading>
+          <SettingRow id="s-ai-retention" label={t("settings.ai.retention")} htmlFor="ai-ret" hint={t("settings.aiFields.olderDeleted")}>
             <NativeSelect id="ai-ret" value={form.retention} className={SELECT_W} disabled={!limit} onChange={(e) => change({ retention: e.target.value as Form["retention"] })}>
               {RETENTION_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -185,19 +187,19 @@ export function AiSection() {
               ))}
             </NativeSelect>
           </SettingRow>
-          <DangerRow label="Delete all conversations" hint="Every chat and its cards. Changes you already applied stay in Atlas; usage totals are kept.">
+          <DangerRow label={t("settings.ai.deleteConversations")} hint={t("settings.aiFields.deleteHint")}>
             <Button
               variant="ghost"
               size="sm"
               className="text-danger hover:bg-danger-soft"
               onClick={async () => {
-                if (!(await confirm({ title: "Delete all AI conversations?", description: "Every chat and its cards are deleted. Changes you already applied stay in Atlas. Usage totals are kept.", confirmLabel: "Delete all" }))) return;
+                if (!(await confirm({ title: t("settings.ai.deleteConversationsTitle"), description: t("settings.ai.deleteConversationsBody"), confirmLabel: t("settings.aiFields.deleteAll") }))) return;
                 const r = await deleteAllConversations();
                 if (!r.ok) return void toast.error(r.error);
-                toast.success("All conversations deleted");
+                toast.success(t("settings.ai.conversationsDeleted"));
               }}
             >
-              <Trash2 /> Delete all
+              <Trash2 /> {t("settings.aiFields.deleteAll")}
             </Button>
           </DangerRow>
         </>

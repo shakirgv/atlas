@@ -1,11 +1,14 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
-import { pluralize } from "@/lib/plural";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
+import { useState, useTransition } from "react";
+
 import { Check, Loader2, MapPin, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { addCities } from "@/actions/cities";
 import { getCountry } from "@/lib/countries";
 import { cn } from "@/lib/utils";
+
 import { useAutoCover } from "@/hooks/use-auto-cover";
 import { useGeocode } from "@/hooks/use-geocode";
 import { Button } from "@/components/ui/button";
@@ -25,6 +28,7 @@ export function AddCitiesDialog({
   onOpenChange: (o: boolean) => void;
   tripCountryId?: string | null;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const options = ws.countries;
   const [countryId, setCountryId] = useState<string>(tripCountryId ?? options[0]?.id ?? "");
@@ -35,10 +39,7 @@ export function AddCitiesDialog({
 
   const current = options.find((o) => o.id === (tripCountryId ?? countryId)) ?? options.find((o) => o.id === countryId);
   const info = getCountry(current?.country_code);
-  const existing = useMemo(
-    () => new Set(ws.cities.filter((c) => c.trip_country_id === current?.id).map((c) => c.name.toLowerCase())),
-    [ws.cities, current?.id],
-  );
+  const existing = new Set(ws.cities.filter((c) => c.trip_country_id === current?.id).map((c) => c.name.toLowerCase()));
   const { results, loading, error } = useGeocode(query, {
     layer: "city",
     country: current?.country_code ?? null,
@@ -57,7 +58,7 @@ export function AddCitiesDialog({
         picked.map((p) => ({ name: p.name, lat: p.lat, lng: p.lng })),
       );
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${pluralize(res.data.ids.length, "city")}`);
+      toast.success(tx("collections.addItem.added", { name: tr("units.cities", { count: res.data.ids.length }) }));
       autoCover("city", res.data.ids);
       setPicked([]);
       setQuery("");
@@ -68,26 +69,26 @@ export function AddCitiesDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add cities"
-      description={current ? `Search cities in ${info?.name ?? "this country"}. Each one is pinned on the map.` : undefined}
+      title={tx("common.addCities")}
+      description={current ? tx("cities.addDialog.description", { country: info?.name ?? "this country" }) : undefined}
       bodyClassName="flex flex-col gap-3 pt-1"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <SubmitButton type="button" onClick={submit} pending={pending} disabled={!picked.length || !current}>
-            {picked.length ? `Add ${pluralize(picked.length, "city")}` : "Add cities"}
+            {picked.length ? tx("shell.search.addNamed", { name: tr("units.cities", { count: picked.length }) }) : tx("common.addCities")}
           </SubmitButton>
         </>
       }
     >
       {!options.length ? (
-        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">Add a country to your trip first, then come back to add its cities.</p>
+        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{tx("cities.addDialog.needCountry")}</p>
       ) : (
         <>
           {!tripCountryId && (
-            <NativeSelect value={countryId} onChange={(e) => setCountryId(e.target.value)} aria-label="Country">
+            <NativeSelect value={countryId} onChange={(e) => setCountryId(e.target.value)} aria-label={tx("common.country")}>
               {options.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.flag} {o.name}
@@ -104,7 +105,7 @@ export function AddCitiesDialog({
               onChange={(e) => setQuery(e.target.value)}
               placeholder={`e.g. ${info?.capital[0] ?? "Kyoto"}`}
               className="pl-9"
-              aria-label="Search cities"
+              aria-label={tx("common.searchCities")}
             />
             {loading && <Loader2 className="absolute right-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted" />}
           </div>
@@ -122,7 +123,7 @@ export function AddCitiesDialog({
               ))}
             </div>
           )}
-          <ul className="-mx-1 flex min-h-32 flex-col" aria-label="Results">
+          <ul className="-mx-1 flex min-h-32 flex-col" aria-label={tx("cities.addDialog.results")}>
             {results.map((r) => {
               const key = r.id;
               const checked = picked.some((p) => p.key === key);
@@ -146,7 +147,7 @@ export function AddCitiesDialog({
                       <span className="truncate text-xs text-muted">{r.label}</span>
                     </span>
                     {already ? (
-                      <span className="text-xs text-muted">Added</span>
+                      <span className="text-xs text-muted">{tx("common.added")}</span>
                     ) : (
                       <span className={cn("grid size-5 place-items-center rounded-md border border-border", checked && "border-visited bg-visited text-white")}>
                         {checked && <Check className="size-3.5" strokeWidth={3} />}
@@ -160,20 +161,20 @@ export function AddCitiesDialog({
               <li>
                 <button
                   type="button"
-                  onClick={() => toggle({ key: `manual:${query.trim().toLowerCase()}`, name: query.trim(), lat: null, lng: null, label: "No coordinates" })}
+                  onClick={() => toggle({ key: `manual:${query.trim().toLowerCase()}`, name: query.trim(), lat: null, lng: null, label: tx("cities.addDialog.noCoordinates") })}
                   className="flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left text-sm hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]"
                 >
                   <span className="grid size-8 place-items-center rounded-lg border border-dashed border-border">
                     <Plus className="size-4 text-muted" />
                   </span>
                   <span>
-                    Add “{query.trim()}” without a map pin
+                    {tx("cities.addDialog.addWithoutPin", { name: query.trim() })}
                     {error ? <span className="block text-xs text-muted">{error}</span> : null}
                   </span>
                 </button>
               </li>
             )}
-            {query.trim().length < 2 && <li className="py-8 text-center text-sm text-muted">Start typing a city name…</li>}
+            {query.trim().length < 2 && <li className="py-8 text-center text-sm text-muted">{tx("cities.addDialog.startTyping")}</li>}
           </ul>
         </>
       )}

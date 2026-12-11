@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useState, useTransition } from "react";
 import { Ban, Check, Copy, Loader2, Siren } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +8,7 @@ import { createEmergencyLink, listEmergencyLinks, revokeEmergencyLink, type Emer
 import { fmtDate } from "@/lib/dates";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
 import { normalizeDocumentType, type DocumentRow } from "@/lib/types";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { isDocumentLocked, type VaultState } from "@/lib/vault-mask";
 import { canWatermarkOnServer } from "@/lib/watermark-text";
 import { Button } from "@/components/ui/button";
@@ -16,14 +18,15 @@ import { Checkbox, FilterChip } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
 const EXPIRIES = [
-  { hours: 24, label: "24 hours" },
-  { hours: 72, label: "3 days" },
-  { hours: 168, label: "7 days" },
+  { hours: 24, get label() { return tr("documents.emergency.hours24"); } },
+  { hours: 72, get label() { return tr("documents.emergency.days3"); } },
+  { hours: 168, get label() { return tr("documents.emergency.days7"); } },
 ];
 
 type Created = { url: string; code: string; expiresAt: string };
 
 function CopyLine({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+  const t = useTranslations();
   const [done, setDone] = useState(false);
   return (
     <div className="flex flex-col gap-1">
@@ -33,7 +36,7 @@ function CopyLine({ label, value, mono }: { label: string; value: string; mono?:
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label={`Copy ${label.toLowerCase()}`}
+          aria-label={t("documents.emergency.copy", { what: label.toLowerCase() })}
           onClick={() => {
             void navigator.clipboard.writeText(value).then(() => {
               setDone(true);
@@ -53,6 +56,7 @@ function CopyLine({ label, value, mono }: { label: string; value: string; mono?:
  * for 24 hours, 3 days or 7 days. The link and code are shown once. Copies they open are watermarked.
  */
 export function EmergencyDialog({ documents, vault, onOpenChange }: { documents: DocumentRow[]; vault: VaultState; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations();
   const confirm = useConfirm();
   const [links, setLinks] = useState<EmergencyLinkView[] | null>(null);
   // When the list was loaded: what counts as expired is judged against it.
@@ -74,7 +78,7 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
   useEffect(load, []);
 
   const usable = documents.filter((d) => !d.archived_at && d.file_path && (isDocumentLocked(d, vault) || canWatermarkOnServer(d.mime_type)));
-  const titleOf = (id: string) => documents.find((d) => d.id === id)?.title ?? "Removed document";
+  const titleOf = (id: string) => documents.find((d) => d.id === id)?.title ?? t("documents.emergency.removedDocument");
   const anyLocked = picked.some((id) => {
     const d = documents.find((x) => x.id === id);
     return d ? isDocumentLocked(d, vault) : false;
@@ -91,11 +95,11 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
     });
 
   const revoke = async (l: EmergencyLinkView) => {
-    if (!(await confirm({ title: "Revoke this link?", description: "It stops working at once, also for someone who already entered the code.", confirmLabel: "Revoke link" }))) return;
+    if (!(await confirm({ title: t("documents.emergency.revokeTitle"), description: t("documents.emergency.revokeBody"), confirmLabel: t("documents.emergency.revokeAction") }))) return;
     start(async () => {
       const res = await revokeEmergencyLink(l.id);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Link revoked");
+      toast.success(t("documents.emergency.revoked"));
       load();
     });
   };
@@ -107,32 +111,32 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title="Emergency access"
-      description="Give someone you trust a link to chosen documents. They also need a 6-digit code, which you send separately."
+      title={t("documents.emergency.open")}
+      description={t("documents.emergency.description")}
       className="max-w-2xl"
       footer={
         created ? (
-          <Button onClick={() => setCreated(null)}>Done</Button>
+          <Button onClick={() => setCreated(null)}>{t("documents.emergency.done")}</Button>
         ) : (
           <Button onClick={create} disabled={pending || !picked.length || anyLocked || missing}>
-            {pending ? <Loader2 className="animate-spin" /> : <Siren />} Create link
+            {pending ? <Loader2 className="animate-spin" /> : <Siren />} {t("documents.emergency.create")}
           </Button>
         )
       }
     >
       <div className="flex flex-col gap-5 pb-2">
-        {missing && <p className="rounded-xl bg-planned-soft p-3 text-sm">This needs one more SQL step: run supabase/migrations/027_documents.sql in the Supabase SQL editor.</p>}
+        {missing && <p className="rounded-xl bg-planned-soft p-3 text-sm">{t("documents.emergency.migration")}</p>}
         {created ? (
           <div className="flex flex-col gap-3" data-testid="emergency-created">
-            <p className="rounded-xl bg-visited-soft p-3 text-sm">Copy both now: they are shown only once. Send the code another way than the link, for example by phone.</p>
-            <CopyLine label="Link" value={created.url} />
-            <CopyLine label="Code" value={created.code} mono />
+            <p className="rounded-xl bg-visited-soft p-3 text-sm">{t("documents.emergency.copyOnce")}</p>
+            <CopyLine label={t("documents.emergency.link")} value={created.url} />
+            <CopyLine label={t("documents.emergency.code")} value={created.code} mono />
             <p className="text-xs text-muted">Works until {fmtDate(created.expiresAt)}. Each document opens as a copy watermarked “Emergency copy” with the date.</p>
           </div>
         ) : (
           <>
             <fieldset className="flex flex-col gap-2">
-              <legend className="mb-2 text-sm font-medium">Documents</legend>
+              <legend className="mb-2 text-sm font-medium">{t("documents.emergency.documents")}</legend>
               {usable.length ? (
                 <ul className="flex max-h-60 flex-col divide-y divide-border overflow-y-auto rounded-xl border border-border">
                   {usable.map((d) => {
@@ -144,20 +148,20 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
                           <Checkbox checked={picked.includes(d.id)} onCheckedChange={(v) => setPicked((p) => (v === true ? [...p, d.id] : p.filter((x) => x !== d.id)))} />
                           <m.icon className="size-4 shrink-0 text-accent" />
                           <span className="min-w-0 flex-1 truncate">{d.title}</span>
-                          {locked && <span className="text-xs text-muted">Unlock to share</span>}
+                          {locked && <span className="text-xs text-muted">{t("documents.emergency.unlockToShare")}</span>}
                         </label>
                       </li>
                     );
                   })}
                 </ul>
               ) : (
-                <p className="text-sm text-muted">No document has a PDF, JPEG or PNG file yet.</p>
+                <p className="text-sm text-muted">{t("documents.emergency.noFiles")}</p>
               )}
-              {anyLocked && <p className="text-xs text-danger">Unlock your documents with the PIN first.</p>}
+              {anyLocked && <p className="text-xs text-danger">{t("documents.emergency.unlockFirst")}</p>}
             </fieldset>
             <div className="flex flex-col gap-2">
-              <span className="text-sm font-medium">Works for</span>
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Works for">
+              <span className="text-sm font-medium">{t("documents.emergency.worksFor")}</span>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t("documents.emergency.worksFor")}>
                 {EXPIRIES.map((e) => (
                   <FilterChip key={e.hours} active={hours === e.hours} onClick={() => setHours(e.hours)}>
                     {e.label}
@@ -165,8 +169,8 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
                 ))}
               </div>
             </div>
-            <Field label="Name (optional)" htmlFor="em-label" hint="Only you see it, in this list.">
-              <Input id="em-label" value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder="For Mum" />
+            <Field label={t("documents.emergency.name")} htmlFor="em-label" hint={t("documents.emergency.nameHint")}>
+              <Input id="em-label" value={label} maxLength={80} onChange={(e) => setLabel(e.target.value)} placeholder={t("documents.emergency.namePlaceholder")} />
             </Field>
           </>
         )}
@@ -174,8 +178,8 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
           <Loader2 className="mx-auto size-5 animate-spin text-muted" />
         ) : (
           links.length > 0 && (
-            <section aria-label="Your links" className="flex flex-col gap-2 border-t border-border pt-4">
-              <h3 className="text-sm font-semibold">Your links</h3>
+            <section aria-label={t("documents.emergency.yourLinks")} className="flex flex-col gap-2 border-t border-border pt-4">
+              <h3 className="text-sm font-semibold">{t("documents.emergency.yourLinks")}</h3>
               <ul className="flex flex-col gap-2">
                 {[...active, ...past].map((l) => {
                   const live = active.includes(l);
@@ -186,14 +190,14 @@ export function EmergencyDialog({ documents, vault, onOpenChange }: { documents:
                         <p className="text-xs text-muted">
                           {[
                             l.revokedAt ? `Revoked ${fmtDate(l.revokedAt)}` : live ? `Until ${fmtDate(l.expiresAt)}` : `Expired ${fmtDate(l.expiresAt)}`,
-                            pluralize(l.documentIds.length, "document"),
-                            l.accessCount ? `Opened ${pluralize(l.accessCount, "time")}` : "Not opened yet",
+                            tr("units.documents", { count: l.documentIds.length }),
+                            l.accessCount ? `Opened ${tr("units.times", { count: l.accessCount })}` : "Not opened yet",
                           ].join(" · ")}
                         </p>
                       </div>
                       {live && (
                         <Button variant="ghost" size="sm" onClick={() => void revoke(l)} disabled={pending}>
-                          <Ban /> Revoke
+                          <Ban /> {t("documents.emergency.revoke")}
                         </Button>
                       )}
                     </li>

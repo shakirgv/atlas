@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { ExpenseCategory } from "@/lib/types";
 import { moneyLocale } from "@/lib/format";
 
@@ -62,14 +63,14 @@ export function rateToBase(rates: FxRates | null, currency: string): number | nu
 }
 
 export const EXPENSE_CATEGORY_META: Record<ExpenseCategory, { label: string; color: string }> = {
-  flights: { label: "Flights", color: "#7C8DB5" },
-  accommodation: { label: "Accommodation", color: "#0E7C7B" },
-  food: { label: "Food", color: "#E8532F" },
-  transport: { label: "Transport", color: "#F2A93B" },
-  activities: { label: "Activities", color: "#2CC4B8" },
-  shopping: { label: "Shopping", color: "#C46A9A" },
-  visa: { label: "Visa", color: "#8A6E4B" },
-  insurance: { label: "Insurance", color: "#5A6B8C" },
-  fees: { label: "Fees", color: "#B0654A" },
-  other: { label: "Other", color: "#9AA0A8" },
+  flights: { get label() { return tr("enums.expenseCategory.flights"); }, color: "#7C8DB5" },
+  accommodation: { get label() { return tr("enums.expenseCategory.accommodation"); }, color: "#0E7C7B" },
+  food: { get label() { return tr("enums.placeCategory.food"); }, color: "#E8532F" },
+  transport: { get label() { return tr("enums.placeCategory.transport"); }, color: "#F2A93B" },
+  activities: { get label() { return tr("enums.expenseCategory.activities"); }, color: "#2CC4B8" },
+  shopping: { get label() { return tr("enums.placeCategory.shopping"); }, color: "#C46A9A" },
+  visa: { get label() { return tr("enums.expenseCategory.visa"); }, color: "#8A6E4B" },
+  insurance: { get label() { return tr("enums.expenseCategory.insurance"); }, color: "#5A6B8C" },
+  fees: { get label() { return tr("enums.expenseCategory.fees"); }, color: "#B0654A" },
+  other: { get label() { return tr("common.other"); }, color: "#9AA0A8" },
 };

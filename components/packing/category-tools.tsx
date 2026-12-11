@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { createElement, useState } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -16,8 +17,9 @@ import { categoryIcon, ICONS } from "./category-icon";
 import { usePacking } from "./store";
 
 function IconPicker({ value, onChange }: { value: CategoryIcon; onChange: (v: CategoryIcon) => void }) {
+  const t = useTranslations();
   return (
-    <div role="radiogroup" aria-label="Icon" className="grid grid-cols-8 gap-1.5">
+    <div role="radiogroup" aria-label={t("packing.categoryTools.icon")} className="grid grid-cols-8 gap-1.5">
       {CATEGORY_ICONS.map((name) => {
         const Icon = ICONS[name];
         return (
@@ -40,6 +42,7 @@ function IconPicker({ value, onChange }: { value: CategoryIcon; onChange: (v: Ca
 
 /** "+ New category" and renaming one: a name and an icon. */
 export function CategoryDialog({ mode, from, onClose }: { mode: "new" | "rename"; from?: string; onClose: () => void }) {
+  const t = useTranslations();
   const { data, run } = usePacking();
   const own = from ? data.trip.prefs.categories.find((c) => c.name === from) : undefined;
   const [name, setName] = useState(from ?? "");
@@ -55,14 +58,14 @@ export function CategoryDialog({ mode, from, onClose }: { mode: "new" | "rename"
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={mode === "new" ? "New category" : `Rename “${from}”`}
+      title={mode === "new" ? t("packing.toolbar.newCategory") : t("packing.categoryTools.renameNamed", { name: from ?? "" })}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={!name.trim()}>
-            {mode === "new" ? "Add category" : "Save"}
+            {mode === "new" ? "Add category" : t("common.save")}
           </Button>
         </>
       }
@@ -74,10 +77,10 @@ export function CategoryDialog({ mode, from, onClose }: { mode: "new" | "rename"
           submit();
         }}
       >
-        <Field label="Name" htmlFor="cat-name">
-          <Input id="cat-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus placeholder="Photography" />
+        <Field label={t("packing.categoryTools.name")} htmlFor="cat-name">
+          <Input id="cat-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus placeholder={t("packing.categoryTools.namePlaceholder")} />
         </Field>
-        <Field label="Icon">
+        <Field label={t("packing.categoryTools.icon")}>
           <IconPicker value={icon} onChange={setIcon} />
         </Field>
       </form>
@@ -86,19 +89,20 @@ export function CategoryDialog({ mode, from, onClose }: { mode: "new" | "rename"
 }
 
 function SortableName({ name, index, count, onMove }: { name: string; index: number; count: number; onMove: (from: number, to: number) => void }) {
+  const t = useTranslations();
   const { data } = usePacking();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: name });
   return (
     <li ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn("flex items-center gap-2 rounded-xl bg-surface-2 px-2 py-1.5", isDragging && "relative z-10 shadow-lg")}>
-      <button type="button" className="grid size-8 cursor-grab touch-none place-items-center rounded text-muted hover:text-ink" aria-label={`Drag ${name}`} {...attributes} {...listeners}>
+      <button type="button" className="grid size-8 cursor-grab touch-none place-items-center rounded text-muted hover:text-ink" aria-label={t("packing.item.drag", { name })} {...attributes} {...listeners}>
         <GripVertical className="size-4" />
       </button>
       {createElement(categoryIcon(name, data.trip.prefs), { className: "size-4 text-muted", "aria-hidden": true })}
       <span className="flex-1 text-sm">{name}</span>
-      <Button variant="ghost" size="icon-sm" aria-label={`Move ${name} up`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("packing.categoryTools.moveUp", { name })} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
         <ArrowUp />
       </Button>
-      <Button variant="ghost" size="icon-sm" aria-label={`Move ${name} down`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("packing.categoryTools.moveDown", { name })} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
         <ArrowDown />
       </Button>
     </li>
@@ -107,6 +111,7 @@ function SortableName({ name, index, count, onMove }: { name: string; index: num
 
 /** Drag categories into the order the list shows them. Arrow buttons do the same from the keyboard. */
 export function ReorderDialog({ categories, onClose }: { categories: string[]; onClose: () => void }) {
+  const t = useTranslations();
   const { data, run } = usePacking();
   const [list, setList] = useState(categories);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
@@ -115,12 +120,12 @@ export function ReorderDialog({ categories, onClose }: { categories: string[]; o
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Reorder categories"
-      description="Drag a category, or use the arrows."
+      title={t("packing.categoryTools.reorder")}
+      description={t("packing.categoryTools.reorderHint")}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             onClick={() => {
@@ -128,7 +133,7 @@ export function ReorderDialog({ categories, onClose }: { categories: string[]; o
               onClose();
             }}
           >
-            Save order
+            {t("packing.categoryTools.saveOrder")}
           </Button>
         </>
       }
@@ -156,6 +161,7 @@ export function ReorderDialog({ categories, onClose }: { categories: string[]; o
 
 /** The ⋯ of a category: rename, reorder, delete (its items move to General). */
 export function CategoryMenu({ name, onRename, onReorder }: { name: string; onRename: () => void; onReorder: () => void }) {
+  const t = useTranslations();
   const { data, run } = usePacking();
   const confirm = useConfirm();
   const fixed = isBeforeYouGo(name);
@@ -163,18 +169,18 @@ export function CategoryMenu({ name, onRename, onReorder }: { name: string; onRe
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-sm" aria-label={`More for ${name}`}>
+        <Button variant="ghost" size="icon-sm" aria-label={t("packing.item.moreFor", { name })}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-52">
         {!fixed && (
           <DropdownMenuItem onSelect={onRename}>
-            <Pencil /> Rename
+            <Pencil /> {t("packing.categoryTools.rename")}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem onSelect={onReorder}>
-          <ListOrdered /> Reorder categories
+          <ListOrdered /> {t("packing.categoryTools.reorder")}
         </DropdownMenuItem>
         {name !== GENERAL && (
           <>
@@ -182,11 +188,11 @@ export function CategoryMenu({ name, onRename, onReorder }: { name: string; onRe
             <DropdownMenuItem
               destructive
               onSelect={async () => {
-                if (await confirm({ title: `Delete “${name}”?`, description: builtin ? "Its items move to General. The category comes back when an item uses it." : "Its items move to General.", confirmLabel: "Delete category" }))
+                if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name }), description: builtin ? "Its items move to General. The category comes back when an item uses it." : t("packing.categoryTools.deleteDescription"), confirmLabel: "Delete category" }))
                   run(() => deleteCategory(data.trip.id, name), "Category deleted");
               }}
             >
-              <Trash2 /> Delete
+              <Trash2 /> {t("packing.item.delete")}
             </DropdownMenuItem>
           </>
         )}

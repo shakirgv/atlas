@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { CardDirection, PhraseCategory } from "./catalog";
 
 export type PhraseSource = "manual" | "ai" | "migrated";
@@ -94,8 +95,8 @@ export type LanguageSummary = Language & {
 export const GOAL_PHRASES = 50;
 
 export function sourceLabel(p: Pick<Phrase, "source" | "verified">) {
-  if (p.verified) return "Verified";
-  if (p.source === "ai") return "AI · not verified";
-  if (p.source === "migrated") return "Migrated";
-  return "Manual";
+  if (p.verified) return tr("language.sources.verified");
+  if (p.source === "ai") return tr("language.sources.aiUnverified");
+  if (p.source === "migrated") return tr("language.sources.migrated");
+  return tr("language.sources.manual");
 }

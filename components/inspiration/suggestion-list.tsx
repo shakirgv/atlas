@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -14,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-const STATUS_TEXT: Record<SuggestionView["status"], string> = { pending: "To review", added: "Added", linked: "Linked", dismissed: "Dismissed" };
+const STATUS_TEXT: Record<SuggestionView["status"], string> = { get pending() { return tr("inspiration.suggestionStatus.pending"); }, added: "Added", linked: "Linked", dismissed: "Dismissed" };
 
 /** A small chip per suggestion, for the card. */
 export function SuggestionChips({ list }: { list: SuggestionView[] }) {
@@ -55,6 +57,7 @@ function CityPicker({ cities, value, onPick, label }: { cities: CityOption[]; va
 }
 
 function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; cities: CityOption[]; places: PlaceOption[]; sourceTitle: string | null }) {
+  const t = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [editing, setEditing] = useState(false);
@@ -69,7 +72,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done: string) =>
     start(async () => {
       const res = await fn();
-      if (!res.ok) return void toast.error(res.error ?? "Failed");
+      if (!res.ok) return void toast.error(res.error ?? t("common.failed"));
       toast.success(done);
       router.refresh();
     });
@@ -79,17 +82,17 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
   if (editing) {
     return (
       <li className="flex flex-col gap-2 rounded-[12px] border border-border bg-surface p-3">
-        <Input value={name} onChange={(e) => setName(e.target.value)} aria-label="Place name" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} aria-label={t("inspiration.placeName")} />
         <div className="grid gap-2 sm:grid-cols-2">
-          <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as PlaceCategory)} aria-label="Category">
+          <NativeSelect value={category} onChange={(e) => setCategory(e.target.value as PlaceCategory)} aria-label={t("inspiration.category")}>
             {PLACE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {PLACE_CATEGORY_META[c].label}
               </option>
             ))}
           </NativeSelect>
-          <NativeSelect value={cityId ?? ""} onChange={(e) => setCityId(e.target.value || null)} aria-label="Trip city">
-            <option value="">Not in a trip yet</option>
+          <NativeSelect value={cityId ?? ""} onChange={(e) => setCityId(e.target.value || null)} aria-label={t("inspiration.tripCity")}>
+            <option value="">{t("inspiration.notInTrip")}</option>
             {cities.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name} · {c.tripTitle}
@@ -99,7 +102,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
         </div>
         <div className="flex justify-end gap-2">
           <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button
             size="sm"
@@ -113,7 +116,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
               })
             }
           >
-            Save
+            {t("common.save")}
           </Button>
         </div>
       </li>
@@ -145,10 +148,10 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
             {s.needsLocation ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-planned-soft px-2 py-0.5 font-medium text-[#b57a14] dark:text-planned">
                 <MapPinOff className="size-3" />
-                Needs location
+                {t("inspiration.needsLocation")}
               </span>
             ) : null}
-            {s.status === "pending" && !s.cityId ? <span className="rounded-full bg-ink/5 px-2 py-0.5 font-medium text-muted">Not in a trip yet</span> : null}
+            {s.status === "pending" && !s.cityId ? <span className="rounded-full bg-ink/5 px-2 py-0.5 font-medium text-muted">{t("inspiration.notInTrip")}</span> : null}
             {s.status === "pending" && city ? <span className="rounded-full bg-ink/5 px-2 py-0.5 font-medium text-muted">{city.tripTitle}</span> : null}
             {s.status === "pending" && match ? <span className="rounded-full bg-accent-soft px-2 py-0.5 font-medium">Already in your places: {match.name}</span> : null}
             {s.status === "added" || s.status === "linked" ? (
@@ -166,22 +169,22 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
             <>
               <Button size="sm" onClick={() => run(() => linkSuggestion(s.id), `Linked to ${match.name}`)} disabled={pending}>
                 {pending ? <Loader2 className="animate-spin" /> : <Link2 />}
-                Link to existing
+                {t("inspiration.linkToExisting")}
               </Button>
               {s.cityId ? (
                 <Button size="sm" variant="ghost" onClick={() => add()} disabled={pending}>
-                  Add as a new place
+                  {t("inspiration.addAsNew")}
                 </Button>
               ) : null}
             </>
           ) : s.cityId ? (
             <Button size="sm" onClick={() => add()} disabled={pending}>
               {pending ? <Loader2 className="animate-spin" /> : <Plus />}
-              Add as place
+              {t("inspiration.addAsPlace")}
             </Button>
           ) : (
             <div className="w-56">
-              <CityPicker cities={cities} value={null} onPick={(id) => add(id)} label="Add to a trip…" />
+              <CityPicker cities={cities} value={null} onPick={(id) => add(id)} label={t("inspiration.addToTrip")} />
             </div>
           )}
           {!match ? (
@@ -189,11 +192,11 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
               <PopoverTrigger asChild>
                 <Button size="sm" variant="secondary" disabled={pending}>
                   <Link2 />
-                  Link to existing
+                  {t("inspiration.linkToExisting")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-72 p-2" align="start">
-                <Input value={linkQuery} onChange={(e) => setLinkQuery(e.target.value)} placeholder="Search your places" className="mb-2 h-9" autoFocus />
+                <Input value={linkQuery} onChange={(e) => setLinkQuery(e.target.value)} placeholder={t("inspiration.searchYourPlaces")} className="mb-2 h-9" autoFocus />
                 <ul className="max-h-60 overflow-y-auto">
                   {candidates.map((p) => (
                     <li key={p.id}>
@@ -203,25 +206,25 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
                       </button>
                     </li>
                   ))}
-                  {!candidates.length ? <li className="px-2 py-1.5 text-sm text-muted">No places match.</li> : null}
+                  {!candidates.length ? <li className="px-2 py-1.5 text-sm text-muted">{t("inspiration.noPlacesMatch")}</li> : null}
                 </ul>
               </PopoverContent>
             </Popover>
           ) : null}
           <Button size="sm" variant="ghost" onClick={() => setEditing(true)} disabled={pending}>
             <Pencil />
-            Edit
+            {t("inspiration.edit")}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => run(() => setSuggestionStatus(s.id, "dismissed"), "Dismissed")} disabled={pending}>
             <X />
-            Dismiss
+            {t("inspiration.dismiss")}
           </Button>
         </div>
       ) : s.status === "dismissed" ? (
         <div>
           <Button size="sm" variant="ghost" onClick={() => run(() => setSuggestionStatus(s.id, "pending"), "Back in review")} disabled={pending}>
             <Undo2 />
-            Undo dismiss
+            {t("inspiration.undoDismiss")}
           </Button>
         </div>
       ) : null}
@@ -231,6 +234,7 @@ function SuggestionRow({ s, cities, places, sourceTitle }: { s: SuggestionView; 
 
 /** "Add a place by hand": a place search near the item's city, when AI is off or missed one. */
 function ManualAdd({ itemId, cities, near }: { itemId: string; cities: CityOption[]; near: CityOption | null }) {
+  const t = useTranslations();
   const router = useRouter();
   const [q, setQ] = useState("");
   const [cityId, setCityId] = useState(near?.id ?? "");
@@ -259,10 +263,10 @@ function ManualAdd({ itemId, cities, near }: { itemId: string; cities: CityOptio
       <div className="grid gap-2 sm:grid-cols-[1fr_200px]">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add a place by hand: search…" className="pl-9" aria-label="Search for a place" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("inspiration.manualSearch")} className="pl-9" aria-label={t("inspiration.manualSearchLabel")} />
         </div>
-        <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)} aria-label="Near city">
-          <option value="">Anywhere</option>
+        <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)} aria-label={t("inspiration.nearCity")}>
+          <option value="">{t("inspiration.anywhere")}</option>
           {cities.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name} · {c.tripTitle}
@@ -272,7 +276,7 @@ function ManualAdd({ itemId, cities, near }: { itemId: string; cities: CityOptio
       </div>
       {q.trim().length >= 2 ? (
         <ul className="flex flex-col">
-          {loading ? <li className="px-2 py-1.5 text-sm text-muted">Searching…</li> : null}
+          {loading ? <li className="px-2 py-1.5 text-sm text-muted">{t("inspiration.searching")}</li> : null}
           {results.slice(0, 5).map((r) => (
             <li key={r.id}>
               <button type="button" disabled={pending} className="w-full rounded-[8px] px-2 py-1.5 text-left text-sm hover:bg-ink/5" onClick={() => pick(r)}>
@@ -293,6 +297,7 @@ function ManualAdd({ itemId, cities, near }: { itemId: string; cities: CityOptio
 
 /** The review panel of one item: every suggestion with its actions, "Add all confident", and a place search. */
 export function SuggestionList({ itemId, list, cities, places, sourceTitle, itemCityId }: { itemId: string; list: SuggestionView[]; cities: CityOption[]; places: PlaceOption[]; sourceTitle: string | null; itemCityId: string | null }) {
+  const t = useTranslations();
   const router = useRouter();
   const [pending, start] = useTransition();
   const confident = list.filter((s) => s.status === "pending" && (s.confidence ?? 0) >= CONFIDENT && (s.cityId || s.matchPlaceId));
@@ -303,7 +308,7 @@ export function SuggestionList({ itemId, list, cities, places, sourceTitle, item
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
           <Sparkles className="size-4 text-accent" />
-          Places in it
+          {t("inspiration.placesInIt")}
         </h3>
         {confident.length ? (
           <Button
@@ -315,7 +320,7 @@ export function SuggestionList({ itemId, list, cities, places, sourceTitle, item
                 const res = await addConfidentSuggestions(itemId);
                 if (!res.ok) return void toast.error(res.error);
                 const { added, linked, skipped } = res.data;
-                toast.success([added ? `${added} added` : null, linked ? `${linked} linked` : null, skipped ? `${skipped} left to review` : null].filter(Boolean).join(" · ") || "Nothing to add");
+                toast.success([added ? `${added} added` : null, linked ? `${linked} linked` : null, skipped ? `${skipped} left to review` : null].filter(Boolean).join(" · ") || t("inspiration.nothingToAdd"));
                 router.refresh();
               })
             }
@@ -332,7 +337,7 @@ export function SuggestionList({ itemId, list, cities, places, sourceTitle, item
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">No place suggestions yet.</p>
+        <p className="text-sm text-muted">{t("inspiration.noSuggestions")}</p>
       )}
       <ManualAdd itemId={itemId} cities={cities} near={cities.find((c) => c.id === itemCityId) ?? null} />
     </div>

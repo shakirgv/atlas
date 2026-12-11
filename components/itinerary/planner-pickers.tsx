@@ -1,10 +1,13 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { CalendarSearch, Check, ChevronsUpDown } from "lucide-react";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { dayMatch } from "@/lib/itinerary-days";
 import type { ItineraryDay } from "@/lib/types";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -25,6 +28,7 @@ export type CountryLite = { id: string; name: string; flag: string; trip_id: str
 
 /** The planner's country, found by typing its name (or its trip's, when every trip is shown). */
 export function CountryPicker({ countries, value, showTripName, onChange }: { countries: CountryLite[]; value: string | null; showTripName: boolean; onChange: (id: string) => void }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const current = countries.find((c) => c.id === value);
   const byId = useMemo(() => new Map(countries.map((c) => [c.id, c])), [countries]);
@@ -41,16 +45,16 @@ export function CountryPicker({ countries, value, showTripName, onChange }: { co
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="secondary" role="combobox" aria-expanded={open} aria-label="Country" className="w-60 justify-between px-3 font-normal">
-          <span className="min-w-0 truncate">{current ? `${current.flag} ${current.name}` : "Choose a country"}</span>
+        <Button variant="secondary" role="combobox" aria-expanded={open} aria-label={t("common.country")} className="w-60 justify-between px-3 font-normal">
+          <span className="min-w-0 truncate">{current ? `${current.flag} ${current.name}` : t("itinerary.chooseCountry")}</span>
           <ChevronsUpDown className="text-muted" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(20rem,calc(100vw-2rem))] overflow-hidden p-0">
         <Command filter={(id, search) => countryScore(byId.get(id)!, search)}>
-          <CommandInput placeholder="Search countries…" aria-label="Search countries" />
+          <CommandInput placeholder={t("common.searchCountriesEllipsis")} aria-label={t("common.searchCountries")} />
           <CommandList>
-            <CommandEmpty>No country matches.</CommandEmpty>
+            <CommandEmpty>{t("itinerary.noCountryMatch")}</CommandEmpty>
             {groups.map((g) => (
               <CommandGroup key={g.id} heading={g.title ?? undefined}>
                 {g.countries.map((c) => (
@@ -64,7 +68,7 @@ export function CountryPicker({ countries, value, showTripName, onChange }: { co
                   >
                     <span className="text-base leading-none">{c.flag}</span>
                     <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                    {!c.hasDays && <span className="shrink-0 text-xs text-muted">No days</span>}
+                    {!c.hasDays && <span className="shrink-0 text-xs text-muted">{t("itinerary.noDays")}</span>}
                     <Check className={cn("shrink-0", c.id === value ? "opacity-100" : "opacity-0")} />
                   </CommandItem>
                 ))}
@@ -79,6 +83,7 @@ export function CountryPicker({ countries, value, showTripName, onChange }: { co
 
 /** Finds a day by its number, its date or its city, and hands it to the planner to open. */
 export function JumpToDay({ days, cityName, selected, onJump }: { days: ItineraryDay[]; cityName: (cityId: string | null) => string | null; selected: string | null; onJump: (dayId: string) => void }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const byId = useMemo(() => new Map(days.map((d) => [d.id, d])), [days]);
   const today = todayIso();
@@ -86,7 +91,7 @@ export function JumpToDay({ days, cityName, selected, onJump }: { days: Itinerar
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="secondary" aria-expanded={open}>
-          <CalendarSearch /> Jump to day
+          <CalendarSearch /> {t("itinerary.jumpToDay")}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))] overflow-hidden p-0">
@@ -96,10 +101,10 @@ export function JumpToDay({ days, cityName, selected, onJump }: { days: Itinerar
             return d ? dayMatch(search, d, cityName(d.city_id)) : 0;
           }}
         >
-          <CommandInput placeholder="Day number, date or city" aria-label="Find a day" />
+          <CommandInput placeholder={t("itinerary.findDayPlaceholder")} aria-label={t("itinerary.findDay")} />
           <CommandList>
-            <CommandEmpty>No day matches.</CommandEmpty>
-            <CommandGroup heading={pluralize(days.length, "day")}>
+            <CommandEmpty>{t("itinerary.noDayMatch")}</CommandEmpty>
+            <CommandGroup heading={tr("units.days", { count: days.length })}>
               {days.map((d) => {
                 const city = cityName(d.city_id);
                 return (
@@ -114,8 +119,8 @@ export function JumpToDay({ days, cityName, selected, onJump }: { days: Itinerar
                     <span className={cn("num grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold", d.id === selected ? "bg-accent text-white" : "bg-surface-2 ring-1 ring-border")}>{d.day_number}</span>
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate font-medium">
-                        {d.date ? fmtDate(d.date, "EEE, dd MMM") : `Day ${d.day_number}`}
-                        {d.date === today && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">TODAY</span>}
+                        {d.date ? fmtDate(d.date, "EEE, dd MMM") : t("itinerary.day.number", { number: d.day_number })}
+                        {d.date === today && <span className="ml-1.5 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">{t("common.todayBadge")}</span>}
                       </span>
                       <span className="truncate text-xs text-muted">{[city ?? "No city", d.title].filter(Boolean).join(" · ")}</span>
                     </span>

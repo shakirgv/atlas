@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { ChevronDown, LayoutGrid, List, Plane, Plus, Search } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
@@ -13,9 +15,10 @@ import { groupTrips, searchTrips, TRIP_SORTS, TRIP_VIEWS, type TripListItem, typ
 import { cn } from "@/lib/utils";
 import { TripCard, TripRow } from "./trip-card";
 
-const SORT_LABELS: Record<TripSort, string> = { start: "Start date", name: "Name", created: "Created" };
+const SORT_LABELS: Record<TripSort, string> = { start: "Start date", get name() { return tr("trips.toolbar.sortName"); }, created: "Created" };
 
 export function TripsView({ trips, baseCurrency }: { trips: TripListItem[]; baseCurrency: string }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const [query, setQuery] = useState("");
   const [view, setView] = useStoredChoice("atlas.trips.view", TRIP_VIEWS);
@@ -28,23 +31,23 @@ export function TripsView({ trips, baseCurrency }: { trips: TripListItem[]; base
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Plan"
-        title="Trips"
-        description="Every journey, from daydream to done."
+        eyebrow={tx("trips.eyebrow")}
+        title={tx("trips.pageTitle")}
+        description={tx("trips.description")}
         actions={
           <Button onClick={() => ws.openQuickAdd("trip")}>
-            <Plus /> New trip
+            <Plus /> {tx("trips.newTrip")}
           </Button>
         }
       />
       {!trips.length ? (
         <EmptyState
           icon={Plane}
-          title="Your first adventure starts here"
-          description="Create a trip like “World Tour 2027”, then add countries in bulk."
+          title={tx("trips.empty.title")}
+          description={tx("trips.empty.description")}
           action={
             <Button onClick={() => ws.openQuickAdd("trip")}>
-              <Plus /> Create your first trip
+              <Plus /> {tx("trips.empty.action")}
             </Button>
           }
         />
@@ -53,9 +56,9 @@ export function TripsView({ trips, baseCurrency }: { trips: TripListItem[]; base
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1 basis-full sm:basis-60">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input type="search" aria-label="Search trips" placeholder="Search trips or countries" value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
+              <Input type="search" aria-label={tx("trips.toolbar.searchLabel")} placeholder={tx("trips.toolbar.searchPlaceholder")} value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" />
             </div>
-            <NativeSelect aria-label="Sort trips by" value={sort} onChange={(e) => setSort(e.target.value as TripSort)} className="w-40 max-sm:flex-1">
+            <NativeSelect aria-label={tx("trips.toolbar.sortLabel")} value={sort} onChange={(e) => setSort(e.target.value as TripSort)} className="w-40 max-sm:flex-1">
               {TRIP_SORTS.map((s) => (
                 <option key={s} value={s}>
                   {SORT_LABELS[s]}
@@ -66,13 +69,13 @@ export function TripsView({ trips, baseCurrency }: { trips: TripListItem[]; base
               value={view}
               onChange={setView}
               options={[
-                { value: "grid", label: "Grid", icon: <LayoutGrid /> },
-                { value: "list", label: "List", icon: <List /> },
+                { value: "grid", label: tx("trips.toolbar.viewGrid"), icon: <LayoutGrid /> },
+                { value: "list", label: tx("trips.toolbar.viewList"), icon: <List /> },
               ]}
             />
           </div>
 
-          {!sections.length && <EmptyState compact icon={Search} title="No trips match" description={`Nothing called “${query.trim()}”, and no trip goes there.`} />}
+          {!sections.length && <EmptyState compact icon={Search} title={tx("trips.noResults.title")} description={tx("trips.noResults.description", { query: query.trim() })} />}
 
           {sections.map((s) => (
             <section key={s.key} aria-labelledby={`trips-${s.key}`}>

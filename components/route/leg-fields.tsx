@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { Controller, useFormContext } from "react-hook-form";
 import { Ticket } from "lucide-react";
 import type { Booking } from "@/lib/types";
@@ -23,8 +25,8 @@ export type LegFormValues = {
 };
 
 const BOOKED_OPTIONS = [
-  { value: "no" as const, label: "Not booked" },
-  { value: "yes" as const, label: "Booked" },
+  { value: "no" as const, get label() { return tr("enums.bookingStatus.notBooked"); } },
+  { value: "yes" as const, get label() { return tr("enums.bookingStatus.booked"); } },
 ];
 
 /** Needs a surrounding react-hook-form `FormProvider`. */
@@ -46,6 +48,7 @@ export function LegSection({
   onCreateBooking: () => void;
   onOpenBooking: () => void;
 }) {
+  const t = useTranslations();
   const { register, control, formState } = useFormContext<LegFormValues>();
   const errors = formState.errors;
   return (
@@ -59,35 +62,35 @@ export function LegSection({
           noteProps={{ ...register("transport_note"), maxLength: 500 }}
           isFirst={isFirst}
           previousStop={previousStop}
-          noteLabel="Leg notes"
-          notePlaceholder="Notes, e.g. seat 14A, baggage included"
+          noteLabel={t("countries.editDialog.legNotes")}
+          notePlaceholder={t("countries.editDialog.legNotesPlaceholder")}
         >
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From" htmlFor="leg-from" error={errors.transport_from?.message}>
-              <Input id="leg-from" placeholder="City or airport" maxLength={160} {...register("transport_from")} />
+            <Field label={t("common.from")} htmlFor="leg-from" error={errors.transport_from?.message}>
+              <Input id="leg-from" placeholder={t("countries.editDialog.cityOrAirport")} maxLength={160} {...register("transport_from")} />
             </Field>
-            <Field label="To" htmlFor="leg-to" error={errors.transport_to?.message}>
-              <Input id="leg-to" placeholder="City or airport" maxLength={160} {...register("transport_to")} />
+            <Field label={t("common.to")} htmlFor="leg-to" error={errors.transport_to?.message}>
+              <Input id="leg-to" placeholder={t("countries.editDialog.cityOrAirport")} maxLength={160} {...register("transport_to")} />
             </Field>
-            <Field label="Carrier" htmlFor="leg-carrier">
-              <Input id="leg-carrier" placeholder="e.g. Aeroflot" maxLength={80} {...register("transport_carrier")} />
+            <Field label={t("countries.editDialog.carrier")} htmlFor="leg-carrier">
+              <Input id="leg-carrier" placeholder={t("countries.editDialog.carrierPlaceholder")} maxLength={80} {...register("transport_carrier")} />
             </Field>
-            <Field label="Number" htmlFor="leg-number">
-              <Input id="leg-number" placeholder="Flight or train no." maxLength={40} {...register("transport_number")} />
+            <Field label={t("countries.editDialog.number")} htmlFor="leg-number">
+              <Input id="leg-number" placeholder={t("countries.editDialog.numberPlaceholder")} maxLength={40} {...register("transport_number")} />
             </Field>
-            <Field label="Departure date" htmlFor="leg-date" error={errors.transport_depart_date?.message} className="col-span-2">
+            <Field label={t("countries.editDialog.departureDate")} htmlFor="leg-date" error={errors.transport_depart_date?.message} className="col-span-2">
               <Input id="leg-date" type="date" {...register("transport_depart_date")} />
             </Field>
-            <Field label="Departure time" htmlFor="leg-dep" error={errors.transport_depart_time?.message}>
+            <Field label={t("countries.editDialog.departureTime")} htmlFor="leg-dep" error={errors.transport_depart_time?.message}>
               <Input id="leg-dep" type="time" {...register("transport_depart_time")} />
             </Field>
-            <Field label="Arrival time" htmlFor="leg-arr" error={errors.transport_arrive_time?.message}>
+            <Field label={t("countries.editDialog.arrivalTime")} htmlFor="leg-arr" error={errors.transport_arrive_time?.message}>
               <Input id="leg-arr" type="time" {...register("transport_arrive_time")} />
             </Field>
-            <Field label={`Price (${baseCurrency})`} htmlFor="leg-price" error={errors.transport_price?.message}>
+            <Field label={t("countries.editDialog.price", { currency: baseCurrency })} htmlFor="leg-price" error={errors.transport_price?.message}>
               <Input id="leg-price" inputMode="decimal" placeholder="180" {...register("transport_price")} />
             </Field>
-            <Field label="Booking">
+            <Field label={t("countries.editDialog.booking")}>
               <Controller
                 control={control}
                 name="transport_booked"
@@ -100,12 +103,12 @@ export function LegSection({
               <Ticket className="size-4 shrink-0 text-accent" />
               <span className="min-w-0 flex-1 truncate">{linked.title}</span>
               <Button variant="secondary" size="sm" onClick={onOpenBooking}>
-                Open booking
+                {t("countries.editDialog.openBooking")}
               </Button>
             </div>
           ) : (
             <Button variant="secondary" className="self-start" disabled={pending} onClick={onCreateBooking}>
-              <Ticket /> Create booking
+              <Ticket /> {t("countries.editDialog.createBooking")}
             </Button>
           )}
         </TransportField>

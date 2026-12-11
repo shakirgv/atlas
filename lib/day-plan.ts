@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * One itinerary day as the planner, the calendar and the printout show it: stops and bookings merged into
  * one list (a stop and the booking it describes are one row), numbered in order, each with its kind, its
@@ -85,10 +86,10 @@ export function stopMinutes(stop: Pick<PlanStop, "start_time" | "end_time" | "du
 
 /** "2 h", "45 min", "1 h 30 min". */
 export function durationLabel(minutes: number): string {
-  if (minutes < 60) return `${minutes} min`;
+  if (minutes < 60) return tr("units.durationMinutes", { minutes });
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? tr("units.durationHoursMinutes", { hours: h, minutes: m }) : `${h} h`;
 }
 
 /** The bookings that show on a date: the ones starting then, and the stays ending then (check-out). */
@@ -158,7 +159,7 @@ export function planDay({
       place,
       kind: isCustomKind(s, place?.category) ? itemKind(s, place?.category) : bookingKind(b.type, m.part),
       custom: isCustomKind(s, place?.category),
-      title: m.part === "end" ? `Check-out · ${b.title}` : b.title,
+      title: m.part === "end" ? tr("bookings.checkOutNamed", { title: b.title }) : b.title,
       start,
       end: hhmm(s.end_time) ?? arrives ?? (start && minutes ? fromMinutes(toMinutes(start) + minutes) : null),
       bookingTime,
@@ -184,7 +185,7 @@ export function planDay({
         place: b.place_id ? (placeById.get(b.place_id) ?? null) : null,
         kind: bookingKind(b.type, part),
         custom: false,
-        title: part === "end" ? `Check-out · ${b.title}` : b.title,
+        title: part === "end" ? tr("bookings.checkOutNamed", { title: b.title }) : b.title,
         start: time,
         end: arrives,
         bookingTime: time,

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Download, History, Loader2, Sparkles } from "lucide-react";
 import { getActivity } from "@/actions/activity";
@@ -13,6 +14,7 @@ const clockOf = (iso: string) => fmtClock(new Date(iso).toTimeString().slice(0, 
 
 /** One grouped line: "Passport: Viewed · 8 times between 09:54 and 09:55". */
 export function ActivityLine({ g, showCategory }: { g: ActivityGroup; showCategory?: boolean }) {
+  const t = useTranslations();
   const e = g.first;
   const sameDay = g.from.slice(0, 10) === g.to.slice(0, 10);
   return (
@@ -23,7 +25,7 @@ export function ActivityLine({ g, showCategory }: { g: ActivityGroup; showCatego
         {e.action}
         {e.newDevice ? (
           <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px] font-medium">
-            <Sparkles className="size-3" /> New device
+            <Sparkles className="size-3" /> {t("settings.sessions.newDevice")}
           </span>
         ) : null}
         {g.count > 1 ? (
@@ -46,6 +48,7 @@ const PAGE = 40;
 
 /** Settings → Activity: everything in one filterable list, 12 months, CSV export, no IP addresses. */
 export function ActivitySection() {
+  const t = useTranslations();
   const [items, setItems] = useState<ActivityItem[] | null>(null);
   const [missing, setMissing] = useState(false);
   const [category, setCategory] = useState<ActivityCategory | "all">("all");
@@ -81,31 +84,31 @@ export function ActivitySection() {
   };
 
   return (
-    <SettingsSection id="activity" icon={History} title="Activity" description="Sign-ins, PIN failures, documents, share links, imports and cleanups. Kept 12 months; no IP addresses." status={newDevices ? <StatusChip tone="warn">{newDevices} new device{newDevices === 1 ? "" : "s"}</StatusChip> : null}>
+    <SettingsSection id="activity" icon={History} title={t("settings.documents.activity")} description={t("settings.activity.description")} status={newDevices ? <StatusChip tone="warn">{newDevices} new device{newDevices === 1 ? "" : "s"}</StatusChip> : null}>
       {items === null ? (
         <Loader2 className="size-4 animate-spin text-muted" />
       ) : missing ? (
-        <EmptyState>The activity log starts once supabase/migrations/028_settings.sql has been run.</EmptyState>
+        <EmptyState>{t("settings.activity.migration")}</EmptyState>
       ) : (
         <>
-          <SettingRow full label="Filters">
+          <SettingRow full label={t("settings.shareLinks.filters")}>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <NativeSelect aria-label="Kind of event" value={category} onChange={(e) => (setCategory(e.target.value as ActivityCategory | "all"), setAction("all"), setShown(PAGE))}>
-                <option value="all">All kinds</option>
+              <NativeSelect aria-label={t("settings.activity.kind")} value={category} onChange={(e) => (setCategory(e.target.value as ActivityCategory | "all"), setAction("all"), setShown(PAGE))}>
+                <option value="all">{t("settings.activity.allKinds")}</option>
                 {ACTIVITY_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {CATEGORY_LABEL[c]}
                   </option>
                 ))}
               </NativeSelect>
-              <NativeSelect aria-label="Event" value={action} onChange={(e) => (setAction(e.target.value), setShown(PAGE))}>
-                <option value="all">All events</option>
+              <NativeSelect aria-label={t("settings.activity.event")} value={action} onChange={(e) => (setAction(e.target.value), setShown(PAGE))}>
+                <option value="all">{t("settings.activity.allEvents")}</option>
                 {actions.map((a) => (
                   <option key={a}>{a}</option>
                 ))}
               </NativeSelect>
-              <NativeSelect aria-label="Document" value={doc} onChange={(e) => (setDoc(e.target.value), setShown(PAGE))} disabled={!documents.length}>
-                <option value="all">All documents</option>
+              <NativeSelect aria-label={t("settings.activity.document")} value={doc} onChange={(e) => (setDoc(e.target.value), setShown(PAGE))} disabled={!documents.length}>
+                <option value="all">{t("settings.activity.allDocuments")}</option>
                 {documents.map(([id, title]) => (
                   <option key={id} value={id}>
                     {title}
@@ -113,19 +116,19 @@ export function ActivitySection() {
                 ))}
               </NativeSelect>
               <div className="flex items-center gap-2 text-xs text-muted">
-                <span aria-hidden>From</span>
-                <Input type="date" aria-label="From" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="flex-1" />
+                <span aria-hidden>{t("settings.activity.from")}</span>
+                <Input type="date" aria-label={t("settings.activity.from")} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} className="flex-1" />
               </div>
               <div className="flex items-center gap-2 text-xs text-muted">
-                <span aria-hidden>To</span>
-                <Input type="date" aria-label="To" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="flex-1" />
+                <span aria-hidden>{t("settings.activity.to")}</span>
+                <Input type="date" aria-label={t("settings.activity.to")} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="flex-1" />
               </div>
               <Button variant="secondary" onClick={exportCsv} disabled={!filtered.length}>
-                <Download /> Export CSV
+                <Download /> {t("settings.activity.exportCsv")}
               </Button>
             </div>
           </SettingRow>
-          <SettingRow full label={`${groups.length} ${groups.length === 1 ? "line" : "lines"}`} hint="Repeated events in a row are shown as one line.">
+          <SettingRow full label={`${groups.length} ${groups.length === 1 ? "line" : "lines"}`} hint={t("settings.activity.repeatsHint")}>
             {groups.length ? (
               <>
                 <ul className="divide-y divide-border rounded-xl border border-border">
@@ -135,12 +138,12 @@ export function ActivitySection() {
                 </ul>
                 {groups.length > shown ? (
                   <Button variant="link" size="sm" className="self-start px-0" onClick={() => setShown(groups.length)}>
-                    Show all {groups.length}
+                    {t("settings.documents.showAll", { count: groups.length })}
                   </Button>
                 ) : null}
               </>
             ) : (
-              <EmptyState>Nothing matches these filters.</EmptyState>
+              <EmptyState>{t("settings.activity.noMatch")}</EmptyState>
             )}
           </SettingRow>
         </>

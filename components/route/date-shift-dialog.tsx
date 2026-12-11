@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { ArrowRight, CalendarClock, ChevronRight, Lock, Loader2, Minus, Plus, TriangleAlert, Undo2 } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +8,6 @@ import { applyDateShift, loadShiftData, undoDateShift, type LastShift } from "@/
 import { MAX_SHIFT_DAYS, planDateShift, type ShiftData, type ShiftMode } from "@/lib/date-shift";
 import { fmtDate, fmtRange, fmtShort } from "@/lib/dates";
 import { BOOKING_TYPE_META } from "@/lib/icons";
-import { pluralize } from "@/lib/utils";
 import { ChoiceChips, FormError } from "@/components/forms/form-bits";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
@@ -14,8 +15,8 @@ import { Checkbox, Skeleton } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
 const MODES = [
-  { value: "extend" as const, label: "The stay got longer or shorter" },
-  { value: "move" as const, label: "The whole stop moves" },
+  { value: "extend" as const, get label() { return tr("dateShift.longerOrShorter"); } },
+  { value: "move" as const, get label() { return tr("dateShift.wholeStop"); } },
 ];
 
 function Change({ before, after }: { before: string; after: string }) {
@@ -36,8 +37,8 @@ export async function runUndo(id: string, undo = undoDateShift) {
     return false;
   }
   const { restored, total } = res.data;
-  if (restored < total) toast.success(`Restored ${restored} of ${total} dates`, { description: `${pluralize(total - restored, "date")} edited since then stayed as you left them.` });
-  else toast.success("Dates restored");
+  if (restored < total) toast.success(tr("dateShift.partlyRestored", { restored, total }), { description: `${tr("units.dates", { count: total - restored })} edited since then stayed as you left them.` });
+  else toast.success(tr("dateShift.restored"));
   return true;
 }
 
@@ -64,6 +65,7 @@ export function DateShiftDialog({
   applyShift?: typeof applyDateShift;
   undoShift?: typeof undoDateShift;
 }) {
+  const tx = useTranslations();
   const [tripId, setTripId] = useState(initialTripId);
   const [loaded, setLoaded] = useState<{ tripId: string; data: ShiftData; last: LastShift | null } | null>(initial ? { tripId: initialTripId, ...initial } : null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -102,7 +104,7 @@ export function DateShiftDialog({
   const stopName = (cityId && cities.find((c) => c.id === cityId)?.name) || anchor?.name || "";
   const hasChanges = Boolean(plan && !plan.error && plan.countries.length);
   const when = days > 0 ? "later" : "earlier";
-  const howMany = pluralize(Math.abs(days), "day");
+  const howMany = tr("units.days", { count: Math.abs(days) });
 
   const step = (by: number) => setDaysText(String(Math.max(-MAX_SHIFT_DAYS, Math.min(MAX_SHIFT_DAYS, (Number(daysText) || 0) + by))));
   const toggleBooking = (id: string, on: boolean) => setMoveIds((ids) => (on ? [...ids, id] : ids.filter((x) => x !== id)));
@@ -111,10 +113,10 @@ export function DateShiftDialog({
     start(async () => {
       const res = await applyShift(tripId, { mode, countryId: anchorId, cityId: cityId || null, days, moveBookingIds: moveIds });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Dates moved: ${res.data.label}`, {
-        description: res.data.newDays ? `${anchor?.name} has ${pluralize(res.data.newDays, "more day")} now. Use Generate days in its itinerary to add them.` : undefined,
+      toast.success(tx("dateShift.moved", { label: res.data.label }), {
+        description: res.data.newDays ? `${anchor?.name} has ${tr("units.moreDays", { count: res.data.newDays })} now. Use Generate days in its itinerary to add them.` : undefined,
         duration: 15000,
-        action: { label: "Undo", onClick: () => void runUndo(res.data.id, undoShift) },
+        action: { label: tx("common.undo"), onClick: () => void runUndo(res.data.id, undoShift) },
       });
       onOpenChange(false);
     });
@@ -132,16 +134,16 @@ export function DateShiftDialog({
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title="Shift dates"
-      description="Later stops and their days move together. Nothing changes until you apply."
+      title={tx("countries.shiftDates")}
+      description={tx("dateShift.description")}
       className="max-w-3xl"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={apply} disabled={!hasChanges || pending} data-testid="apply-shift">
-            {pending && <Loader2 className="animate-spin" />} Apply changes
+            {pending && <Loader2 className="animate-spin" />} {tx("dateShift.applyChanges")}
           </Button>
         </>
       }
@@ -155,7 +157,7 @@ export function DateShiftDialog({
           <Skeleton className="h-40" />
         </div>
       ) : !route.length ? (
-        <p className="pb-4 text-sm text-muted">This trip has no countries yet.</p>
+        <p className="pb-4 text-sm text-muted">{tx("dateShift.noCountries")}</p>
       ) : (
         <div className="flex flex-col gap-4 pb-2" data-testid="date-shift">
           {last && (
@@ -164,14 +166,14 @@ export function DateShiftDialog({
                 Last change: <span className="font-medium">{last.label}</span> <span className="text-muted">· {fmtDate(last.created_at)}</span>
               </span>
               <Button variant="secondary" size="sm" onClick={undoLast} disabled={undoing} data-testid="undo-shift">
-                {undoing ? <Loader2 className="animate-spin" /> : <Undo2 />} Undo
+                {undoing ? <Loader2 className="animate-spin" /> : <Undo2 />} {tx("common.undo")}
               </Button>
             </div>
           )}
           <ChoiceChips name="What changed" value={mode} onChange={setMode} options={MODES} />
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
             {trips && trips.length > 1 && (
-              <Field label="Trip" htmlFor="shift-trip" className="sm:col-span-3">
+              <Field label={tx("common.trip")} htmlFor="shift-trip" className="sm:col-span-3">
                 <NativeSelect
                   id="shift-trip"
                   value={tripId}
@@ -190,7 +192,7 @@ export function DateShiftDialog({
                 </NativeSelect>
               </Field>
             )}
-            <Field label="Country" htmlFor="shift-country">
+            <Field label={tx("common.country")} htmlFor="shift-country">
               <NativeSelect
                 id="shift-country"
                 value={anchorId}
@@ -206,9 +208,9 @@ export function DateShiftDialog({
                 ))}
               </NativeSelect>
             </Field>
-            <Field label="City" htmlFor="shift-city">
+            <Field label={tx("common.city")} htmlFor="shift-city">
               <NativeSelect id="shift-city" value={cityId} onChange={(e) => setCityId(e.target.value)} disabled={!cities.length}>
-                <option value="">{cities.length ? "The whole country" : "No cities"}</option>
+                <option value="">{cities.length ? tx("dateShift.wholeCountry") : tx("dateShift.noCities")}</option>
                 {cities.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -216,13 +218,13 @@ export function DateShiftDialog({
                 ))}
               </NativeSelect>
             </Field>
-            <Field label="Days" htmlFor="shift-days">
+            <Field label={tx("dateShift.days")} htmlFor="shift-days">
               <div className="flex items-center gap-1.5">
-                <Button variant="secondary" size="icon" aria-label="One day less" onClick={() => step(-1)}>
+                <Button variant="secondary" size="icon" aria-label={tx("dateShift.oneLess")} onClick={() => step(-1)}>
                   <Minus />
                 </Button>
                 <Input id="shift-days" type="number" inputMode="numeric" className="num w-20 text-center" min={-MAX_SHIFT_DAYS} max={MAX_SHIFT_DAYS} value={daysText} onChange={(e) => setDaysText(e.target.value)} />
-                <Button variant="secondary" size="icon" aria-label="One day more" onClick={() => step(1)}>
+                <Button variant="secondary" size="icon" aria-label={tx("dateShift.oneMore")} onClick={() => step(1)}>
                   <Plus />
                 </Button>
               </div>
@@ -232,23 +234,23 @@ export function DateShiftDialog({
           {plan?.error ? (
             <FormError message={plan.error} />
           ) : !hasChanges ? (
-            <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">Set a number of days to see what changes. Use a minus for earlier.</p>
+            <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted">{tx("dateShift.hint")}</p>
           ) : (
             plan && (
               <>
                 <p className="flex items-start gap-2 text-sm">
                   <CalendarClock className="mt-0.5 size-4 shrink-0 text-accent" />
                   <span>
-                    {mode === "extend" ? `${stopName} ends ${howMany} ${when}, and everything after it follows.` : `${stopName} and everything after it move ${howMany} ${when}.`} This changes {pluralize(plan.counts.countries, "country", "countries")}, {pluralize(plan.counts.cities, "city", "cities")} and {pluralize(plan.counts.days, "itinerary day")} with {pluralize(plan.counts.stops, "stop")}.
+                    {mode === "extend" ? `${stopName} ends ${howMany} ${when}, and everything after it follows.` : `${stopName} and everything after it move ${howMany} ${when}.`} This changes {tr("units.countries", { count: plan.counts.countries })}, {tr("units.cities", { count: plan.counts.cities })} and {tr("units.itineraryDays", { count: plan.counts.days })} with {tr("units.stops", { count: plan.counts.stops })}.
                   </span>
                 </p>
 
                 {plan.bookings.length > 0 && (
-                  <section className="rounded-xl border border-planned/50 bg-planned-soft p-3" aria-label="Fixed bookings" data-testid="fixed-bookings">
+                  <section className="rounded-xl border border-planned/50 bg-planned-soft p-3" aria-label={tx("dateShift.fixedBookings")} data-testid="fixed-bookings">
                     <h3 className="flex items-center gap-2 text-sm font-medium">
-                      <Lock className="size-4 shrink-0" /> Fixed bookings stay on their dates
+                      <Lock className="size-4 shrink-0" /> {tx("dateShift.fixedTitle")}
                     </h3>
-                    <p className="mt-0.5 text-xs text-muted">Flights and hotels are real reservations, so check these yourself. Tick one only if you have rebooked it.</p>
+                    <p className="mt-0.5 text-xs text-muted">{tx("dateShift.fixedHint")}</p>
                     <ul className="mt-2 flex flex-col gap-2">
                       {plan.bookings.map(({ booking: b, move, start_after, conflict }) => {
                         const meta = BOOKING_TYPE_META[b.type as keyof typeof BOOKING_TYPE_META];
@@ -266,7 +268,7 @@ export function DateShiftDialog({
                               )}
                             </div>
                             <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs">
-                              <Checkbox checked={move} onCheckedChange={(v) => toggleBooking(b.id, v === true)} aria-label={`Move ${b.title} too`} /> Move
+                              <Checkbox checked={move} onCheckedChange={(v) => toggleBooking(b.id, v === true)} aria-label={tx("dateShift.moveBooking", { title: b.title })} /> {tx("common.move")}
                             </label>
                           </li>
                         );
@@ -278,18 +280,18 @@ export function DateShiftDialog({
                 {plan.stranded.length > 0 && (
                   <div className="rounded-xl bg-planned-soft p-3 text-sm" role="alert">
                     <p className="font-medium">
-                      {pluralize(plan.stranded.length, "day")} now {plan.stranded.length === 1 ? "falls" : "fall"} after {stopName} ends
+                      {tr("units.days", { count: plan.stranded.length })} now {plan.stranded.length === 1 ? "falls" : "fall"} after {stopName} ends
                     </p>
                     <p className="mt-0.5 text-xs text-muted">{plan.stranded.map((d) => `${d.name} (${fmtShort(d.date)})`).join(", ")}. They keep their dates and stops, so move or delete them in the itinerary.</p>
                   </div>
                 )}
 
-                <section aria-label="Dates that change" data-testid="shift-preview">
-                  <h3 className="mb-1.5 text-sm font-medium">Dates that change</h3>
+                <section aria-label={tx("dateShift.datesThatChange")} data-testid="shift-preview">
+                  <h3 className="mb-1.5 text-sm font-medium">{tx("dateShift.datesThatChange")}</h3>
                   <ul className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface">
                     {plan.trip && (
                       <li className="flex flex-col gap-1 p-3 sm:flex-row sm:items-center sm:justify-between">
-                        <span className="text-sm font-medium">Trip: {data.trip.title}</span>
+                        <span className="text-sm font-medium">{tx("dateShift.tripNamed", { title: data.trip.title })}</span>
                         <Change before={fmtRange(plan.trip.start_before, plan.trip.end_before)} after={fmtRange(plan.trip.start_after, plan.trip.end_after)} />
                       </li>
                     )}
@@ -310,14 +312,14 @@ export function DateShiftDialog({
                         {c.days.length > 0 && (
                           <details className="group pl-6">
                             <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-                              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" /> {pluralize(c.days.length, "itinerary day")} with {pluralize(c.days.reduce((s, d) => s + d.stops, 0), "stop")}
+                              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" /> {tr("units.itineraryDays", { count: c.days.length })} with {tr("units.stops", { count: c.days.reduce((s, d) => s + d.stops, 0) })}
                             </summary>
                             <ul className="mt-1 flex flex-col gap-0.5 pl-5">
                               {c.days.map((d) => (
                                 <li key={d.id} className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
                                   <span className="min-w-0 truncate text-[13px]">
                                     {d.name}
-                                    {d.stops ? <span className="text-muted"> · {pluralize(d.stops, "stop")}</span> : null}
+                                    {d.stops ? <span className="text-muted"> · {tr("units.stops", { count: d.stops })}</span> : null}
                                   </span>
                                   <Change before={fmtShort(d.before)} after={fmtShort(d.after)} />
                                 </li>
@@ -330,7 +332,7 @@ export function DateShiftDialog({
                   </ul>
                 </section>
 
-                {plan.newDays > 0 && <p className="text-xs text-muted">The extra {pluralize(plan.newDays, "day")} in {anchor?.name} {plan.newDays === 1 ? "isn't" : "aren't"} added to the itinerary by itself. Use Generate days afterwards.</p>}
+                {plan.newDays > 0 && <p className="text-xs text-muted">The extra {tr("units.days", { count: plan.newDays })} {tx("places.duplicates.inCity", { city: anchor?.name ?? "" })} {plan.newDays === 1 ? "isn't" : "aren't"} added to the itinerary by itself. Use Generate days afterwards.</p>}
                 {(plan.skipped.visited.length > 0 || plan.skipped.undated.length > 0) && (
                   <p className="text-xs text-muted">
                     Staying as they are:{" "}

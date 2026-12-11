@@ -1,5 +1,6 @@
 "use client";
 
+import { tr } from "@/lib/i18n";
 const fontCache = new Map<string, string>();
 
 function toBase64(buffer: ArrayBuffer) {
@@ -119,12 +120,12 @@ export async function svgToPng(svgText: string, size: { width: number; height: n
     canvas.width = size.width;
     canvas.height = size.height;
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("This browser can't draw the image.");
+    if (!ctx) throw new Error(tr("video.cannotDrawImage"));
     ctx.drawImage(img, 0, 0, size.width, size.height);
     await new Promise((r) => requestAnimationFrame(r));
     ctx.clearRect(0, 0, size.width, size.height);
     ctx.drawImage(img, 0, 0, size.width, size.height);
-    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not create the image."))), "image/png"));
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr("video.imageCreateFailed")))), "image/png"));
   } finally {
     URL.revokeObjectURL(url);
   }

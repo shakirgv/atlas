@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Alert } from "@/lib/alerts";
 import type { NotifyType, Prefs } from "@/lib/prefs";
 
@@ -31,10 +32,10 @@ export function backupAlert(reminder: Prefs["backupReminder"], lastBackupAt: str
     id: "backup-due",
     level: "info",
     kind: "document",
-    title: days === null ? "You haven't made a backup yet" : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`,
-    detail: "A full backup keeps your data, photos and document files safe outside Atlas.",
+    title: days === null ? tr("settings.backup.headsUpNever") : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`,
+    detail: tr("settings.backup.headsUpBody"),
     href: "/settings/data#backup",
-    action: "Back up now",
+    action: tr("settings.backup.backUpNow"),
   };
 }
 

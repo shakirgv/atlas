@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { DatabaseZap } from "lucide-react";
 import type { ServerSupabase } from "@/lib/supabase/server";
 import { hasApiKey, loadAiSettings } from "@/lib/ai/settings";
@@ -29,10 +30,11 @@ async function timedStops(supabase: ServerSupabase, dates: string[]): Promise<Ti
 
 /** The Events list for /events, a trip's Events tab or a city page: syncs holidays, then loads events and what the panel needs. */
 export async function EventsSection({ supabase, userId, tripIds, cityId, tripId, initialDate = null }: Props) {
+  const t = await getTranslations();
   // Holidays come from Nager.Date (cached 30 days); a failure leaves the saved ones as they are.
   const syncs = await Promise.all(tripIds.map((id) => syncTripHolidays(supabase, userId, id).catch(() => ({ unsupported: [] as string[], unreachable: true }))));
   const [loaded, cities, ai] = await Promise.all([loadEvents(supabase, { tripIds }), loadTripCities(supabase), loadAiSettings(supabase).catch(() => null)]);
-  if (loaded.missing) return <EmptyState icon={DatabaseZap} title="One more SQL step" description={MIGRATION_031} />;
+  if (loaded.missing) return <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={MIGRATION_031} />;
   const trips = new Set(tripIds);
   const scoped = cities.filter((c) => trips.has(c.tripId));
   const cityCountry = cityId ? scoped.find((c) => c.id === cityId)?.countryCode : null;

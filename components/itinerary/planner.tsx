@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { EventsTodayLink, HolidayChip, type DayEvents } from "@/components/events/day-chips";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
@@ -14,6 +16,7 @@ import { cityStayPlace, fromMinutes, geoQueries, legendKinds, locateEntry, planD
 import { connectorFor, dayBar, dayHotel, dayIssues, dayLegs, estimateMinutes, legKey, legMode, type Connector, type Issue, type IssueFix, type Leg } from "@/lib/day-schedule";
 import { optimizeDay, sequentialTimes, type OptStop } from "@/lib/optimize";
 import { haversineKm } from "@/lib/utils";
+
 import { dayCost, foodPerDay, nightsBetween, sunTimes, walkLabel } from "@/lib/day-info";
 import { climateKey, weatherFromCode } from "@/lib/climate";
 import { FORECAST_LEAD_DAYS } from "@/lib/city-page";
@@ -24,7 +27,7 @@ import { useDayRoutes } from "@/hooks/use-day-routes";
 import { ITEM_KIND_META } from "@/lib/item-icons";
 import { fmtDate, fmtRange, todayIso } from "@/lib/dates";
 import { usePlanGeocode } from "@/hooks/use-plan-geocode";
-import { pluralize } from "@/lib/utils";
+
 import { setUrlParam, useOpenSections, useViewParam } from "@/hooks/use-open-sections";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
@@ -98,6 +101,7 @@ export function ItineraryPlanner({
   initialDayId: string | null;
   showTripName: boolean;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const router = useRouter();
   const [byDay, setByDay] = useState(() => group(days, items));
@@ -223,8 +227,8 @@ export function ItineraryPlanner({
       if (!res.ok) return void toast.error(res.error);
       showDay(dayId);
       retime([dayId]);
-      toast.success(`${place.name} added to Day ${day?.day_number ?? ""} at ${res.data.time}`, {
-        action: { label: "Undo", onClick: () => void deleteStop(res.data.id).then((u) => (u.ok ? toast.success("Undone") : toast.error(u.error))) },
+      toast.success(tx("itinerary.unscheduled.added", { place: place.name, day: day?.day_number ?? "", time: res.data.time }), {
+        action: { label: tx("common.undo"), onClick: () => void deleteStop(res.data.id).then((u) => (u.ok ? toast.success(tx("itinerary.optimize.undone")) : toast.error(u.error))) },
       });
     });
   };
@@ -352,7 +356,7 @@ export function ItineraryPlanner({
         });
         return next;
       });
-      void saveStops(patches).then((r) => (r.ok ? toast.success("Times updated") : toast.error(r.error)));
+      void saveStops(patches).then((r) => (r.ok ? toast.success(tx("itinerary.autoTime.updated")) : toast.error(r.error)));
     }, 0);
     return () => clearTimeout(t);
   }, [retimeDays, plans, locations, minutesFor]);
@@ -365,7 +369,7 @@ export function ItineraryPlanner({
       .filter((p) => !used.has(p.id) && (activeCity === "all" ? shown.has(p.city_id) || !shown.size : p.city_id === activeCity) && p.category !== "stay" && p.category !== "transport")
       .map((p) => ({ id: p.id, name: p.name, category: p.category, city_id: p.city_id, city_name: p.city_name, must_see: Boolean(p.must_see), visit_minutes: p.visit_minutes ?? null }));
   }, [byDay, places, visibleDays, activeCity]);
-  const dayOptions = useMemo(() => visibleDays.map((d) => ({ id: d.id, dayNumber: d.day_number, date: d.date, label: `Day ${d.day_number}` })), [visibleDays]);
+  const dayOptions = useMemo(() => visibleDays.map((d) => ({ id: d.id, dayNumber: d.day_number, date: d.date, label: tx("itinerary.day.number", { number: d.day_number }) })), [visibleDays]);
 
   // Day header info: weather (the forecast within 14 days, else the month's typical), daylight, cost, walking.
   const cityPoints = useMemo(() => cities.flatMap((c) => (c.lat != null && c.lng != null ? [{ lat: c.lat, lng: c.lng }] : [])), [cities]);
@@ -430,7 +434,7 @@ export function ItineraryPlanner({
     const h = selectedLegs?.hotel;
     const pts = [h?.start, h?.end].filter((p): p is LatLng => Boolean(p));
     const unique = pts.filter((p, i) => pts.findIndex((q) => haversineKm(p, q) < 0.03) === i && !markers.some((m) => haversineKm(p, m) < 0.03));
-    return unique.map((p, i) => ({ id: `hotel-${i}`, lat: p.lat, lng: p.lng, label: "Hotel", color: ITEM_KIND_META.checkin.color, badge: <Hotel /> }));
+    return unique.map((p, i) => ({ id: `hotel-${i}`, lat: p.lat, lng: p.lng, label: tx("itinerary.hotel"), color: ITEM_KIND_META.checkin.color, badge: <Hotel /> }));
   }, [selectedLegs, markers]);
   const selectedCity = cities.find((c) => c.id === selectedDay?.city_id);
 
@@ -522,19 +526,19 @@ export function ItineraryPlanner({
       if (!res.ok) return void toast.error(res.error);
       patchLocal(dayId, patches.map(({ id, ...patch }) => ({ id, patch: patch as Partial<PlanStop> })));
       setOptimizing(null);
-      toast.success("Day re-ordered", {
+      toast.success(tx("itinerary.optimize.applied"), {
         action: {
-          label: "Undo",
+          label: tx("common.undo"),
           onClick: () => {
             patchLocal(dayId, undo.map(({ id, ...patch }) => ({ id, patch: patch as Partial<PlanStop> })));
-            void saveStops(undo).then((u) => (u.ok ? toast.success("Undone") : toast.error(u.error)));
+            void saveStops(undo).then((u) => (u.ok ? toast.success(tx("itinerary.optimize.undone")) : toast.error(u.error)));
           },
         },
       });
     });
   };
 
-  const dayRefs = useMemo(() => days.map((d) => ({ id: d.id, label: `Day ${d.day_number}`, date: d.date })), [days]);
+  const dayRefs = useMemo(() => days.map((d) => ({ id: d.id, label: tx("itinerary.day.number", { number: d.day_number }), date: d.date })), [days]);
 
   const moveStop = (itemId: string, toDay: string) => {
     const from = Object.keys(byDay).find((k) => byDay[k]!.some((i) => i.id === itemId));
@@ -553,11 +557,11 @@ export function ItineraryPlanner({
         return;
       }
       retime([toDay, from]);
-      toast.success(`Moved to Day ${to?.day_number ?? ""}`, {
+      toast.success(tx("itinerary.stop.movedToDay", { number: to?.day_number ?? "" }), {
         action: {
-          label: "Undo",
+          label: tx("common.undo"),
           onClick: () => {
-            void reorderStops(byDay[from]!.map((i, idx) => ({ id: i.id, day_id: from, order_index: idx }))).then((r) => (r.ok ? toast.success("Undone") : toast.error(r.error)));
+            void reorderStops(byDay[from]!.map((i, idx) => ({ id: i.id, day_id: from, order_index: idx }))).then((r) => (r.ok ? toast.success(tx("itinerary.optimize.undone")) : toast.error(r.error)));
           },
         },
       });
@@ -582,7 +586,7 @@ export function ItineraryPlanner({
         return;
       }
       toast.success(`${entry.title} · ${startTime}`, {
-        action: { label: "Undo", onClick: () => void saveStops(undo).then((u) => (u.ok ? toast.success("Undone") : toast.error(u.error))) },
+        action: { label: tx("common.undo"), onClick: () => void saveStops(undo).then((u) => (u.ok ? toast.success(tx("itinerary.optimize.undone")) : toast.error(u.error))) },
       });
     });
   };
@@ -591,7 +595,7 @@ export function ItineraryPlanner({
     start(async () => {
       const res = await updateDay(d.id, { auto_time: !d.auto_time });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(d.auto_time ? "Auto-time off: times stay as you set them" : "Auto-time on: times follow the order");
+      toast.success(d.auto_time ? tx("itinerary.autoTime.turnedOff") : tx("itinerary.autoTime.turnedOn"));
       router.refresh();
     });
 
@@ -647,8 +651,8 @@ export function ItineraryPlanner({
   if (!countries.length) {
     return (
       <PageTransition>
-        <PageHeader eyebrow="Plan" title="Itinerary" />
-        <EmptyState icon={Flag} title="Add a country to start planning" description="Each country gets its own day-by-day plan." action={<Button onClick={() => ws.openQuickAdd("country")}><Plus /> Add countries</Button>} />
+        <PageHeader eyebrow={tx("nav.groupPlan")} title={tx("common.itinerary")} />
+        <EmptyState icon={Flag} title={tx("itinerary.emptyTitle")} description={tx("itinerary.emptyDescription")} action={<Button onClick={() => ws.openQuickAdd("country")}><Plus /> {tx("common.addCountries")}</Button>} />
       </PageTransition>
     );
   }
@@ -683,15 +687,15 @@ export function ItineraryPlanner({
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Plan"
-        title="Itinerary"
-        description={country ? `${country.flag} ${country.name} · ${fmtRange(country.arrive_date, country.depart_date)} · ${pluralize(visibleDays.length, "itinerary day")}` : undefined}
+        eyebrow={tx("nav.groupPlan")}
+        title={tx("common.itinerary")}
+        description={country ? `${country.flag} ${country.name} · ${fmtRange(country.arrive_date, country.depart_date)} · ${tr("units.itineraryDays", { count: visibleDays.length })}` : undefined}
         actions={
           <>
             <CountryPicker countries={countries} value={country?.id ?? null} showTripName={showTripName} onChange={(id) => router.push(embedded ? `/trips/${embedded.tripId}?tab=itinerary&country=${id}` : `/itinerary?country=${id}`)} />
             {country && days.length > 0 && (
               <Button variant="secondary" size="icon" asChild>
-                <Link href={`/itinerary/print?country=${country.id}${activeCity !== "all" ? `&city=${activeCity}&scope=city` : ""}`} aria-label="Print or save as PDF" title="Print or save as PDF">
+                <Link href={`/itinerary/print?country=${country.id}${activeCity !== "all" ? `&city=${activeCity}&scope=city` : ""}`} aria-label={tx("itinerary.printOrPdf")} title={tx("itinerary.printOrPdf")}>
                   <Printer />
                 </Link>
               </Button>
@@ -703,14 +707,14 @@ export function ItineraryPlanner({
       {country && !days.length ? (
         <EmptyState
           icon={CalendarDays}
-          title={`Plan ${country.name} day by day`}
-          description={country.arrive_date && country.depart_date ? `Generate one day for each date from ${fmtDate(country.arrive_date)} to ${fmtDate(country.depart_date)}.` : "Set the country dates to get one day per date — or create a few blank days now."}
+          title={tx("itinerary.planCountry", { country: country.name })}
+          description={country.arrive_date && country.depart_date ? tx("itinerary.generateHint", { from: fmtDate(country.arrive_date), to: fmtDate(country.depart_date) }) : tx("itinerary.noDatesHint")}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <GenerateDaysButton country={country} />
               {!country.arrive_date && (
                 <Button variant="secondary" asChild>
-                  <Link href={`/countries/${country.id}?edit=1`}>Set dates</Link>
+                  <Link href={`/countries/${country.id}?edit=1`}>{tx("common.setDates")}</Link>
                 </Button>
               )}
             </div>
@@ -722,8 +726,8 @@ export function ItineraryPlanner({
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <JumpToDay days={days} cityName={cityName} selected={selected} onJump={goToDay} />
               {cities.length > 0 && (
-                <NativeSelect value={activeCity} onChange={(e) => changeCity(e.target.value)} aria-label="City" className="w-44">
-                  <option value="all">All cities</option>
+                <NativeSelect value={activeCity} onChange={(e) => changeCity(e.target.value)} aria-label={tx("common.city")} className="w-44">
+                  <option value="all">{tx("common.allCities")}</option>
                   {cities.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -736,9 +740,9 @@ export function ItineraryPlanner({
                 value={view}
                 onChange={setView}
                 options={[
-                  { value: "detailed", label: "Detailed", icon: <Rows3 /> },
-                  { value: "compact", label: "Compact", icon: <List /> },
-                  { value: "calendar", label: "Calendar", icon: <CalendarRange /> },
+                  { value: "detailed", label: tx("itinerary.detailed"), icon: <Rows3 /> },
+                  { value: "compact", label: tx("itinerary.compact"), icon: <List /> },
+                  { value: "calendar", label: tx("itinerary.calendar"), icon: <CalendarRange /> },
                 ]}
               />
             </div>
@@ -807,10 +811,10 @@ export function ItineraryPlanner({
                           menuExtra={
                             <>
                               <DropdownMenuItem onSelect={() => openOptimize(d.id)} disabled={(plans.get(d.id)?.length ?? 0) < 2}>
-                                <ArrowUpDown /> Optimize order
+                                <ArrowUpDown /> {tx("itinerary.optimize.menu")}
                               </DropdownMenuItem>
                               <DropdownMenuItem onSelect={() => toggleAutoTime(d)} aria-checked={Boolean(d.auto_time)} role="menuitemcheckbox">
-                                <CalendarClock /> {d.auto_time ? "Auto-time: on" : "Auto-time: off"}
+                                <CalendarClock /> {d.auto_time ? tx("itinerary.autoTime.on") : tx("itinerary.autoTime.off")}
                               </DropdownMenuItem>
                             </>
                           }
@@ -828,9 +832,9 @@ export function ItineraryPlanner({
                 <EmptyState
                   compact
                   icon={CalendarDays}
-                  title={`No days in ${cities.find((c) => c.id === activeCity)?.name} yet`}
-                  description="Open a day and choose this city to see it here."
-                  action={<Button variant="secondary" onClick={() => changeCity("all")}>Show all days</Button>}
+                  title={tx("itinerary.noDaysInCity", { city: cities.find((c) => c.id === activeCity)?.name ?? "" })}
+                  description={tx("itinerary.noDaysInCityHint")}
+                  action={<Button variant="secondary" onClick={() => changeCity("all")}>{tx("itinerary.showAllDays")}</Button>}
                 />
               </div>
             )}
@@ -853,8 +857,8 @@ export function ItineraryPlanner({
               value={panel}
               onChange={setPanel}
               options={[
-                { value: "map", label: "Map", icon: <MapPinned /> },
-                { value: "unscheduled", label: `Unscheduled (${unscheduled.length})`, icon: <List /> },
+                { value: "map", label: tx("itinerary.panel.map"), icon: <MapPinned /> },
+                { value: "unscheduled", label: tx("itinerary.panel.unscheduled", { count: unscheduled.length }), icon: <List /> },
               ]}
             />
             {panel === "unscheduled" ? (
@@ -866,15 +870,15 @@ export function ItineraryPlanner({
               <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <div className="min-w-0">
                   <p className="eyebrow truncate">
-                    Day map
+                    {tx("itinerary.dayMap")}
                     {selectedDay ? ` · ${[selectedDay.date ? fmtDate(selectedDay.date, "EEE dd MMM") : null, travelFor(selectedDay)?.label ?? selectedCity?.name].filter(Boolean).join(" · ")}` : ""}
                   </p>
                   <p className="truncate font-display text-lg font-semibold">
-                    {selectedDay ? `Day ${selectedDay.day_number}${selectedDay.title ? ` · ${selectedDay.title}` : ""}` : "Select a day"}
+                    {selectedDay ? `Day ${selectedDay.day_number}${selectedDay.title ? ` · ${selectedDay.title}` : ""}` : tx("itinerary.selectDay")}
                   </p>
                   {selectedDay && (
                     <p className="text-xs tabular-nums text-muted" data-testid="map-count">
-                      {pluralize(selectedEntries.length, "stop")} · {markers.length} on map
+                      {tr("units.stops", { count: selectedEntries.length })} · {markers.length} on map
                     </p>
                   )}
                 </div>
@@ -889,10 +893,10 @@ export function ItineraryPlanner({
                 onMarkerClick={onMarkerClick}
                 focus={focus}
                 fitKey={`${selected}-${markers.map((m) => m.id).join(",")}`}
-                emptyLabel={selectedCity ? `Link stops to places in ${selectedCity.name} to map this day` : "Link stops to places with coordinates to see them here"}
+                emptyLabel={selectedCity ? tx("itinerary.linkStopsCity", { city: selectedCity.name }) : tx("itinerary.linkStops")}
               />
               {legend.length > 0 && (
-                <ul className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-4 py-2.5 text-xs text-muted" aria-label="Map legend">
+                <ul className="flex flex-wrap gap-x-3 gap-y-1 border-t border-border px-4 py-2.5 text-xs text-muted" aria-label={tx("itinerary.mapLegend")}>
                   {legend.map((l) => (
                     <li key={l.kind} className="inline-flex items-center gap-1.5">
                       <span className="size-2.5 rounded-full" style={{ background: l.color }} aria-hidden />

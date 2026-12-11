@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { PartyPopper } from "lucide-react";
 import { HOLIDAY_TIP } from "@/lib/events/model";
@@ -17,10 +18,11 @@ export function HolidayChip({ names }: { names: string[] }) {
 
 /** "Events today (N)": opens the trip's Events tab on that date. */
 export function EventsTodayLink({ tripId, date, count }: { tripId: string; date: string; count: number }) {
+  const t = useTranslations();
   if (!count) return null;
   return (
     <Link href={`/trips/${tripId}?tab=events&date=${date}`} className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-dream-soft px-2.5 py-1 text-xs font-medium text-ink hover:bg-dream-soft/70">
-      <PartyPopper className="size-3.5" /> Events today ({count})
+      <PartyPopper className="size-3.5" /> {t("events.eventsToday", { count })}
     </Link>
   );
 }

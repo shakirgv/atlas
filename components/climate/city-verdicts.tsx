@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { CloudOff, CloudRain, CloudSun, Sunrise, Thermometer } from "lucide-react";
 import { CLIMATE_LABEL, climateForStay, climateKey, verdictForStay, verdictReason, type ClimateStop } from "@/lib/climate";
 import { daylight, formatDuration, midStay } from "@/lib/daylight";
@@ -10,6 +11,7 @@ import { fmtTemp } from "@/lib/format";
 
 /** Sunrise to sunset on the middle day of the stay, in the city's own time when its zone is known. */
 function DaylightLine({ stop }: { stop: ClimateStop }) {
+  const t = useTranslations();
   const day = midStay(stop.arrive, stop.depart);
   if (!day) return null;
   const d = daylight(stop.lat, stop.lng, day);
@@ -17,7 +19,7 @@ function DaylightLine({ stop }: { stop: ClimateStop }) {
   return (
     <span className="inline-flex items-center gap-1">
       <Sunrise className="size-3.5 text-muted" />
-      {d.minutes === 0 ? "Polar night" : d.minutes === 1440 ? "Midnight sun" : `${formatDuration(d.minutes)} daylight`}
+      {d.minutes === 0 ? t("climate.polarNight") : d.minutes === 1440 ? t("climate.midnightSun") : t("climate.daylight", { duration: formatDuration(d.minutes) })}
       {times && <span className="text-muted">({times})</span>}
     </span>
   );
@@ -25,12 +27,13 @@ function DaylightLine({ stop }: { stop: ClimateStop }) {
 
 /** Country overview: typical numbers per city for its stay dates, with the verdict as a badge next to them. */
 export function CityVerdicts({ stops }: { stops: ClimateStop[] }) {
+  const t = useTranslations();
   const { data, loading, failed } = useClimate(stops);
   if (!stops.length) return null;
   return (
-    <section className="card p-5" aria-label="Climate on your dates">
+    <section className="card p-5" aria-label={t("climate.onYourDates")}>
       <h2 className="flex items-center gap-2 text-xl font-semibold">
-        <CloudSun className="size-5 text-accent" /> Climate on your dates
+        <CloudSun className="size-5 text-accent" /> {t("climate.onYourDates")}
       </h2>
       <p className="mb-3 mt-0.5 text-xs text-muted">{CLIMATE_LABEL}</p>
       {loading ? (
@@ -49,7 +52,7 @@ export function CityVerdicts({ stops }: { stops: ClimateStop[] }) {
                     <VerdictChip verdict={v.verdict} size="sm" title={verdictReason(v.month)} />
                   ) : (
                     <span className="flex shrink-0 items-center gap-1 text-xs text-muted">
-                      <CloudOff className="size-3.5" /> {failed ? "Unavailable" : "No dates"}
+                      <CloudOff className="size-3.5" /> {failed ? t("climate.unavailable") : t("climate.noDates")}
                     </span>
                   )}
                 </div>

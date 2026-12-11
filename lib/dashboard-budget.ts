@@ -1,14 +1,15 @@
+import { tr } from "@/lib/i18n";
 import type { BudgetSummary } from "@/lib/budget";
 import { EXPENSE_CATEGORY_META } from "@/lib/money";
 import type { Expense, ExpenseCategory } from "@/lib/types";
 
 /** The ten expense categories folded into five for the dashboard's bar, in a fixed order. */
 const GROUPS: { key: string; label: string; color: string; categories: ExpenseCategory[] }[] = [
-  { key: "transport", label: "Transport", color: EXPENSE_CATEGORY_META.transport.color, categories: ["flights", "transport"] },
-  { key: "accommodation", label: "Accommodation", color: EXPENSE_CATEGORY_META.accommodation.color, categories: ["accommodation"] },
-  { key: "food", label: "Food", color: EXPENSE_CATEGORY_META.food.color, categories: ["food"] },
-  { key: "activities", label: "Activities", color: EXPENSE_CATEGORY_META.activities.color, categories: ["activities"] },
-  { key: "other", label: "Other", color: EXPENSE_CATEGORY_META.other.color, categories: ["shopping", "visa", "insurance", "fees", "other"] },
+  { key: "transport", get label() { return tr("enums.placeCategory.transport"); }, color: EXPENSE_CATEGORY_META.transport.color, categories: ["flights", "transport"] },
+  { key: "accommodation", get label() { return tr("enums.expenseCategory.accommodation"); }, color: EXPENSE_CATEGORY_META.accommodation.color, categories: ["accommodation"] },
+  { key: "food", get label() { return tr("enums.placeCategory.food"); }, color: EXPENSE_CATEGORY_META.food.color, categories: ["food"] },
+  { key: "activities", get label() { return tr("enums.expenseCategory.activities"); }, color: EXPENSE_CATEGORY_META.activities.color, categories: ["activities"] },
+  { key: "other", get label() { return tr("budget.scopes.other"); }, color: EXPENSE_CATEGORY_META.other.color, categories: ["shopping", "visa", "insurance", "fees", "other"] },
 ];
 
 export type CategoryGroup = { key: string; label: string; color: string; planned: number; actual: number };

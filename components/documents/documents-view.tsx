@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Archive, CircleCheck, CircleDashed, Download, ExternalLink, FileText, HardDriveDownload, History, Loader2, Lock, MoreHorizontal, Paperclip, Pencil, Plus, RefreshCw, Search, ShieldCheck, Siren, Stamp, Trash2, TriangleAlert, Upload, WifiOff } from "lucide-react";
@@ -13,7 +15,7 @@ import { VaultGate } from "@/components/vault/pin-pad";
 import { DOCUMENT_TYPES, normalizeDocumentType, type DocumentRow, type DocumentType } from "@/lib/types";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
 import { fmtDate, fmtRange } from "@/lib/dates";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { useSectionParam } from "@/components/common/embedded";
@@ -37,7 +39,7 @@ import { WatermarkDialog } from "./watermark-dialog";
 
 function fmtSize(n: number | null) {
   if (!n) return "";
-  return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`;
+  return n > 1024 * 1024 ? tr("units.megabytes", { value: (n / 1024 / 1024).toFixed(1) }) : tr("units.kilobytes", { value: Math.ceil(n / 1024) });
 }
 
 /** A document's file in a dialog: image or PDF inline, else a download. Also opened from a booking's attachments. */
@@ -55,6 +57,7 @@ export function DocumentPreview({
   versions?: DocumentRow[];
   onOpenVersion?: (id: string) => void;
 }) {
+  const t = useTranslations();
   const [state, setState] = useState<{ url: string; mime: string | null } | null>(null);
   const [error, setError] = useState<string | null>(null);
   // The server has the last word: after a timeout this page still thinks it's open until a link is refused.
@@ -102,20 +105,20 @@ export function DocumentPreview({
         doc.file_path && !locked ? (
           <>
             <Button variant="ghost" onClick={() => setTool("offline")}>
-              <HardDriveDownload /> Save offline
+              <HardDriveDownload /> {t("documents.offline.save")}
             </Button>
             <Button variant="ghost" onClick={() => setTool("watermark")}>
-              <Stamp /> Watermarked copy
+              <Stamp /> {t("documents.watermark.action")}
             </Button>
             {state && (
               <Button variant="secondary" asChild>
                 <a href={state.url} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink /> Open in new tab
+                  <ExternalLink /> {t("documents.openNewTab")}
                 </a>
               </Button>
             )}
             <Button onClick={download} disabled={downloading}>
-              {downloading ? <Loader2 className="animate-spin" /> : <Download />} Download
+              {downloading ? <Loader2 className="animate-spin" /> : <Download />} {t("common.download")}
             </Button>
           </>
         ) : undefined
@@ -127,7 +130,7 @@ export function DocumentPreview({
         ) : !doc.file_path ? (
           <div className="flex flex-col items-center gap-2 rounded-xl bg-surface-2 px-6 py-12 text-center text-sm text-muted">
             <Paperclip className="size-6 text-accent" />
-            No file attached. Edit the document to upload one.
+            {t("documents.noFileAttached")}
           </div>
         ) : error ? (
           <p className="rounded-xl bg-danger-soft p-4 text-sm text-danger">{error}</p>
@@ -151,7 +154,7 @@ export function DocumentPreview({
             <Archive className="size-4 shrink-0" /> Archived: replaced by a newer version on {fmtDate(doc.archived_at)}.
             {doc.replaced_by && onOpenVersion && (
               <Button variant="link" size="sm" onClick={() => onOpenVersion(doc.replaced_by!)}>
-                Open the current version
+                {t("documents.replace.openCurrent")}
               </Button>
             )}
           </p>
@@ -159,14 +162,14 @@ export function DocumentPreview({
         {versions.length > 0 && (
           <section aria-label="Versions" className="mt-4">
             <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-              <History className="size-4 text-accent" /> Earlier versions
+              <History className="size-4 text-accent" /> {t("documents.replace.versions")}
             </h3>
             <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
               {versions.map((v) => (
                 <li key={v.id}>
                   <button type="button" onClick={() => onOpenVersion?.(v.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-ink/5">
                     <span className="truncate">{v.title}</span>
-                    <span className="shrink-0 text-xs text-muted">{v.archived_at ? `Replaced ${fmtDate(v.archived_at)}` : ""}</span>
+                    <span className="shrink-0 text-xs text-muted">{v.archived_at ? t("documents.replace.replacedOn", { date: fmtDate(v.archived_at) }) : ""}</span>
                   </button>
                 </li>
               ))}
@@ -174,7 +177,7 @@ export function DocumentPreview({
           </section>
         )}
         {!locked && <DocumentHistory docId={doc.id} />}
-        {!locked && <p className="mt-3 text-xs text-muted">Links expire after 5 minutes for privacy.</p>}
+        {!locked && <p className="mt-3 text-xs text-muted">{t("documents.linksExpire")}</p>}
       </div>
       {tool === "watermark" && <WatermarkDialog doc={doc} onOpenChange={(o) => !o && setTool(null)} onLocked={() => (setTool(null), setRefused(true))} />}
       {tool === "offline" && <OfflineCopyDialog doc={doc} onOpenChange={(o) => !o && setTool(null)} onLocked={() => (setTool(null), setRefused(true))} />}
@@ -202,15 +205,15 @@ type CountryLite = { id: string; name: string; flag: string; tripId: string };
 
 const ALL = "all";
 const GROUPS: { value: DocGroupBy; label: string }[] = [
-  { value: "type", label: "Group by type" },
-  { value: "trip", label: "Group by trip" },
-  { value: "country", label: "Group by country" },
+  { value: "type", get label() { return tr("documents.list.groupByType"); } },
+  { value: "trip", get label() { return tr("documents.list.groupByTrip"); } },
+  { value: "country", get label() { return tr("documents.list.groupByCountry"); } },
 ];
 const EXPIRY: { value: ExpiryFilter; label: string }[] = [
-  { value: "all", label: "Any expiry" },
-  { value: "expired", label: "Expired" },
-  { value: "soon", label: "Expires within 90 days" },
-  { value: "valid", label: "Valid for 90+ days" },
+  { value: "all", get label() { return tr("documents.list.anyExpiry"); } },
+  { value: "expired", get label() { return tr("documents.list.expired"); } },
+  { value: "soon", get label() { return tr("documents.list.expiresSoon"); } },
+  { value: "valid", get label() { return tr("documents.list.validLong"); } },
 ];
 const VALIDITY_TONE: Record<Validity["level"], string> = {
   good: "bg-visited-soft text-ink",
@@ -252,6 +255,7 @@ export function DocumentsView({
   showTrip: boolean;
   today: string;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const router = useRouter();
   const pathname = usePathname();
@@ -295,21 +299,21 @@ export function DocumentsView({
   };
 
   const typesPresent = DOCUMENT_TYPES.filter((t) => live.some((d) => normalizeDocumentType(d.type) === t));
-  const typeOptions = [{ value: ALL, label: "All types" }, ...typesPresent.map((t) => ({ value: t, label: typeLabel(t) }))];
-  const tripOptions = [{ value: ALL, label: "All trips" }, ...trips.map((t) => ({ value: t.id, label: t.dream ? `${t.title} (dream)` : t.title }))];
+  const typeOptions = [{ value: ALL, label: tx("documents.list.allTypes") }, ...typesPresent.map((t) => ({ value: t, label: typeLabel(t) }))];
+  const tripOptions = [{ value: ALL, label: tx("documents.list.allTrips") }, ...trips.map((t) => ({ value: t.id, label: t.dream ? tx("documents.list.dreamTrip", { title: t.title }) : t.title }))];
   const countryOptions = [
-    { value: ALL, label: "All countries" },
+    { value: ALL, label: tx("documents.list.allCountries") },
     ...countries.filter((c) => filters.tripId === ALL || c.tripId === filters.tripId).map((c) => ({ value: c.id, label: c.name, prefix: c.flag })),
   ];
   const filtering = JSON.stringify(filters) !== JSON.stringify({ ...NO_FILTERS, archived: filters.archived });
 
   const remove = async (d: DocumentRow) => {
     if (isDocumentLocked(d, vault)) return setOpen(d.id);
-    if (!(await confirm({ title: `Delete “${d.title}”?`, description: "The file is removed from storage too.", confirmLabel: "Delete document" }))) return;
+    if (!(await confirm({ title: tx("documents.deleteTitle", { title: d.title }), description: tx("documents.deleteBody"), confirmLabel: tx("documents.deleteAction") }))) return;
     start(async () => {
       const res = await deleteDocument(d.id);
       if (!res.ok) toast.error(res.error);
-      else toast.success("Document deleted");
+      else toast.success(tx("documents.deleted"));
     });
   };
 
@@ -338,25 +342,25 @@ export function DocumentsView({
   return (
     <PageTransition className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Track"
-        title="Documents"
-        description={live.length ? `${pluralize(live.length, "document")}${expiring ? ` · ${expiring} expiring soon` : ""} · private, opened by 5-minute links` : "Passport, visas, tickets and insurance — private and always at hand."}
+        eyebrow={tx("nav.groupTrack")}
+        title={tx("documents.emergency.documents")}
+        description={live.length ? `${tr("units.documents", { count: live.length })}${expiring ? ` · ${expiring} expiring soon` : ""} · private, opened by 5-minute links` : tx("documents.subtitle")}
         actions={
           <>
             <Button variant="secondary" onClick={() => setEmergency(true)}>
-              <Siren /> Emergency access
+              <Siren /> {tx("documents.emergency.open")}
             </Button>
             <Button onClick={() => ws.openQuickAdd("document")}>
-              <Plus /> Upload document
+              <Plus /> {tx("documents.uploadDocument")}
             </Button>
           </>
         }
       />
       <WarningBanners warnings={warnings} />
       <Tabs defaultValue={initialTab} onValueChange={changeTab}>
-        <TabsList aria-label="Documents sections">
+        <TabsList aria-label={tx("documents.sections")}>
           <TabsTrigger value="documents">
-            <FileText /> All documents
+            <FileText /> {tx("documents.allDocuments")}
           </TabsTrigger>
           <TabsTrigger value="entry">
             <ShieldCheck /> Visas &amp; entry
@@ -368,22 +372,22 @@ export function DocumentsView({
         </TabsContent>
         <TabsContent value="documents" className="flex flex-col gap-6">
           {!documents.length ? (
-            <EmptyState icon={FileText} title="No documents yet" description="Upload your passport first — Atlas checks it stays valid 6 months after each trip." action={<Button onClick={() => ws.openQuickAdd("document")}><Plus /> Upload your passport</Button>} />
+            <EmptyState icon={FileText} title={tx("documents.emptyTitle")} description={tx("documents.emptyDescription")} action={<Button onClick={() => ws.openQuickAdd("document")}><Plus /> {tx("documents.emptyAction")}</Button>} />
           ) : (
             <>
               <div className="flex flex-col gap-3">
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                   <label className="relative sm:col-span-2 lg:col-span-1 xl:col-span-2">
                     <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-                    <Input value={filters.query} onChange={(e) => set("query", e.target.value)} placeholder="Search title or reference no." aria-label="Search documents" className="pl-9" />
+                    <Input value={filters.query} onChange={(e) => set("query", e.target.value)} placeholder={tx("documents.list.searchPlaceholder")} aria-label={tx("documents.list.searchLabel")} className="pl-9" />
                   </label>
-                  <Combobox value={groupBy} onChange={(v) => setGroupBy(v as DocGroupBy)} options={GROUPS} placeholder="Group by" searchPlaceholder="Group by" emptyText="No such grouping" aria-label="Group by" />
-                  <Combobox value={filters.type} onChange={(v) => set("type", v as DocFilters["type"])} options={typeOptions} placeholder="All types" searchPlaceholder="Search types" emptyText="No such type" aria-label="Type" />
-                  <Combobox value={filters.tripId} onChange={(v) => setFilters((f) => ({ ...f, tripId: v, countryId: ALL }))} options={tripOptions} placeholder="All trips" searchPlaceholder="Search trips" emptyText="No such trip" aria-label="Trip" />
-                  <Combobox value={filters.countryId} onChange={(v) => set("countryId", v)} options={countryOptions} placeholder="All countries" searchPlaceholder="Search countries" emptyText="No such country" aria-label="Country" />
+                  <Combobox value={groupBy} onChange={(v) => setGroupBy(v as DocGroupBy)} options={GROUPS} placeholder={tx("documents.list.groupBy")} searchPlaceholder={tx("documents.list.groupBy")} emptyText={tx("documents.list.noSuchGrouping")} aria-label={tx("documents.list.groupBy")} />
+                  <Combobox value={filters.type} onChange={(v) => set("type", v as DocFilters["type"])} options={typeOptions} placeholder={tx("documents.list.allTypes")} searchPlaceholder={tx("documents.form.searchTypes")} emptyText={tx("documents.form.noSuchType")} aria-label={tx("common.type")} />
+                  <Combobox value={filters.tripId} onChange={(v) => setFilters((f) => ({ ...f, tripId: v, countryId: ALL }))} options={tripOptions} placeholder={tx("documents.list.allTrips")} searchPlaceholder={tx("documents.form.searchTrips")} emptyText={tx("documents.form.noSuchTrip")} aria-label={tx("documents.form.trip")} />
+                  <Combobox value={filters.countryId} onChange={(v) => set("countryId", v)} options={countryOptions} placeholder={tx("documents.list.allCountries")} searchPlaceholder={tx("documents.form.searchCountries")} emptyText={tx("documents.form.noSuchCountry")} aria-label={tx("documents.form.country")} />
                 </div>
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-                  <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0" role="group" aria-label="Filter by expiry">
+                  <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0" role="group" aria-label={tx("documents.list.expiryFilter")}>
                     {EXPIRY.map((e) => (
                       <FilterChip key={e.value} active={filters.expiry === e.value} onClick={() => set("expiry", e.value)}>
                         {e.label}
@@ -391,16 +395,16 @@ export function DocumentsView({
                     ))}
                   </div>
                   <label className="flex items-center gap-2">
-                    <Switch checked={filters.sensitiveOnly} onCheckedChange={(v) => set("sensitiveOnly", v)} aria-label="Sensitive only" /> Sensitive only
+                    <Switch checked={filters.sensitiveOnly} onCheckedChange={(v) => set("sensitiveOnly", v)} aria-label={tx("documents.list.sensitiveOnly")} /> {tx("documents.list.sensitiveOnly")}
                   </label>
                   {archivedCount > 0 && (
                     <label className="flex items-center gap-2">
-                      <Switch checked={filters.archived} onCheckedChange={(v) => set("archived", v)} aria-label="Archived" /> Archived <span className="num text-xs opacity-60">{archivedCount}</span>
+                      <Switch checked={filters.archived} onCheckedChange={(v) => set("archived", v)} aria-label={tx("documents.list.archived")} /> {tx("documents.list.archived")} <span className="num text-xs opacity-60">{archivedCount}</span>
                     </label>
                   )}
                   {filtering && (
                     <Button variant="link" size="sm" onClick={() => setFilters({ ...NO_FILTERS, archived: filters.archived })}>
-                      Clear filters
+                      {tx("documents.list.clearFilters")}
                     </Button>
                   )}
                 </div>
@@ -413,7 +417,7 @@ export function DocumentsView({
                     <TripSlotsSection key={t.tripId} trip={t} onOpen={setOpen} onUpload={setUploading}>
                       {others.length > 0 && (
                         <>
-                          <h3 className="mt-2 text-sm font-semibold text-muted">Other documents for this trip</h3>
+                          <h3 className="mt-2 text-sm font-semibold text-muted">{tx("documents.list.otherForTrip")}</h3>
                           <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{others.map((d) => <StaggerItem key={d.id}>{card(d)}</StaggerItem>)}</Stagger>
                         </>
                       )}
@@ -434,7 +438,7 @@ export function DocumentsView({
                     );
                   })}
                 {!groups.length && !slotTrips.length && (
-                  <p className="rounded-2xl bg-surface-2 p-6 text-center text-sm text-muted">{filters.archived ? "No archived documents match." : "No documents match these filters."}</p>
+                  <p className="rounded-2xl bg-surface-2 p-6 text-center text-sm text-muted">{filters.archived ? tx("documents.list.noArchivedMatch") : tx("documents.list.noMatch")}</p>
                 )}
               </div>
             </>
@@ -452,6 +456,7 @@ export function DocumentsView({
 }
 
 function TripSlotsSection({ trip, onOpen, onUpload, children }: { trip: TripSlots; onOpen: (id: string) => void; onUpload: (p: DocumentPreset) => void; children?: React.ReactNode }) {
+  const t = useTranslations();
   const ready = trip.slots.filter((s) => s.done).length;
   return (
     <section aria-label={trip.title} className="flex flex-col gap-3">
@@ -464,7 +469,7 @@ function TripSlotsSection({ trip, onOpen, onUpload, children }: { trip: TripSlot
           const m = DOCUMENT_TYPE_META[s.type] ?? DOCUMENT_TYPE_META.other;
           return (
             <li key={s.key} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-              {s.done ? <CircleCheck className="size-4 shrink-0 text-visited" aria-label="Ready" /> : <CircleDashed className="size-4 shrink-0 text-muted" aria-label="Missing" />}
+              {s.done ? <CircleCheck className="size-4 shrink-0 text-visited" aria-label={t("documents.list.slotReady")} /> : <CircleDashed className="size-4 shrink-0 text-muted" aria-label={t("documents.list.slotMissing")} />}
               <m.icon className="size-4 shrink-0 text-accent" />
               <span className="min-w-0 flex-1">
                 <span className="font-medium">{s.label}</span>
@@ -481,7 +486,7 @@ function TripSlotsSection({ trip, onOpen, onUpload, children }: { trip: TripSlot
                 </Button>
               ) : (
                 <Button variant="soft" size="sm" onClick={() => onUpload({ type: s.type, title: s.label, tripId: trip.tripId, tripCountryId: s.country?.id })}>
-                  <Upload /> Upload
+                  <Upload /> {t("documents.list.upload")}
                 </Button>
               )}
             </li>
@@ -520,15 +525,16 @@ function DocumentCard({
   offline: boolean;
   onSaveOffline: () => void;
 }) {
+  const tx = useTranslations();
   const m = DOCUMENT_TYPE_META[normalizeDocumentType(d.type)];
   const docLocked = isDocumentLocked(d, vault);
   const validity = documentValidity(d, today);
   const tripChips = (link?.tripIds ?? []).map((id) => trips.find((t) => t.id === id)).filter((t): t is TripLite => Boolean(t));
   const bookings = link?.bookingIds.length ?? 0;
-  const facts = [d.file_path ? fmtSize(d.size_bytes) || "File" : "No file", d.page_count ? pluralize(d.page_count, "page") : null, bookings ? `Used by ${pluralize(bookings, "booking")}` : null].filter(Boolean).join(" · ");
+  const facts = [d.file_path ? fmtSize(d.size_bytes) || "File" : "No file", d.page_count ? tr("units.pages", { count: d.page_count }) : null, bookings ? `Used by ${tr("units.bookings", { count: bookings })}` : null].filter(Boolean).join(" · ");
   return (
     <div className={cn("card card-hover relative flex h-full flex-col gap-3 p-5", validity.level === "danger" && !d.archived_at && "border-danger/40", validity.level === "warning" && !d.archived_at && "border-planned/50", d.archived_at && "opacity-80")}>
-      <button type="button" onClick={onOpen} className="absolute inset-0 rounded-[16px]" aria-label={`Open ${d.title}`} />
+      <button type="button" onClick={onOpen} className="absolute inset-0 rounded-[16px]" aria-label={tx("common.openNamed", { name: d.title })} />
       <div className="flex items-start gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft">
           <m.icon className="size-6 text-accent" />
@@ -539,33 +545,33 @@ function DocumentCard({
             {docLocked && (
               <>
                 <Lock className="size-3.5 shrink-0 text-accent" />
-                <span className="sr-only">Locked</span>
+                <span className="sr-only">{tx("documents.locked")}</span>
               </>
             )}
           </h3>
           <p className="truncate text-xs text-muted">{[d.reference_no, country ? `${country.flag} ${country.name}` : null].filter(Boolean).join(" · ") || m.label}</p>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger className="relative z-10 grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Document actions">
+          <DropdownMenuTrigger className="relative z-10 grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={tx("documents.actions")}>
             <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem onSelect={() => (docLocked ? onOpen() : onEdit())}>
-              {docLocked ? <Lock /> : <Pencil />} {docLocked ? "Unlock to edit" : "Edit / replace file"}
+              {docLocked ? <Lock /> : <Pencil />} {docLocked ? tx("documents.unlockToEdit") : tx("documents.editReplace")}
             </DropdownMenuItem>
             {!d.archived_at && (
               <DropdownMenuItem onSelect={() => (docLocked ? onOpen() : onReplace())}>
-                <RefreshCw /> Replace with new version
+                <RefreshCw /> {tx("documents.replace.action")}
               </DropdownMenuItem>
             )}
             {d.file_path && (
               <DropdownMenuItem onSelect={onSaveOffline}>
-                <HardDriveDownload /> {offline ? "Update offline copy" : "Save offline copy"}
+                <HardDriveDownload /> {offline ? tx("documents.offline.updateCopy") : tx("documents.offline.saveCopy")}
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem destructive onSelect={onDelete}>
-              <Trash2 /> Delete
+              <Trash2 /> {tx("common.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -591,8 +597,8 @@ function DocumentCard({
         <span className="flex items-center gap-1 text-xs text-muted">
           <Paperclip className="size-3.5" /> {facts}
           {offline && (
-            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-ink" title="An encrypted copy is saved on this device">
-              <WifiOff className="size-3" /> Offline
+            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-ink" title={tx("documents.offline.badgeTitle")}>
+              <WifiOff className="size-3" /> {tx("documents.offline.badge")}
             </span>
           )}
         </span>

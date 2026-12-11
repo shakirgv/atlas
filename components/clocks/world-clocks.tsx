@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Clock3, Loader2, Moon, Plus, Sun, X } from "lucide-react";
@@ -48,13 +49,14 @@ function ClockRow({ clock, now, homeTz, large }: { clock: WorldClock; now: Date;
 
 /** Dashboard card: a live round clock per zone, with the city, the time and how far it is from home. */
 export function WorldClocksCard() {
+  const t = useTranslations();
   const now = useNow(1_000);
   const { clocks, homeTz } = useWorldClocks();
   if (clocks.length < 2 || !now) return null;
   return (
-    <section className="card p-4" aria-label="World clocks">
+    <section className="card p-4" aria-label={t("clocks.title")}>
       <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
-        <Clock3 className="size-4 text-accent" aria-hidden /> World clocks
+        <Clock3 className="size-4 text-accent" aria-hidden /> {t("clocks.title")}
       </h2>
       <ul className={cn("grid gap-x-2 gap-y-4", clocks.length === 2 || clocks.length === 4 ? "grid-cols-2" : "grid-cols-3")}>
         {clocks.map((c) => {
@@ -65,7 +67,7 @@ export function WorldClocksCard() {
             <li key={c.tz} className="flex min-w-0 flex-col items-center gap-1.5 text-center">
               <AnalogClock tz={c.tz} now={now} size={clocks.length > 3 ? 88 : 100} label={`${c.label}: ${time}`} />
               <span className="mt-1 flex max-w-full items-center gap-1 truncate text-sm font-medium">
-                {night ? <Moon className="size-3.5 shrink-0 text-muted" aria-label="Night" /> : <Sun className="size-3.5 shrink-0 text-[#F2A93B]" aria-label="Day" />}
+                {night ? <Moon className="size-3.5 shrink-0 text-muted" aria-label={t("clocks.night")} /> : <Sun className="size-3.5 shrink-0 text-[#F2A93B]" aria-label={t("clocks.day")} />}
                 <span className="truncate">{c.label.split(",")[0]}</span>
               </span>
               <span className="text-lg font-semibold leading-none tabular-nums">{time}</span>
@@ -80,6 +82,7 @@ export function WorldClocksCard() {
 
 /** Top bar: the clocks in a popover, a call planner and my own zones. */
 export function ClockPopover() {
+  const t = useTranslations();
   const now = useNow(30_000);
   const { clocks, homeTz, custom } = useWorldClocks();
   const [tab, setTab] = useState<"clocks" | "call" | "zones">("clocks");
@@ -88,7 +91,7 @@ export function ClockPopover() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="hidden h-9 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-2.5 text-sm font-medium tabular-nums shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-2 sm:inline-flex" aria-label="World clocks">
+        <button type="button" className="hidden h-9 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-2.5 text-sm font-medium tabular-nums shadow-[0_1px_2px_rgb(0_0_0/0.04)] hover:bg-surface-2 sm:inline-flex" aria-label={t("clocks.title")}>
           <Clock3 className="size-4 text-muted" aria-hidden />
           {now ? formatLocalTime(first.tz, now) : "--:--"}
         </button>
@@ -122,6 +125,7 @@ export function ClockPopover() {
 }
 
 function CallPlanner({ clocks }: { clocks: WorldClock[] }) {
+  const t = useTranslations();
   const [fromTz, setFromTz] = useState(clocks[0]!.tz);
   const [date, setDate] = useState(todayIso());
   const [time, setTime] = useState("10:00");
@@ -130,15 +134,15 @@ function CallPlanner({ clocks }: { clocks: WorldClock[] }) {
   return (
     <div className="flex flex-col gap-3 text-sm">
       <div className="grid grid-cols-2 gap-2">
-        <NativeSelect aria-label="Time zone of the call" value={fromTz} onChange={(e) => setFromTz(e.target.value)} className="col-span-2">
+        <NativeSelect aria-label={t("clocks.call.zone")} value={fromTz} onChange={(e) => setFromTz(e.target.value)} className="col-span-2">
           {clocks.map((c) => (
             <option key={c.tz} value={c.tz}>
               {c.label}
             </option>
           ))}
         </NativeSelect>
-        <Input type="date" aria-label="Date of the call" value={date} onChange={(e) => setDate(e.target.value)} />
-        <Input type="time" aria-label="Time of the call" value={time} onChange={(e) => setTime(e.target.value)} />
+        <Input type="date" aria-label={t("clocks.call.date")} value={date} onChange={(e) => setDate(e.target.value)} />
+        <Input type="time" aria-label={t("clocks.call.time")} value={time} onChange={(e) => setTime(e.target.value)} />
       </div>
       <ul className="divide-y divide-border">
         {slots.map((s) => (
@@ -146,13 +150,13 @@ function CallPlanner({ clocks }: { clocks: WorldClock[] }) {
             <span>{s.label}</span>
             <span className={cn("tabular-nums", !s.awake && "text-muted")}>
               {s.time}
-              {s.dayShift ? <span className="ml-1 text-xs">{s.dayShift > 0 ? "next day" : "day before"}</span> : null}
-              {!s.awake && <span className="ml-1 text-xs">· asleep</span>}
+              {s.dayShift ? <span className="ml-1 text-xs">{s.dayShift > 0 ? t("clocks.call.nextDay") : t("clocks.call.dayBefore")}</span> : null}
+              {!s.awake && <span className="ml-1 text-xs">{t("clocks.call.asleep")}</span>}
             </span>
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted">{good.length ? `Waking hours for everyone (08–22): ${good[0]}–${String(Number(good.at(-1)!.slice(0, 2)) + 1).padStart(2, "0")}:00 ${clocks.find((c) => c.tz === fromTz)?.label ?? ""}` : "No hour that day is within 08–22 for everyone."}</p>
+      <p className="text-xs text-muted">{good.length ? `Waking hours for everyone (08–22): ${good[0]}–${String(Number(good.at(-1)!.slice(0, 2)) + 1).padStart(2, "0")}:00 ${clocks.find((c) => c.tz === fromTz)?.label ?? ""}` : t("clocks.call.noGoodHours")}</p>
     </div>
   );
 }
@@ -166,6 +170,7 @@ function allZones(): string[] {
 }
 
 function ZoneEditor({ zones }: { zones: ClockZone[] }) {
+  const t = useTranslations();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [pending, start] = useTransition();
@@ -188,7 +193,7 @@ function ZoneEditor({ zones }: { zones: ClockZone[] }) {
               <span>
                 {z.label || zoneCity(z.tz)} <span className="text-xs text-muted">{z.tz}</span>
               </span>
-              <Button variant="ghost" size="icon-sm" aria-label={`Remove ${z.label || zoneCity(z.tz)}`} disabled={pending} onClick={() => save(zones.filter((x) => x.tz !== z.tz))}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("clocks.zones.remove", { name: z.label || zoneCity(z.tz) })} disabled={pending} onClick={() => save(zones.filter((x) => x.tz !== z.tz))}>
                 <X />
               </Button>
             </li>
@@ -199,7 +204,7 @@ function ZoneEditor({ zones }: { zones: ClockZone[] }) {
       )}
       {zones.length < MAX_CUSTOM_CLOCKS && (
         <>
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a city, e.g. New York" aria-label="Search a time zone" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("clocks.zones.searchPlaceholder")} aria-label={t("clocks.zones.search")} />
           {matches.map((z) => (
             <button key={z} type="button" disabled={pending} onClick={() => save([...zones, { tz: z, label: zoneCity(z) }])} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-2">
               {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4 text-muted" />} {zoneCity(z)} <span className="text-xs text-muted">{z}</span>

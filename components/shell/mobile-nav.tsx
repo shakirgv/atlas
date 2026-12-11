@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -15,6 +16,7 @@ import { useWorkspace } from "./workspace";
 import { QuickSpend } from "@/components/budget/quick-spend";
 
 export function MobileNav() {
+  const tx = useTranslations();
   const pathname = usePathname();
   const ws = useWorkspace();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -31,14 +33,14 @@ export function MobileNav() {
         onClick={() => (onBudget ? setSpendOpen(true) : setAddOpen(true))}
         hidden={pathname === "/map"}
         className="no-print fixed bottom-[calc(76px+env(safe-area-inset-bottom))] right-4 z-40 grid size-14 place-items-center rounded-full bg-primary text-primary-fg shadow-[0_10px_30px_rgb(201_66_31/0.4)] transition-transform active:scale-95 md:hidden"
-        aria-label={onBudget ? "Add an expense" : "Quick add"}
+        aria-label={onBudget ? tx("budget.quickSpend.addExpense") : tx("shell.quickAdd.title")}
       >
         <Plus className="size-6" />
       </button>
       {onBudget && <QuickSpend open={spendOpen} onOpenChange={setSpendOpen} />}
       <nav
         className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
-        aria-label="Primary"
+        aria-label={tx("nav.primary")}
       >
         <div className="grid grid-cols-5">
           {MOBILE_TABS.map((t) => {
@@ -61,12 +63,12 @@ export function MobileNav() {
             className={cn("flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted", moreActive && "text-ink")}
           >
             <Menu className={cn("size-[22px]", moreActive && "text-accent")} />
-            More
+            {tx("common.more")}
           </button>
         </div>
       </nav>
 
-      <ResponsiveDialog open={addOpen} onOpenChange={setAddOpen} title="Quick add">
+      <ResponsiveDialog open={addOpen} onOpenChange={setAddOpen} title={tx("shell.quickAdd.title")}>
         <div className="grid grid-cols-2 gap-2 pb-2">
           {QUICK_ADD_ITEMS.map((i) => (
             <button
@@ -88,7 +90,7 @@ export function MobileNav() {
         </div>
       </ResponsiveDialog>
 
-      <ResponsiveDialog open={moreOpen} onOpenChange={setMoreOpen} title="Menu">
+      <ResponsiveDialog open={moreOpen} onOpenChange={setMoreOpen} title={tx("nav.menu")}>
         <div className="flex flex-col gap-5 pb-2">
           {NAV_GROUPS.map((g) => (
             <div key={g.label}>
@@ -117,11 +119,11 @@ export function MobileNav() {
               onClick={() => setMoreOpen(false)}
               className="flex h-11 flex-1 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 text-sm font-medium"
             >
-              <SETTINGS_ITEM.icon className="size-4 text-muted" /> Settings
+              <SETTINGS_ITEM.icon className="size-4 text-muted" /> {tx("common.settings")}
             </Link>
             <form action={signOut}>
               <button type="submit" className="flex h-11 items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 text-sm font-medium">
-                <LogOut className="size-4 text-muted" /> Sign out
+                <LogOut className="size-4 text-muted" /> {tx("common.signOut")}
               </button>
             </form>
           </div>

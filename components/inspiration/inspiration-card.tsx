@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Camera, FileText, Globe, Image as ImageIcon, MapPin, Music2, NotebookPen, Plane, SquarePlay } from "lucide-react";
 import type { InspirationSource } from "@/lib/inspiration/model";
 import { itemTitle, sourceName, type CityOption, type InspirationItemView, type SuggestionView, type TripOption } from "@/lib/inspiration/view";
@@ -14,11 +15,12 @@ export function SourceIcon({ item, className }: { item: Pick<InspirationItemView
 }
 
 export function InspirationCard({ item, suggestions, trip, city, onOpen }: { item: InspirationItemView; suggestions: SuggestionView[]; trip: TripOption | null; city: CityOption | null; onOpen: () => void }) {
+  const tx = useTranslations();
   const text = item.type === "note" ? item.note : (item.note ?? item.caption);
   const pending = suggestions.filter((s) => s.status === "pending").length;
   return (
     <article className={cn("group overflow-hidden rounded-[16px] border border-border bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-shadow hover:shadow-md", item.status === "archived" && "opacity-70")}>
-      <button type="button" onClick={onOpen} className="block w-full text-left focus-visible:outline-2 focus-visible:outline-accent" aria-label={`Open ${itemTitle(item)}`}>
+      <button type="button" onClick={onOpen} className="block w-full text-left focus-visible:outline-2 focus-visible:outline-accent" aria-label={tx("inspiration.openItem", { title: itemTitle(item) })}>
         {item.thumbUrl ? (
           <img src={item.thumbUrl} alt="" loading="lazy" className="max-h-80 w-full bg-surface-2 object-cover" />
         ) : null}
@@ -28,7 +30,7 @@ export function InspirationCard({ item, suggestions, trip, city, onOpen }: { ite
             <span className="truncate">{sourceName(item)}</span>
             {item.author ? <span className="truncate">· {item.author}</span> : null}
             <span className="ml-auto flex shrink-0 items-center gap-1">
-              {item.status === "new" ? <span className="size-2 rounded-full bg-accent" title="New" aria-label="New" /> : <span className="capitalize">{item.status}</span>}
+              {item.status === "new" ? <span className="size-2 rounded-full bg-accent" title={tx("inspiration.statuses.new")} aria-label={tx("inspiration.statuses.new")} /> : <span className="capitalize">{item.status}</span>}
             </span>
           </div>
           <h3 className="line-clamp-2 font-semibold leading-snug">{itemTitle(item)}</h3>
@@ -36,7 +38,7 @@ export function InspirationCard({ item, suggestions, trip, city, onOpen }: { ite
           {item.meta.hint && !item.caption ? <p className="line-clamp-2 text-[12px] text-muted">{item.meta.hint}</p> : null}
           <SuggestionChips list={suggestions} />
           <div className="flex flex-wrap items-center gap-1 text-[11px]">
-            {pending ? <span className="rounded-full bg-accent px-2 py-0.5 font-medium text-white">{pending} to review</span> : null}
+            {pending ? <span className="rounded-full bg-accent px-2 py-0.5 font-medium text-white">{tx("inspiration.toReview", { count: pending })}</span> : null}
             {trip ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-ink/5 px-2 py-0.5 font-medium">
                 <Plane className="size-3" />

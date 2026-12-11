@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Find coordinates for one place in the background: TomTom, then Photon, then Nominatim, keeping only an
  * answer within MAX_KM of the place's city. No I/O of its own besides the injected search functions.
@@ -81,10 +82,10 @@ export async function geocodePlace(job: PlaceJob, meter: Meter, searches: GeoSea
     }
   }
   if (problems.length) return { status: "error", reason: problems.join(", ") };
-  if (!answered) return { status: "error", reason: "No search provider available" };
+  if (!answered) return { status: "error", reason: tr("settings.enrichment.noProvider") };
   return {
     status: "not_found",
-    reason: farthest === null ? `No results for “${input.q}”` : `Nearest match was ${Math.round(farthest)} km from ${job.city} (limit ${MAX_KM} km)`,
+    reason: farthest === null ? tr("settings.enrichment.noResults", { query: input.q }) : tr("settings.enrichment.tooFar", { distance: Math.round(farthest), city: job.city, limit: MAX_KM }),
   };
 }
 

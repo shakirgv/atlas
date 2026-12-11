@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState, useTransition } from "react";
 import { CalendarPlus, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +8,6 @@ import { generateDays } from "@/actions/itinerary";
 import { fmtDate, fmtRange } from "@/lib/dates";
 import { MAX_GENERATED_DAYS, previewMissingDays } from "@/lib/itinerary-days";
 import type { ItineraryDay } from "@/lib/types";
-import { pluralize } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -30,6 +31,7 @@ export function GenerateDaysButton({
   dayIdsWithStops?: Iterable<string>;
   variant?: "primary" | "secondary";
 }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [count, setCount] = useState("3");
   const [open, setOpen] = useState(false);
@@ -45,14 +47,14 @@ export function GenerateDaysButton({
       const res = await generateDays(country.id, blank);
       if (!res.ok) return void toast.error(res.error);
       setOpen(false);
-      if (res.data.created) toast.success(`Added ${pluralize(res.data.created, "day")}`, { description: days.length ? "Existing days and stops weren't changed." : undefined });
-      else toast.success("No days are missing");
+      if (res.data.created) toast.success(t("collections.addItem.added", { name: tr("units.days", { count: res.data.created }) }), { description: days.length ? t("itinerary.generate.unchanged") : undefined });
+      else toast.success(t("itinerary.generate.noneMissing"));
     });
 
   if (hasDates && !days.length) {
     return (
       <Button variant={variant} disabled={pending} onClick={() => run()}>
-        {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} Generate days
+        {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("itinerary.generate.button")}
       </Button>
     );
   }
@@ -69,20 +71,20 @@ export function GenerateDaysButton({
         {hasDates && preview ? (
           <div className="flex flex-col gap-3">
             <div>
-              <p className="font-semibold">Generate missing days</p>
+              <p className="font-semibold">{t("itinerary.generate.buttonMissing")}</p>
               <p className="mt-0.5 text-sm text-muted">
-                One day for each date from {fmtRange(country.arrive_date, country.depart_date)} that has none. Your {pluralize(days.length, "day")} and their stops stay as they are.
+                One day for each date from {fmtRange(country.arrive_date, country.depart_date)} that has none. Your {tr("units.days", { count: days.length })} and their stops stay as they are.
               </p>
             </div>
             {preview.tooLong ? (
-              <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">This stay is longer than {MAX_GENERATED_DAYS} days. Shorten its dates to generate days.</p>
+              <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">{t("itinerary.generate.tooLong", { max: MAX_GENERATED_DAYS })}</p>
             ) : preview.dates.length ? (
               <>
                 <div>
                   <p className="eyebrow mb-1.5">
-                    {pluralize(preview.dates.length, "date")} to add
+                    {tr("units.dates", { count: preview.dates.length })} to add
                   </p>
-                  <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto" aria-label="Dates to add">
+                  <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto" aria-label={t("itinerary.generate.datesToAdd")}>
                     {preview.dates.map((d) => (
                       <li key={d} className="num rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium">
                         {fmtDate(d, "EEE dd MMM")}
@@ -93,21 +95,21 @@ export function GenerateDaysButton({
                 {(preview.filled > 0 || preview.renumbered > 0) && (
                   <ul className="flex flex-col gap-1 text-xs text-muted">
                     {preview.filled > 0 && <li>{preview.filled === 1 ? "An empty day with no date takes the first of these dates." : `${preview.filled} empty days with no date take the first of these dates.`}</li>}
-                    {preview.renumbered > 0 && <li>Day numbers shift so the days stay in date order.</li>}
+                    {preview.renumbered > 0 && <li>{t("itinerary.generate.renumber")}</li>}
                   </ul>
                 )}
               </>
             ) : (
-              <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">Every date already has a day. Nothing to add.</p>
+              <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm">{t("itinerary.generate.nothingToAdd")}</p>
             )}
             <div className="flex justify-end gap-2">
               <PopoverClose asChild>
                 <Button variant="ghost" size="sm">
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
               </PopoverClose>
               <Button size="sm" disabled={pending || preview.tooLong || !preview.dates.length} onClick={() => run()}>
-                {pending && <Loader2 className="animate-spin" />} {preview.dates.length ? `Add ${pluralize(preview.dates.length, "day")}` : "Add days"}
+                {pending && <Loader2 className="animate-spin" />} {preview.dates.length ? t("shell.search.addNamed", { name: tr("units.days", { count: preview.dates.length }) }) : t("itinerary.generate.addDays")}
               </Button>
             </div>
           </div>
@@ -119,10 +121,10 @@ export function GenerateDaysButton({
               run(Math.max(1, Math.min(60, Number(count) || 3)));
             }}
           >
-            <p className="text-sm">{days.length ? "This stay has no dates, so no day is missing. Add blank days to the end?" : "No dates yet. How many blank days?"}</p>
-            <Input type="number" min={1} max={60} value={count} onChange={(e) => setCount(e.target.value)} aria-label="Number of days" autoFocus />
+            <p className="text-sm">{days.length ? t("itinerary.generate.noDatesBlank") : t("itinerary.generate.howMany")}</p>
+            <Input type="number" min={1} max={60} value={count} onChange={(e) => setCount(e.target.value)} aria-label={t("itinerary.generate.numberOfDays")} autoFocus />
             <Button type="submit" size="sm" disabled={pending}>
-              {pending && <Loader2 className="animate-spin" />} Create days
+              {pending && <Loader2 className="animate-spin" />} {t("itinerary.generate.create")}
             </Button>
           </form>
         )}

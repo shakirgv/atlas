@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Grid3x3, SpellCheck, Signpost, Volume2 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ function options<T>(right: T, pool: T[], key: (t: T) => string) {
 }
 
 export function AlphabetTrainer({ language, speaker }: { language: Language; speaker: Speaker }) {
+  const t = useTranslations();
   const config = alphabetFor(language.code)!;
   const [mode, setMode] = useState<"grid" | "letters" | "signs">("grid");
   const [progress, setProgress] = useState<AlphabetProgress>(language.alphabet_progress ?? {});
@@ -50,20 +52,20 @@ export function AlphabetTrainer({ language, speaker }: { language: Language; spe
           value={mode}
           onChange={setMode}
           options={[
-            { value: "grid", label: "Letters", icon: <Grid3x3 className="size-4" /> },
-            { value: "letters", label: "Sound quiz", icon: <SpellCheck className="size-4" /> },
-            { value: "signs", label: "Read signs", icon: <Signpost className="size-4" /> },
+            { value: "grid", label: t("language.alphabet.letters"), icon: <Grid3x3 className="size-4" /> },
+            { value: "letters", label: t("language.alphabet.soundQuiz"), icon: <SpellCheck className="size-4" /> },
+            { value: "signs", label: t("language.alphabet.readSigns"), icon: <Signpost className="size-4" /> },
           ]}
         />
         <div className="flex min-w-[220px] items-center gap-2 text-sm text-muted">
           <Progress value={(mastered / config.letters.length) * 100} className="flex-1" />
           <span className="tabular-nums">
-            {mastered}/{config.letters.length} mastered
+            {t("language.alphabet.masteredCount", { mastered, total: config.letters.length })}
           </span>
         </div>
       </div>
       <p className="text-xs text-muted">
-        {config.name}. A letter is mastered after {MASTERY_STREAK} right answers in a row. Sounds are approximate.
+        {t("language.alphabet.intro", { alphabet: config.name, streak: MASTERY_STREAK })}
       </p>
       {mode === "grid" && <LetterGrid letters={config.letters} progress={progress} speaker={speaker} />}
       {mode === "letters" && <LetterQuiz letters={config.letters} speaker={speaker} onAnswer={record} />}
@@ -73,6 +75,7 @@ export function AlphabetTrainer({ language, speaker }: { language: Language; spe
 }
 
 function LetterGrid({ letters, progress, speaker }: { letters: AlphabetLetter[]; progress: AlphabetProgress; speaker: Speaker }) {
+  const t = useTranslations();
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
       {letters.map((l) => {
@@ -82,9 +85,9 @@ function LetterGrid({ letters, progress, speaker }: { letters: AlphabetLetter[];
             <div className="flex items-start justify-between gap-2">
               <span className="font-display text-4xl font-semibold">{l.letter}</span>
               <span className="flex items-center gap-1">
-                {p?.mastered && <CheckCircle2 className="size-4 text-visited" aria-label="Mastered" />}
+                {p?.mastered && <CheckCircle2 className="size-4 text-visited" aria-label={t("language.alphabet.mastered")} />}
                 {speaker.available && (
-                  <Button variant="ghost" size="icon-sm" aria-label={`Speak ${l.letter}`} onClick={() => speaker.speak(letterKey(l.letter))}>
+                  <Button variant="ghost" size="icon-sm" aria-label={t("language.alphabet.speakLetter", { letter: l.letter })} onClick={() => speaker.speak(letterKey(l.letter))}>
                     <Volume2 />
                   </Button>
                 )}
@@ -112,6 +115,7 @@ function LetterGrid({ letters, progress, speaker }: { letters: AlphabetLetter[];
 }
 
 function LetterQuiz({ letters, speaker, onAnswer }: { letters: AlphabetLetter[]; speaker: Speaker; onAnswer: (l: AlphabetLetter, correct: boolean) => void }) {
+  const t = useTranslations();
   const pick = () => letters[Math.floor(Math.random() * letters.length)]!;
   const [q, setQ] = useState(pick);
   const opts = useMemo(() => options(q, letters, (l) => l.sound), [q, letters]);
@@ -126,7 +130,7 @@ function LetterQuiz({ letters, speaker, onAnswer }: { letters: AlphabetLetter[];
   };
   return (
     <div className="card mx-auto flex w-full max-w-md flex-col items-center gap-4 p-6 text-center">
-      <p className="eyebrow">What sound does this letter make?</p>
+      <p className="eyebrow">{t("language.alphabet.whatSound")}</p>
       <p className="font-display text-7xl font-semibold">{q.letter}</p>
       <div className="grid w-full grid-cols-2 gap-2">
         {opts.map((o) => (
@@ -143,7 +147,7 @@ function LetterQuiz({ letters, speaker, onAnswer }: { letters: AlphabetLetter[];
           </p>
           {speaker.available && (
             <Button variant="ghost" size="sm" onClick={() => speaker.speak(q.example)}>
-              <Volume2 /> Hear it
+              <Volume2 /> {t("language.alphabet.hearIt")}
             </Button>
           )}
           <Button
@@ -152,18 +156,19 @@ function LetterQuiz({ letters, speaker, onAnswer }: { letters: AlphabetLetter[];
               setAnswer(null);
             }}
           >
-            Next letter
+            {t("language.alphabet.nextLetter")}
           </Button>
         </div>
       )}
       <p className="text-xs text-muted">
-        {score.right}/{score.total} right this round
+        {t("language.alphabet.score", { right: score.right, total: score.total })}
       </p>
     </div>
   );
 }
 
 function SignQuiz({ words, speaker }: { words: SignWord[]; speaker: Speaker }) {
+  const t = useTranslations();
   const [order] = useState(() => shuffle(words));
   const [i, setI] = useState(0);
   const q = order[i % order.length]!;
@@ -172,7 +177,7 @@ function SignQuiz({ words, speaker }: { words: SignWord[]; speaker: Speaker }) {
   const [score, setScore] = useState({ right: 0, total: 0 });
   return (
     <div className="card mx-auto flex w-full max-w-md flex-col items-center gap-4 p-6 text-center">
-      <p className="eyebrow">Read the sign. What does it mean?</p>
+      <p className="eyebrow">{t("language.alphabet.readSign")}</p>
       <p className="rounded-xl border-2 border-ink/80 bg-surface-2 px-6 py-3 font-display text-5xl font-semibold uppercase tracking-wide">{q.word}</p>
       <div className="grid w-full grid-cols-2 gap-2">
         {opts.map((o) => (
@@ -197,7 +202,7 @@ function SignQuiz({ words, speaker }: { words: SignWord[]; speaker: Speaker }) {
           </p>
           {speaker.available && (
             <Button variant="ghost" size="sm" onClick={() => speaker.speak(q.word)}>
-              <Volume2 /> Hear it
+              <Volume2 /> {t("language.alphabet.hearIt")}
             </Button>
           )}
           <Button
@@ -206,12 +211,12 @@ function SignQuiz({ words, speaker }: { words: SignWord[]; speaker: Speaker }) {
               setAnswer(null);
             }}
           >
-            Next sign
+            {t("language.alphabet.nextSign")}
           </Button>
         </div>
       )}
       <p className="text-xs text-muted">
-        {score.right}/{score.total} right this round
+        {t("language.alphabet.score", { right: score.right, total: score.total })}
       </p>
     </div>
   );

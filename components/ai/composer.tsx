@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
 import { ArrowUp, ImagePlus, Mic, MicOff, Square, X } from "lucide-react";
@@ -40,6 +41,7 @@ async function toAttachment(file: File): Promise<ImageAttachment> {
 }
 
 export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholder = "Ask Atlas AI…" }: { busy: boolean; disabled?: boolean; onSend: (text: string, images: ImageAttachment[]) => void; onStop: () => void; autoFocus?: boolean; placeholder?: string }) {
+  const t = useTranslations();
   const [text, setText] = useState("");
   const [images, setImages] = useState<ImageAttachment[]>([]);
   const [listening, setListening] = useState(false);
@@ -66,12 +68,12 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
 
   const addFiles = async (files: FileList | File[]) => {
     const list = [...files].filter((f) => f.type.startsWith("image/") && f.type !== "image/svg+xml");
-    if (!list.length) return void toast.error("Only photos and screenshots can be attached.");
+    if (!list.length) return void toast.error(t("assistant.composer.onlyImages"));
     try {
       const next = await Promise.all(list.slice(0, 4 - images.length).map(toAttachment));
       setImages((cur) => [...cur, ...next].slice(0, 4));
     } catch {
-      toast.error("That image couldn't be read.");
+      toast.error(t("assistant.composer.imageUnreadable"));
     }
   };
 
@@ -97,7 +99,7 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
       for (let i = 0; i < e.results.length; i++) said += e.results[i]![0]!.transcript;
       setText(base + said);
     };
-    rec.onerror = (e) => e.error !== "aborted" && e.error !== "no-speech" && toast.error("Voice input stopped.");
+    rec.onerror = (e) => e.error !== "aborted" && e.error !== "no-speech" && toast.error(t("assistant.composer.voiceStopped"));
     rec.onend = () => setListening(false);
     recRef.current = rec;
     rec.start();
@@ -110,8 +112,8 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
         <div className="flex gap-2 px-1 pb-2">
           {images.map((img, i) => (
             <div key={i} className="relative">
-              <img src={img.preview} alt="Attachment" className="size-14 rounded-lg object-cover" />
-              <button type="button" aria-label="Remove image" onClick={() => setImages((c) => c.filter((_, j) => j !== i))} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-bg">
+              <img src={img.preview} alt={t("assistant.composer.attachment")} className="size-14 rounded-lg object-cover" />
+              <button type="button" aria-label={t("assistant.composer.removeImage")} onClick={() => setImages((c) => c.filter((_, j) => j !== i))} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-ink text-bg">
                 <X className="size-3" />
               </button>
             </div>
@@ -138,23 +140,23 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
             void addFiles(files);
           }
         }}
-        placeholder={disabled ? "AI is unavailable" : placeholder}
-        aria-label="Message"
+        placeholder={disabled ? t("assistant.composer.unavailable") : placeholder}
+        aria-label={t("assistant.composer.message")}
         className="block max-h-[200px] w-full resize-none bg-transparent px-2 py-1.5 text-[15px] outline-none placeholder:text-muted/80"
       />
       <div className="flex items-center gap-1 pt-1">
-        <Button type="button" size="icon-sm" variant="ghost" aria-label="Attach a photo or screenshot" onClick={() => fileRef.current?.click()} disabled={disabled || images.length >= 4}>
+        <Button type="button" size="icon-sm" variant="ghost" aria-label={t("assistant.composer.attach")} onClick={() => fileRef.current?.click()} disabled={disabled || images.length >= 4}>
           <ImagePlus />
         </Button>
         <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic" multiple hidden onChange={(e) => (e.target.files && void addFiles(e.target.files), (e.target.value = ""))} />
         {voice && (
           <>
-            <Button type="button" size="icon-sm" variant="ghost" aria-label={listening ? "Stop voice input" : "Voice input"} onClick={toggleMic} disabled={disabled} className={cn(listening && "text-accent")}>
+            <Button type="button" size="icon-sm" variant="ghost" aria-label={listening ? t("assistant.composer.stopVoice") : t("assistant.composer.voice")} onClick={toggleMic} disabled={disabled} className={cn(listening && "text-accent")}>
               {listening ? <MicOff /> : <Mic />}
             </Button>
             <NativeSelect
               variant="ghost"
-              aria-label="Voice language"
+              aria-label={t("assistant.composer.voiceLanguage")}
               value={lang}
               onChange={(e) => {
                 setLang(e.target.value);
@@ -172,11 +174,11 @@ export function Composer({ busy, disabled, onSend, onStop, autoFocus, placeholde
         )}
         <div className="ml-auto">
           {busy ? (
-            <Button type="button" size="icon-sm" variant="secondary" aria-label="Stop" onClick={onStop}>
+            <Button type="button" size="icon-sm" variant="secondary" aria-label={t("common.stop")} onClick={onStop}>
               <Square className="fill-current" />
             </Button>
           ) : (
-            <Button type="button" size="icon-sm" aria-label="Send" onClick={submit} disabled={disabled || (!text.trim() && !images.length)}>
+            <Button type="button" size="icon-sm" aria-label={t("common.send")} onClick={submit} disabled={disabled || (!text.trim() && !images.length)}>
               <ArrowUp />
             </Button>
           )}

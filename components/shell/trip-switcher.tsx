@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { Check, ChevronsUpDown, Globe2, Plane, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -10,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useWorkspace } from "./workspace";
 
 export function TripSwitcher({ collapsed }: { collapsed?: boolean }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const [pending, start] = useTransition();
   const active = ws.trips.find((t) => t.id === ws.activeTripId);
@@ -29,7 +31,7 @@ export function TripSwitcher({ collapsed }: { collapsed?: boolean }) {
           collapsed && "justify-center p-1.5",
           pending && "opacity-60",
         )}
-        aria-label="Switch trip"
+        aria-label={tx("shell.tripSwitcher.label")}
       >
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
           {ws.isAll || !active ? <Globe2 className="size-4" /> : <Plane className="size-4" />}
@@ -37,7 +39,7 @@ export function TripSwitcher({ collapsed }: { collapsed?: boolean }) {
         {!collapsed && (
           <>
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-muted">Trip</span>
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted">{tx("common.trip")}</span>
               <span className="truncate text-sm font-medium">{label}</span>
             </span>
             <ChevronsUpDown className="size-4 shrink-0 text-muted" />
@@ -45,10 +47,10 @@ export function TripSwitcher({ collapsed }: { collapsed?: boolean }) {
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
-        <DropdownMenuLabel>Show data for</DropdownMenuLabel>
+        <DropdownMenuLabel>{tx("shell.tripSwitcher.showDataFor")}</DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => choose(ALL_TRIPS)}>
           <Globe2 />
-          <span className="flex-1">All trips</span>
+          <span className="flex-1">{tx("common.allTrips")}</span>
           {ws.isAll && <Check className="!text-accent" />}
         </DropdownMenuItem>
         {ws.trips.length > 0 && <DropdownMenuSeparator />}
@@ -65,7 +67,7 @@ export function TripSwitcher({ collapsed }: { collapsed?: boolean }) {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => ws.openQuickAdd("trip")}>
           <Plus />
-          New trip
+          {tx("common.newTrip")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

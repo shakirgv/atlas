@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -30,6 +31,7 @@ export function MemoryPhotosEditor({
   city: { lat: number | null; lng: number | null } | null;
   disabled?: boolean;
 }) {
+  const t = useTranslations();
   const confirm = useConfirm();
   const [, start] = useTransition();
   const [captions, setCaptions] = useState<Record<string, string>>({});
@@ -68,13 +70,13 @@ export function MemoryPhotosEditor({
             <li key={p.id} className="flex flex-col gap-1">
               <div className="group relative aspect-square overflow-hidden rounded-lg bg-surface-2">
                 {p.thumb_url && <img src={p.thumb_url} alt={p.caption ?? ""} className="size-full object-cover" loading="lazy" />}
-                <Tooltip content={isCover ? "Cover photo" : "Set as cover"}>
+                <Tooltip content={isCover ? t("memories.exif.coverPhoto") : t("memories.exif.setCover")}>
                   <button
                     type="button"
                     disabled={disabled}
                     onClick={() => onCover(isCover ? "" : p.id)}
                     aria-pressed={isCover}
-                    aria-label={isCover ? "Cover photo" : "Set as cover"}
+                    aria-label={isCover ? t("memories.exif.coverPhoto") : t("memories.exif.setCover")}
                     className={cn("absolute left-1 top-1 grid size-7 place-items-center rounded-full backdrop-blur", isCover ? "bg-accent text-white" : "bg-black/45 text-white opacity-80 hover:opacity-100")}
                   >
                     <Star className={cn("size-3.5", isCover && "fill-current")} />
@@ -84,9 +86,9 @@ export function MemoryPhotosEditor({
                   <button
                     type="button"
                     disabled={disabled}
-                    aria-label="Delete photo"
+                    aria-label={t("memories.exif.deletePhoto")}
                     onClick={async () => {
-                      if (!(await confirm({ title: "Delete this photo?", confirmLabel: "Delete" }))) return;
+                      if (!(await confirm({ title: t("memories.exif.deletePhotoTitle"), confirmLabel: t("memories.drafts.deleteConfirm") }))) return;
                       start(async () => {
                         const res = await deletePhoto(p.id);
                         if (!res.ok) toast.error(res.error);
@@ -104,8 +106,8 @@ export function MemoryPhotosEditor({
                 onBlur={() => saveCaption(p)}
                 onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), (e.target as HTMLInputElement).blur())}
                 maxLength={500}
-                placeholder="Caption"
-                aria-label="Photo caption"
+                placeholder={t("memories.exif.caption")}
+                aria-label={t("memories.exif.photoCaption")}
                 className="h-7 w-full rounded-md bg-transparent px-1 text-xs outline-none placeholder:text-muted/70 focus:bg-surface-2"
               />
             </li>

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { computeStory, recapYears } from "@/lib/recap";
@@ -6,7 +7,7 @@ import { loadRecapInput } from "@/lib/server/recap";
 import { RecapView } from "@/components/recap/recap-view";
 import { RecapShareButton } from "@/components/share/share-button";
 
-export const metadata: Metadata = { title: "Recap" };
+export const metadata: Metadata = { get title() { return tr("pageTitles.recap"); } };
 
 export default async function RecapPage({ params }: PageProps<"/recap/[year]">) {
   const { year } = await params;

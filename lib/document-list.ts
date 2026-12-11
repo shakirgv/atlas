@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { differenceInCalendarDays } from "date-fns";
 import { toDate } from "@/lib/dates";
 import { normalizeDocumentType, DOCUMENT_TYPES, type DocumentType } from "@/lib/types";
@@ -81,7 +82,7 @@ export function groupDocuments<T extends ListDoc>(
   }
   const named = by === "trip" ? ctx.trips.map((t) => ({ key: t.id, label: t.title })) : ctx.countries.map((c) => ({ key: c.id, label: `${c.flag} ${c.name}` }));
   const out: DocGroup<T>[] = named.filter((n) => groups.has(n.key)).map((n) => ({ ...n, docs: groups.get(n.key)! }));
-  if (loose.length) out.push({ key: "none", label: by === "trip" ? "Not linked to a trip" : "Not linked to a country", docs: loose });
+  if (loose.length) out.push({ key: "none", label: by === "trip" ? tr("documents.list.notLinkedTrip") : tr("documents.list.notLinkedCountry"), docs: loose });
   return out;
 }
 

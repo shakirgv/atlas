@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -63,6 +64,7 @@ function dayLabel(d: { day_number: number; date: string | null }) {
 }
 
 function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days: PlaceDayOption[]; country: { id: string; name: string } | null; onDone: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [dayId, setDayId] = useState(() => suggestedDay(days, place.city_id)?.id ?? "");
   const [time, setTime] = useState("");
@@ -74,7 +76,7 @@ function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days
         {country && (
           <Button asChild size="sm" variant="secondary" className="self-start">
             <Link href={`/itinerary?country=${country.id}`}>
-              Open the planner <ChevronRight />
+              {t("places.drawer.openPlanner")} <ChevronRight />
             </Link>
           </Button>
         )}
@@ -86,7 +88,7 @@ function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days
       const res = await schedulePlace(place.id, dayId, time || null);
       if (!res.ok) return void toast.error(res.error);
       const day = days.find((d) => d.id === dayId)!;
-      toast.success(`Added to ${dayLabel(day)}`, { action: { label: "Open day", onClick: () => router.push(dayHref(country.id, day.id)) } });
+      toast.success(t("places.drawer.addedTo", { day: dayLabel(day) }), { action: { label: t("places.drawer.openDay"), onClick: () => router.push(dayHref(country.id, day.id)) } });
       onDone();
     });
   return (
@@ -100,8 +102,8 @@ function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days
     >
       <div className="grid grid-cols-[minmax(0,1fr)_7.5rem] gap-2">
         <label className="flex min-w-0 flex-col gap-1 text-[13px] font-medium">
-          Day
-          <NativeSelect value={dayId} onChange={(e) => setDayId(e.target.value)} aria-label="Day">
+          {t("places.bulk.day")}
+          <NativeSelect value={dayId} onChange={(e) => setDayId(e.target.value)} aria-label={t("places.bulk.day")}>
             {days.map((d) => (
               <option key={d.id} value={d.id}>
                 {dayLabel(d)}
@@ -112,17 +114,17 @@ function AddToItinerary({ place, days, country, onDone }: { place: PlaceVM; days
           </NativeSelect>
         </label>
         <label className="flex flex-col gap-1 text-[13px] font-medium">
-          Time <span className="sr-only">(optional)</span>
-          <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Start time, optional" />
+          {t("places.dialog.time")} <span className="sr-only">{t("common.optionalSuffix")}</span>
+          <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("places.drawer.startTimeOptional")} />
         </label>
       </div>
-      <p className="text-xs text-muted">★ Days in {place.city_name || "this city"}. The time is optional.</p>
+      <p className="text-xs text-muted">★ Days in {place.city_name || t("places.drawer.thisCity")}. The time is optional.</p>
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>
-          Cancel
+          {t("places.import.cancel")}
         </Button>
         <Button type="submit" size="sm" disabled={pending || !dayId}>
-          {pending && <Loader2 className="animate-spin" />} Add to day
+          {pending && <Loader2 className="animate-spin" />} {t("places.drawer.addToDay")}
         </Button>
       </div>
     </form>
@@ -158,6 +160,7 @@ export function PlaceDrawerContent({
   onOpenPlace?: (id: string) => void;
   onDeleted: () => void;
 }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [scheduling, setScheduling] = useState(false);
   const meta = PLACE_CATEGORY_META[place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
@@ -168,7 +171,7 @@ export function PlaceDrawerContent({
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
     start(async () => {
       const res = await fn();
-      if (!res.ok) toast.error(res.error ?? "Failed");
+      if (!res.ok) toast.error(res.error ?? t("common.failed"));
     });
 
   const hasHours = Boolean(place.opening_hours);
@@ -177,13 +180,13 @@ export function PlaceDrawerContent({
   const hasNotes = Boolean(place.notes);
   const ticket = ticketLabel(place);
   const rows = [
-    hasHours && { icon: Clock, key: "hours", label: "Opening hours", body: <dd>{place.opening_hours}</dd> },
-    hasDuration && { icon: Timer, key: "duration", label: "Visit time", body: <dd>{formatDuration(place.visit_minutes!)}</dd> },
-    cost && { icon: Wallet, key: "cost", label: "Cost", body: <dd><CostText parts={cost} /></dd> },
+    hasHours && { icon: Clock, key: "hours", label: t("places.drawer.openingHours"), body: <dd>{place.opening_hours}</dd> },
+    hasDuration && { icon: Timer, key: "duration", label: t("places.drawer.visitTime"), body: <dd>{formatDuration(place.visit_minutes!)}</dd> },
+    cost && { icon: Wallet, key: "cost", label: t("places.drawer.cost"), body: <dd><CostText parts={cost} /></dd> },
     ticket && {
       icon: Ticket,
       key: "ticket",
-      label: "Tickets",
+      label: t("places.drawer.tickets"),
       body: (
         <dd className="flex flex-col gap-0.5">
           <span>{ticket}</span>
@@ -194,17 +197,17 @@ export function PlaceDrawerContent({
           )}
           {place.ticket_booking_id && (
             <Link href="/bookings" className="text-accent">
-              Open booking
+              {t("places.dialog.openBooking")}
             </Link>
           )}
         </dd>
       ),
     },
-    place.phone && { icon: Phone, key: "phone", label: "Phone", body: <dd><a href={`tel:${place.phone}`} className="text-accent">{place.phone}</a></dd> },
+    place.phone && { icon: Phone, key: "phone", label: t("places.drawer.phone"), body: <dd><a href={`tel:${place.phone}`} className="text-accent">{place.phone}</a></dd> },
     hasLink && {
       icon: ExternalLink,
       key: "link",
-      label: "Link",
+      label: t("places.drawer.link"),
       body: (
         <dd className="min-w-0">
           <a href={place.url!} target="_blank" rel="noopener noreferrer" className="break-all text-accent">
@@ -255,12 +258,12 @@ export function PlaceDrawerContent({
       <div className="flex flex-col gap-5 p-5">
         <div className="flex flex-wrap gap-2" data-testid="place-actions">
           <Button size="sm" variant="secondary" onClick={() => onEdit()}>
-            <Pencil /> Edit details
+            <Pencil /> {t("common.editDetails")}
           </Button>
           {pinned && (
             <Button asChild size="sm" variant="secondary">
               <a href={directionsUrl({ lat: place.lat!, lng: place.lng! })} target="_blank" rel="noopener noreferrer">
-                <Navigation /> Get directions
+                <Navigation /> {t("places.drawer.directions")}
               </a>
             </Button>
           )}
@@ -273,19 +276,19 @@ export function PlaceDrawerContent({
               start(async () => {
                 const res = await setPlacesMustSee([place.id], !place.must_see);
                 if (!res.ok) return void toast.error(res.error);
-                toast.success(place.must_see ? "Removed from must-see" : "Marked as must-see", { action: { label: "Undo", onClick: () => void restorePlaceMustSee(res.data.previous) } });
+                toast.success(place.must_see ? t("places.mustSeeOff") : t("places.mustSeeOn"), { action: { label: t("common.undo"), onClick: () => void restorePlaceMustSee(res.data.previous) } });
               })
             }
           >
-            <Heart className={cn(place.must_see && "fill-accent text-accent")} /> {place.must_see ? "Must-see" : "Mark as must-see"}
+            <Heart className={cn(place.must_see && "fill-accent text-accent")} /> {place.must_see ? t("places.dialog.mustSee") : t("places.card.markMustSee")}
           </Button>
           <Button size="sm" variant={scheduling ? "primary" : "secondary"} aria-expanded={scheduling} onClick={() => setScheduling((s) => !s)}>
-            <CalendarPlus /> Add to itinerary
+            <CalendarPlus /> {t("places.drawer.addToItinerary")}
           </Button>
         </div>
         {scheduling && <AddToItinerary place={place} days={days} country={country} onDone={() => setScheduling(false)} />}
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Status">
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t("places.table.status")}>
             {PLACE_STATUSES.map((s) => {
               const planned = s === "planned";
               const chip = (
@@ -299,7 +302,7 @@ export function PlaceDrawerContent({
                   onClick={() => {
                     if (planned) return;
                     // Planned follows the itinerary, so a place on a day can't be set back to Want to go from here.
-                    if (s === "want" && place.status === "planned") return void toast.info(`${plannedBecause(scheduleDays)}. Take it off the day to make it Want to go.`);
+                    if (s === "want" && place.status === "planned") return void toast.info(t("places.plannedStays", { reason: plannedBecause(scheduleDays) }));
                     run(() => setPlaceStatus(place.id, s as PlaceStatus));
                   }}
                   className={cn(
@@ -315,7 +318,7 @@ export function PlaceDrawerContent({
                 </button>
               );
               return planned ? (
-                <Tooltip key={s} content={scheduleDays.length ? plannedBecause(scheduleDays) : "Planned once it is on a day of your itinerary"}>
+                <Tooltip key={s} content={scheduleDays.length ? plannedBecause(scheduleDays) : t("places.plannedNoDay")}>
                   {chip}
                 </Tooltip>
               ) : (
@@ -327,7 +330,7 @@ export function PlaceDrawerContent({
           <CollectionPrompt place={place} />
           {place.status === "visited" && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span className="text-[13px] font-medium">{place.rating ? "Your rating" : "Rate it"}</span>
+              <span className="text-[13px] font-medium">{place.rating ? t("places.yourRating") : t("places.rateIt")}</span>
               <RatingStars value={place.rating} disabled={pending} onChange={(n) => run(() => setPlaceRating(place.id, n))} />
               {place.rating ? <span className="text-xs text-muted">{place.rating}/5</span> : null}
             </div>
@@ -355,18 +358,18 @@ export function PlaceDrawerContent({
         )}
         {missing && (
           <button type="button" onClick={() => onEdit("visit")} className="self-start text-[13px] font-medium text-accent" data-testid="add-details">
-            Add details
+            {t("places.drawer.addDetails")}
           </button>
         )}
         {stops.length > 0 && (
           <div>
-            <p className="eyebrow mb-2">In your itinerary</p>
+            <p className="eyebrow mb-2">{t("places.drawer.inItinerary")}</p>
             <ul className="flex flex-col gap-1" data-testid="place-stops">
               {stops.map((s) => {
                 const time = stopTimeLabel(s.start_time, s.end_time);
                 return (
                   <li key={s.id}>
-                    <Link href={dayHref(s.trip_country_id, s.day_id)} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-ink/5" aria-label={`Open ${dayLabel(s)} in the planner`}>
+                    <Link href={dayHref(s.trip_country_id, s.day_id)} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-ink/5" aria-label={t("places.drawer.openInPlanner", { day: dayLabel(s) })}>
                       <CalendarDays className="size-4 shrink-0 text-accent" />
                       <span className="flex min-w-0 flex-1 flex-col">
                         <span className="font-medium">
@@ -385,7 +388,7 @@ export function PlaceDrawerContent({
         )}
         {nearby.length > 0 && (
           <div>
-            <p className="eyebrow mb-2">Nearby on your plan</p>
+            <p className="eyebrow mb-2">{t("places.drawer.nearby")}</p>
             <ul className="flex flex-col gap-1" data-testid="place-nearby">
               {nearby.map((n) => {
                 const nm = PLACE_CATEGORY_META[n.place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
@@ -394,7 +397,7 @@ export function PlaceDrawerContent({
                     <button type="button" onClick={() => onOpenPlace(n.place.id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-ink/5">
                       <nm.icon className="size-4 shrink-0" style={{ color: nm.color }} />
                       <span className="min-w-0 flex-1 truncate font-medium">{n.place.name}</span>
-                      <span className="num shrink-0 text-xs text-muted">≈ {n.minutes} min walk</span>
+                      <span className="num shrink-0 text-xs text-muted">{t("places.drawer.walk", { minutes: n.minutes })}</span>
                     </button>
                   </li>
                 );
@@ -416,22 +419,22 @@ export function PlaceDrawerContent({
         ) : null}
         {place.notes && (
           <div>
-            <p className="eyebrow mb-1">Notes</p>
+            <p className="eyebrow mb-1">{t("common.notes")}</p>
             <Markdown>{place.notes}</Markdown>
           </div>
         )}
         <div>
-          <p className="eyebrow mb-2">Photos</p>
+          <p className="eyebrow mb-2">{t("common.photos")}</p>
           <PhotoGrid photos={photos.filter((p) => p.source === "upload")} entityType="place" entityId={place.id} columns="grid-cols-3 sm:grid-cols-4" />
         </div>
         <div className="flex items-center border-t border-border pt-4">
           <InlineConfirmButton
             icon={<Trash2 />}
-            label="Delete place"
+            label={t("places.drawer.deletePlace")}
             onConfirm={async () => {
               const res = await deletePlace(place.id);
               if (!res.ok) return void toast.error(res.error);
-              toast.success("Place deleted");
+              toast.success(t("places.drawer.deleted"));
               onDeleted();
             }}
           />

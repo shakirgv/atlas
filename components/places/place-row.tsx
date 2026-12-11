@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useTransition } from "react";
 import { CircleCheck, Star } from "lucide-react";
@@ -12,6 +13,7 @@ import { PlaceStatusChip } from "@/components/common/status-chip";
 import { Tooltip } from "@/components/ui/tooltip";
 
 export function MarkVisitedButton({ place, className }: { place: { id: string; name?: string; status: string }; className?: string }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const visited = place.status === "visited";
   const label = visited ? "Visited · click to undo" : "Mark as visited";
@@ -29,12 +31,12 @@ export function MarkVisitedButton({ place, className }: { place: { id: string; n
             const res = await setPlaceStatus(place.id, visited ? "want" : "visited");
             if (!res.ok) return void toast.error(res.error);
             const { previous } = res.data;
-            toast.success(visited ? "Marked as not visited" : `${place.name ? `${place.name} marked` : "Marked"} as visited`, {
+            toast.success(visited ? t("places.markedNotVisited") : `${place.name ? `${place.name} marked` : "Marked"} as visited`, {
               action: {
-                label: "Undo",
+                label: t("common.undo"),
                 onClick: () => {
                   // Straight back to what it was, whatever the itinerary says now.
-                  void restorePlaceStatuses({ [place.id]: previous }).then((r) => (r.ok ? toast.success("Undone") : toast.error(r.error)));
+                  void restorePlaceStatuses({ [place.id]: previous }).then((r) => (r.ok ? toast.success(t("places.undone")) : toast.error(r.error)));
                 },
               },
             });
@@ -63,6 +65,7 @@ export function PlaceThumb({ place, className }: { place: Pick<PlaceVM, "id" | "
 }
 
 export function PlaceRow({ place, href, flagged }: { place: PlaceVM; href?: string; flagged?: boolean }) {
+  const t = useTranslations();
   const meta = PLACE_CATEGORY_META[place.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
   return (
     <Link href={href ?? `/places?open=${place.id}`} className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]">
@@ -78,7 +81,7 @@ export function PlaceRow({ place, href, flagged }: { place: PlaceVM; href?: stri
           ) : null}
         </span>
       </span>
-      {flagged && <span className="shrink-0 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium text-ink">Possible duplicate</span>}
+      {flagged && <span className="shrink-0 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium text-ink">{t("places.possibleDuplicate")}</span>}
       <PlaceStatusChip status={place.status as PlaceStatus} size="sm" className="max-sm:hidden" />
       <MarkVisitedButton place={place} />
     </Link>

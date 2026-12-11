@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { fmtNumber } from "@/lib/format";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -9,7 +11,8 @@ import { JOURNAL_PHOTOS, JOURNAL_SIZES, journalPhotos, type JournalOptions } fro
 import { weatherOf, weatherText } from "@/lib/memory-view";
 import type { RoutePoint } from "@/lib/route-map";
 import { StaticMap } from "@/components/map/static-map";
-import { cn, gradientFor, pluralWord } from "@/lib/utils";
+import { cn, gradientFor } from "@/lib/utils";
+
 import { Markdown } from "@/components/common/markdown";
 import { PrintButton } from "@/components/trips/print-button";
 import { Button } from "@/components/ui/button";
@@ -60,6 +63,7 @@ export function TripJournal({
   stats: { countries: number; cities: number; days: number; km: number };
   options: JournalOptions;
 }) {
+  const t = useTranslations();
   const size = JOURNAL_SIZES[options.size];
   const href = (o: Partial<JournalOptions>) => {
     const next = { ...options, ...o };
@@ -74,20 +78,20 @@ export function TripJournal({
       <div className="no-print flex flex-wrap items-center justify-between gap-3">
         <Button variant="ghost" asChild>
           <Link href={`/trips/${trip.id}`}>
-            <ArrowLeft /> Back to trip
+            <ArrowLeft /> {t("memories.journal.backToTrip")}
           </Link>
         </Button>
         <div className="flex flex-wrap items-center gap-3 text-sm">
-          <span className="text-muted">Photos</span>
-          <div className="inline-flex rounded-[10px] border border-border bg-surface p-0.5" role="radiogroup" aria-label="Photos">
+          <span className="text-muted">{t("memories.journal.photos")}</span>
+          <div className="inline-flex rounded-[10px] border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("memories.journal.photos")}>
             {JOURNAL_PHOTOS.map((p) => (
               <Link key={p.value} href={href({ photos: p.value })} role="radio" aria-checked={options.photos === p.value} className={cn("rounded-[8px] px-3 py-1 text-[13px] font-medium text-muted", options.photos === p.value && "bg-ink text-bg")}>
                 {p.label}
               </Link>
             ))}
           </div>
-          <span className="text-muted">Paper</span>
-          <div className="inline-flex rounded-[10px] border border-border bg-surface p-0.5" role="radiogroup" aria-label="Paper size">
+          <span className="text-muted">{t("memories.journal.paper")}</span>
+          <div className="inline-flex rounded-[10px] border border-border bg-surface p-0.5" role="radiogroup" aria-label={t("memories.journal.paperSize")}>
             {(Object.keys(JOURNAL_SIZES) as JournalOptions["size"][]).map((s) => (
               <Link key={s} href={href({ size: s })} role="radio" aria-checked={options.size === s} className={cn("rounded-[8px] px-3 py-1 text-[13px] font-medium text-muted", options.size === s && "bg-ink text-bg")}>
                 {s}
@@ -100,11 +104,11 @@ export function TripJournal({
       <p className="no-print -mt-3 text-xs text-muted">Choose &ldquo;Save as PDF&rdquo; as the printer. Turn on &ldquo;Background graphics&rdquo; for the map colours.</p>
 
       {/* Cover */}
-      <section className={cn(page, ink, "flex flex-col")} style={pageStyle} aria-label="Cover">
+      <section className={cn(page, ink, "flex flex-col")} style={pageStyle} aria-label={t("covers.cover")}>
         <div className="relative flex-1 overflow-hidden rounded-lg" style={{ background: gradientFor(trip.title), minHeight: "55%" }}>
           {coverUrl && <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover" />}
         </div>
-        <p className={`mt-8 text-xs uppercase tracking-[0.25em] ${muted}`}>{APP_NAME} · Travel journal</p>
+        <p className={`mt-8 text-xs uppercase tracking-[0.25em] ${muted}`}>{t("memories.journal.kicker", { app: APP_NAME })}</p>
         <h1 className="mt-2 font-display text-[40px] font-semibold leading-tight [overflow-wrap:anywhere]">{trip.title}</h1>
         <p className={`mt-1 text-base ${muted}`}>{fmtRange(trip.start_date, trip.end_date)}</p>
         {trip.description && <p className="mt-4 max-w-prose text-sm">{trip.description}</p>}
@@ -112,11 +116,11 @@ export function TripJournal({
 
       {/* Route map */}
       {points.length > 0 && (
-        <section className={cn(page, ink)} style={pageStyle} aria-label="Route">
-          <h2 className="font-display text-2xl font-semibold">The route</h2>
+        <section className={cn(page, ink)} style={pageStyle} aria-label={t("common.route")}>
+          <h2 className="font-display text-2xl font-semibold">{t("memories.journal.route")}</h2>
           <p className={`text-sm ${muted}`}>{points.map((p) => p.name).join(" → ")}</p>
           <StaticMap
-            label={`Route map: ${points.map((p) => p.name).join(", ")}`}
+            label={t("memories.journal.routeMap", { cities: points.map((p) => p.name).join(", ") })}
             theme="light"
             fills={Object.fromEntries(codes.map((c) => [c, "var(--visited)"]))}
             routes={points.length > 1 ? [points.map((p, i) => ({ id: String(i), lat: p.lat, lng: p.lng, mode: "other" }))] : []}
@@ -130,8 +134,8 @@ export function TripJournal({
       )}
 
       {/* Memories, in date order */}
-      <section className={cn(page, ink)} style={pageStyle} aria-label="Memories">
-        {!entries.length && <p className={muted}>No memories on this trip yet.</p>}
+      <section className={cn(page, ink)} style={pageStyle} aria-label={t("common.memories")}>
+        {!entries.length && <p className={muted}>{t("memories.journal.noMemories")}</p>}
         {entries.map(({ memory: m, dayNumber, city }, i) => {
           const weather = weatherOf(m.weather);
           const mood = moodLabel(m.mood);
@@ -143,7 +147,7 @@ export function TripJournal({
               {m.title && <h3 className="mt-1 font-display text-[22px] font-semibold leading-snug">{m.title}</h3>}
               {(m.mood || weather) && (
                 <p className={`mt-0.5 flex items-center gap-1 text-xs ${muted}`}>
-                  {m.mood ? <Emoji emoji={m.mood} label={mood ?? "Mood"} className="text-sm" /> : null}
+                  {m.mood ? <Emoji emoji={m.mood} label={mood ?? t("memories.filter.mood")} className="text-sm" /> : null}
                   {[mood, weather ? weatherText(weather) : null].filter(Boolean).join(" · ")}
                 </p>
               )}
@@ -156,15 +160,15 @@ export function TripJournal({
 
       {/* Closing stats */}
       <section className={cn(page, ink, "flex flex-col justify-center")} style={pageStyle} aria-label="In numbers">
-        <h2 className="font-display text-3xl font-semibold">{trip.title} in numbers</h2>
+        <h2 className="font-display text-3xl font-semibold">{t("memories.journal.inNumbers", { trip: trip.title })}</h2>
         <dl className="mt-8 grid grid-cols-2 gap-6">
           {([
-            [pluralWord(stats.countries, "country", "countries"), stats.countries],
-            [pluralWord(stats.cities, "city", "cities"), stats.cities],
-            [pluralWord(stats.days, "day"), stats.days],
+            [tr("units.countriesWord", { count: stats.countries }), stats.countries],
+            [tr("units.citiesWord", { count: stats.cities }), stats.cities],
+            [tr("units.daysWord", { count: stats.days }), stats.days],
             ["km, roughly", Math.round(stats.km)],
-            [pluralWord(entries.length, "memory", "memories"), entries.length],
-            [pluralWord(entries.reduce((n, e) => n + e.memory.photos.length, 0), "photo"), entries.reduce((n, e) => n + e.memory.photos.length, 0)],
+            [tr("units.memoriesWord", { count: entries.length }), entries.length],
+            [tr("units.photosWord", { count: entries.reduce((n, e) => n + e.memory.photos.length, 0) }), entries.reduce((n, e) => n + e.memory.photos.length, 0)],
           ] as const).map(([label, value]) => (
             <div key={String(label)} className="border-t-2 border-[#15181E] pt-2">
               <dt className={`text-sm ${muted}`}>{label}</dt>

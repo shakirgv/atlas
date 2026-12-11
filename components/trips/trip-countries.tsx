@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowRight, ArrowUp, LayoutGrid, Search, Table2 } from "lucide-react";
@@ -12,7 +14,7 @@ import { useStoredChoice } from "@/hooks/use-stored-choice";
 import { fmtRangeCompact } from "@/lib/dates";
 import { CARD_GRID_UP_TO, filterStops, type CountryStop, type StopFilter } from "@/lib/route-view";
 import { GEO_STATUS_META } from "@/lib/status";
-import { cn, gradientFor, pluralize } from "@/lib/utils";
+import { cn, gradientFor } from "@/lib/utils";
 import { WideCountryCard } from "./wide-country-card";
 
 const PAGE = 24;
@@ -23,16 +25,17 @@ type Numbered = CountryStop & { number: number };
 
 const COLUMNS: { key: Column; label: string; value: (s: Numbered) => string | number; right?: boolean }[] = [
   { key: "number", label: "#", value: (s) => s.number },
-  { key: "country", label: "Country", value: (s) => s.name },
-  { key: "region", label: "Region", value: (s) => s.region },
-  { key: "dates", label: "Dates", value: (s) => s.arrive ?? "9999" },
-  { key: "days", label: "Days", value: (s) => s.days, right: true },
-  { key: "cities", label: "Cities", value: (s) => s.cities.length, right: true },
-  { key: "places", label: "Places", value: (s) => s.places, right: true },
-  { key: "status", label: "Status", value: (s) => GEO_STATUS_META[s.display].label },
+  { key: "country", get label() { return tr("entry.table.colCountry"); }, value: (s) => s.name },
+  { key: "region", get label() { return tr("common.region"); }, value: (s) => s.region },
+  { key: "dates", get label() { return tr("countries.editDialog.dates"); }, value: (s) => s.arrive ?? "9999" },
+  { key: "days", get label() { return tr("dateShift.days"); }, value: (s) => s.days, right: true },
+  { key: "cities", get label() { return tr("countries.tabs.cities"); }, value: (s) => s.cities.length, right: true },
+  { key: "places", get label() { return tr("countries.tabs.places"); }, value: (s) => s.places, right: true },
+  { key: "status", get label() { return tr("entry.table.colStatus"); }, value: (s) => GEO_STATUS_META[s.display].label },
 ];
 
 function SmallCard({ s }: { s: Numbered }) {
+  const t = useTranslations();
   return (
     <li>
       <Link href={`/countries/${s.id}`} className="card card-hover flex h-full items-center gap-3 p-2.5">
@@ -42,10 +45,10 @@ function SmallCard({ s }: { s: Numbered }) {
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-medium">{s.name}</span>
-          <span className="num truncate text-xs text-muted">{fmtRangeCompact(s.arrive, s.depart) || "No dates"}</span>
+          <span className="num truncate text-xs text-muted">{fmtRangeCompact(s.arrive, s.depart) || t("common.noDates")}</span>
           <span className="num truncate text-xs text-muted">
-            {s.days ? `${pluralize(s.days, "day")} · ` : ""}
-            {pluralize(s.cities.length, "city", "cities")}
+            {s.days ? `${tr("units.days", { count: s.days })} · ` : ""}
+            {tr("units.cities", { count: s.cities.length })}
           </span>
         </span>
       </Link>
@@ -96,6 +99,7 @@ function CountryTable({ rows, sort, onSort }: { rows: Numbered[]; sort: { key: C
 
 /** The countries under the route: wide cards for one or two, photo cards for a few, a dense grid or a table for many. */
 export function TripCountries({ stops, filter, onFilter, regions }: { stops: CountryStop[]; filter: StopFilter; onFilter: (next: StopFilter) => void; regions: string[] }) {
+  const t = useTranslations();
   const big = stops.length > CARD_GRID_UP_TO;
   const [view, setView] = useStoredChoice("atlas.trip.countries", VIEWS);
   const [sort, setSort] = useState<{ key: Column; up: boolean }>({ key: "number", up: true });
@@ -118,11 +122,11 @@ export function TripCountries({ stops, filter, onFilter, regions }: { stops: Cou
       <SectionTitle
         action={
           <Link href="/countries" className="flex items-center gap-1 text-sm font-medium text-accent">
-            All countries <ArrowRight className="size-4" />
+            {t("common.allCountries")} <ArrowRight className="size-4" />
           </Link>
         }
       >
-        <span id="countries-title">Countries</span>
+        <span id="countries-title">{t("common.countries")}</span>
       </SectionTitle>
 
       {stops.length <= 2 ? (
@@ -142,10 +146,10 @@ export function TripCountries({ stops, filter, onFilter, regions }: { stops: Cou
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1 basis-full sm:basis-48">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-              <Input type="search" aria-label="Search countries" placeholder="Search countries or cities" className="pl-9" value={filter.query} onChange={(e) => (setShown(PAGE), onFilter({ ...filter, query: e.target.value }))} />
+              <Input type="search" aria-label={t("entry.table.searchCountries")} placeholder={t("trips.countriesSection.searchPlaceholder")} className="pl-9" value={filter.query} onChange={(e) => (setShown(PAGE), onFilter({ ...filter, query: e.target.value }))} />
             </div>
-            <NativeSelect aria-label="Filter countries by region" value={filter.region} onChange={(e) => (setShown(PAGE), onFilter({ ...filter, region: e.target.value }))} className="w-40 max-sm:flex-1">
-              <option value="">All regions</option>
+            <NativeSelect aria-label={t("trips.countriesSection.filterByRegion")} value={filter.region} onChange={(e) => (setShown(PAGE), onFilter({ ...filter, region: e.target.value }))} className="w-40 max-sm:flex-1">
+              <option value="">{t("common.allRegions")}</option>
               {regions.map((r) => (
                 <option key={r} value={r}>
                   {r}
@@ -156,13 +160,13 @@ export function TripCountries({ stops, filter, onFilter, regions }: { stops: Cou
               value={view}
               onChange={(v) => (setShown(PAGE), setView(v))}
               options={[
-                { value: "grid", label: "Grid", icon: <LayoutGrid /> },
-                { value: "table", label: "Table", icon: <Table2 /> },
+                { value: "grid", label: t("trips.toolbar.viewGrid"), icon: <LayoutGrid /> },
+                { value: "table", label: t("common.viewTable"), icon: <Table2 /> },
               ]}
             />
           </div>
           {!rows.length ? (
-            <p className="py-6 text-center text-sm text-muted">No country matches.</p>
+            <p className="py-6 text-center text-sm text-muted">{t("trips.countriesSection.noMatch")}</p>
           ) : view === "grid" ? (
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(200px,100%),1fr))] gap-3">
               {rows.slice(0, shown).map((s) => (
@@ -174,9 +178,9 @@ export function TripCountries({ stops, filter, onFilter, regions }: { stops: Cou
           )}
           {rows.length > shown && (
             <Button variant="secondary" onClick={() => setShown((n) => n + PAGE)} className="self-center">
-              Show {Math.min(PAGE, rows.length - shown)} more
+              {t("common.show")} {Math.min(PAGE, rows.length - shown)} more
               <span className="num text-muted">
-                ({shown} of {rows.length})
+                {t("trips.countriesSection.shownOf", { shown, total: rows.length })}
               </span>
             </Button>
           )}

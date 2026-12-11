@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The route of one trip as the trip page shows it: country stops, their city legs, the way out from home
  * and the way back, plus the continent groups of a big trip. Pure.
@@ -63,7 +64,7 @@ export type RouteView = { stops: CountryStop[]; back: LegLine | null; homeName: 
 type Country = { id: string; code: string; name: string; flag: string; order_index: number; arrive_date: string | null; depart_date: string | null; display: DisplayStatus; cover_url: string | null };
 type City = { id: string; trip_country_id: string; name: string; order_index: number; arrive_date: string | null; depart_date: string | null };
 
-export const regionOf = (code: string): string => continentOfCountry(code) ?? "Other";
+export const regionOf = (code: string): string => continentOfCountry(code) ?? tr("common.other");
 export const REGIONS: string[] = [...SEVEN_CONTINENTS, "Other"];
 
 export function buildRouteView({

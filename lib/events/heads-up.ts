@@ -1,8 +1,8 @@
+import { tr } from "@/lib/i18n";
 /** Heads-up lines for Events and Inspiration. Pure, for tests. */
 import type { Alert } from "@/lib/alerts";
 import { countryName } from "@/lib/countries";
 import { daysUntil, fmtDate, toDate } from "@/lib/dates";
-import { pluralize } from "@/lib/plural";
 import type { EventView } from "@/lib/events/model";
 
 export const HOLIDAY_LEAD_DAYS = 7;
@@ -23,7 +23,7 @@ export function holidayAlerts(events: Pick<EventView, "id" | "category" | "statu
         id: `holiday-${e.id}`,
         level: "info" as const,
         kind: "events" as const,
-        title: `${fmtDate(e.startDate, "d MMM")} is a public holiday in ${countryName(e.countryCode)}: check opening hours for your plans that day`,
+        title: tr("events.headsUpHoliday", { date: fmtDate(e.startDate, "d MMM"), country: countryName(e.countryCode) }),
         detail: e.title,
         href: `/trips/${e.tripId}?tab=events`,
       },
@@ -47,10 +47,10 @@ export function inspirationAlerts(pendingByTrip: Map<string, number>, trips: { i
         id: `inspiration-${t.id}`,
         level: "info" as const,
         kind: "places" as const,
-        title: `${pluralize(n, "inspiration item")} with places not reviewed for ${t.title}`,
-        detail: "Saved links and screenshots with place suggestions waiting",
+        title: `${tr("units.inspirationItems", { count: n })} with places not reviewed for ${t.title}`,
+        detail: tr("inspiration.headsUpDetail"),
         href: `/inspiration?trip=${t.id}`,
-        action: "Review",
+        action: tr("common.review"),
       },
     ];
   });

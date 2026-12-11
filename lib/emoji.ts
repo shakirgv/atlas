@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Emoji drawn with Fluent 3D images from public/emoji/ (see scripts/copy-fluent-emoji.mjs), so they look
  * the same on Windows, Android and iOS. An emoji without an image falls back to the system font.
@@ -27,15 +28,15 @@ export function isSingleEmoji(value: string): boolean {
 export type EmojiEntry = { u: string; n: string; g: number; t: string };
 
 export const EMOJI_GROUPS: { id: number; label: string; icon: string }[] = [
-  { id: 0, label: "Smileys & emotion", icon: "😊" },
-  { id: 1, label: "People & body", icon: "👋" },
-  { id: 3, label: "Animals & nature", icon: "🌿" },
-  { id: 4, label: "Food & drink", icon: "🍜" },
-  { id: 5, label: "Travel & places", icon: "✈️" },
-  { id: 6, label: "Activities", icon: "⚽" },
-  { id: 7, label: "Objects", icon: "💡" },
-  { id: 8, label: "Symbols", icon: "❤️" },
-  { id: 9, label: "Flags", icon: "🏁" },
+  { id: 0, get label() { return tr("emoji.groupSmileys"); }, icon: "😊" },
+  { id: 1, get label() { return tr("emoji.groupPeople"); }, icon: "👋" },
+  { id: 3, get label() { return tr("emoji.groupAnimals"); }, icon: "🌿" },
+  { id: 4, get label() { return tr("language.categories.food"); }, icon: "🍜" },
+  { id: 5, get label() { return tr("emoji.groupTravel"); }, icon: "✈️" },
+  { id: 6, get label() { return tr("enums.expenseCategory.activities"); }, icon: "⚽" },
+  { id: 7, get label() { return tr("emoji.groupObjects"); }, icon: "💡" },
+  { id: 8, get label() { return tr("emoji.groupSymbols"); }, icon: "❤️" },
+  { id: 9, get label() { return tr("emoji.groupFlags"); }, icon: "🏁" },
 ];
 
 let index: Promise<EmojiEntry[]> | null = null;

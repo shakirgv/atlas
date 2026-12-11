@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -61,6 +62,7 @@ const timeOf = (local: string | null) => (local ? fmtClock(local.slice(11, 16)) 
 /* ---------------------------------------------------------------- detail */
 
 export function FlightDetail({ flight: f, onClose, onEdit }: { flight: FlightView; onClose: () => void; onEdit: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const confirm = useConfirm();
   const [pending, start] = useTransition();
@@ -87,16 +89,16 @@ export function FlightDetail({ flight: f, onClose, onEdit }: { flight: FlightVie
         notes: extras.notes || null,
       });
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Flight saved");
+      toast.success(t("bookings.flights.detail.saved"));
       router.refresh();
     });
 
   const remove = async () => {
-    if (!(await confirm({ title: `Delete the flight ${routeLabel(f)} on ${fmtDate(f.date)}?`, confirmLabel: "Delete flight" }))) return;
+    if (!(await confirm({ title: t("bookings.flights.detail.deleteTitle", { route: routeLabel(f), date: fmtDate(f.date) }), confirmLabel: t("bookings.flights.detail.deleteAction") }))) return;
     start(async () => {
       const res = await deleteFlight(f.id);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Flight deleted");
+      toast.success(t("bookings.flights.detail.deleted"));
       onClose();
       router.refresh();
     });
@@ -123,7 +125,7 @@ export function FlightDetail({ flight: f, onClose, onEdit }: { flight: FlightVie
         {hasCoords ? (
           <StaticMap
             className="h-44 rounded-xl"
-            label={`Route from ${f.from_code ?? f.from_city} to ${f.to_code ?? f.to_city}`}
+            label={t("bookings.flights.detail.routeMap", { from: f.from_code ?? f.from_city ?? "", to: f.to_code ?? f.to_city ?? "" })}
             routes={[[{ id: "from", lat: f.from_lat!, lng: f.from_lng! }, { id: "to", lat: f.to_lat!, lng: f.to_lng!, mode: "flight" }]]}
             dots={[
               { lat: f.from_lat!, lng: f.from_lng!, label: f.from_code ?? f.from_city ?? "", showLabel: true },
@@ -137,42 +139,42 @@ export function FlightDetail({ flight: f, onClose, onEdit }: { flight: FlightVie
           />
         ) : null}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          <Fact label="From" value={end(f.from_code, f.from_name, f.from_city, f.from_country)} sub={[timeOf(f.dep_local), zoneLabel(f.from_tz)].filter(Boolean).join(" · ")} />
-          <Fact label="To" value={end(f.to_code, f.to_name, f.to_city, f.to_country)} sub={[timeOf(f.arr_local), f.arr_local && f.arr_local.slice(0, 10) !== f.date ? fmtDate(f.arr_local.slice(0, 10), "d MMM") : null, zoneLabel(f.to_tz)].filter(Boolean).join(" · ")} />
-          <Fact label="Airline" value={f.airline_name ?? f.airline_code ?? "—"} />
-          <Fact label="Flight number" value={f.flight_number ?? "—"} />
-          <Fact label="Duration" value={f.minutes ? fmtMinutes(f.minutes) : "—"} sub={f.minutes ? "Scheduled, across time zones" : "Add both times to see it"} />
-          <Fact label="Distance" value={f.km != null ? fmtDistance(f.km, { digits: 0 }) : "—"} sub="Great-circle" />
-          <Fact label="Seat" value={f.seat ?? "—"} />
-          <Fact label="Added" value={f.source === "booking" ? "From a booking" : f.source === "import" ? "Imported from CSV" : "By hand"} />
+          <Fact label={t("bookings.flights.detail.from")} value={end(f.from_code, f.from_name, f.from_city, f.from_country)} sub={[timeOf(f.dep_local), zoneLabel(f.from_tz)].filter(Boolean).join(" · ")} />
+          <Fact label={t("bookings.flights.detail.to")} value={end(f.to_code, f.to_name, f.to_city, f.to_country)} sub={[timeOf(f.arr_local), f.arr_local && f.arr_local.slice(0, 10) !== f.date ? fmtDate(f.arr_local.slice(0, 10), "d MMM") : null, zoneLabel(f.to_tz)].filter(Boolean).join(" · ")} />
+          <Fact label={t("bookings.fields.airline")} value={f.airline_name ?? f.airline_code ?? "—"} />
+          <Fact label={t("bookings.fields.flightNumber")} value={f.flight_number ?? "—"} />
+          <Fact label={t("bookings.flights.colDuration")} value={f.minutes ? fmtMinutes(f.minutes) : "—"} sub={f.minutes ? t("bookings.flights.detail.durationHint") : t("bookings.flights.detail.durationMissing")} />
+          <Fact label={t("bookings.flights.statDistance")} value={f.km != null ? fmtDistance(f.km, { digits: 0 }) : "—"} sub={t("bookings.flights.detail.greatCircle")} />
+          <Fact label={t("bookings.fields.seat")} value={f.seat ?? "—"} />
+          <Fact label={t("bookings.flights.detail.added")} value={f.source === "booking" ? "From a booking" : f.source === "import" ? "Imported from CSV" : "By hand"} />
         </dl>
 
         {f.booking_id ? (
           <div className="flex flex-wrap items-center gap-2 rounded-xl bg-surface-2 px-3 py-2 text-sm">
             <Ticket className="size-4 text-accent" aria-hidden />
-            <span className="min-w-0 flex-1">Route, times, airline and seat come from the booking.</span>
+            <span className="min-w-0 flex-1">{t("bookings.flights.detail.bookingOwns")}</span>
             <Button asChild variant="secondary" size="sm">
-              <Link href={`/bookings?booking=${f.booking_id}`}>Open booking</Link>
+              <Link href={`/bookings?booking=${f.booking_id}`}>{t("bookings.flights.detail.openBooking")}</Link>
             </Button>
           </div>
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={onEdit}>
-              <Pencil /> Edit flight
+              <Pencil /> {t("bookings.flights.detail.edit")}
             </Button>
             <Button variant="ghost" size="sm" onClick={remove} disabled={pending} className="text-danger">
-              <Trash2 /> Delete
+              <Trash2 /> {t("bookings.flights.detail.delete")}
             </Button>
           </div>
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Aircraft" htmlFor="fl-aircraft">
-            <SuggestInput id="fl-aircraft" value={extras.aircraft} suggestions={[...AIRCRAFT_SUGGESTIONS]} onChange={(e) => setExtras({ ...extras, aircraft: e.target.value })} placeholder="A320, B787-9…" maxLength={60} />
+          <Field label={t("bookings.flights.colAircraft")} htmlFor="fl-aircraft">
+            <SuggestInput id="fl-aircraft" value={extras.aircraft} suggestions={[...AIRCRAFT_SUGGESTIONS]} onChange={(e) => setExtras({ ...extras, aircraft: e.target.value })} placeholder={t("bookings.flights.detail.aircraftPlaceholder")} maxLength={60} />
           </Field>
-          <Field label="Seat position" htmlFor="fl-seatpos">
+          <Field label={t("bookings.flights.detail.seatPosition")} htmlFor="fl-seatpos">
             <NativeSelect id="fl-seatpos" value={extras.seat_position} onChange={(e) => setExtras({ ...extras, seat_position: e.target.value })}>
-              <option value="">Not set</option>
+              <option value="">{t("bookings.flights.notSet")}</option>
               {SEAT_POSITIONS.map((s) => (
                 <option key={s} value={s}>
                   {SEAT_POSITION_LABEL[s]}
@@ -180,9 +182,9 @@ export function FlightDetail({ flight: f, onClose, onEdit }: { flight: FlightVie
               ))}
             </NativeSelect>
           </Field>
-          <Field label="Cabin" htmlFor="fl-cabin">
+          <Field label={t("bookings.flights.colCabin")} htmlFor="fl-cabin">
             <NativeSelect id="fl-cabin" value={extras.cabin} onChange={(e) => setExtras({ ...extras, cabin: e.target.value })}>
-              <option value="">Not set</option>
+              <option value="">{t("bookings.flights.notSet")}</option>
               {CABINS.map((c) => (
                 <option key={c} value={c}>
                   {CABIN_LABEL[c]}
@@ -190,9 +192,9 @@ export function FlightDetail({ flight: f, onClose, onEdit }: { flight: FlightVie
               ))}
             </NativeSelect>
           </Field>
-          <Field label="Reason" htmlFor="fl-reason">
+          <Field label={t("bookings.flights.detail.reason")} htmlFor="fl-reason">
             <NativeSelect id="fl-reason" value={extras.reason} onChange={(e) => setExtras({ ...extras, reason: e.target.value })}>
-              <option value="">Not set</option>
+              <option value="">{t("bookings.flights.notSet")}</option>
               {FLIGHT_REASONS.map((r) => (
                 <option key={r} value={r}>
                   {REASON_LABEL[r]}
@@ -200,34 +202,34 @@ export function FlightDetail({ flight: f, onClose, onEdit }: { flight: FlightVie
               ))}
             </NativeSelect>
           </Field>
-          <Field label="Notes" htmlFor="fl-notes" className="sm:col-span-2">
+          <Field label={t("bookings.flights.detail.notes")} htmlFor="fl-notes" className="sm:col-span-2">
             <Textarea id="fl-notes" value={extras.notes} onChange={(e) => setExtras({ ...extras, notes: e.target.value })} maxLength={2000} className="min-h-20" />
           </Field>
         </div>
         <div className="flex justify-end">
           <Button onClick={save} disabled={!dirty || pending}>
-            {pending ? <Loader2 className="animate-spin" /> : null} Save
+            {pending ? <Loader2 className="animate-spin" /> : null} {t("bookings.flights.detail.save")}
           </Button>
         </div>
 
-        <section aria-label="Memories from that day" className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">Memories from that day</h3>
+        <section aria-label={t("bookings.flights.detail.memories")} className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">{t("bookings.flights.detail.memories")}</h3>
           {memories === null ? (
-            <p className="text-sm text-muted">Loading…</p>
+            <p className="text-sm text-muted">{t("bookings.flights.detail.loading")}</p>
           ) : memories.length ? (
             <ul className="flex flex-col gap-1">
               {memories.map((m) => (
                 <li key={m.id}>
                   <Link href={`/memories?focus=${m.id}&trip=all`} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-2">
                     <BookOpen className="size-4 shrink-0 text-accent" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{m.title || "Untitled memory"}</span>
+                    <span className="min-w-0 flex-1 truncate">{m.title || t("bookings.flights.detail.untitledMemory")}</span>
                     <span className="text-xs text-muted">{fmtDate(m.date, "d MMM")}</span>
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-muted">No memories on this day yet.</p>
+            <p className="text-sm text-muted">{t("bookings.flights.detail.noMemories")}</p>
           )}
         </section>
       </div>
@@ -255,6 +257,7 @@ const endpointOf = (f: FlightView | null, side: "from" | "to"): Endpoint | null 
 
 /** A flight without a booking: added by hand, with airport autocomplete. Booked flights come from their booking. */
 export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightView | null; trips: { id: string; title: string }[]; onClose: () => void }) {
+  const tx = useTranslations();
   const router = useRouter();
   const airlines = useAirlines();
   const [pending, start] = useTransition();
@@ -315,7 +318,7 @@ export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightV
         status: v.cancelled ? "cancelled" : "upcoming",
       });
       if (!res.ok) return void setError(res.error);
-      toast.success(flight ? "Flight saved" : "Flight added");
+      toast.success(flight ? tx("bookings.flights.detail.saved") : tx("bookings.flights.manual.added"));
       onClose();
       router.refresh();
     });
@@ -324,53 +327,53 @@ export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightV
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={flight ? "Edit flight" : "Add a flight"}
-      description="For flights without a booking. A booked flight is already in the log."
+      title={flight ? tx("bookings.flights.detail.edit") : tx("bookings.flights.addAFlight")}
+      description={tx("bookings.flights.manual.description")}
       className="sm:max-w-xl"
       footer={
         <div className="flex w-full items-center justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {tx("bookings.flights.manual.cancel")}
           </Button>
           <Button onClick={submit} disabled={pending || !v.date || !(v.from || v.fromText.trim()) || !(v.to || v.toText.trim())}>
-            {pending ? <Loader2 className="animate-spin" /> : null} {flight ? "Save" : "Add flight"}
+            {pending ? <Loader2 className="animate-spin" /> : null} {flight ? tx("bookings.flights.detail.save") : tx("bookings.flights.addFlight")}
           </Button>
         </div>
       }
     >
       <div className="grid gap-3 pb-2 sm:grid-cols-2">
-        <Field label="Date" htmlFor="mf-date">
+        <Field label={tx("bookings.flights.colDate")} htmlFor="mf-date">
           <Input id="mf-date" type="date" value={v.date} onChange={(e) => set({ date: e.target.value })} required />
         </Field>
-        <Field label="Flight number" htmlFor="mf-number" hint="Fills in the airline">
+        <Field label={tx("bookings.fields.flightNumber")} htmlFor="mf-number" hint={tx("bookings.flights.manual.flightNumberHint")}>
           <Input id="mf-number" value={v.number} onChange={(e) => onNumber(e.target.value)} placeholder="J2 8015" maxLength={12} className="uppercase placeholder:normal-case" />
         </Field>
-        <Field label="Airline" htmlFor="mf-airline" className="sm:col-span-2">
+        <Field label={tx("bookings.fields.airline")} htmlFor="mf-airline" className="sm:col-span-2">
           <SuggestInput id="mf-airline" value={v.airline} suggestions={airlineNames} onChange={(e) => set({ airline: e.target.value, airlineCode: "" })} placeholder="Azerbaijan Airlines" maxLength={120} />
         </Field>
-        <Field label="From" htmlFor="mf-from">
-          <AirportField id="mf-from" label="From airport" value={v.fromText} endpoint={v.from} onChange={(text, ep) => set({ fromText: text, from: ep })} />
+        <Field label={tx("bookings.flights.detail.from")} htmlFor="mf-from">
+          <AirportField id="mf-from" label={tx("bookings.fields.fromAirport")} value={v.fromText} endpoint={v.from} onChange={(text, ep) => set({ fromText: text, from: ep })} />
         </Field>
-        <Field label="To" htmlFor="mf-to">
-          <AirportField id="mf-to" label="To airport" value={v.toText} endpoint={v.to} onChange={(text, ep) => set({ toText: text, to: ep })} />
+        <Field label={tx("bookings.flights.detail.to")} htmlFor="mf-to">
+          <AirportField id="mf-to" label={tx("bookings.fields.toAirport")} value={v.toText} endpoint={v.to} onChange={(text, ep) => set({ toText: text, to: ep })} />
         </Field>
-        <Field label="Departure (local time)" htmlFor="mf-dep" hint={zoneLabel(v.from?.tz) || undefined}>
+        <Field label={tx("bookings.flights.manual.departure")} htmlFor="mf-dep" hint={zoneLabel(v.from?.tz) || undefined}>
           <Input id="mf-dep" type="time" value={v.dep} onChange={(e) => set({ dep: e.target.value })} />
         </Field>
         <div className="grid grid-cols-2 gap-2">
-          <Field label="Arrival date" htmlFor="mf-arrdate">
+          <Field label={tx("bookings.flights.manual.arrivalDate")} htmlFor="mf-arrdate">
             <Input id="mf-arrdate" type="date" value={v.arrDate || v.date} onChange={(e) => set({ arrDate: e.target.value })} />
           </Field>
-          <Field label="Arrival (local)" htmlFor="mf-arr" hint={zoneLabel(v.to?.tz) || undefined}>
+          <Field label={tx("bookings.flights.manual.arrival")} htmlFor="mf-arr" hint={zoneLabel(v.to?.tz) || undefined}>
             <Input id="mf-arr" type="time" value={v.arr} onChange={(e) => set({ arr: e.target.value })} />
           </Field>
         </div>
-        <Field label="Seat" htmlFor="mf-seat">
+        <Field label={tx("bookings.fields.seat")} htmlFor="mf-seat">
           <Input id="mf-seat" value={v.seat} onChange={(e) => set({ seat: e.target.value })} placeholder="14A" maxLength={12} />
         </Field>
-        <Field label="Seat position" htmlFor="mf-seatpos">
+        <Field label={tx("bookings.flights.detail.seatPosition")} htmlFor="mf-seatpos">
           <NativeSelect id="mf-seatpos" value={v.seatPosition} onChange={(e) => set({ seatPosition: e.target.value })}>
-            <option value="">Not set</option>
+            <option value="">{tx("bookings.flights.notSet")}</option>
             {SEAT_POSITIONS.map((s) => (
               <option key={s} value={s}>
                 {SEAT_POSITION_LABEL[s]}
@@ -378,9 +381,9 @@ export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightV
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Cabin" htmlFor="mf-cabin">
+        <Field label={tx("bookings.flights.colCabin")} htmlFor="mf-cabin">
           <NativeSelect id="mf-cabin" value={v.cabin} onChange={(e) => set({ cabin: e.target.value })}>
-            <option value="">Not set</option>
+            <option value="">{tx("bookings.flights.notSet")}</option>
             {CABINS.map((c) => (
               <option key={c} value={c}>
                 {CABIN_LABEL[c]}
@@ -388,9 +391,9 @@ export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightV
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Reason" htmlFor="mf-reason">
+        <Field label={tx("bookings.flights.detail.reason")} htmlFor="mf-reason">
           <NativeSelect id="mf-reason" value={v.reason} onChange={(e) => set({ reason: e.target.value })}>
-            <option value="">Not set</option>
+            <option value="">{tx("bookings.flights.notSet")}</option>
             {FLIGHT_REASONS.map((r) => (
               <option key={r} value={r}>
                 {REASON_LABEL[r]}
@@ -398,12 +401,12 @@ export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightV
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Aircraft" htmlFor="mf-aircraft">
-          <SuggestInput id="mf-aircraft" value={v.aircraft} suggestions={[...AIRCRAFT_SUGGESTIONS]} onChange={(e) => set({ aircraft: e.target.value })} placeholder="A320, B787-9…" maxLength={60} />
+        <Field label={tx("bookings.flights.colAircraft")} htmlFor="mf-aircraft">
+          <SuggestInput id="mf-aircraft" value={v.aircraft} suggestions={[...AIRCRAFT_SUGGESTIONS]} onChange={(e) => set({ aircraft: e.target.value })} placeholder={tx("bookings.flights.detail.aircraftPlaceholder")} maxLength={60} />
         </Field>
-        <Field label="Trip" htmlFor="mf-trip">
+        <Field label={tx("bookings.flights.manual.trip")} htmlFor="mf-trip">
           <NativeSelect id="mf-trip" value={v.tripId} onChange={(e) => set({ tripId: e.target.value })}>
-            <option value="">No trip</option>
+            <option value="">{tx("bookings.flights.manual.noTrip")}</option>
             {trips.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -411,12 +414,12 @@ export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightV
             ))}
           </NativeSelect>
         </Field>
-        <Field label="Notes" htmlFor="mf-notes" className="sm:col-span-2">
+        <Field label={tx("bookings.flights.detail.notes")} htmlFor="mf-notes" className="sm:col-span-2">
           <Textarea id="mf-notes" value={v.notes} onChange={(e) => set({ notes: e.target.value })} maxLength={2000} className="min-h-20" />
         </Field>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <Checkbox checked={v.cancelled} onCheckedChange={(c) => set({ cancelled: c === true })} aria-label="Cancelled" />
-          Cancelled: keep it in the log, but out of the totals
+          <Checkbox checked={v.cancelled} onCheckedChange={(c) => set({ cancelled: c === true })} aria-label={tx("bookings.flights.status.cancelled")} />
+          {tx("bookings.flights.manual.cancelled")}
         </label>
         {error ? (
           <p className="text-sm text-danger sm:col-span-2" role="alert">
@@ -432,6 +435,7 @@ export function ManualFlightDialog({ flight, trips, onClose }: { flight: FlightV
 
 /** CSV import: map the columns, preview, skip duplicates (date + flight number, or date + route). */
 export function ImportFlightsDialog({ existing, onClose }: { existing: FlightView[]; onClose: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const airports = useAirports();
   const airlines = useAirlines();
@@ -452,10 +456,10 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
 
   const onFile = async (f: File | undefined) => {
     if (!f) return;
-    if (f.size > 2_000_000) return void toast.error("The file is too large (2 MB at most).");
+    if (f.size > 2_000_000) return void toast.error(t("bookings.flights.import.tooLarge"));
     const text = await f.text();
     const records = parseCsvRecords(text);
-    if (records.length < 2) return void toast.error("No rows found: the first line should name the columns.");
+    if (records.length < 2) return void toast.error(t("bookings.flights.import.noRows"));
     setFile({ name: f.name, text, records });
     setMapping(guessMapping(records[0]!));
   };
@@ -476,17 +480,17 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Import flights from CSV"
-      description="One flight per row, with a header row. Airports by their IATA code. Duplicates of flights already in the log are skipped."
+      title={t("bookings.flights.import.title")}
+      description={t("bookings.flights.import.description")}
       className="sm:max-w-3xl"
       footer={
         <div className="flex w-full items-center justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("bookings.flights.manual.cancel")}
           </Button>
           <Button onClick={run} disabled={pending || !preview || !preview.fresh.length || mapping.date == null || mapping.from == null || mapping.to == null}>
             {pending ? <Loader2 className="animate-spin" /> : null}
-            {preview ? `Import ${preview.fresh.length} ${preview.fresh.length === 1 ? "flight" : "flights"}` : "Import"}
+            {preview ? `Import ${preview.fresh.length} ${preview.fresh.length === 1 ? "flight" : "flights"}` : t("bookings.flights.import.import")}
           </Button>
         </div>
       }
@@ -494,13 +498,13 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
       <div className="flex flex-col gap-4 pb-2">
         <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-sm hover:bg-surface-2">
           <FileUp className="size-5 text-accent" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">{file ? file.name : "Choose a .csv file"}</span>
+          <span className="min-w-0 flex-1 truncate">{file ? file.name : t("bookings.flights.import.chooseFile")}</span>
           <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => void onFile(e.target.files?.[0])} />
         </label>
         {file ? (
           <>
             <fieldset className="grid gap-2 sm:grid-cols-3">
-              <legend className="mb-1 text-sm font-semibold">Columns</legend>
+              <legend className="mb-1 text-sm font-semibold">{t("bookings.flights.import.columns")}</legend>
               {CSV_FIELDS.map((field: CsvField) => (
                 <Field key={field} label={`${CSV_FIELD_LABEL[field]}${["date", "from", "to"].includes(field) ? " *" : ""}`} htmlFor={`csv-${field}`}>
                   <NativeSelect
@@ -508,10 +512,10 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
                     value={mapping[field] != null ? String(mapping[field]) : ""}
                     onChange={(e) => setMapping((m) => ({ ...m, [field]: e.target.value === "" ? undefined : Number(e.target.value) }))}
                   >
-                    <option value="">Not in the file</option>
+                    <option value="">{t("bookings.flights.import.notInFile")}</option>
                     {headers.map((h, i) => (
                       <option key={i} value={i}>
-                        {h || `Column ${i + 1}`}
+                        {h || t("bookings.flights.import.column", { n: i + 1 })}
                       </option>
                     ))}
                   </NativeSelect>
@@ -520,7 +524,7 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
             </fieldset>
             {!preview ? (
               <p className="flex items-center gap-2 text-sm text-muted">
-                <Loader2 className="size-4 animate-spin" /> Loading airports and airlines…
+                <Loader2 className="size-4 animate-spin" /> {t("bookings.flights.import.loadingData")}
               </p>
             ) : (
               <div className="flex flex-col gap-2">
@@ -531,15 +535,15 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
                   <table className="w-full text-xs">
                     <thead className="sticky top-0 bg-surface">
                       <tr className="text-left text-muted">
-                        <th className="px-2 py-1.5 font-medium">Line</th>
-                        <th className="px-2 py-1.5 font-medium">Date</th>
-                        <th className="px-2 py-1.5 font-medium">Route</th>
-                        <th className="px-2 py-1.5 font-medium">Flight</th>
-                        <th className="px-2 py-1.5 font-medium">Result</th>
+                        <th className="px-2 py-1.5 font-medium">{t("bookings.flights.import.colLine")}</th>
+                        <th className="px-2 py-1.5 font-medium">{t("bookings.flights.colDate")}</th>
+                        <th className="px-2 py-1.5 font-medium">{t("bookings.flights.colRoute")}</th>
+                        <th className="px-2 py-1.5 font-medium">{t("bookings.flights.colFlight")}</th>
+                        <th className="px-2 py-1.5 font-medium">{t("bookings.flights.import.colResult")}</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {[...preview.flights.map((f) => ({ line: f.line, date: f.date, route: routeLabel(f), number: f.flight_number ?? "", note: preview.dupLines.has(f.line) ? "Duplicate: skipped" : "New" })), ...preview.errors.map((e) => ({ line: e.line, date: "", route: "", number: "", note: e.message }))]
+                      {[...preview.flights.map((f) => ({ line: f.line, date: f.date, route: routeLabel(f), number: f.flight_number ?? "", note: preview.dupLines.has(f.line) ? t("bookings.flights.import.resultDuplicate") : t("bookings.flights.import.resultNew") })), ...preview.errors.map((e) => ({ line: e.line, date: "", route: "", number: "", note: e.message }))]
                         .sort((a, b) => a.line - b.line)
                         .slice(0, 200)
                         .map((r) => (
@@ -558,7 +562,7 @@ export function ImportFlightsDialog({ existing, onClose }: { existing: FlightVie
             )}
           </>
         ) : (
-          <p className="text-xs text-muted">Columns it recognises: date, flight number, airline, from, to, departure, arrival, aircraft, seat, seat position, cabin, reason, notes. Dates as 2027-02-14 or 14.02.2027; times as 08:05 local.</p>
+          <p className="text-xs text-muted">{t("bookings.flights.import.help")}</p>
         )}
       </div>
     </ResponsiveDialog>

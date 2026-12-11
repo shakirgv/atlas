@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Images } from "lucide-react";
 import type { MemoryVM } from "@/lib/data";
@@ -7,6 +8,7 @@ import { Emoji } from "@/components/common/emoji";
 
 /** Photo-first compact memory card. */
 export function MemoryMini({ m }: { m: MemoryVM }) {
+  const t = useTranslations();
   const photo = m.photos[0];
   return (
     <Link href={`/memories?focus=${m.id}`} className="card card-hover group block overflow-hidden">
@@ -28,7 +30,7 @@ export function MemoryMini({ m }: { m: MemoryVM }) {
           <p className="text-xs text-white/80">
             {fmtDate(m.date)} {m.mood && photo ? <Emoji emoji={m.mood} /> : null}
           </p>
-          <p className="line-clamp-1 font-display text-lg font-semibold">{m.title ?? ((m.body ?? "").slice(0, 40) || "Untitled")}</p>
+          <p className="line-clamp-1 font-display text-lg font-semibold">{m.title ?? ((m.body ?? "").slice(0, 40) || t("common.untitled"))}</p>
         </div>
       </div>
     </Link>

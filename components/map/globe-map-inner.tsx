@@ -1,6 +1,7 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { pluralize } from "@/lib/plural";
 import { useTheme } from "next-themes";
 import type { ErrorEvent as MapErrorEvent, ExpressionSpecification, GeoJSONSource, MapLayerMouseEvent, StyleSpecification } from "maplibre-gl";
 import type { Feature, FeatureCollection, LineString } from "geojson";
@@ -120,6 +121,7 @@ function legEndsOf(routes: RoutePoint[][], legKey: string | null | undefined): R
 }
 
 export default function GlobeMapInner({ states, routes = [], cities = [], photoBadges, layers, onCountryClick, highlight, highlightLeg, playTrip, className, controlsClassName, fitRoute = true }: GlobeMapProps) {
+  const t = useTranslations();
   const reduce = useReducedMotion();
   const { resolvedTheme } = useTheme();
   const [styleVersion, setStyleVersion] = useState(0);
@@ -336,18 +338,18 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
 
   return (
     <div className={cn("relative isolate overflow-hidden [&_.maplibregl-ctrl-top-left]:hidden", className)}>
-      <div ref={container} className="size-full" role="region" aria-label="World map of your countries" />
+      <div ref={container} className="size-full" role="region" aria-label={t("map.worldLabel")} />
 
       {map && routeOn && (
         <>
           <PinLayer
             map={map}
             pins={badges}
-            pinLabel={(l) => (l.ghost ? `Return to ${l.to.name ?? "home"}: not booked yet` : `${l.from.name ?? "Start"} → ${l.to.name ?? ""} · ${l.to.mode ? transportMeta(l.to.mode).label.toLowerCase() : "transport not set"}${l.to.note ? ` · ${l.to.note}` : ""}`)}
+            pinLabel={(l) => (l.ghost ? t("map.returnNotBooked", { place: l.to.name ?? "home" }) : `${l.from.name ?? "Start"} → ${l.to.name ?? ""} · ${l.to.mode ? transportMeta(l.to.mode).label.toLowerCase() : "transport not set"}${l.to.note ? ` · ${l.to.note}` : ""}`)}
             pinZ={() => 900}
             renderPin={(l) => {
               if (l.ghost)
-                return <span className="whitespace-nowrap rounded-full border border-dashed border-muted/60 bg-surface/90 px-1.5 py-0.5 text-[10px] font-medium text-muted">return not booked</span>;
+                return <span className="whitespace-nowrap rounded-full border border-dashed border-muted/60 bg-surface/90 px-1.5 py-0.5 text-[10px] font-medium text-muted">{t("map.returnNotBookedShort")}</span>;
               const meta = transportMeta(l.to.mode);
               return (
                 <span className={cn("grid size-5 place-items-center rounded-full border-[1.5px] bg-surface", l.to.mode ? "border-accent text-accent" : "border-dashed border-border text-muted")}>
@@ -359,7 +361,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
           <PinLayer
             map={map}
             pins={plain}
-            pinLabel={(s) => (s.home ? `Home: ${s.name ?? ""}` : (s.name ?? "Stop"))}
+            pinLabel={(s) => (s.home ? t("map.homeNamed", { name: s.name ?? "" }) : (s.name ?? t("map.stop")))}
             pinZ={() => 1000}
             renderPin={(s) =>
               s.home ? (
@@ -384,7 +386,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
             )}
             cluster={{
               radius: 28,
-              label: (n) => pluralize(n, "stop"),
+              label: (n) => tr("units.stops", { count: n }),
               onClick: "zoom",
               renderCluster: (n) => (
                 <span className="num grid size-6 place-items-center rounded-full border-[1.5px] border-surface bg-accent text-[11px] font-bold text-bg shadow-[0_0_0_4px_color-mix(in_srgb,var(--accent)_25%,transparent)]">{n}</span>
@@ -423,7 +425,7 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
         <PinLayer
           map={map}
           pins={photoList}
-          pinLabel={(b) => `${pluralize(b.count, "photo")} in ${b.name}`}
+          pinLabel={(b) => t("trips.overview.weatherTitle", { place: tr("units.photos", { count: b.count }), month: b.name })}
           pinZ={() => 1500}
           renderPin={(b) => (
             <span data-testid="photo-badge" className="num flex h-5 items-center gap-1 rounded-full border-[1.5px] border-surface bg-ink px-1.5 text-[11px] font-semibold text-surface">
@@ -449,26 +451,26 @@ export default function GlobeMapInner({ states, routes = [], cities = [], photoB
               {(hoverState.arrive || hoverState.depart) && <span>{fmtRange(hoverState.arrive, hoverState.depart)}</span>}
             </div>
           ) : (
-            <div className="mt-0.5 text-xs text-muted">Not in your trips · click to add</div>
+            <div className="mt-0.5 text-xs text-muted">{t("map.notInTripsAdd")}</div>
           )}
         </div>
       )}
 
       <div className={cn("absolute bottom-9 right-3 z-10 flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-sm", controlsClassName)}>
-        <button type="button" onClick={() => map?.zoomIn({ duration: reduce ? 0 : 280 })} className="grid size-10 place-items-center hover:bg-ink/5" aria-label="Zoom in">
+        <button type="button" onClick={() => map?.zoomIn({ duration: reduce ? 0 : 280 })} className="grid size-10 place-items-center hover:bg-ink/5" aria-label={t("common.zoomIn")}>
           <Plus className="size-4" />
         </button>
-        <button type="button" onClick={() => map?.zoomOut({ duration: reduce ? 0 : 280 })} className="grid size-10 place-items-center border-y border-border hover:bg-ink/5" aria-label="Zoom out">
+        <button type="button" onClick={() => map?.zoomOut({ duration: reduce ? 0 : 280 })} className="grid size-10 place-items-center border-y border-border hover:bg-ink/5" aria-label={t("common.zoomOut")}>
           <Minus className="size-4" />
         </button>
-        <button type="button" onClick={() => goHome(true)} className="grid size-10 place-items-center border-b border-border hover:bg-ink/5" aria-label="Reset view">
+        <button type="button" onClick={() => goHome(true)} className="grid size-10 place-items-center border-b border-border hover:bg-ink/5" aria-label={t("common.resetView")}>
           <RotateCcw className="size-4" />
         </button>
-        <button type="button" onClick={() => setGlobe((g) => !g)} className={cn("grid size-10 place-items-center hover:bg-ink/5", canPlay && "border-b border-border")} aria-label={globe ? "Show flat map" : "Show globe"} aria-pressed={globe} title={globe ? "Flat map" : "Globe"}>
+        <button type="button" onClick={() => setGlobe((g) => !g)} className={cn("grid size-10 place-items-center hover:bg-ink/5", canPlay && "border-b border-border")} aria-label={globe ? t("map.showFlat") : t("map.showGlobe")} aria-pressed={globe} title={globe ? t("map.flat") : t("map.globe")}>
           {globe ? <FlatMap className="size-4" /> : <Globe2 className="size-4" />}
         </button>
         {canPlay && (
-          <button type="button" onClick={() => setPlaying((p) => !p)} className={cn("grid size-10 place-items-center hover:bg-ink/5", playing && "bg-accent-soft text-accent")} aria-label={playing ? "Stop playing the route" : `Play route${playTrip ? ` of ${playTrip.title}` : ""}`} aria-pressed={playing} title="Play route">
+          <button type="button" onClick={() => setPlaying((p) => !p)} className={cn("grid size-10 place-items-center hover:bg-ink/5", playing && "bg-accent-soft text-accent")} aria-label={playing ? t("map.stopPlaying") : `Play route${playTrip ? ` of ${playTrip.title}` : ""}`} aria-pressed={playing} title={t("map.playRoute")}>
             <Clapperboard className="size-4" />
           </button>
         )}

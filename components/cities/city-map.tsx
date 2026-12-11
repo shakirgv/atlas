@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BedDouble, Camera, MapPin, Plane } from "lucide-react";
@@ -10,7 +12,6 @@ import { normalizeName } from "@/lib/normalize-name";
 import type { PhotoPin } from "@/lib/photo-pins";
 import { transportMeta } from "@/lib/transport";
 import type { PlaceCategory } from "@/lib/types";
-import { pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 import { useGeocode } from "@/hooks/use-geocode";
 import { MapView, type MapMarker } from "@/components/map/map";
@@ -49,6 +50,7 @@ function useAnchor(anchor: MapAnchor | null, city: Props["city"]) {
  * unscheduled), the hotel, the arrival and departure points, and its photos as a layer. Filter by day.
  */
 export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, departure, onSchedule, className }: Props) {
+  const t = useTranslations();
   const [showPlaces, setShowPlaces] = useState(true);
   const [showPhotos, setShowPhotos] = useState(true);
   const [dayFilter, setDayFilter] = useState<"all" | number>("all");
@@ -86,18 +88,18 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
                 <span className="flex flex-col">
                   <span className="break-words text-sm font-semibold">{p.name}</span>
                   <span className="text-xs opacity-70">
-                    {meta.label} · {on.length ? `Day ${on.join(", ")}` : "Not scheduled"}
+                    {meta.label} · {on.length ? t("cities.places.dayBadge", { days: on.join(", ") }) : t("cities.map.notScheduled")}
                   </span>
                 </span>
                 {/* The map's popup styles colour links, so the button's text colour has to insist. */}
                 <Button asChild size="sm" className="!text-primary-fg">
                   <Link href={`/places?open=${p.id}`}>
-                    Open <ArrowRight />
+                    {t("common.open")} <ArrowRight />
                   </Link>
                 </Button>
                 {days.length > 0 && (
-                  <NativeSelect aria-label="Add to day" value="" onChange={(e) => e.target.value && onSchedule(p, e.target.value)} className="h-9 text-sm">
-                    <option value="">Add to day…</option>
+                  <NativeSelect aria-label={t("cities.places.addToDay")} value="" onChange={(e) => e.target.value && onSchedule(p, e.target.value)} className="h-9 text-sm">
+                    <option value="">{t("cities.map.addToDayMenu")}</option>
                     {days.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.label}
@@ -114,7 +116,7 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
   );
   const anchorMarkers = useMemo<MapMarker[]>(() => {
     const out: MapMarker[] = [];
-    if (hotelAt) out.push({ id: "anchor:hotel", lat: hotelAt.lat, lng: hotelAt.lng, label: `Hotel · ${hotelAt.label}`, color: "#5A6B8C", badge: <BedDouble /> });
+    if (hotelAt) out.push({ id: "anchor:hotel", lat: hotelAt.lat, lng: hotelAt.lng, label: t("cities.map.hotel", { name: hotelAt.label }), color: "#5A6B8C", badge: <BedDouble /> });
     for (const [id, a, what] of [["anchor:in", arrivalFound, "Arrival"], ["anchor:out", departureFound, "Departure"]] as const) {
       if (!a) continue;
       const Icon = transportMeta(a.mode).icon;
@@ -132,19 +134,19 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
 
   return (
     <div className={cn("card overflow-hidden", className)} data-testid="city-map">
-      <div role="group" aria-label="Map layers" className="flex flex-wrap items-center gap-2 border-b border-border p-2.5">
+      <div role="group" aria-label={t("cities.map.layers")} className="flex flex-wrap items-center gap-2 border-b border-border p-2.5">
         <FilterChip active={showPlaces && mappable > 0} disabled={!mappable} onClick={() => setShowPlaces((v) => !v)} className="disabled:opacity-50">
-          <MapPin /> Places <span className="num text-xs opacity-60">{mappable}</span>
+          <MapPin /> {t("cities.detail.places")} <span className="num text-xs opacity-60">{mappable}</span>
         </FilterChip>
         <FilterChip active={showPhotos && photoMarkers.length > 0} disabled={!photoMarkers.length} onClick={() => setShowPhotos((v) => !v)} className="disabled:opacity-50">
-          <Camera /> Photos <span className="num text-xs opacity-60">{photoMarkers.length}</span>
+          <Camera /> {t("cities.map.photos")} <span className="num text-xs opacity-60">{photoMarkers.length}</span>
         </FilterChip>
-        {unmapped > 0 && <span className="px-1 text-xs text-muted">{pluralize(unmapped, "place")} without coordinates</span>}
+        {unmapped > 0 && <span className="px-1 text-xs text-muted">{tr("units.places", { count: unmapped })} without coordinates</span>}
       </div>
       {days.length > 0 && (
-        <div role="group" aria-label="Filter by day" className="scrollbar-none flex gap-2 overflow-x-auto border-b border-border p-2.5">
+        <div role="group" aria-label={t("cities.map.filterByDay")} className="scrollbar-none flex gap-2 overflow-x-auto border-b border-border p-2.5">
           <FilterChip active={dayFilter === "all"} onClick={() => setDayFilter("all")}>
-            All
+            {t("cities.list.all")}
           </FilterChip>
           {days.map((d) => (
             <FilterChip key={d.id} active={dayFilter === d.dayNumber} onClick={() => setDayFilter(d.dayNumber)} className="shrink-0">
@@ -164,19 +166,19 @@ export function CityMap({ city, places, pins, dayOf, days, hotel, arrival, depar
           const i = pinPhotos.findIndex((p) => p.id === id);
           if (i >= 0) setPhotoIndex(i);
         }}
-        emptyLabel="Nothing here has coordinates yet"
+        emptyLabel={t("cities.map.nothingHere")}
       />
-      <ul aria-label="Map legend" className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-3 py-2.5 text-xs text-muted">
+      <ul aria-label={t("cities.map.legend")} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-3 py-2.5 text-xs text-muted">
         {days.slice(0, 8).map((d) => (
           <li key={d.id} className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ background: dayColor(d.dayNumber) }} /> {d.label}
           </li>
         ))}
         <li className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full" style={{ background: UNSCHEDULED_COLOR }} /> Not scheduled
+          <span className="size-2.5 rounded-full" style={{ background: UNSCHEDULED_COLOR }} /> {t("cities.map.notScheduled")}
         </li>
         <li className="flex items-center gap-1.5">
-          <BedDouble className="size-3.5" /> Hotel
+          <BedDouble className="size-3.5" /> {t("enums.bookingType.hotel")}
         </li>
         <li className="flex items-center gap-1.5">
           <Plane className="size-3.5" /> Arrival and departure

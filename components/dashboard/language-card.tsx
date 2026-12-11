@@ -1,10 +1,13 @@
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { ArrowRight, Goal, Languages } from "lucide-react";
 import { goalPlan } from "@/lib/language/learn";
 import { hasAlphabet } from "@/lib/language/alphabets";
 import type { LanguageSummary } from "@/lib/language/types";
 import { fmtDate } from "@/lib/dates";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 
 export type DashboardLanguage = Pick<LanguageSummary, "code" | "name" | "learned" | "phraseCount" | "dueToday" | "newAvailable" | "minutesToday" | "goal"> & { goalMinutes: number };
 
@@ -15,6 +18,7 @@ export function doneForToday(l: DashboardLanguage) {
 
 /** "5 min of Russian today · 12 cards due", with the trip goal's daily plan. Hidden once done for the day. */
 export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]; today: string }) {
+  const t = useTranslations();
   // Only languages with something to study today, nearest trip first; at most two cards, the rest as one link.
   const all = items
     .filter((l) => l.goal && !doneForToday(l) && l.dueToday + l.newAvailable > 0)
@@ -30,18 +34,18 @@ export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]
         const plan = goalPlan({ target: g.target, learned: l.learned, today, startedOn: g.startedOn, departure: g.departure });
         const cards = l.dueToday + l.newAvailable;
         return (
-          <Link key={l.code} href={`/language/${l.code}?tab=cards`} className="card card-hover flex items-center gap-4 p-5" aria-label={`Practise ${l.name}`}>
+          <Link key={l.code} href={`/language/${l.code}?tab=cards`} className="card card-hover flex items-center gap-4 p-5" aria-label={t("dashboard.languageCard.practise", { language: l.name })}>
             <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent-soft">
               <Languages className="size-6 text-accent" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-lg font-semibold leading-tight">
-                {Math.max(1, l.goalMinutes - l.minutesToday)} min of {l.name} today · {pluralize(cards, "card")} {l.dueToday ? "due" : "to learn"}
+                {Math.max(1, l.goalMinutes - l.minutesToday)} min of {l.name} today · {tr("units.cards", { count: cards })} {l.dueToday ? "due" : "to learn"}
               </span>
               <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-                <Goal className="size-3.5" /> {g.target} phrases{" "}
+                <Goal className="size-3.5" /> {t("language.print.title", { language: g.target })}{" "}
                 {hasAlphabet(l.code) ? "+ the alphabet " : ""}before {fmtDate(g.departure, "d MMM")} ({g.tripTitle}) · {plan.learned}/{plan.target} ·{" "}
-                <span className={cn(plan.status === "behind" ? "text-[#b57a14] dark:text-planned" : "text-visited")}>{plan.status === "behind" ? "behind" : "on track"}</span>
+                <span className={cn(plan.status === "behind" ? "text-[#b57a14] dark:text-planned" : "text-visited")}>{plan.status === "behind" ? "behind" : t("dashboard.languageCard.onTrack")}</span>
                 {plan.perDay > 0 && <> · plan: {plan.perDay} new a day</>}
               </span>
             </span>
@@ -52,7 +56,7 @@ export function LanguageGoalCards({ items, today }: { items: DashboardLanguage[]
     </div>
       {rest > 0 && (
         <Link href="/language" className="inline-flex items-center gap-1 text-sm text-muted hover:text-accent">
-          +{pluralize(rest, "more language")} to practise today <ArrowRight className="size-3.5" />
+          +{tr("units.moreLanguages", { count: rest })} to practise today <ArrowRight className="size-3.5" />
         </Link>
       )}
     </div>

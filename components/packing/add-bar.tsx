@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { GENERAL } from "@/lib/packing";
@@ -10,6 +11,7 @@ import { usePacking } from "./store";
 
 /** "Passport, Wool socks x5": comma-separated names, each with an optional quantity, into one category. */
 export function AddBar({ categories }: { categories: string[] }) {
+  const t = useTranslations();
   const { add, pending } = usePacking();
   const [text, setText] = useState("");
   const [category, setCategory] = useState(GENERAL);
@@ -25,11 +27,11 @@ export function AddBar({ categories }: { categories: string[] }) {
         add(parts.map((label) => ({ label, category })));
       }}
     >
-      <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Add items, comma separated (e.g. Passport, Wool socks x5)" aria-label="New item" className="flex-1" />
+      <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={t("packing.addPlaceholder")} aria-label={t("packing.newItem")} className="flex-1" />
       <div className="flex gap-2">
-        <Combobox value={category} onChange={setCategory} options={options} aria-label="Category" placeholder="Category" searchPlaceholder="Find a category" emptyText="No category found" className="w-48 max-sm:flex-1" />
+        <Combobox value={category} onChange={setCategory} options={options} aria-label={t("packing.category")} placeholder={t("packing.category")} searchPlaceholder={t("packing.findCategory")} emptyText={t("packing.noCategoryFound")} className="w-48 max-sm:flex-1" />
         <Button type="submit" disabled={pending || !text.trim()}>
-          <Plus /> Add
+          <Plus /> {t("packing.suggestions.add")}
         </Button>
       </div>
     </form>

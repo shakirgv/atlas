@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Bus, ExternalLink, Link2, Map as MapIcon, Pencil, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,14 +14,15 @@ const own = (v: string | undefined): Merged<string> => ({ value: v ?? null, edit
 
 /** A line of my own notes that touches the topic, offered once as a start for an empty field. */
 function FromNotes({ lines, onUse }: { lines: string[]; onUse: (line: string) => void }) {
+  const t = useTranslations();
   if (!lines.length) return null;
   return (
-    <ul className="mt-1 flex flex-col gap-1" aria-label="From your notes">
+    <ul className="mt-1 flex flex-col gap-1" aria-label={t("cities.localInfo.fromNotes")}>
       {lines.map((l) => (
         <li key={l} className="flex items-start gap-2 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs text-muted">
-          <span className="min-w-0 flex-1 break-words">From your notes: “{l}”</span>
+          <span className="min-w-0 flex-1 break-words">{t("cities.localInfo.fromNotesLine", { line: l })}</span>
           <button type="button" onClick={() => onUse(l)} className="shrink-0 font-medium text-accent">
-            Use
+            {t("cities.localInfo.use")}
           </button>
         </li>
       ))}
@@ -29,6 +31,7 @@ function FromNotes({ lines, onUse }: { lines: string[]; onUse: (line: string) =>
 }
 
 function NeighbourhoodRow({ item, onSave, onRemove }: { item: Neighbourhood; onSave: (n: Neighbourhood) => void; onRemove: () => void }) {
+  const t = useTranslations();
   const [draft, setDraft] = useState<Neighbourhood | null>(null);
   if (draft) {
     const commit = () => {
@@ -43,8 +46,8 @@ function NeighbourhoodRow({ item, onSave, onRemove }: { item: Neighbourhood; onS
           commit();
         }}
       >
-        <Input autoFocus aria-label="Neighbourhood name" placeholder="Name, e.g. Arbat" value={draft.name} maxLength={80} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-        <Input aria-label="One-line description" placeholder="One line: what it is good for" value={draft.note} maxLength={240} onChange={(e) => setDraft({ ...draft, note: e.target.value })} onBlur={commit} />
+        <Input autoFocus aria-label={t("cities.localInfo.neighbourhoodName")} placeholder={t("cities.localInfo.neighbourhoodNamePlaceholder")} value={draft.name} maxLength={80} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+        <Input aria-label={t("cities.localInfo.neighbourhoodNote")} placeholder={t("cities.localInfo.neighbourhoodNotePlaceholder")} value={draft.note} maxLength={240} onChange={(e) => setDraft({ ...draft, note: e.target.value })} onBlur={commit} />
       </form>
     );
   }
@@ -54,10 +57,10 @@ function NeighbourhoodRow({ item, onSave, onRemove }: { item: Neighbourhood; onS
         <span className="font-medium">{item.name}</span>
         {item.note && <span className="text-muted"> · {item.note}</span>}
       </span>
-      <button type="button" onClick={() => setDraft(item)} className="-my-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={`Edit ${item.name}`}>
+      <button type="button" onClick={() => setDraft(item)} className="-my-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={t("cities.editDialog.title", { city: item.name })}>
         <Pencil className="size-3.5" />
       </button>
-      <button type="button" onClick={onRemove} className="-my-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={`Remove ${item.name}`}>
+      <button type="button" onClick={onRemove} className="-my-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={t("cities.legs.removeNote", { name: item.name })}>
         <Trash2 className="size-3.5" />
       </button>
     </div>
@@ -70,6 +73,7 @@ function NeighbourhoodRow({ item, onSave, onRemove }: { item: Neighbourhood; onS
  * Essentials. A line of the city's own notes that fits an empty field is offered, never added by itself.
  */
 export function CityLocalInfo({ cityId, cityName, info, notes }: { cityId: string; cityName: string; info: CityInfo; notes: string | null }) {
+  const t = useTranslations();
   const [own_, setOwn] = useState<CityInfo>(info);
   const [pending, start] = useTransition();
 
@@ -108,7 +112,7 @@ export function CityLocalInfo({ cityId, cityName, info, notes }: { cityId: strin
           const href = safeUrl(v);
           return href ? (
             <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all font-medium text-accent">
-              Open link <ExternalLink className="size-3.5 shrink-0" />
+              {t("cities.localInfo.openLink")} <ExternalLink className="size-3.5 shrink-0" />
             </a>
           ) : (
             v
@@ -128,15 +132,15 @@ export function CityLocalInfo({ cityId, cityName, info, notes }: { cityId: strin
 
   return (
     <div className="flex flex-col gap-6" data-testid="city-local-info">
-      <SectionCard icon={Bus} title="Getting around">
+      <SectionCard icon={Bus} title={t("cities.localInfo.gettingAround")}>
         {text("transit", "Public transport", `e.g. ${cityName} metro`, true)}
         {text("payment", "Card or ticket", "The payment card or ticket to buy")}
         {text("taxi", "Taxi app", "Which app works here")}
         {text("walking", "Walking", "Walkable areas, distances", true)}
       </SectionCard>
 
-      <SectionCard icon={MapIcon} title="Neighbourhoods">
-        {hoods.length === 0 && !adding && <p className="text-sm text-muted">Add the areas worth knowing, each with one line.</p>}
+      <SectionCard icon={MapIcon} title={t("cities.localInfo.neighbourhoods")}>
+        {hoods.length === 0 && !adding && <p className="text-sm text-muted">{t("cities.localInfo.neighbourhoodsEmpty")}</p>}
         <div className="flex flex-col gap-2.5">
           {hoods.map((h, i) => (
             <NeighbourhoodRow key={`${h.name}-${i}`} item={h} onSave={(n) => save({ neighbourhoods: hoods.map((x, j) => (j === i ? n : x)) })} onRemove={() => save({ neighbourhoods: hoods.filter((_, j) => j !== i) })} />
@@ -150,22 +154,22 @@ export function CityLocalInfo({ cityId, cityName, info, notes }: { cityId: strin
               addHood();
             }}
           >
-            <Input autoFocus aria-label="Neighbourhood name" placeholder="Name, e.g. Arbat" value={fresh.name} maxLength={80} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} />
-            <Input aria-label="One-line description" placeholder="One line: what it is good for" value={fresh.note} maxLength={240} onChange={(e) => setFresh({ ...fresh, note: e.target.value })} onBlur={addHood} />
+            <Input autoFocus aria-label={t("cities.localInfo.neighbourhoodName")} placeholder={t("cities.localInfo.neighbourhoodNamePlaceholder")} value={fresh.name} maxLength={80} onChange={(e) => setFresh({ ...fresh, name: e.target.value })} />
+            <Input aria-label={t("cities.localInfo.neighbourhoodNote")} placeholder={t("cities.localInfo.neighbourhoodNotePlaceholder")} value={fresh.note} maxLength={240} onChange={(e) => setFresh({ ...fresh, note: e.target.value })} onBlur={addHood} />
           </form>
         ) : (
           <Button size="sm" variant="secondary" className="self-start" onClick={() => setAdding(true)}>
-            <Plus /> Add neighbourhood
+            <Plus /> {t("cities.localInfo.addNeighbourhood")}
           </Button>
         )}
         {hoods.length > 0 && <EditedDot edited />}
       </SectionCard>
 
-      <SectionCard icon={ShieldAlert} title="Safety & etiquette">
+      <SectionCard icon={ShieldAlert} title={t("cities.localInfo.safety")}>
         {text("safety", "Notes", "Scams to avoid, tipping, dress, customs", true)}
       </SectionCard>
 
-      <SectionCard icon={Link2} title="Useful links">
+      <SectionCard icon={Link2} title={t("cities.localInfo.links")}>
         {link("tourism_url", "Official tourism site", "https://")}
         {link("transit_map_url", "Transit map", "https://")}
       </SectionCard>

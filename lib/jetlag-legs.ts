@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The jet lag planner's inputs and outputs around the plan itself: flight legs from bookings, the badge a
  * flight booking shows, "Add to itinerary" proposals and today's reminder. Pure: server, browser and tests.
@@ -106,13 +107,13 @@ export const PROPOSAL_TITLE: Record<ProposalKind, string> = {
 export function proposalNote(p: WellbeingProposal): string {
   switch (p.kind) {
     case "light_seek":
-      return `Until ${p.until}. Outdoors is best. General guidance, not medical advice.`;
+      return tr("jetlag.proposals.note.lightSeek", { time: p.until ?? "" });
     case "light_avoid":
-      return `Until ${p.until}. Sunglasses help outdoors. General guidance, not medical advice.`;
+      return tr("jetlag.proposals.note.lightAvoid", { time: p.until ?? "" });
     case "caffeine":
-      return "No coffee, strong tea or energy drinks after this. General guidance, not medical advice.";
+      return tr("jetlag.proposals.note.caffeine");
     case "bed":
-      return p.phase === "post" ? "Go to bed on local time. Avoid naps over 30 min. General guidance, not medical advice." : "Lights out around this time. General guidance, not medical advice.";
+      return p.phase === "post" ? tr("jetlag.proposals.note.bedAfter") : tr("jetlag.proposals.note.bedBefore");
   }
 }
 

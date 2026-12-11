@@ -523,7 +523,9 @@
     "flagNamed": "{country} flag",
     "undone": "Undone",
     "fromDate": "From {date}",
-    "untilDate": "Until {date}"
+    "untilDate": "Until {date}",
+    "starsLabel": "{count, plural, one {# star} other {# stars}}",
+    "ratedStars": "{count, plural, one {Rated # star} other {Rated # stars}}"
   },
   "units": {
     "days": "{count, plural, one {# day} other {# days}}",
@@ -560,7 +562,52 @@
     "megabytes": "{value} MB",
     "gigabytes": "{value} GB",
     "dateRange": "{start} – {end}",
-    "dateTime": "{date}, {time}"
+    "dateTime": "{date}, {time}",
+    "guests": "{count, plural, one {# guest} other {# guests}}",
+    "legs": "{count, plural, one {# leg} other {# legs}}",
+    "crossBorderCosts": "{count, plural, one {# cross-border cost} other {# cross-border costs}}",
+    "expenses": "{count, plural, one {# expense} other {# expenses}}",
+    "estimates": "{count, plural, one {# estimate} other {# estimates}}",
+    "countryCaps": "{count, plural, one {# country cap} other {# country caps}}",
+    "caps": "{count, plural, one {# cap} other {# caps}}",
+    "payments": "{count, plural, one {# payment} other {# payments}}",
+    "tripDays": "{count, plural, one {# trip day} other {# trip days}}",
+    "changes": "{count, plural, one {# change} other {# changes}}",
+    "transactions": "{count, plural, one {# transaction} other {# transactions}}",
+    "names": "{count, plural, one {# name} other {# names}}",
+    "covers": "{count, plural, one {# cover} other {# covers}}",
+    "cards": "{count, plural, one {# card} other {# cards}}",
+    "moreLanguages": "{count, plural, one {# more language} other {# more languages}}",
+    "pages": "{count, plural, one {# page} other {# pages}}",
+    "times": "{count, plural, one {# time} other {# times}}",
+    "documentWarnings": "{count, plural, one {# document warning} other {# document warnings}}",
+    "notes": "{count, plural, one {# note} other {# notes}}",
+    "fields": "{count, plural, one {# field} other {# fields}}",
+    "issues": "{count, plural, one {# issue} other {# issues}}",
+    "dates": "{count, plural, one {# date} other {# dates}}",
+    "phrases": "{count, plural, one {# phrase} other {# phrases}}",
+    "essentialPhrases": "{count, plural, one {# essential phrase} other {# essential phrases}}",
+    "trips": "{count, plural, one {# trip} other {# trips}}",
+    "drafts": "{count, plural, one {# draft} other {# drafts}}",
+    "textOnlyMemories": "{count, plural, one {# text-only memory} other {# text-only memories}}",
+    "privateMemories": "{count, plural, one {# private memory} other {# private memories}}",
+    "countriesWord": "{count, plural, one {country} other {countries}}",
+    "citiesWord": "{count, plural, one {city} other {cities}}",
+    "daysWord": "{count, plural, one {day} other {days}}",
+    "memoriesWord": "{count, plural, one {memory} other {memories}}",
+    "photosWord": "{count, plural, one {photo} other {photos}}",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "offlineChanges": "{count, plural, one {# offline change} other {# offline changes}}",
+    "dismissedSuggestions": "{count, plural, one {# dismissed suggestion} other {# dismissed suggestions}}",
+    "locations": "{count, plural, one {# location} other {# locations}}",
+    "rows": "{count, plural, one {# row} other {# rows}}",
+    "moreDays": "{count, plural, one {# more day} other {# more days}}",
+    "visits": "{count, plural, one {# visit} other {# visits}}",
+    "territories": "{count, plural, one {# territory} other {# territories}}",
+    "tickets": "{count, plural, one {# ticket} other {# tickets}}",
+    "mustSeePlaces": "{count, plural, one {# must-see place} other {# must-see places}}",
+    "inspirationItems": "{count, plural, one {# inspiration item} other {# inspiration items}}",
+    "things": "{count, plural, one {# thing} other {# things}}"
   },
   "nav": {
     "groupOverview": "Overview",
@@ -1254,7 +1301,12 @@
       "unselectAll": "Unselect all",
       "unselectIn": "Unselect all in {region}",
       "inTrip": "In trip",
-      "noMatch": "No countries match “{query}”."
+      "noMatch": "No countries match “{query}”.",
+      "selectAllResults": "Select all results",
+      "unselectResults": "Unselect all results",
+      "selectAllCountries": "Select all countries",
+      "unselectCountries": "Unselect all countries",
+      "selectedCount": "{count} selected ·"
     },
     "essentials": {
       "editedByYou": "Edited by you",
@@ -1608,7 +1660,8 @@
       "name": "Name",
       "latitude": "Latitude",
       "longitude": "Longitude",
-      "timeZone": "Time zone (IANA)"
+      "timeZone": "Time zone (IANA)",
+      "allowedRange": "Allowed: {range} (the country stop)."
     },
     "addDialog": {
       "title": "Add cities",
@@ -2661,7 +2714,12 @@
       "hideMap": "Hide map",
       "movePin": "Move the pin",
       "removePin": "Remove pin",
-      "mapHint": "Map: click to place the pin"
+      "mapHint": "Map: click to place the pin",
+      "checkedBaggageKg": "Checked baggage, kg",
+      "checkedBaggageHint": "Packing weighs your checked bag against this.",
+      "baggagePlaceholder": "1 × 23 kg",
+      "roomPlaceholder": "Double room",
+      "fieldsAutoFilled": "{count, plural, one {# field auto-filled. Review it before saving.} other {# fields auto-filled. Review them before saving.}}"
     },
     "fields": {
       "propertyName": "{type} name",
@@ -3499,7 +3557,12 @@
     "charts": {
       "noSpending": "No spending yet",
       "linkExpenses": "Link expenses to countries to compare",
-      "curve": "Your spending curve appears here"
+      "curve": "Your spending curve appears here",
+      "plannedThatDay": "Planned that day",
+      "spentThatDay": "Spent that day",
+      "committedSoFar": "Committed so far",
+      "spentSoFar": "Spent so far",
+      "needDates": "Add trip dates or expenses to see the curve"
     },
     "caps": {
       "hint": "Give a country a budget cap (Country → Edit) to track it here. Caps are parts of the trip budget, not a second total.",
@@ -3604,7 +3667,12 @@
       "negativeTitle": "Take your {currency} wallet below zero?",
       "negativeBody": "This leaves {amount} in {wallet}. Save it anyway, or exchange money first.",
       "saveAnyway": "Save anyway",
-      "dayNote": "Day {day} · {place}"
+      "dayNote": "Day {day} · {place}",
+      "receiptsAttached": "{count, plural, one {# receipt attached} other {# receipts attached}}",
+      "rateLine": "(1 {currency} = {rate} {base})",
+      "rateLineApprox": "(1 {currency} = {rate} {base}, approximate — override if needed)",
+      "rateLineStale": "(1 {currency} = {rate} {base}, last known)",
+      "autoBadge": "auto"
     },
     "unpricedLegsHint": "{legs}. Add a cost on the country's Budget tab.",
     "kpi": {
@@ -4082,7 +4150,8 @@
       "insurer": "Insurer",
       "hotline": "24/7 hotline",
       "hotlineHint": "Shown on the SOS page, tap to call.",
-      "policyNumber": "Policy number"
+      "policyNumber": "Policy number",
+      "archiveOld": "“{title}” will be archived, and its links to trips, bookings and entry requirements move to the new version."
     },
     "warnings": {
       "count": "{count, plural, one {# document warning} other {# document warnings}}",
@@ -8130,5 +8199,8 @@
     "chooseLanguage": "Choose a language",
     "migrationPending": "Language changed on this device. To save it to your account too, run {file} in the Supabase SQL editor.",
     "changeFailed": "Couldn't change the language. Try again."
+  },
+  "cards": {
+    "estimatedAmount": "{amount} estimated"
   }
 }

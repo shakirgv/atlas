@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { BookingType } from "@/lib/types";
 import type { BookingView } from "@/lib/booking-view";
@@ -28,6 +29,7 @@ const HATCH = "repeating-linear-gradient(135deg, var(--danger-soft) 0 5px, trans
  * gaps hatched in red (click to add the booking). Ticks thin out like the Route timeline's.
  */
 export function TripStrip({ start, end, views, gaps, today, onGap, onOpen }: { start: string; end: string; views: BookingView[]; gaps: Gap[]; today: string; onGap: (gap: Gap) => void; onOpen: (v: BookingView) => void }) {
+  const tx = useTranslations();
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
@@ -54,7 +56,7 @@ export function TripStrip({ start, end, views, gaps, today, onGap, onOpen }: { s
   const tip = (v: BookingView) => [v.booking.title, v.booking.start_at ? fmtDate(v.booking.start_at.slice(0, 10), "d MMM") : null, v.booking.start_at?.slice(11, 16)].filter(Boolean).join(" · ");
 
   return (
-    <section className="card px-4 pb-3 pt-4" aria-label="Trip timeline">
+    <section className="card px-4 pb-3 pt-4" aria-label={tx("bookings.strip.title")}>
       <div ref={box} className="relative">
         <div className="relative h-5 text-[10px] text-muted" aria-hidden>
           {ticks.map((t) =>
@@ -72,14 +74,14 @@ export function TripStrip({ start, end, views, gaps, today, onGap, onOpen }: { s
               <span key={t.day} className="absolute inset-y-0 w-px bg-border/70" style={{ left: pct(t.day) }} />
             ))}
           </div>
-          <Lane label="Transport">
+          <Lane label={tx("bookings.groups.transport")}>
             {gaps.flatMap((g) => {
               if (g.kind !== "leg" || !g.date) return [];
               const at = diff(start, g.date);
               if (at < 0 || at >= total) return [];
               return [
-                <Tooltip key={g.key} content={`${g.title} · no booking. Click to add one.`}>
-                  <button type="button" onClick={() => onGap(g)} className="absolute inset-y-0.5 rounded-md border border-danger/60" style={{ left: pct(at), width: pct(1), minWidth: 10, background: HATCH }} aria-label={`${g.title}: no booking. Add booking`} />
+                <Tooltip key={g.key} content={tx("bookings.strip.legGap", { title: g.title })}>
+                  <button type="button" onClick={() => onGap(g)} className="absolute inset-y-0.5 rounded-md border border-danger/60" style={{ left: pct(at), width: pct(1), minWidth: 10, background: HATCH }} aria-label={tx("bookings.strip.legGapLabel", { title: g.title })} />
                 </Tooltip>,
               ];
             })}
@@ -94,14 +96,14 @@ export function TripStrip({ start, end, views, gaps, today, onGap, onOpen }: { s
               );
             })}
           </Lane>
-          <Lane label="Stays">
+          <Lane label={tx("bookings.groups.stays")}>
             {gaps.flatMap((g) => {
               if (g.kind !== "stay") return [];
               const a = diff(start, g.date) + 0.5;
               const b = diff(start, g.end) + 0.5;
               return [
-                <Tooltip key={g.key} content={`${g.title} · ${g.detail}. Click to add a stay.`}>
-                  <button type="button" onClick={() => onGap(g)} className="absolute inset-y-0.5 rounded-md border border-danger/60" style={{ left: pct(a), width: pct(b - a), background: HATCH }} aria-label={`${g.title}: ${g.detail}. Add booking`} />
+                <Tooltip key={g.key} content={tx("bookings.strip.stayGap", { title: g.title, detail: g.detail })}>
+                  <button type="button" onClick={() => onGap(g)} className="absolute inset-y-0.5 rounded-md border border-danger/60" style={{ left: pct(a), width: pct(b - a), background: HATCH }} aria-label={tx("bookings.strip.stayGapLabel", { title: g.title, detail: g.detail })} />
                 </Tooltip>,
               ];
             })}
@@ -113,7 +115,7 @@ export function TripStrip({ start, end, views, gaps, today, onGap, onOpen }: { s
               </Tooltip>
             ))}
           </Lane>
-          {todayAt != null ? <span className="pointer-events-none absolute -top-1 bottom-0 w-0.5 rounded-full bg-accent" style={{ left: pct(todayAt + 0.5) }} title="Today" aria-hidden /> : null}
+          {todayAt != null ? <span className="pointer-events-none absolute -top-1 bottom-0 w-0.5 rounded-full bg-accent" style={{ left: pct(todayAt + 0.5) }} title={tx("common.today")} aria-hidden /> : null}
         </div>
       </div>
     </section>

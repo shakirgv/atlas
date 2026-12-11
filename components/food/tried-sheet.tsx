@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ export function useCityPlaces(cityId: string | null) {
  * rating, photo, price and a note. For a new dish it also asks the name, country and category.
  */
 export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; preset?: TriedPreset; onClose: () => void }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -111,12 +113,12 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
         if (!res.ok) return void toast.error(res.error);
         id = res.data.id;
         if (res.data.mergedInto) label = res.data.mergedInto;
-        if (res.data.mergedInto) toast.message(`${res.data.mergedInto} was on your To-try list, so that one is ticked off.`);
+        if (res.data.mergedInto) toast.message(t("food.tried.merged", { name: res.data.mergedInto }));
       }
       const up = await uploadDishPhotos(ws.userId, id, files.map((f) => f.file));
       if (up.error) toast.error(up.error);
       else if (up.failed) toast.error(up.failed === 1 ? "1 photo failed to upload" : `${up.failed} photos failed to upload`);
-      toast.success(`${label}: tried`);
+      toast.success(t("food.tried.saved", { name: label }));
       router.refresh();
       onClose();
     });
@@ -125,16 +127,16 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={dish ? `Tried ${dish.name}` : "Add a dish you tried"}
-      description={dish ? `${countryName(dish.country_code)} · ${DISH_CATEGORY_META[dish.category].label}` : "It goes to your Food log as Tried."}
+      title={dish ? t("food.tried.title", { name: dish.name }) : t("food.tried.titleNew")}
+      description={dish ? `${countryName(dish.country_code)} · ${DISH_CATEGORY_META[dish.category].label}` : t("food.tried.descriptionNew")}
       className="max-w-lg"
       footer={
         <>
           <Button variant="secondary" onClick={onClose} disabled={pending}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={save} disabled={!canSave}>
-            <Check /> {pending ? "Saving…" : "Save"}
+            <Check /> {pending ? t("common.saving") : t("common.save")}
           </Button>
         </>
       }
@@ -142,14 +144,14 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
       <div className="flex flex-col gap-4 pb-2">
         {!dish && (
           <>
-            <Field label="Dish" htmlFor="tried-name">
-              <Input id="tried-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Borscht, pho, baklava…" autoFocus maxLength={120} />
+            <Field label={t("food.tried.dish")} htmlFor="tried-name">
+              <Input id="tried-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("food.tried.dishPlaceholder")} autoFocus maxLength={120} />
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label="Country" htmlFor="tried-country">
-                <Combobox id="tried-country" value={code} onChange={setCountryCode} options={COUNTRY_OPTIONS} placeholder={city ? countryName(city.country_code) : "Pick a country"} searchPlaceholder="Search countries" emptyText="No such country" aria-label="Country" />
+              <Field label={t("food.dialog.country")} htmlFor="tried-country">
+                <Combobox id="tried-country" value={code} onChange={setCountryCode} options={COUNTRY_OPTIONS} placeholder={city ? countryName(city.country_code) : t("food.dialog.pickCountry")} searchPlaceholder={t("food.dialog.searchCountries")} emptyText={t("food.dialog.noSuchCountry")} aria-label={t("food.dialog.country")} />
               </Field>
-              <Field label="Category" htmlFor="tried-category">
+              <Field label={t("food.dialog.category")} htmlFor="tried-category">
                 <NativeSelect id="tried-category" value={category} onChange={(e) => setCategory(e.target.value as DishCategory)}>
                   {DISH_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
@@ -162,10 +164,10 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
           </>
         )}
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Date" htmlFor="tried-date">
-            <DatePicker id="tried-date" value={date} onChange={setDate} aria-label="Date" />
+          <Field label={t("food.tried.date")} htmlFor="tried-date">
+            <DatePicker id="tried-date" value={date} onChange={setDate} aria-label={t("food.tried.date")} />
           </Field>
-          <Field label="City" htmlFor="tried-city" hint={!picked && auto ? "From your trip on that day" : undefined}>
+          <Field label={t("food.tried.city")} htmlFor="tried-city" hint={!picked && auto ? t("food.tried.cityHint") : undefined}>
             <NativeSelect
               id="tried-city"
               value={cityChoice}
@@ -176,7 +178,7 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
                 if (c && !dish && !countryCode) setCountryCode(c.country_code);
               }}
             >
-              <option value={NO_CITY}>Not on a trip</option>
+              <option value={NO_CITY}>{t("food.tried.notOnTrip")}</option>
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.label}
@@ -187,9 +189,9 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
         </div>
         {city ? (
           places.length > 0 && (
-            <Field label="Place (optional)" htmlFor="tried-place">
+            <Field label={t("food.tried.place")} htmlFor="tried-place">
               <NativeSelect id="tried-place" value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
-                <option value="">No place</option>
+                <option value="">{t("food.tried.noPlace")}</option>
                 {places.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -199,21 +201,21 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
             </Field>
           )
         ) : (
-          <Field label="City name (optional)" htmlFor="tried-city-name">
-            <Input id="tried-city-name" value={cityName} onChange={(e) => setCityName(e.target.value)} placeholder="Where was it?" maxLength={120} />
+          <Field label={t("food.tried.cityName")} htmlFor="tried-city-name">
+            <Input id="tried-city-name" value={cityName} onChange={(e) => setCityName(e.target.value)} placeholder={t("food.tried.cityNamePlaceholder")} maxLength={120} />
           </Field>
         )}
-        <Field label="Rating">
+        <Field label={t("food.dialog.rating")}>
           <StarRatingInput value={rating} onChange={setRating} />
         </Field>
-        <Field label="Photo">
+        <Field label={t("food.tried.photo")}>
           <PhotoDropzone files={files} onChange={(f) => setFiles(f.slice(0, 5))} disabled={pending} compact />
         </Field>
         <div className="grid grid-cols-[1fr_120px] gap-3">
-          <Field label="Price (optional)" htmlFor="tried-price" error={priceInvalid ? "Use a number like 4.50" : undefined}>
-            <Input id="tried-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Amount" />
+          <Field label={t("food.tried.price")} htmlFor="tried-price" error={priceInvalid ? t("food.tried.priceInvalid") : undefined}>
+            <Input id="tried-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder={t("food.tried.amount")} />
           </Field>
-          <Field label="Currency" htmlFor="tried-currency">
+          <Field label={t("food.tried.currency")} htmlFor="tried-currency">
             <NativeSelect id="tried-currency" value={currency} onChange={(e) => setCurrency(e.target.value)}>
               <option value="">{localCurrency}</option>
               {CURRENCIES.filter((c) => c !== localCurrency).map((c) => (
@@ -224,8 +226,8 @@ export function TriedSheet({ dish, preset, onClose }: { dish: TriedTarget; prese
             </NativeSelect>
           </Field>
         </div>
-        <Field label="Note (optional)" htmlFor="tried-note">
-          <Textarea id="tried-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="How was it? Where exactly?" rows={2} maxLength={2000} />
+        <Field label={t("food.tried.note")} htmlFor="tried-note">
+          <Textarea id="tried-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("food.tried.notePlaceholder")} rows={2} maxLength={2000} />
         </Field>
       </div>
     </ResponsiveDialog>

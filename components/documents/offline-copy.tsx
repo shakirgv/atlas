@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { HardDriveDownload, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -37,6 +38,7 @@ export function useOfflineIds() {
  * from a separate offline passphrase (AES-GCM, PBKDF2-SHA256, 600,000 iterations). Nothing is uploaded.
  */
 export function OfflineCopyDialog({ doc, onOpenChange, onLocked }: { doc: DocumentRow; onOpenChange: (o: boolean) => void; onLocked: () => void }) {
+  const tx = useTranslations();
   const [hasPass, setHasPass] = useState<boolean | null>(null);
   const [explained, setExplained] = useState(true);
   const [pass, setPass] = useState("");
@@ -66,16 +68,16 @@ export function OfflineCopyDialog({ doc, onOpenChange, onLocked }: { doc: Docume
       try {
         const key = await unlockOffline(pass);
         const file = await fetch(res.data.url, { cache: "no-store" });
-        if (!file.ok) throw new Error("Could not fetch the file. Try again.");
+        if (!file.ok) throw new Error(tx("documents.watermark.fetchFailed"));
         await saveOfflineCopy(key, { id: doc.id, type: doc.type, title: doc.title, name: res.data.name, mime: res.data.mime, bytes: await file.arrayBuffer() });
         localStorage.setItem(SEEN_KEY, "1");
         void warmOfflineViewer();
         void logDocumentAction(doc.id, "offline_saved");
         announceOfflineChange();
-        toast.success("Saved on this device. Open it from Offline documents, even without a connection.");
+        toast.success(tx("documents.offline.saved"));
         onOpenChange(false);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "Could not save the copy.");
+        toast.error(e instanceof Error ? e.message : tx("documents.offline.saveFailed"));
       }
     });
 
@@ -83,12 +85,12 @@ export function OfflineCopyDialog({ doc, onOpenChange, onLocked }: { doc: Docume
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title="Save offline copy"
+      title={tx("documents.offline.saveCopy")}
       description={doc.title}
       footer={
         offlineSupported() ? (
           <Button onClick={save} disabled={pending || hasPass === null || invalid}>
-            {pending ? <Loader2 className="animate-spin" /> : <HardDriveDownload />} Save on this device
+            {pending ? <Loader2 className="animate-spin" /> : <HardDriveDownload />} {tx("documents.offline.saveOnDevice")}
           </Button>
         ) : undefined
       }
@@ -101,24 +103,24 @@ export function OfflineCopyDialog({ doc, onOpenChange, onLocked }: { doc: Docume
         }}
       >
         {!offlineSupported() ? (
-          <p className="text-sm text-muted">{"This browser can't keep encrypted copies."}</p>
+          <p className="text-sm text-muted">{tx("documents.offline.unsupported")}</p>
         ) : (
           <>
             {!explained && (
               <div className="flex flex-col gap-1.5 rounded-xl bg-surface-2 p-3 text-sm">
-                <p className="font-medium">How offline copies work</p>
+                <p className="font-medium">{tx("documents.offline.howTitle")}</p>
                 <ul className="list-disc space-y-1 pl-5 text-muted">
-                  <li>The file is encrypted on this device with an offline passphrase and kept only in this browser.</li>
-                  <li>The passphrase is separate from your PIN and password, and is never sent anywhere. If you forget it, remove the copies and save them again.</li>
-                  <li>Open copies from Offline documents, even without a connection. Signing out removes them.</li>
+                  <li>{tx("documents.offline.how1")}</li>
+                  <li>{tx("documents.offline.how2")}</li>
+                  <li>{tx("documents.offline.how3")}</li>
                 </ul>
               </div>
             )}
-            <Field label={creating ? "New offline passphrase" : "Offline passphrase"} htmlFor="offline-pass" hint={creating ? `At least ${OFFLINE_MIN_PASSPHRASE} characters. It protects every copy on this device.` : undefined}>
+            <Field label={creating ? tx("documents.offline.newPassphrase") : tx("documents.offline.passphrase")} htmlFor="offline-pass" hint={creating ? tx("documents.offline.passphraseHint", { min: OFFLINE_MIN_PASSPHRASE }) : undefined}>
               <Input id="offline-pass" type="password" autoComplete={creating ? "new-password" : "current-password"} value={pass} onChange={(e) => setPass(e.target.value)} autoFocus />
             </Field>
             {creating && (
-              <Field label="Repeat passphrase" htmlFor="offline-again" error={again && pass !== again ? "Doesn't match" : undefined}>
+              <Field label={tx("documents.offline.repeat")} htmlFor="offline-again" error={again && pass !== again ? tx("documents.offline.mismatch") : undefined}>
                 <Input id="offline-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
               </Field>
             )}

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -16,6 +17,7 @@ import { Checkbox } from "@/components/ui/misc";
  * event. For an event that needs a ticket, "Create booking" makes a Tour booking from it as well.
  */
 export function AddToItineraryDialog({ event, onClose }: { event: EventView | null; onClose: () => void }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [days, setDays] = useState<DayOption[]>([]);
@@ -56,7 +58,7 @@ export function AddToItineraryDialog({ event, onClose }: { event: EventView | nu
         const b = await createEventBooking(event.id);
         if (!b.ok) toast.error(b.error);
       }
-      toast.success(booking ? "Added to the itinerary, with a booking" : "Added to the itinerary");
+      toast.success(booking ? tx("events.addedWithBooking") : tx("events.addedToItinerary"));
       onClose();
       router.refresh();
     });
@@ -65,17 +67,17 @@ export function AddToItineraryDialog({ event, onClose }: { event: EventView | nu
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Add to itinerary"
-      description={`${event.title} becomes a stop on the day you pick. Nothing is saved until you confirm.`}
+      title={tx("events.addToItinerary")}
+      description={tx("events.addToItineraryDescription", { title: event.title })}
       className="sm:max-w-md"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={confirm} disabled={pending || loading || !dayId}>
             {pending ? <Loader2 className="animate-spin" /> : null}
-            Confirm
+            {tx("events.confirm")}
           </Button>
         </>
       }
@@ -86,7 +88,7 @@ export function AddToItineraryDialog({ event, onClose }: { event: EventView | nu
         <p className="text-sm text-muted">No itinerary day of this trip falls on {fmtDate(event.startDate)}. Create the trip&apos;s days in the itinerary first, or check the event&apos;s dates.</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Day" className="sm:col-span-2">
+          <Field label={tx("events.day")} className="sm:col-span-2">
             <NativeSelect value={dayId} onChange={(e) => setDayId(e.target.value)}>
               {days.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -97,16 +99,16 @@ export function AddToItineraryDialog({ event, onClose }: { event: EventView | nu
               ))}
             </NativeSelect>
           </Field>
-          <Field label="Time">
+          <Field label={tx("events.time")}>
             <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
           </Field>
-          <Field label="Length (minutes)">
+          <Field label={tx("events.lengthMinutes")}>
             <Input type="number" min={5} max={1440} step={15} value={duration} onChange={(e) => setDuration(e.target.value)} />
           </Field>
           {ticketed && !event.bookingId ? (
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <Checkbox checked={booking} onCheckedChange={(v) => setBooking(v === true)} />
-              It needs a ticket: also create a booking
+              {tx("events.alsoCreateBooking")}
             </label>
           ) : null}
         </div>

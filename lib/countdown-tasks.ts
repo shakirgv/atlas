@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { differenceInCalendarDays } from "date-fns";
 import { toDate } from "@/lib/dates";
 
@@ -12,16 +13,16 @@ export type CountdownTask = {
 
 /** Edit freely: add, remove or reword tasks here. */
 export const COUNTDOWN_TASKS: CountdownTask[] = [
-  { id: "insurance", daysBefore: 30, label: "Buy travel insurance", href: "/documents" },
-  { id: "passport-visa", daysBefore: 30, label: "Check passport and visa rules", href: "/documents?tab=entry" },
-  { id: "bank", daysBefore: 30, label: "Tell the bank about the trip" },
-  { id: "confirm-bookings", daysBefore: 14, label: "Confirm all bookings", href: "/bookings" },
-  { id: "offline-maps", daysBefore: 14, label: "Download offline maps" },
-  { id: "cash", daysBefore: 7, label: "Exchange some cash", href: "/budget?tab=cash" },
-  { id: "start-packing", daysBefore: 7, label: "Start packing", href: "/packing" },
-  { id: "check-in", daysBefore: 1, label: "Check in online", href: "/bookings" },
-  { id: "power-banks", daysBefore: 1, label: "Charge power banks" },
-  { id: "tickets", daysBefore: 1, label: "Print or save tickets", href: "/bookings" },
+  { id: "insurance", daysBefore: 30, get label() { return tr("dashboard.countdownTasks.insurance"); }, href: "/documents" },
+  { id: "passport-visa", daysBefore: 30, get label() { return tr("dashboard.countdownTasks.passportVisa"); }, href: "/documents?tab=entry" },
+  { id: "bank", daysBefore: 30, get label() { return tr("dashboard.countdownTasks.bank"); } },
+  { id: "confirm-bookings", daysBefore: 14, get label() { return tr("dashboard.countdownTasks.confirmBookings"); }, href: "/bookings" },
+  { id: "offline-maps", daysBefore: 14, get label() { return tr("dashboard.countdownTasks.offlineMaps"); } },
+  { id: "cash", daysBefore: 7, get label() { return tr("dashboard.countdownTasks.cash"); }, href: "/budget?tab=cash" },
+  { id: "start-packing", daysBefore: 7, get label() { return tr("dashboard.countdownTasks.startPacking"); }, href: "/packing" },
+  { id: "check-in", daysBefore: 1, get label() { return tr("dashboard.countdownTasks.checkIn"); }, href: "/bookings" },
+  { id: "power-banks", daysBefore: 1, get label() { return tr("dashboard.countdownTasks.powerBanks"); } },
+  { id: "tickets", daysBefore: 1, get label() { return tr("dashboard.countdownTasks.tickets"); }, href: "/bookings" },
 ];
 
 export type CountdownItem = CountdownTask & { done: boolean; state: "overdue" | "today" | "upcoming"; inDays: number };

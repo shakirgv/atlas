@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Check, Clapperboard, Copy, Download, FileCode2, Loader2, Share2, X } from "lucide-react";
@@ -59,6 +60,7 @@ type VideoResult = { url: string; blob: Blob; ext: "mp4" | "webm" };
 
 /** Image and video export. The preview is the very SVG that gets saved, so what you see is the file. */
 export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: ExportTrip[]; activeTripId: string | null; onOpenChange: (open: boolean) => void }) {
+  const tx = useTranslations();
   const [tab, setTab] = useState<"image" | "video">("image");
   const [scope, setScope] = useState(activeTripId ?? ALL);
   const active = trips.find((t) => t.id === scope);
@@ -130,7 +132,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const videoBlocked = !format ? "This browser can't export video. Try Chrome, Edge or Safari." : !active ? "Pick one trip: the video flies its route." : !canVideo ? "This trip has no route to fly yet. Add cities with places on the map." : null;
 
   const render = async () => {
-    if (!svg.current) throw new Error("The preview isn't ready.");
+    if (!svg.current) throw new Error(tx("map.export.previewNotReady"));
     const copy = svg.current.cloneNode(true) as SVGSVGElement;
     await inlineImages(copy);
     const css = await embedFonts([fonts.display, fonts.body, fonts.hand, fonts.mono]);
@@ -142,7 +144,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
       await task();
     } catch (e) {
       // Closing the share sheet is not a failure.
-      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Could not export the image.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : tx("map.export.imageFailed"));
     } finally {
       setBusy(null);
     }
@@ -152,7 +154,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const copy = () =>
     run("copy", async () => {
       await copyImage(await svgToPng(await render(), size));
-      toast.success("Image copied");
+      toast.success(tx("common.imageCopied"));
     });
   const share = () =>
     run("share", async () => {
@@ -184,7 +186,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
     const ac = new AbortController();
     abort.current = ac;
     setResult(null);
-    setRec({ phase: "preparing", label: "Loading the map along the route…", fraction: 0 });
+    setRec({ phase: "preparing", label: tx("map.export.loadingRoute"), fraction: 0 });
     try {
       const vPlan = posterPlan(template, size.width, size.height, data, shown);
       const chrome = await chromeImage(vPlan);
@@ -201,13 +203,13 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
         chrome,
         fonts: { display: fonts.display, body: fonts.body },
         seconds: videoLength,
-        onProgress: (e) => setRec(e.phase === "tiles" ? { phase: "preparing", label: "Loading the map along the route…", fraction: e.fraction } : e),
+        onProgress: (e) => setRec(e.phase === "tiles" ? { phase: "preparing", label: tx("map.export.loadingRoute"), fraction: e.fraction } : e),
         signal: ac.signal,
       });
       setResult({ url: URL.createObjectURL(out.blob), blob: out.blob, ext: out.ext });
       if (out.slowFrames > 0) console.warn(`[video export] ${out.slowFrames} slow frame(s); see the warnings above.`);
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Could not record the video.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : tx("map.export.recordFailed"));
     } finally {
       abort.current = null;
       setRec(null);
@@ -228,25 +230,25 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
   const footer = isVideo ? (
     rec ? (
       <Button variant="secondary" onClick={() => abort.current?.abort()}>
-        <X /> Cancel
+        <X /> {tx("common.cancel")}
       </Button>
     ) : result ? (
       <>
         <Button variant="secondary" onClick={record}>
-          <Clapperboard /> Record again
+          <Clapperboard /> {tx("map.export.recordAgain")}
         </Button>
         {canShareVideo && (
           <Button variant="secondary" onClick={shareVideo} disabled={Boolean(busy)}>
-            {busy === "share-video" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
+            {busy === "share-video" ? <Loader2 className="animate-spin" /> : <Share2 />} {tx("common.share")}
           </Button>
         )}
         <Button onClick={() => downloadBlob(result.blob, `${name}.${result.ext}`)}>
-          <Download /> Download {result.ext.toUpperCase()}
+          <Download /> {tx("common.download")} {result.ext.toUpperCase()}
         </Button>
       </>
     ) : (
       <Button onClick={record} disabled={Boolean(videoBlocked)}>
-        <Clapperboard /> Record video
+        <Clapperboard /> {tx("map.export.recordVideo")}
       </Button>
     )
   ) : (
@@ -255,15 +257,15 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
         {busy === "svg" ? <Loader2 className="animate-spin" /> : <FileCode2 />} SVG
       </Button>
       <Button variant="secondary" onClick={copy} disabled={Boolean(busy) || snapshot.loading}>
-        {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} Copy image
+        {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} {tx("common.copyImage")}
       </Button>
       {canShare && (
         <Button variant="secondary" onClick={share} disabled={Boolean(busy) || snapshot.loading}>
-          {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
+          {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} {tx("common.share")}
         </Button>
       )}
       <Button onClick={png} disabled={Boolean(busy) || snapshot.loading}>
-        {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} Download PNG
+        {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} {tx("common.downloadPng")}
       </Button>
     </>
   );
@@ -277,8 +279,8 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
         if (!open) abort.current?.abort();
         onOpenChange(open);
       }}
-      title={isVideo ? "Export route video" : "Export map image"}
-      description={isVideo ? "A short film of your route for stories and reels." : "A picture of your map for stories, wallpapers or printing."}
+      title={isVideo ? tx("map.export.videoTitle") : tx("map.export.imageTitle")}
+      description={isVideo ? tx("map.export.videoDescription") : tx("map.export.imageDescription")}
       className="max-w-5xl"
       bodyClassName="md:overflow-y-hidden"
       footer={footer}
@@ -295,15 +297,15 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
           )}
           {snapshot.loading && !(isVideo && result) && (
             <span className="absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-surface/90 px-3 py-1 text-xs text-muted shadow-sm backdrop-blur" role="status">
-              <Loader2 className="size-3.5 animate-spin" /> Loading the map…
+              <Loader2 className="size-3.5 animate-spin" /> {tx("map.export.loadingMap")}
             </span>
           )}
           {isVideo && rec && <VideoExportProgress state={rec} fallback={format?.mode === "recorder"} className="absolute inset-x-6 bottom-6" />}
         </div>
         <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pl-1 md:pr-3" data-testid="export-settings">
-          <Segmented size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={tab} onChange={setTab} options={[{ value: "image", label: "Image" }, { value: "video", label: "Video" }]} />
+          <Segmented size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={tab} onChange={setTab} options={[{ value: "image", label: tx("map.export.image") }, { value: "video", label: tx("map.export.video") }]} />
           {trips.length > 0 && (
-            <Field label="Show" htmlFor="export-scope">
+            <Field label={tx("common.show")} htmlFor="export-scope">
               <NativeSelect
                 id="export-scope"
                 value={scope}
@@ -312,10 +314,10 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                   setScope(e.target.value);
                   setPicked(null);
                   setShow({ ...show, dream: Boolean(trips.find((t) => t.id === e.target.value)?.dream) });
-                  if (!touchedTitle) setTitle(trips.find((t) => t.id === e.target.value)?.title ?? "My travels");
+                  if (!touchedTitle) setTitle(trips.find((t) => t.id === e.target.value)?.title ?? tx("map.export.myTravels"));
                 }}
               >
-                <option value={ALL}>All trips</option>
+                <option value={ALL}>{tx("common.allTrips")}</option>
                 {trips.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -324,7 +326,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
               </NativeSelect>
             </Field>
           )}
-          <Field label="Title" htmlFor="export-title">
+          <Field label={tx("common.title")} htmlFor="export-title">
             <Input
               id="export-title"
               value={title}
@@ -335,8 +337,8 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
             />
           </Field>
           <div className="flex flex-col gap-1.5">
-            <Label>Template</Label>
-            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Template">
+            <Label>{tx("map.export.template")}</Label>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={tx("map.export.template")}>
               {(Object.keys(POSTER_TEMPLATES) as PosterTemplate[]).map((key) => (
                 <TemplateThumb key={key} framing={effFraming} template={key} selected={template === key} onSelect={() => setTemplate(key)} {...posterProps} base={base} />
               ))}
@@ -347,22 +349,22 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
           {isVideo ? (
             <>
               <div className="flex flex-col gap-1.5">
-                <Label>Shape</Label>
+                <Label>{tx("map.export.shape")}</Label>
                 <Segmented size="sm" value={videoShape} onChange={setVideoShape} options={(Object.keys(VIDEO_SHAPES) as VideoShape[]).map((s) => ({ value: s, label: s }))} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Length</Label>
+                <Label>{tx("map.export.length")}</Label>
                 <Segmented size="sm" value={String(videoLength)} onChange={(v) => setVideoLength(Number(v) as (typeof VIDEO_LENGTHS)[number])} options={VIDEO_LENGTHS.map((s) => ({ value: String(s), label: `${s}s` }))} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Theme</Label>
-                <Segmented size="sm" value={videoTheme} onChange={setVideoTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+                <Label>{tx("common.theme")}</Label>
+                <Segmented size="sm" value={videoTheme} onChange={setVideoTheme} options={[{ value: "light", label: tx("common.themeLight") }, { value: "dark", label: tx("common.themeDark") }]} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Resolution</Label>
+                <Label>{tx("map.export.resolution")}</Label>
                 <Segmented size="sm" value={String(videoRes)} onChange={(v) => setVideoRes(Number(v) as VideoResolution)} options={[{ value: "720", label: "720p" }, { value: "1080", label: "1080p" }]} />
                 <span className="num text-xs text-muted" data-testid="video-format">
-                  {size.width} × {size.height} px · {format ? format.label : "not supported here"}
+                  {size.width} × {size.height} px · {format ? format.label : tx("map.export.notSupported")}
                 </span>
                 {format?.mode === "recorder" && <span className="text-xs text-muted">{FALLBACK_NOTE}</span>}
               </div>
@@ -370,7 +372,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
             </>
           ) : (
             <>
-              <Field label="Shape" htmlFor="export-aspect">
+              <Field label={tx("map.export.shape")} htmlFor="export-aspect">
                 <NativeSelect id="export-aspect" value={aspect} onChange={(e) => setAspect(e.target.value as ImageShape)}>
                   {IMAGE_SHAPES.map((a) => (
                     <option key={a} value={a}>
@@ -380,60 +382,60 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                 </NativeSelect>
               </Field>
               <div className="flex flex-col gap-1.5">
-                <Label>Framing</Label>
-                <Segmented size="sm" value={framing} onChange={setFraming} options={[{ value: "trip", label: active ? "Fit to trip" : "Fit to trips" }, { value: "world", label: "Whole world" }]} />
+                <Label>{tx("map.export.framing")}</Label>
+                <Segmented size="sm" value={framing} onChange={setFraming} options={[{ value: "trip", label: active ? tx("map.export.fitToTrip") : tx("map.export.fitToTrips") }, { value: "world", label: tx("map.export.wholeWorld") }]} />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Theme</Label>
+                <Label>{tx("common.theme")}</Label>
                 <Segmented
                   size="sm"
                   value={imageTheme}
                   onChange={setTheme}
-                  options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, ...(template === "minimal" ? [{ value: "transparent" as const, label: "Clear" }] : [])]}
+                  options={[{ value: "light", label: tx("common.themeLight") }, { value: "dark", label: tx("common.themeDark") }, ...(template === "minimal" ? [{ value: "transparent" as const, label: tx("common.clear") }] : [])]}
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Resolution</Label>
+                <Label>{tx("map.export.resolution")}</Label>
                 <Segmented size="sm" value={String(scale)} onChange={(v) => setScale(Number(v))} options={[{ value: "1", label: "1x" }, { value: "2", label: "2x" }, { value: "3", label: "3x" }]} />
                 <span className="num text-xs text-muted" data-testid="export-size">
                   {size.width} × {size.height} px
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Label>Preset</Label>
+                <Label>{tx("map.export.preset")}</Label>
                 <Segmented<ExportPreset> size="sm" className="w-full [&>button]:flex-1 [&>button]:justify-center" value={preset ?? ("" as ExportPreset)} onChange={(p) => setShow({ ...show, ...EXPORT_PRESETS[p].layers })} options={(Object.keys(EXPORT_PRESETS) as ExportPreset[]).map((p) => ({ value: p, label: EXPORT_PRESETS[p].label }))} />
                 <span className="text-xs text-muted" data-testid="export-preset-hint">
-                  {preset ? EXPORT_PRESETS[preset].hint : "Custom: adjusted by hand. Pick a preset to reset the map layers."}
+                  {preset ? EXPORT_PRESETS[preset].hint : tx("map.export.custom")}
                 </span>
               </div>
             </>
           )}
 
-          <SettingsGroup title="Map layers">
-            <Toggle label="Visited" checked={show.visited} onChange={(v) => setShow({ ...show, visited: v })} />
-            <Toggle label="Planned" checked={show.planned} onChange={(v) => setShow({ ...show, planned: v })} />
-            <Toggle label="Wishlist" checked={show.wishlist} onChange={(v) => setShow({ ...show, wishlist: v })} />
-            {hasDream && <Toggle label="Dream" checked={shown.dream} onChange={(v) => setShow({ ...show, dream: v })} />}
+          <SettingsGroup title={tx("common.mapLayers")}>
+            <Toggle label={tx("enums.geoStatus.visited")} checked={show.visited} onChange={(v) => setShow({ ...show, visited: v })} />
+            <Toggle label={tx("enums.geoStatus.planned")} checked={show.planned} onChange={(v) => setShow({ ...show, planned: v })} />
+            <Toggle label={tx("enums.geoStatus.wishlist")} checked={show.wishlist} onChange={(v) => setShow({ ...show, wishlist: v })} />
+            {hasDream && <Toggle label={tx("map.dream")} checked={shown.dream} onChange={(v) => setShow({ ...show, dream: v })} />}
             {!isVideo && (
               <>
-                <Toggle label="Route" checked={show.route} onChange={(v) => setShow({ ...show, route: v })} />
-                <Toggle label="City dots" checked={show.cities} onChange={(v) => setShow({ ...show, cities: v })} />
-                <Toggle label="Transport icons" checked={show.transport} disabled={!show.route} onChange={(v) => setShow({ ...show, transport: v })} />
+                <Toggle label={tx("common.route")} checked={show.route} onChange={(v) => setShow({ ...show, route: v })} />
+                <Toggle label={tx("map.cityDots")} checked={show.cities} onChange={(v) => setShow({ ...show, cities: v })} />
+                <Toggle label={tx("map.export.transportIcons")} checked={show.transport} disabled={!show.route} onChange={(v) => setShow({ ...show, transport: v })} />
               </>
             )}
           </SettingsGroup>
-          <SettingsGroup title="Details">
-            <Toggle label="Dates" checked={show.dates} disabled={!data.dates} hint={data.dates ? undefined : "No dates yet"} onChange={(v) => setShow({ ...show, dates: v })} />
-            <Toggle label="Cities and nights" checked={show.cityList} disabled={!data.stays.length} hint={data.stays.length ? undefined : "No cities yet"} onChange={(v) => setShow({ ...show, cityList: v })} />
-            <Toggle label="Trip stats" checked={show.tripStats} disabled={!data.tripStats} hint={data.tripStats ? "km, cities and days" : "No route yet"} onChange={(v) => setShow({ ...show, tripStats: v })} />
-            <Toggle label="World stats" checked={show.stats} disabled={!data.worldStats.length} onChange={(v) => setShow({ ...show, stats: v })} />
-            <Toggle label="Legend" checked={show.legend} onChange={(v) => setShow({ ...show, legend: v })} />
-            <Toggle label="Photos" checked={show.photos} disabled={!allPhotos.length} hint={allPhotos.length ? `Up to ${MAX_PHOTOS}` : active ? "This trip has no photos yet" : "Pick one trip to add photos"} onChange={(v) => setShow({ ...show, photos: v })} />
+          <SettingsGroup title={tx("common.details")}>
+            <Toggle label={tx("common.dates")} checked={show.dates} disabled={!data.dates} hint={data.dates ? undefined : tx("common.noDatesYet")} onChange={(v) => setShow({ ...show, dates: v })} />
+            <Toggle label={tx("map.export.citiesAndNights")} checked={show.cityList} disabled={!data.stays.length} hint={data.stays.length ? undefined : tx("map.export.noCities")} onChange={(v) => setShow({ ...show, cityList: v })} />
+            <Toggle label={tx("map.export.tripStats")} checked={show.tripStats} disabled={!data.tripStats} hint={data.tripStats ? tx("map.export.tripStatsHint") : tx("map.export.noRoute")} onChange={(v) => setShow({ ...show, tripStats: v })} />
+            <Toggle label={tx("map.export.worldStats")} checked={show.stats} disabled={!data.worldStats.length} onChange={(v) => setShow({ ...show, stats: v })} />
+            <Toggle label={tx("map.export.legend")} checked={show.legend} onChange={(v) => setShow({ ...show, legend: v })} />
+            <Toggle label={tx("common.photos")} checked={show.photos} disabled={!allPhotos.length} hint={allPhotos.length ? tx("map.export.upTo", { max: MAX_PHOTOS }) : active ? tx("map.export.tripNoPhotos") : tx("map.export.pickTripForPhotos")} onChange={(v) => setShow({ ...show, photos: v })} />
           </SettingsGroup>
           {show.photos && allPhotos.length > 0 && (
             <div className="flex flex-col gap-1.5" data-testid="photo-picker">
               <Label>
-                Photos <span className="num font-normal text-muted">{selected.length} / {MAX_PHOTOS}</span>
+                {tx("common.photos")} <span className="num font-normal text-muted">{selected.length} / {MAX_PHOTOS}</span>
               </Label>
               <div className="grid grid-cols-4 gap-1.5">
                 {allPhotos.map((p) => {
@@ -444,7 +446,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                       key={p.id}
                       type="button"
                       aria-pressed={on}
-                      aria-label={on ? `Remove photo ${order + 1}` : "Add photo"}
+                      aria-label={on ? tx("map.export.removePhoto", { number: order + 1 }) : tx("common.addPhoto")}
                       onClick={() => togglePhoto(p.id)}
                       disabled={!on && selected.length >= MAX_PHOTOS}
                       className={cn("relative aspect-square cursor-pointer overflow-hidden rounded-lg border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-40", on ? "border-accent" : "border-transparent hover:border-border")}

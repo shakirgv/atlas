@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Delete, Loader2, Lock } from "lucide-react";
@@ -15,6 +16,7 @@ function lockoutText(until: string) {
 
 /** Numeric keypad: submits itself at the PIN's length, shakes on a wrong one. Digits on a keyboard work too. */
 export function PinPad({ length, lockedUntil, submit, onUnlocked, title = "Enter your PIN" }: { length: number | null; lockedUntil?: string | null; submit: (pin: string) => Promise<ActionResult<UnlockResult>>; onUnlocked: () => void; title?: string }) {
+  const t = useTranslations();
   const [pin, setPin] = useState("");
   const [message, setMessage] = useState<string | null>(lockedUntil ? lockoutText(lockedUntil) : null);
   const [locked, setLocked] = useState(Boolean(lockedUntil));
@@ -92,7 +94,7 @@ export function PinPad({ length, lockedUntil, submit, onUnlocked, title = "Enter
       <p role="alert" className={cn("min-h-5 text-center text-sm", locked ? "font-medium text-danger" : "text-muted")}>
         {pending ? <Loader2 className="inline size-4 animate-spin" /> : message}
       </p>
-      <div className="grid w-full grid-cols-3 gap-2" role="group" aria-label="Keypad">
+      <div className="grid w-full grid-cols-3 gap-2" role="group" aria-label={t("vault.keypad")}>
         {KEYS.map((k) => (
           <button key={k} type="button" disabled={locked} onClick={() => press(k)} className="num h-14 rounded-2xl bg-surface-2 text-xl font-semibold ring-1 ring-border transition-colors hover:bg-ink/5 active:bg-ink/10 disabled:opacity-40">
             {k}
@@ -102,13 +104,13 @@ export function PinPad({ length, lockedUntil, submit, onUnlocked, title = "Enter
           <span />
         ) : (
           <button type="button" disabled={locked || pin.length < 4} onClick={() => send(pin)} className="h-14 rounded-2xl text-sm font-medium text-accent disabled:opacity-40">
-            OK
+            {t("common.ok")}
           </button>
         )}
         <button type="button" disabled={locked} onClick={() => press("0")} className="num h-14 rounded-2xl bg-surface-2 text-xl font-semibold ring-1 ring-border transition-colors hover:bg-ink/5 active:bg-ink/10 disabled:opacity-40">
           0
         </button>
-        <button type="button" disabled={locked} onClick={back} aria-label="Delete last digit" className="grid h-14 place-items-center rounded-2xl text-muted hover:bg-ink/5 disabled:opacity-40">
+        <button type="button" disabled={locked} onClick={back} aria-label={t("vault.deleteDigit")} className="grid h-14 place-items-center rounded-2xl text-muted hover:bg-ink/5 disabled:opacity-40">
           <Delete className="size-5" />
         </button>
       </div>

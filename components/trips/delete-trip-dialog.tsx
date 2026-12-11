@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { deleteTrip } from "@/actions/trips";
@@ -8,6 +9,7 @@ import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
 /** Deleting a trip takes everything in it, so the name has to be typed first. */
 export function DeleteTripDialog({ trip, onOpenChange, onDeleted }: { trip: { id: string; title: string }; onOpenChange: (open: boolean) => void; onDeleted?: () => void }) {
+  const t = useTranslations();
   const [typed, setTyped] = useState("");
   const [pending, start] = useTransition();
   const matches = typed.trim().toLowerCase() === trip.title.trim().toLowerCase();
@@ -17,7 +19,7 @@ export function DeleteTripDialog({ trip, onOpenChange, onDeleted }: { trip: { id
     start(async () => {
       const res = await deleteTrip(trip.id);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Trip deleted");
+      toast.success(t("trips.toast.deleted"));
       onOpenChange(false);
       onDeleted?.();
     });
@@ -26,21 +28,21 @@ export function DeleteTripDialog({ trip, onOpenChange, onDeleted }: { trip: { id
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title={`Delete “${trip.title}”?`}
-      description="All countries, cities, places, days, bookings, expenses and memories in this trip will be deleted, including their photos. This can't be undone."
+      title={t("trips.deleteDialog.title", { title: trip.title })}
+      description={t("trips.deleteDialog.description")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("trips.deleteDialog.cancel")}
           </Button>
           <Button variant="danger" type="submit" form="delete-trip" disabled={!matches || pending}>
-            {pending ? "Deleting…" : "Delete trip"}
+            {pending ? t("trips.deleteDialog.deleting") : t("trips.deleteDialog.confirm")}
           </Button>
         </>
       }
     >
       <form id="delete-trip" onSubmit={submit} className="pb-2">
-        <Field label={`Type “${trip.title}” to confirm`} htmlFor="delete-trip-name">
+        <Field label={t("trips.deleteDialog.confirmLabel", { title: trip.title })} htmlFor="delete-trip-name">
           <Input id="delete-trip-name" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoFocus />
         </Field>
       </form>

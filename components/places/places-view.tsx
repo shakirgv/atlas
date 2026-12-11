@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { restorePlaceMustSee, setPlacesMustSee } from "@/actions/places";
@@ -30,7 +32,8 @@ import {
   type PlaceListFilters,
   type PlaceSort,
 } from "@/lib/place-list";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { useSchedulePlace } from "@/components/cities/use-schedule-place";
 import type { DayOption } from "@/lib/city-page";
 import { useStoredChoice } from "@/hooks/use-stored-choice";
@@ -65,11 +68,11 @@ type TableSortKey = "name" | "cost";
 type CityRef = { id: string; name: string; flag: string; trip_country_id: string };
 
 const MORE_FILTERS = [
-  { key: "notInItinerary", label: "Not in itinerary", icon: CalendarX2 },
-  { key: "missingPin", label: "Missing pin", icon: MapPinOff },
-  { key: "missingCover", label: "Missing cover", icon: ImageOff },
-  { key: "ticketsToBook", label: "Ticket not booked", icon: Ticket },
-  { key: "mustSee", label: "Must-see", icon: Heart },
+  { key: "notInItinerary", get label() { return tr("places.notInItinerary"); }, icon: CalendarX2 },
+  { key: "missingPin", get label() { return tr("places.missingPin"); }, icon: MapPinOff },
+  { key: "missingCover", get label() { return tr("places.missingCover"); }, icon: ImageOff },
+  { key: "ticketsToBook", get label() { return tr("places.card.ticketNotBooked"); }, icon: Ticket },
+  { key: "mustSee", get label() { return tr("places.dialog.mustSee"); }, icon: Heart },
 ] as const;
 
 export function PlacesView({
@@ -105,6 +108,7 @@ export function PlacesView({
   openDays: PlaceDayOption[];
   openCountry: { id: string; name: string } | null;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const money = usePlaceMoney();
   const [tableSort, setTableSort] = useState<{ key: TableSortKey | null; dir: "asc" | "desc" }>({ key: null, dir: "asc" });
@@ -163,7 +167,7 @@ export function PlacesView({
 
   // Grid size: M (the full card) or S (small photo, title, city and schedule). Remembered on this device.
   const [size, setSize] = useStoredChoice<CardSize>("atlas:places-grid-size", ["m", "s"]);
-  const dayOptionsAll: DayOption[] = useMemo(() => dayRows.map((d) => ({ id: d.id, dayNumber: d.day_number, date: d.date, label: `Day ${d.day_number}` })), [dayRows]);
+  const dayOptionsAll: DayOption[] = useMemo(() => dayRows.map((d) => ({ id: d.id, dayNumber: d.day_number, date: d.date, label: tx("places.drawer.dayLabel", { number: d.day_number }) })), [dayRows]);
   const { schedule: scheduleOnDay } = useSchedulePlace(slotItems, dayOptionsAll);
 
   // Select mode: click toggles, shift-click takes a range, ctrl/cmd-click starts selecting from anywhere.
@@ -197,7 +201,7 @@ export function PlacesView({
   const toggleMustSee = (p: PlaceVM) =>
     void setPlacesMustSee([p.id], !p.must_see).then((res) => {
       if (!res.ok) return void toast.error(res.error);
-      toast.success(p.must_see ? "Removed from must-see" : "Marked as must-see", { action: { label: "Undo", onClick: () => void restorePlaceMustSee(res.data.previous) } });
+      toast.success(p.must_see ? tx("places.mustSeeOff") : tx("places.mustSeeOn"), { action: { label: tx("common.undo"), onClick: () => void restorePlaceMustSee(res.data.previous) } });
     });
 
   const placeCards = (list: PlaceVM[]) => (
@@ -247,12 +251,12 @@ export function PlacesView({
           <tr>
             {selectMode && <th className="w-10 px-4 py-3" />}
             {sortHead("name", "Place")}
-            <th className="px-4 py-3 font-medium">City</th>
-            <th className="px-4 py-3 font-medium">Category</th>
+            <th className="px-4 py-3 font-medium">{tx("places.table.city")}</th>
+            <th className="px-4 py-3 font-medium">{tx("places.table.category")}</th>
             {sortHead("cost", `Cost (${ws.baseCurrency})`, "text-right")}
-            <th className="px-4 py-3 font-medium">Rating</th>
-            <th className="px-4 py-3 font-medium">Status</th>
-            <th className="px-4 py-3 text-right font-medium">Visited</th>
+            <th className="px-4 py-3 font-medium">{tx("places.table.rating")}</th>
+            <th className="px-4 py-3 font-medium">{tx("places.table.status")}</th>
+            <th className="px-4 py-3 text-right font-medium">{tx("places.table.visited")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -263,7 +267,7 @@ export function PlacesView({
               <tr key={p.id} onClick={(e) => activate(p.id, e)} className={cn("cursor-pointer hover:bg-ink/[0.03]", selected.has(p.id) && "bg-accent-soft")} aria-selected={selectMode ? selected.has(p.id) : undefined}>
                 {selectMode && (
                   <td className="px-4 py-2">
-                    <Checkbox checked={selected.has(p.id)} aria-label={`Select ${p.name}`} tabIndex={-1} />
+                    <Checkbox checked={selected.has(p.id)} aria-label={tx("entry.table.selectCountry", { country: p.name })} tabIndex={-1} />
                   </td>
                 )}
                 <td className="px-4 py-2">
@@ -300,21 +304,21 @@ export function PlacesView({
   return (
     <PageTransition>
       <PageHeader
-        eyebrow="Plan"
-        title="Places"
-        description={places.length ? `${places.length} sights and spots · ${places.filter((p) => p.status === "visited").length} visited` : "Sights, food spots, cafés — everything worth a detour."}
+        eyebrow={tx("nav.groupPlan")}
+        title={tx("common.places")}
+        description={places.length ? `${places.length} sights and spots · ${places.filter((p) => p.status === "visited").length} visited` : tx("places.subtitle")}
         actions={
           <>
             {places.length > 0 && (
               <Button variant="secondary" onClick={() => setCoversOpen(true)}>
-                <Images /> Manage covers
+                <Images /> {tx("countries.manageCovers")}
               </Button>
             )}
             <Button variant="secondary" onClick={() => setImportOpen(true)}>
-              <Upload /> Import
+              <Upload /> {tx("places.import.button")}
             </Button>
             <Button onClick={() => ws.openQuickAdd({ kind: "place", tripCountryId: country !== "all" ? country : undefined, cityId: city !== "all" ? city : undefined })}>
-              <Plus /> Add place
+              <Plus /> {tx("common.addPlace")}
             </Button>
           </>
         }
@@ -324,11 +328,11 @@ export function PlacesView({
       {!places.length ? (
         <EmptyState
           icon={MapPin}
-          title={cities.length ? "Save your first place" : "Add a city first"}
-          description={cities.length ? "Search by name, drop a pin, or just type it. Photos are fetched automatically." : "Places belong to cities. Add a few cities, then come back."}
+          title={cities.length ? tx("places.emptyTitle") : tx("places.emptyNeedCity")}
+          description={cities.length ? tx("places.emptyDescription") : tx("places.emptyNeedCityDescription")}
           action={
             <Button onClick={() => ws.openQuickAdd(cities.length ? { kind: "place", tripCountryId: country !== "all" ? country : undefined, cityId: city !== "all" ? city : undefined } : "city")}>
-              <Plus /> {cities.length ? "Add a place" : "Add cities"}
+              <Plus /> {cities.length ? tx("places.form.addTitle") : tx("common.addCities")}
             </Button>
           }
         />
@@ -338,12 +342,12 @@ export function PlacesView({
           <div className="mb-3 flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-start">
             <div className="relative flex-1 lg:min-w-48">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder="Search places" className="pl-9" aria-label="Search places" />
+              <Input value={query} onChange={(e) => set({ query: e.target.value })} placeholder={tx("places.form.searchPlaces")} className="pl-9" aria-label={tx("places.form.searchPlaces")} />
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:min-w-0 lg:flex-initial">
               {countries.length > 1 && (
-                <NativeSelect value={country} onChange={(e) => setFilters((f) => withCountry(f, e.target.value, cities))} aria-label="Country" className="sm:w-44">
-                  <option value="all">All countries</option>
+                <NativeSelect value={country} onChange={(e) => setFilters((f) => withCountry(f, e.target.value, cities))} aria-label={tx("common.country")} className="sm:w-44">
+                  <option value="all">{tx("common.allCountries")}</option>
                   {countries.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.flag} {c.name}
@@ -351,30 +355,30 @@ export function PlacesView({
                   ))}
                 </NativeSelect>
               )}
-              <NativeSelect value={city} onChange={(e) => set({ city: e.target.value })} aria-label="City" className="sm:w-44">
-                <option value="all">{country === "all" ? "All cities" : `All cities in ${countries.find((c) => c.id === country)?.name ?? "this country"}`}</option>
+              <NativeSelect value={city} onChange={(e) => set({ city: e.target.value })} aria-label={tx("places.table.city")} className="sm:w-44">
+                <option value="all">{country === "all" ? tx("common.allCities") : tx("places.allCitiesIn", { country: countries.find((c) => c.id === country)?.name ?? "this country" })}</option>
                 {cityOptions.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.flag} {c.name}
                   </option>
                 ))}
               </NativeSelect>
-              <NativeSelect value={status} onChange={(e) => set({ status: e.target.value as PlaceStatus | "all" })} aria-label="Status" className="sm:w-36">
-                <option value="all">Any status</option>
+              <NativeSelect value={status} onChange={(e) => set({ status: e.target.value as PlaceStatus | "all" })} aria-label={tx("places.table.status")} className="sm:w-36">
+                <option value="all">{tx("common.anyStatus")}</option>
                 {PLACE_STATUSES.map((s) => (
                   <option key={s} value={s}>
                     {PLACE_STATUS_META[s].label}
                   </option>
                 ))}
               </NativeSelect>
-              <NativeSelect value={filters.sort} onChange={(e) => set({ sort: e.target.value as PlaceSort })} aria-label="Sort" className="sm:w-40">
-                <option value="default">Sort: Default</option>
-                <option value="must">Sort: Must-see first</option>
+              <NativeSelect value={filters.sort} onChange={(e) => set({ sort: e.target.value as PlaceSort })} aria-label={tx("places.sort.label")} className="sm:w-40">
+                <option value="default">{tx("places.sort.default")}</option>
+                <option value="must">{tx("places.sort.mustFirst")}</option>
               </NativeSelect>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button variant="secondary" className="justify-start" data-testid="more-filters">
-                    <ListFilter /> More filters
+                    <ListFilter /> {tx("places.moreFilters")}
                     {moreActive.length > 0 && <span className="num rounded-full bg-accent-soft px-1.5 text-xs">{moreActive.length}</span>}
                   </Button>
                 </PopoverTrigger>
@@ -398,9 +402,9 @@ export function PlacesView({
                 onChange={(v) => set({ view: v })}
                 className="col-span-2 justify-self-start"
                 options={[
-                  { value: "grid", label: "Cards", icon: <LayoutGrid /> },
-                  { value: "table", label: "Table", icon: <Table2 /> },
-                  { value: "map", label: "Map", icon: <MapIcon /> },
+                  { value: "grid", label: tx("common.viewCards"), icon: <LayoutGrid /> },
+                  { value: "table", label: tx("common.viewTable"), icon: <Table2 /> },
+                  { value: "map", label: tx("common.viewMap"), icon: <MapIcon /> },
                 ]}
               />
               {view === "grid" && (
@@ -410,21 +414,21 @@ export function PlacesView({
                   size="md"
                   className="justify-self-start"
                   options={[
-                    { value: "m", label: "Grid M" },
-                    { value: "s", label: "Grid S" },
+                    { value: "m", label: tx("places.gridSize.medium") },
+                    { value: "s", label: tx("places.gridSize.small") },
                   ]}
                 />
               )}
               {view !== "map" && (
                 <Button variant={selectMode ? "primary" : "secondary"} aria-pressed={selectMode} onClick={() => (selectMode ? clearSelection() : setSelectMode(true))} data-testid="select-mode">
-                  <CheckSquare /> {selectMode ? "Cancel selecting" : "Select"}
+                  <CheckSquare /> {selectMode ? tx("places.cancelSelect") : tx("places.select")}
                 </Button>
               )}
             </div>
           </div>
           <div className="scrollbar-none -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
             <FilterChip active={category === "all"} onClick={() => set({ category: "all" })}>
-              All
+              {tx("common.all")}
             </FilterChip>
             {chips.map((c) => {
               const m = PLACE_CATEGORY_META[c];
@@ -439,16 +443,16 @@ export function PlacesView({
           {(moreActive.length > 0 || anyFilter) && (
             <div className="mb-4 flex flex-wrap items-center gap-2 text-sm" data-testid="active-filters">
               <span className="num text-muted">
-                {filtered.length} of {pluralize(places.length, "place")}
+                {filtered.length} of {tr("units.places", { count: places.length })}
               </span>
               {moreActive.map((m) => (
-                <FilterChip key={m.key} active onClick={() => set({ [m.key]: false })} aria-label={`Remove the ${m.label} filter`}>
+                <FilterChip key={m.key} active onClick={() => set({ [m.key]: false })} aria-label={tx("places.removeFilter", { filter: m.label })}>
                   <m.icon /> {m.label} <X />
                 </FilterChip>
               ))}
               {anyFilter && (
                 <button type="button" className="text-[13px] text-accent" onClick={() => setFilters({ ...DEFAULT_PLACE_FILTERS, view })}>
-                  Clear filters
+                  {tx("common.clearFilters")}
                 </button>
               )}
             </div>
@@ -460,13 +464,13 @@ export function PlacesView({
           )}
 
           {!filtered.length ? (
-            <EmptyState compact icon={Search} title="No matches" description="Try different filters." />
+            <EmptyState compact icon={Search} title={tx("common.noMatches")} description={tx("places.tryFilters")} />
           ) : view !== "map" ? (
             <div className="flex flex-col gap-3" data-testid="place-groups">
               {groups.length > 1 && !revealed && (
                 <div className="flex justify-end">
                   <button type="button" className="text-[13px] text-accent" onClick={() => setAllOpen(allOpen ? [] : groups.map((g) => g.country.id))}>
-                    {allOpen ? "Close all countries" : "Open all countries"}
+                    {allOpen ? tx("places.closeAllCountries") : tx("places.openAllCountries")}
                   </button>
                 </div>
               )}
@@ -492,7 +496,7 @@ export function PlacesView({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-xl font-semibold">{g.country.name}</span>
                           <span className="block truncate text-xs text-muted">
-                            {pluralize(g.places.length, "place")} · {visited} visited · {pluralize(g.cities.length, "city", "cities")}
+                            {tr("units.places", { count: g.places.length })} · {visited} visited · {tr("units.cities", { count: g.cities.length })}
                           </span>
                         </span>
                         {!revealed && <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform", isOpen && "rotate-180")} />}
@@ -501,9 +505,9 @@ export function PlacesView({
                     {isOpen && (
                       <div id={`places-${g.country.id}`} className="flex flex-col gap-3 pb-4 pt-3">
                         {city === "all" && g.cities.length > 1 && (
-                          <div role="group" aria-label={`Cities in ${g.country.name}`} className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+                          <div role="group" aria-label={tx("places.citiesIn", { country: g.country.name })} className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
                             <FilterChip active={picked === "all"} onClick={() => setCityPick((m) => ({ ...m, [g.country.id]: "all" }))}>
-                              All cities <span className="num text-xs opacity-60">{g.places.length}</span>
+                              {tx("common.allCities")} <span className="num text-xs opacity-60">{g.places.length}</span>
                             </FilterChip>
                             {g.cities.map((c) => (
                               <FilterChip key={c.id} active={picked === c.id} onClick={() => setCityPick((m) => ({ ...m, [g.country.id]: c.id }))}>
@@ -515,7 +519,7 @@ export function PlacesView({
                         {view === "grid" ? placeCards(list) : placeTable(list)}
                         {left > 0 && (
                           <Button variant="secondary" className="self-center" onClick={() => setShown((m) => ({ ...m, [g.country.id]: (m[g.country.id] ?? PAGE_SIZE) + PAGE_SIZE }))}>
-                            Show {Math.min(left, PAGE_SIZE)} more <span className="num text-muted">({left} left)</span>
+                            {tx("common.show")} {Math.min(left, PAGE_SIZE)} more <span className="num text-muted">{tx("places.showMoreLeft", { left })}</span>
                           </Button>
                         )}
                       </div>
@@ -529,9 +533,9 @@ export function PlacesView({
               {unpinned > 0 && (
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted" data-testid="unpinned-count">
                   <MapPinOff className="size-4 shrink-0" />
-                  {unpinned === filtered.length ? `None of these ${pluralize(unpinned, "place")} has coordinates.` : `${pluralize(unpinned, "place")} of ${filtered.length} ${unpinned === 1 ? "has" : "have"} no coordinates and ${unpinned === 1 ? "isn't" : "aren't"} on the map.`}
+                  {unpinned === filtered.length ? `None of these ${tr("units.places", { count: unpinned })} has coordinates.` : `${tr("units.places", { count: unpinned })} of ${filtered.length} ${unpinned === 1 ? "has" : "have"} no coordinates and ${unpinned === 1 ? "isn't" : "aren't"} on the map.`}
                   <button type="button" className="text-accent" onClick={() => set({ missingPin: true, view: "table" })}>
-                    Show {unpinned === 1 ? "it" : "them"}
+                    {tx("common.show")} {unpinned === 1 ? "it" : "them"}
                   </button>
                 </p>
               )}
@@ -561,14 +565,14 @@ export function PlacesView({
                   };
                 })}
                 onMarkerClick={(id) => setOpen(id)}
-                emptyLabel="No pins to show here"
+                emptyLabel={tx("places.noPins")}
               />
             </div>
           )}
         </>
       )}
       {selectMode && selected.size > 0 && <BulkBar selected={selectedPlaces} days={dayRows} cities={cities} onClear={clearSelection} />}
-      <ResponsiveSheet open={Boolean(open)} onOpenChange={(o) => !o && setOpen(null)} title={open?.name ?? "Place"}>
+      <ResponsiveSheet open={Boolean(open)} onOpenChange={(o) => !o && setOpen(null)} title={open?.name ?? tx("places.table.place")}>
         {open && (
           <PlaceDrawerContent
             key={open.id}

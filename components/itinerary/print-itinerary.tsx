@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Building2, CalendarRange, Flag, Globe2, Printer } from "lucide-react";
@@ -13,8 +15,9 @@ import { bookingDetails, mapFrame, PRINT_OPTIONS, printHeading, printParam, sele
 import type { PlanEntry } from "@/lib/day-plan";
 import { legKey, legMode, MAX_LEG_KM, type Leg } from "@/lib/day-schedule";
 import { haversineKm } from "@/lib/utils";
+
 import { useDayRoutes } from "@/hooks/use-day-routes";
-import { pluralize } from "@/lib/utils";
+
 import { setUrlParam } from "@/hooks/use-open-sections";
 import { Button } from "@/components/ui/button";
 import { Input, NativeSelect } from "@/components/ui/input";
@@ -70,6 +73,7 @@ function loadMapImage(src: string): Promise<boolean> {
 
 /** A day's stops on a still map: the map image of their box, the route through them and numbered pins. */
 function PrintDayMap({ entries }: { entries: PlanEntry[] }) {
+  const t = useTranslations();
   const pins = entries.flatMap((e) => (e.place?.lat != null && e.place.lng != null ? [{ e, lat: e.place.lat, lng: e.place.lng }] : []));
   const [loaded, setLoaded] = useState<string | null>(null);
   // The way between each pin and the next, from the routing service as in the planner (walking up to 2 km, else by car).
@@ -100,7 +104,7 @@ function PrintDayMap({ entries }: { entries: PlanEntry[] }) {
   return (
     <figure className="print-break relative mt-3 overflow-hidden rounded-lg border border-[#E7E1D6] bg-[#F4F1EA]" style={{ aspectRatio: `${MAP_W} / ${MAP_H}`, printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
       {src && loaded === src && <img src={src} alt="" className="absolute inset-0 size-full" />}
-      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="absolute inset-0 size-full" role="img" aria-label="Day map">
+      <svg viewBox={`0 0 ${MAP_W} ${MAP_H}`} className="absolute inset-0 size-full" role="img" aria-label={t("itinerary.dayMap")}>
         {legs.map((l) => {
           const path = routes.get(l.key)?.path;
           // Along the streets once the route is in; until then (or without one) a dashed straight line.
@@ -157,6 +161,7 @@ export function PrintItinerary({
   initialSelection: PrintSelection;
   initialOptions: PrintOptions;
 }) {
+  const t = useTranslations();
   const dates = useMemo(() => days.flatMap((d) => (d.day.date ? [d.day.date] : [])).sort(), [days]);
   const [sel, setSel] = useState(() => settle(initialSelection, countries, cities, dates));
   const [options, setOptions] = useState(initialOptions);
@@ -214,31 +219,31 @@ export function PrintItinerary({
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" asChild>
           <Link href={plannerHref}>
-            <ArrowLeft /> Back to planner
+            <ArrowLeft /> {t("itinerary.print.back")}
           </Link>
         </Button>
         <Button onClick={() => window.print()} disabled={!chosen.length}>
-          <Printer /> Print / Save as PDF
+          <Printer /> {t("common.printOrPdf")}
         </Button>
       </div>
 
-      <section aria-label="What to print" className="no-print card mb-6 flex flex-col gap-4 p-4 sm:p-5">
+      <section aria-label={t("itinerary.print.whatToPrint")} className="no-print card mb-6 flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-col gap-2">
-          <p className="eyebrow">Print</p>
+          <p className="eyebrow">{t("common.print")}</p>
           <Segmented
             className="self-start"
             value={sel.scope}
             onChange={(scope) => change({ scope })}
             options={[
-              { value: "country", label: "Selected country", icon: <Flag /> },
-              ...(cities.length ? [{ value: "city" as const, label: "Selected city", icon: <Building2 /> }] : []),
-              { value: "range", label: "Date range", icon: <CalendarRange /> },
-              { value: "trip", label: "Whole trip", icon: <Globe2 /> },
+              { value: "country", label: t("itinerary.print.selectedCountry"), icon: <Flag /> },
+              ...(cities.length ? [{ value: "city" as const, label: t("itinerary.print.selectedCity"), icon: <Building2 /> }] : []),
+              { value: "range", label: t("itinerary.print.dateRange"), icon: <CalendarRange /> },
+              { value: "trip", label: t("common.wholeTrip"), icon: <Globe2 /> },
             ]}
           />
           <div className="flex flex-wrap items-center gap-2">
             {sel.scope === "country" && (
-              <NativeSelect value={sel.countryId ?? ""} onChange={(e) => change({ countryId: e.target.value, cityId: null })} aria-label="Country" className="w-64 max-w-full">
+              <NativeSelect value={sel.countryId ?? ""} onChange={(e) => change({ countryId: e.target.value, cityId: null })} aria-label={t("common.country")} className="w-64 max-w-full">
                 {countries.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.flag} {c.name}
@@ -247,7 +252,7 @@ export function PrintItinerary({
               </NativeSelect>
             )}
             {sel.scope === "city" && (
-              <NativeSelect value={sel.cityId ?? ""} onChange={(e) => change({ cityId: e.target.value, countryId: cities.find((c) => c.id === e.target.value)?.trip_country_id ?? sel.countryId })} aria-label="City" className="w-64 max-w-full">
+              <NativeSelect value={sel.cityId ?? ""} onChange={(e) => change({ cityId: e.target.value, countryId: cities.find((c) => c.id === e.target.value)?.trip_country_id ?? sel.countryId })} aria-label={t("common.city")} className="w-64 max-w-full">
                 {countries.map((c) => {
                   const list = cities.filter((x) => x.trip_country_id === c.id);
                   return list.length ? (
@@ -264,18 +269,18 @@ export function PrintItinerary({
             )}
             {sel.scope === "range" && (
               <>
-                <Input type="date" value={sel.from ?? ""} max={sel.to ?? undefined} onChange={(e) => change({ from: e.target.value || null })} aria-label="From" className="w-44" />
+                <Input type="date" value={sel.from ?? ""} max={sel.to ?? undefined} onChange={(e) => change({ from: e.target.value || null })} aria-label={t("common.from")} className="w-44" />
                 <span className="text-sm text-muted">to</span>
-                <Input type="date" value={sel.to ?? ""} min={sel.from ?? undefined} onChange={(e) => change({ to: e.target.value || null })} aria-label="To" className="w-44" />
+                <Input type="date" value={sel.to ?? ""} min={sel.from ?? undefined} onChange={(e) => change({ to: e.target.value || null })} aria-label={t("common.to")} className="w-44" />
               </>
             )}
             <span className="num text-sm text-muted" aria-live="polite">
-              {chosen.length ? pluralize(chosen.length, "day") : "No days match"}
+              {chosen.length ? tr("units.days", { count: chosen.length }) : t("itinerary.print.noDaysMatch")}
             </span>
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <p className="eyebrow">Include</p>
+          <p className="eyebrow">{t("itinerary.print.include")}</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             {PRINT_OPTIONS.map((k) => (
               <label key={k} className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
@@ -296,7 +301,7 @@ export function PrintItinerary({
           </h1>
           <p className="mt-2 text-sm text-[#61656e]">{heading.range}</p>
         </header>
-        {!chosen.length && sel.scope !== "trip" && sel.scope !== "country" && <p className="mt-8 text-sm text-[#61656e]">No days match this selection.</p>}
+        {!chosen.length && sel.scope !== "trip" && sel.scope !== "country" && <p className="mt-8 text-sm text-[#61656e]">{t("itinerary.print.noSelection")}</p>}
         {sections.map(({ country: c, days: list }) => (
           <section key={c.id} className="mt-8">
             {countryHeadings && (
@@ -305,7 +310,7 @@ export function PrintItinerary({
                 <span className="text-sm font-normal text-[#61656e]">{fmtRange(c.arrive_date, c.depart_date)}</span>
               </h2>
             )}
-            {!list.length && <p className="mt-2 text-sm text-[#61656e]">No days planned yet.</p>}
+            {!list.length && <p className="mt-2 text-sm text-[#61656e]">{t("itinerary.print.noDays")}</p>}
             <ol className="mt-4 flex flex-col gap-5">
               {list.map(({ day, city: cityName, travel, stops, bookings }) => {
                 // One row for a stop and the booking it describes, as in the planner.
@@ -313,10 +318,10 @@ export function PrintItinerary({
                 return (
                   <li key={day.id} className={`print-break border-l-2 border-[#E8532F] pl-4 ${options.pages ? "print:break-before-page print:first:break-before-auto" : ""}`}>
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#E8532F]">
-                      Day {day.day_number}
+                      {t("itinerary.day.number", { number: day.day_number })}
                       {day.date ? ` · ${fmtDate(day.date, "EEEE, dd MMM yyyy")}` : ""}
                       {travel ? ` · ${travel}` : cityName ? ` · ${cityName}` : ""}
-                      {travel && <span className="ml-2 rounded-full border border-[#E8532F] px-1.5 py-px text-[10px] normal-case tracking-normal">Travel day</span>}
+                      {travel && <span className="ml-2 rounded-full border border-[#E8532F] px-1.5 py-px text-[10px] normal-case tracking-normal">{t("itinerary.print.travelDay")}</span>}
                     </p>
                     {day.title && <p className="mt-0.5 font-display text-lg font-semibold">{day.title}</p>}
                     {options.notes && day.notes && <p className="mt-1 whitespace-pre-wrap text-sm text-[#61656e]">{day.notes}</p>}
@@ -332,7 +337,7 @@ export function PrintItinerary({
                               <td className="py-1.5 align-top">
                                 <span className="font-medium">{e.title}</span>
                                 <span className="ml-2 text-xs text-[#61656e]">{ITEM_KIND_META[e.kind].label}</span>
-                                {e.badge && <span className="ml-2 text-xs text-[#61656e]">· {e.badge === "confirmed" ? "Confirmed" : e.badge === "pending" ? "Pending" : "Booked"}</span>}
+                                {e.badge && <span className="ml-2 text-xs text-[#61656e]">· {e.badge === "confirmed" ? t("itinerary.stop.badgeConfirmed") : e.badge === "pending" ? t("itinerary.stop.badgePending") : t("itinerary.stop.badgeBooked")}</span>}
                                 {options.bookings && e.booking
                                   ? bookingDetails(e.booking, e.kind === "checkin" || e.kind === "checkout").map((line) => (
                                       <span key={line} className="block text-xs tabular-nums text-[#61656e]">
@@ -364,11 +369,12 @@ export function PrintItinerary({
 
 /** Emergency numbers, the embassy and the phrasebook of each country printed, from its Essentials. */
 function Appendix({ list, countries }: { list: PrintEssentials[]; countries: CountryVM[] }) {
+  const t = useTranslations();
   const shown = list.filter((x) => x.numbers.length || x.embassy || x.phrases.some((g) => g.phrasebook.length));
   if (!shown.length) return null;
   return (
-    <section className="mt-10 border-t-2 border-[#15181E] pt-5 print:break-before-page" aria-label="Appendix">
-      <h2 className="text-[28px] font-semibold">Appendix</h2>
+    <section className="mt-10 border-t-2 border-[#15181E] pt-5 print:break-before-page" aria-label={t("itinerary.print.appendix")}>
+      <h2 className="text-[28px] font-semibold">{t("itinerary.print.appendix")}</h2>
       {shown.map((x) => {
         const c = countries.find((y) => y.id === x.countryId);
         return (
@@ -381,7 +387,7 @@ function Appendix({ list, countries }: { list: PrintEssentials[]; countries: Cou
             <div className="mt-2 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
               {x.numbers.length > 0 && (
                 <div className="print-break">
-                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">Emergency numbers</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">{t("itinerary.print.emergencyNumbers")}</p>
                   <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-sm">
                     {x.numbers.map((n) => (
                       <div key={n.label} className="contents">
@@ -394,7 +400,7 @@ function Appendix({ list, countries }: { list: PrintEssentials[]; countries: Cou
               )}
               {x.embassy && (
                 <div className="print-break">
-                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">Embassy</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">{t("itinerary.print.embassy")}</p>
                   <p className="mt-1 whitespace-pre-wrap break-words text-sm">{x.embassy}</p>
                 </div>
               )}
@@ -403,7 +409,7 @@ function Appendix({ list, countries }: { list: PrintEssentials[]; countries: Cou
               .filter((g) => g.phrasebook.length)
               .map((g) => (
                 <div key={g.code} className="print-break mt-4">
-                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">Phrasebook{x.phrases.length > 1 ? ` · ${g.name}` : ""}</p>
+                  <p className="text-[11px] uppercase tracking-wider text-[#61656e]">{t("itinerary.print.phrasebook")}{x.phrases.length > 1 ? ` · ${g.name}` : ""}</p>
                   <table className="mt-1 w-full text-sm">
                     <tbody>
                       {g.phrasebook.map((p) => (

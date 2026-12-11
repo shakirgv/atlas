@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { BUCKETS } from "@/lib/config";
@@ -15,6 +16,7 @@ const refuse = (status = 404) => new NextResponse("Not available", { status, hea
  * leaves storage as it is, and every request is checked: link open, code entered (session), document on the link.
  */
 export async function GET(_req: Request, { params }: RouteContext<"/emergency/[token]/file/[docId]">) {
+  const t = await getTranslations();
   const { token, docId } = await params;
   if (!isSharingEnabled()) return refuse();
   const admin = createAdminClient();
@@ -35,7 +37,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/emergency/[t
   } catch {
     return refuse(422);
   }
-  await logDocumentEvent(admin, { documentId: doc.id, title: doc.title, action: "emergency_opened", detail: "Opened through an emergency link", userId: link.user_id });
+  await logDocumentEvent(admin, { documentId: doc.id, title: doc.title, action: "emergency_opened", detail: t("documents.history.events.emergency_opened"), userId: link.user_id });
   return new NextResponse(pdf as BodyInit, {
     headers: { ...NO_STORE, "Content-Type": "application/pdf", "Content-Disposition": 'inline; filename="emergency-copy.pdf"', "X-Content-Type-Options": "nosniff" },
   });

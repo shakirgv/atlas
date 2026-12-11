@@ -1,4 +1,6 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { AlertTriangle, ClipboardPaste, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -14,7 +16,8 @@ import { isBookingType, MAX_PARSE_CHARS, regexParse, type ParsedBooking } from "
 import type { Zones } from "@/lib/booking-place";
 import { pdfText } from "@/lib/pdf-text";
 import { uploadDocumentFile } from "@/lib/upload";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { CURRENCIES } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
@@ -182,6 +185,7 @@ export function BookingDialog({
   /** Stations used in other bookings, suggested in the station fields. */
   stations?: { label: string; endpoint: Endpoint | null }[];
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const defaultTrip = useDefaultTripId();
   const [pending, start] = useTransition();
@@ -278,7 +282,7 @@ export function BookingDialog({
 
   const readConfirmation = async () => {
     const text = paste.text.trim();
-    if (text.length < 10) return setPaste((p) => ({ ...p, message: "Paste the confirmation text first." }));
+    if (text.length < 10) return setPaste((p) => ({ ...p, message: tx("bookings.form.pasteFirst") }));
     setPaste((p) => ({ ...p, busy: true, message: null }));
     let message: string;
     try {
@@ -286,15 +290,15 @@ export function BookingDialog({
       const json = (await res.json()) as { booking?: ParsedBooking; error?: string };
       if (json.booking) {
         const n = await apply(json.booking);
-        message = n ? `Filled ${pluralize(n, "field")}. Check them before saving.` : "Nothing could be read from that text.";
+        message = n ? `Filled ${tr("units.fields", { count: n })}. Check them before saving.` : "Nothing could be read from that text.";
         if (n) setPaste((p) => ({ ...p, open: false }));
       } else {
         const n = await apply(regexParse(text));
-        message = `${json.error ?? "AI couldn't read that."} ${n ? `Filled ${pluralize(n, "field")} found without AI (reference, codes, dates). Check them before saving.` : "Fill in the form by hand."}`;
+        message = `${json.error ?? "AI couldn't read that."} ${n ? `Filled ${tr("units.fields", { count: n })} found without AI (reference, codes, dates). Check them before saving.` : "Fill in the form by hand."}`;
       }
     } catch {
       const n = await apply(regexParse(text));
-      message = `Couldn't reach AI. ${n ? `Filled ${pluralize(n, "field")} found without AI. Check them before saving.` : "Fill in the form by hand."}`;
+      message = `Couldn't reach AI. ${n ? `Filled ${tr("units.fields", { count: n })} found without AI. Check them before saving.` : "Fill in the form by hand."}`;
     }
     setPaste((p) => ({ ...p, busy: false, message }));
   };
@@ -303,9 +307,9 @@ export function BookingDialog({
     setPaste((p) => ({ ...p, open: true, busy: true, message: null }));
     try {
       const text = await pdfText(file);
-      setPaste((p) => ({ ...p, busy: false, text: text.slice(0, MAX_PARSE_CHARS), message: text ? "Text read from the PDF. Press “Fill the form”." : "That PDF has no text (it may be a scan). Paste the text instead." }));
+      setPaste((p) => ({ ...p, busy: false, text: text.slice(0, MAX_PARSE_CHARS), message: text ? tx("bookings.form.pdfTextRead") : tx("bookings.form.pdfNoText") }));
     } catch {
-      setPaste((p) => ({ ...p, busy: false, message: "Couldn't read that PDF. Paste the text instead." }));
+      setPaste((p) => ({ ...p, busy: false, message: tx("bookings.form.pdfFailed") }));
     }
   };
 
@@ -318,9 +322,9 @@ export function BookingDialog({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title) return setError(group === "stays" ? "Enter the property name" : s.type === "car" ? "Enter the company" : "Enter a title");
-    if (!s.trip_id) return setError("Pick a trip");
-    if (s.startDate === "incomplete" || s.endDate === "incomplete" || s.payment_due === "incomplete" || s.cancelDate === "incomplete") return setError("Finish the date or clear it");
+    if (!title) return setError(group === "stays" ? tx("bookings.form.enterPropertyName") : s.type === "car" ? tx("bookings.form.enterCompany") : tx("bookings.form.enterTitle"));
+    if (!s.trip_id) return setError(tx("common.pickTrip"));
+    if (s.startDate === "incomplete" || s.endDate === "incomplete" || s.payment_due === "incomplete" || s.cancelDate === "incomplete") return setError(tx("bookings.form.finishDate"));
     setError(null);
     start(async () => {
       // Upload new files first: each becomes a document of this trip, then an attachment.
@@ -333,7 +337,7 @@ export function BookingDialog({
           const attached = await attachDocumentFile(created.data.id, uploaded);
           if (!attached.ok) return void toast.error(attached.error);
         } catch (err) {
-          return void toast.error(err instanceof Error ? err.message : "Upload failed");
+          return void toast.error(err instanceof Error ? err.message : tx("common.uploadFailed"));
         }
         ids.push(created.data.id);
       }
@@ -389,7 +393,7 @@ export function BookingDialog({
       });
       if (!res.ok) return void toast.error(res.error);
       if (res.data.needsMigration) toast.warning(res.data.needsMigration, { duration: 12000 });
-      else toast.success(booking ? "Booking updated" : s.add_expense ? "Booking and expense saved" : "Booking saved");
+      else toast.success(booking ? tx("bookings.form.updated") : s.add_expense ? tx("bookings.form.savedWithExpense") : tx("bookings.form.saved"));
       onOpenChange(false);
     });
   };
@@ -406,41 +410,41 @@ export function BookingDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={booking ? "Edit booking" : "Add booking"}
-      description={booking ? undefined : "Flights, stays and trains appear in the itinerary on their dates."}
+      title={booking ? tx("bookings.form.editTitle") : tx("common.addBooking")}
+      description={booking ? undefined : tx("bookings.form.description")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <SubmitButton form="booking-form" pending={pending} disabled={!ws.trips.length}>
-            {booking ? "Save changes" : "Save booking"}
+            {booking ? tx("common.saveChanges") : tx("bookings.form.save")}
           </SubmitButton>
         </>
       }
     >
       {!ws.trips.length ? (
-        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">Create a trip first.</p>
+        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{tx("bookings.form.createTripFirst")}</p>
       ) : (
         <form id="booking-form" onSubmit={submit} className="flex flex-col gap-4 pb-2" noValidate>
           <div className="flex flex-col gap-2">
             <Button type="button" variant="secondary" className="self-start" onClick={() => setPaste((p) => ({ ...p, open: !p.open }))} aria-expanded={paste.open}>
-              <ClipboardPaste /> Paste confirmation
+              <ClipboardPaste /> {tx("bookings.form.pasteConfirmation")}
             </Button>
             {paste.open ? (
               <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2/60 p-3">
                 <Textarea
-                  aria-label="Confirmation text"
+                  aria-label={tx("bookings.form.confirmationText")}
                   rows={5}
                   value={paste.text}
                   onChange={(e) => setPaste((p) => ({ ...p, text: e.target.value }))}
-                  placeholder="Paste the confirmation email or e-ticket text. Only this text is sent to AI, and nothing is saved until you press Save."
+                  placeholder={tx("bookings.form.pastePlaceholder")}
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <Button type="button" size="sm" onClick={() => void readConfirmation()} disabled={paste.busy}>
-                    {paste.busy ? <Loader2 className="animate-spin" /> : <Sparkles />} Fill the form
+                    {paste.busy ? <Loader2 className="animate-spin" /> : <Sparkles />} {tx("bookings.form.fillForm")}
                   </Button>
-                  <span className="text-xs text-muted">Or attach a PDF below and press “Read text”.</span>
+                  <span className="text-xs text-muted">{tx("bookings.form.pastePdfHint")}</span>
                 </div>
               </div>
             ) : null}
@@ -492,19 +496,19 @@ export function BookingDialog({
             </div>
           ) : stay ? (
             <Field label={label("Address", "toLabel")} htmlFor="bk-address">
-              <AddressField id="bk-address" label="Address" value={s.toLabel} endpoint={s.to} onChange={(l, e) => (set("toLabel", l), set("to", e))} placeholder="Tverskaya 3, Moscow" />
+              <AddressField id="bk-address" label={tx("common.address")} value={s.toLabel} endpoint={s.to} onChange={(l, e) => (set("toLabel", l), set("to", e))} placeholder="Tverskaya 3, Moscow" />
             </Field>
           ) : (
             <Field label={label(c.from, "fromLabel")} htmlFor="bk-from">
-              <AddressField id="bk-from" label={c.from} value={s.fromLabel} endpoint={s.from} onChange={(l, e) => (set("fromLabel", l), set("from", e))} placeholder={s.type === "tour" ? "Red Square, by the GUM entrance" : "Address or place"} />
+              <AddressField id="bk-from" label={c.from} value={s.fromLabel} endpoint={s.from} onChange={(l, e) => (set("fromLabel", l), set("from", e))} placeholder={s.type === "tour" ? "Red Square, by the GUM entrance" : tx("bookings.fields.addressOrPlace")} />
             </Field>
           )}
           {stay && (
             <div className={halfOnWide}>
-              <Field label="Address (local language)" htmlFor="bk-local-address" hint="For the SOS taxi card, in the local script.">
+              <Field label={tx("places.dialog.localAddress")} htmlFor="bk-local-address" hint={tx("places.dialog.localAddressHint")}>
                 <Input id="bk-local-address" value={s.local_address} onChange={(e) => set("local_address", e.target.value)} placeholder="Тверская ул., 3, Москва" />
               </Field>
-              <Field label="Transliteration" htmlFor="bk-local-translit">
+              <Field label={tx("places.dialog.transliteration")} htmlFor="bk-local-translit">
                 <Input id="bk-local-translit" value={s.local_translit} onChange={(e) => set("local_translit", e.target.value)} placeholder="Tverskaya ul., 3, Moskva" />
               </Field>
             </div>
@@ -534,7 +538,7 @@ export function BookingDialog({
                 </Field>
               </div>
               <p className="num text-xs text-muted" aria-live="polite">
-                {[nights ? pluralize(nights, "night") : null, endTz ? zoneLabel(endTz) : null].filter(Boolean).join(" · ")}
+                {[nights ? tr("units.nights", { count: nights }) : null, endTz ? zoneLabel(endTz) : null].filter(Boolean).join(" · ")}
               </p>
             </div>
           ) : (
@@ -557,14 +561,14 @@ export function BookingDialog({
                       else if (!s.endDate && s.startDate && v) set("endDate", s.startDate);
                     }}
                     tz={endTz}
-                    note={shift > 0 ? `+${pluralize(shift, "day")}` : null}
+                    note={shift > 0 ? `+${tr("units.days", { count: shift })}` : null}
                   />
                 </Field>
               ) : null}
               {minutes != null ? (
                 <p className={cn("num flex items-center gap-1.5 text-xs", check ? "font-medium" : "text-muted")} aria-live="polite">
                   {check ? <AlertTriangle className="size-3.5 text-planned" /> : null}
-                  {check ? check.text : `Duration ${fmtMinutes(minutes)}`}
+                  {check ? check.text : tx("bookings.form.duration", { duration: fmtMinutes(minutes) })}
                 </p>
               ) : null}
             </div>
@@ -583,9 +587,9 @@ export function BookingDialog({
                 <Input id="bk-seat" value={s.seat} onChange={(e) => set("seat", e.target.value.toUpperCase())} placeholder="14C" />
               </Field>
               <Field label={label("Baggage", "baggage")} htmlFor="bk-bag">
-                <Input id="bk-bag" value={s.baggage} onChange={(e) => set("baggage", e.target.value)} placeholder="1 × 23 kg" />
+                <Input id="bk-bag" value={s.baggage} onChange={(e) => set("baggage", e.target.value)} placeholder={tx("bookings.form.baggagePlaceholder")} />
               </Field>
-              <Field label="Checked baggage, kg" htmlFor="bk-bag-kg" hint="Packing weighs your checked bag against this.">
+              <Field label={tx("bookings.form.checkedBaggageKg")} htmlFor="bk-bag-kg" hint={tx("bookings.form.checkedBaggageHint")}>
                 <Input
                   id="bk-bag-kg"
                   type="number"
@@ -623,22 +627,22 @@ export function BookingDialog({
           ) : stay ? (
             <div className="grid grid-cols-2 gap-3">
               <Field label={label("Room type", "room_type")} htmlFor="bk-room" className="col-span-2">
-                <Input id="bk-room" value={s.room_type} onChange={(e) => set("room_type", e.target.value)} placeholder="Double room" />
+                <Input id="bk-room" value={s.room_type} onChange={(e) => set("room_type", e.target.value)} placeholder={tx("bookings.form.roomPlaceholder")} />
               </Field>
-              <Field label="Breakfast included" htmlFor="bk-breakfast">
+              <Field label={tx("bookings.fields.breakfastIncluded")} htmlFor="bk-breakfast">
                 <NativeSelect id="bk-breakfast" value={s.breakfast} onChange={(e) => set("breakfast", e.target.value as S["breakfast"])}>
                   <option value="">—</option>
-                  <option value="yes">Yes</option>
-                  <option value="no">No</option>
+                  <option value="yes">{tx("common.yes")}</option>
+                  <option value="no">{tx("common.no")}</option>
                 </NativeSelect>
               </Field>
               <Field label={label("Guests", "guests")} htmlFor="bk-guests">
                 <Input id="bk-guests" inputMode="numeric" value={s.guests} onChange={(e) => set("guests", e.target.value.replace(/\D/g, "").slice(0, 2))} />
               </Field>
-              <Field label="Property phone" htmlFor="bk-phone">
+              <Field label={tx("bookings.fields.propertyPhone")} htmlFor="bk-phone">
                 <Input id="bk-phone" type="tel" value={s.phone} onChange={(e) => set("phone", e.target.value)} />
               </Field>
-              <Field label="Property email" htmlFor="bk-email">
+              <Field label={tx("bookings.fields.propertyEmail")} htmlFor="bk-email">
                 <Input id="bk-email" type="email" value={s.email} onChange={(e) => set("email", e.target.value)} />
               </Field>
             </div>
@@ -661,29 +665,29 @@ export function BookingDialog({
               </NativeSelect>
             </Field>
           </div>
-          <Field label="Booking status">
+          <Field label={tx("countries.editDialog.bookingStatus")}>
             <ChoiceChips name="Booking status" value={s.status} onChange={(v) => set("status", v)} options={(["pending", "booked", "cancelled"] as const).map((v) => ({ value: v, label: BOOKING_STATUS_META[v].label }))} />
             <p className="mt-1 text-xs text-muted">{BOOKING_STATUS_META[s.status].tip}</p>
           </Field>
-          <Field label="Payment">
+          <Field label={tx("bookings.form.payment")}>
             <ChoiceChips name="Payment status" value={s.payment_status} onChange={(v) => set("payment_status", v)} options={PAYMENT_STATUSES.map((v) => ({ value: v, label: PAYMENT_STATUS_META[v].label }))} />
             <p className="mt-1 text-xs text-muted">{PAYMENT_STATUS_META[s.payment_status].tip}</p>
           </Field>
           {s.payment_status === "deposit" || s.payment_status === "pay_at_property" ? (
             <div className="grid gap-3 sm:grid-cols-[140px_1fr]">
-              <Field label={`Amount paid (${s.currency})`} htmlFor="bk-paid">
+              <Field label={tx("bookings.form.amountPaid", { currency: s.currency })} htmlFor="bk-paid">
                 <Input id="bk-paid" inputMode="decimal" value={s.amount_paid} onChange={(e) => set("amount_paid", e.target.value)} placeholder="0" />
               </Field>
-              <Field label={s.payment_status === "pay_at_property" ? "Due on (check-in when empty)" : "Rest due on"} htmlFor="bk-due">
-                <DatePartsField id="bk-due" label="Due date" value={s.payment_due} onChange={(v) => set("payment_due", v)} shortMonths />
+              <Field label={s.payment_status === "pay_at_property" ? tx("bookings.form.dueOnOrCheckIn") : tx("bookings.form.restDueOn")} htmlFor="bk-due">
+                <DatePartsField id="bk-due" label={tx("bookings.form.dueDate")} value={s.payment_due} onChange={(v) => set("payment_due", v)} shortMonths />
               </Field>
             </div>
           ) : null}
-          <Field label="Free cancellation until" htmlFor="bk-cancel">
-            <DateTimeField id="bk-cancel" label="Free cancellation until" date={s.cancelDate} time={s.cancelTime} onDate={(v) => set("cancelDate", v)} onTime={(v) => set("cancelTime", v)} tz={cancelTz} />
+          <Field label={tx("bookings.form.freeCancelUntil")} htmlFor="bk-cancel">
+            <DateTimeField id="bk-cancel" label={tx("bookings.form.freeCancelUntil")} date={s.cancelDate} time={s.cancelTime} onDate={(v) => set("cancelDate", v)} onTime={(v) => set("cancelTime", v)} tz={cancelTz} />
           </Field>
 
-          <Field label="Attachments">
+          <Field label={tx("bookings.form.attachments")}>
             <AttachmentsField
               linked={linkedDocs}
               documents={docOptions}
@@ -697,14 +701,14 @@ export function BookingDialog({
             />
           </Field>
 
-          <Field label="Notes" htmlFor="bk-notes">
+          <Field label={tx("common.notes")} htmlFor="bk-notes">
             <Textarea id="bk-notes" rows={3} value={s.notes} onChange={(e) => set("notes", e.target.value)} />
           </Field>
 
-          <MoreDetails defaultOpen={Boolean(booking)} label="Trip, country and city">
+          <MoreDetails defaultOpen={Boolean(booking)} label={tx("bookings.form.placeSection")}>
             <div className="grid grid-cols-2 gap-3">
               {ws.trips.length > 1 && (
-                <Field label="Trip" htmlFor="bk-trip" className="col-span-2">
+                <Field label={tx("common.trip")} htmlFor="bk-trip" className="col-span-2">
                   <NativeSelect id="bk-trip" value={s.trip_id} onChange={(e) => setS((p) => ({ ...p, trip_id: e.target.value, trip_country_id: "", city_id: "" }))}>
                     {ws.trips.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -714,9 +718,9 @@ export function BookingDialog({
                   </NativeSelect>
                 </Field>
               )}
-              <Field label="Country" htmlFor="bk-country">
+              <Field label={tx("common.country")} htmlFor="bk-country">
                 <NativeSelect id="bk-country" value={s.trip_country_id} onChange={(e) => setS((p) => ({ ...p, trip_country_id: e.target.value, city_id: "" }))}>
-                  <option value="">Automatic</option>
+                  <option value="">{tx("bookings.form.automatic")}</option>
                   {ws.countries
                     .filter((x) => x.trip_id === s.trip_id)
                     .map((x) => (
@@ -726,9 +730,9 @@ export function BookingDialog({
                     ))}
                 </NativeSelect>
               </Field>
-              <Field label="City" htmlFor="bk-city">
+              <Field label={tx("common.city")} htmlFor="bk-city">
                 <NativeSelect id="bk-city" value={s.city_id} onChange={(e) => set("city_id", e.target.value)}>
-                  <option value="">Automatic</option>
+                  <option value="">{tx("bookings.form.automatic")}</option>
                   {ws.cities
                     .filter((x) => (s.trip_country_id ? x.trip_country_id === s.trip_country_id : ws.countries.some((k) => k.id === x.trip_country_id && k.trip_id === s.trip_id)))
                     .map((x) => (
@@ -738,13 +742,12 @@ export function BookingDialog({
                     ))}
                 </NativeSelect>
               </Field>
-              <p className="col-span-2 -mt-1 text-xs text-muted">Left on Automatic, these are filled in on save: where a journey arrives, where a stay is, or the itinerary day’s city.</p>
+              <p className="col-span-2 -mt-1 text-xs text-muted">{tx("bookings.form.automaticHint")}</p>
             </div>
             {!booking && (
               <label className="flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
                 <span>
-                  Also add as a planned expense
-                  <span className="block text-xs text-muted">Uses the cost above, converted to {ws.baseCurrency}.</span>
+                  {tx.rich("bookings.form.alsoExpense", { currency: ws.baseCurrency, hint: (c) => <span className="block text-xs text-muted">{c}</span> })}
                 </span>
                 <Switch checked={s.add_expense} onCheckedChange={(v) => set("add_expense", v)} />
               </label>
@@ -756,9 +759,9 @@ export function BookingDialog({
             </p>
           ) : null}
           {auto.size ? (
-            <Tooltip content="Fields marked Auto-filled were read from the confirmation. Nothing is saved until you press Save.">
+            <Tooltip content={tx("bookings.form.autoFilledNote")}>
               <p tabIndex={0} className="flex items-center gap-1.5 text-xs text-muted">
-                <Sparkles className="size-3.5 text-wishlist" /> {pluralize(auto.size, "field")} auto-filled. Review them before saving.
+                <Sparkles className="size-3.5 text-wishlist" /> {tx("bookings.form.fieldsAutoFilled", { count: auto.size })}
               </p>
             </Tooltip>
           ) : null}

@@ -1,6 +1,7 @@
+import { tr } from "@/lib/i18n";
 /** Pure helpers of the Visas & entry table and its bulk bar. Browser, server and tests. */
 import { entryDisplayStatus, ENTRY_STATUS_META, passportWarningOf, REQUIREMENT_META, type EntryDisplayStatus, type EntryRow } from "@/lib/entry";
-import { pluralize } from "@/lib/plural";
+
 import type { EntryBulkPatch } from "@/lib/validation";
 import { compareText } from "@/lib/format";
 
@@ -25,7 +26,7 @@ export function passportBanners(rows: EntryRow[]) {
   return [...byTrip.entries()]
     .filter(([, v]) => v.hit > 0)
     .map(([key, v]) => {
-      const affects = v.hit === v.total && v.total > 1 ? `affects all ${pluralize(v.hit, "country")}` : `affects ${pluralize(v.hit, "country")}`;
+      const affects = v.hit === v.total && v.total > 1 ? `affects all ${tr("units.countries", { count: v.hit })}` : `affects ${tr("units.countries", { count: v.hit })}`;
       const what = /before|during/i.test(v.label) ? `Your passport expires before ${v.title} ends` : `Your passport falls short of a recorded validity rule on ${v.title}`;
       return { key, text: `${what}: ${affects}` };
     });
@@ -47,7 +48,7 @@ export function sortEntryRows(rows: EntryRow[], sort: EntrySort, trips: EntryTri
 export function describeBulk(p: EntryBulkPatch) {
   const parts: string[] = [];
   if (p.requirement_type) parts.push(`Requirement: ${REQUIREMENT_META[p.requirement_type].label}`);
-  if (p.allowed_stay_days) parts.push(`Allowed stay: ${pluralize(Number(p.allowed_stay_days), "day")}`);
+  if (p.allowed_stay_days) parts.push(`Allowed stay: ${tr("units.days", { count: Number(p.allowed_stay_days) })}`);
   if (p.status) parts.push(`Status: ${ENTRY_STATUS_META[p.status].label}`);
   if (p.official_url) parts.push(`Official source: ${p.official_url}`);
   if (p.verify) parts.push("Marked as verified today");

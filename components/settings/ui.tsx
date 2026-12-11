@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { ChevronDown, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -133,7 +134,7 @@ export function EmptyState({ children, className }: { children: React.ReactNode;
 
 /** The small "Saved ✓" toast every autosaving control shows, with Undo where it makes sense. */
 export function savedToast(undo?: () => void | Promise<void>) {
-  toast.success("Saved ✓", undo ? { action: { label: "Undo", onClick: () => void undo() }, duration: 5000 } : { duration: 1800 });
+  toast.success(tr("settings.saved"), undo ? { action: { label: tr("settings.ui.undo"), onClick: () => void undo() }, duration: 5000 } : { duration: 1800 });
 }
 
 /** Run a save; toast "Saved ✓" or the error. Returns whether it worked. */

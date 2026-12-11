@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Clock4, MoonStar } from "lucide-react";
 import { JETLAG_DISCLAIMER, jetLagLabel, jetLagTip, type JetLag } from "@/lib/jetlag";
 import { cn } from "@/lib/utils";
@@ -6,6 +7,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 
 /** "+5h east · ~5 days to adjust" — only for shifts of 3h or more. Icon + label, never colour alone. */
 export function JetLagChip({ jetlag, onPhoto, className, from, short }: { jetlag: JetLag | null | undefined; onPhoto?: boolean; className?: string; from?: string; short?: boolean }) {
+  const t = useTranslations();
   if (!jetlag || jetlag.severity === "none") return null;
   const strong = jetlag.severity === "strong";
   const Icon = strong ? MoonStar : Clock4;
@@ -27,7 +29,7 @@ export function JetLagChip({ jetlag, onPhoto, className, from, short }: { jetlag
         )}
       >
         <Icon className={cn("size-3.5", !onPhoto && (strong ? "text-danger" : "text-[#b57a14] dark:text-planned"))} />
-        <span className="sr-only">{strong ? "Strong jet lag:" : "Moderate jet lag:"}</span>
+        <span className="sr-only">{strong ? t("jetlag.strong") : t("jetlag.moderate")}</span>
         {short ? (
           // On a narrow screen only the shift itself fits; the tooltip has the rest.
           <>

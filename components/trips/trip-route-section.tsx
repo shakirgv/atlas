@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { CalendarClock, Flag, ListOrdered, Plus } from "lucide-react";
@@ -33,6 +34,7 @@ export function TripRouteSection({
   /** Most important first. */
   widgets: ReactNode[];
 }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const [tool, setTool] = useState<"reorder" | "shift" | null>(null);
   const [filter, setFilter] = useState<StopFilter>({ query: "", region: "" });
@@ -62,20 +64,20 @@ export function TripRouteSection({
                   {route.stops.length > 0 && (
                     <>
                       <Button size="sm" variant="ghost" onClick={() => setTool("shift")}>
-                        <CalendarClock /> Shift dates
+                        <CalendarClock /> {t("countries.shiftDates")}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setTool("reorder")}>
-                        <ListOrdered /> Reorder route
+                        <ListOrdered /> {t("countries.reorderRoute")}
                       </Button>
                     </>
                   )}
                   <Button size="sm" variant="secondary" onClick={addCountries}>
-                    <Plus /> Add countries
+                    <Plus /> {t("trips.steps.countries.label")}
                   </Button>
                 </div>
               }
             >
-              <span id="route-title">Route</span>
+              <span id="route-title">{t("common.route")}</span>
             </SectionTitle>
             {route.stops.length ? (
               <div className="flex flex-col gap-5">
@@ -84,7 +86,7 @@ export function TripRouteSection({
                   <CompactRoute route={route} tripId={trip.id} filter={filter} onFilter={setFilter} regions={regions} focus={focus} />
                 ) : (
                   <div>
-                    <p className="mb-2 text-xs text-muted">Drag to change the route order. Click a transport chip to change how you get there.</p>
+                    <p className="mb-2 text-xs text-muted">{t("trips.route.dragHint")}</p>
                     <RouteList route={route} tripId={trip.id} climateStops={climateStops} focus={focus} />
                   </div>
                 )}
@@ -93,11 +95,11 @@ export function TripRouteSection({
               <EmptyState
                 compact
                 icon={Flag}
-                title="No countries yet"
-                description="Tick many at once — they land in route order."
+                title={t("trips.route.emptyTitle")}
+                description={t("trips.route.emptyDescription")}
                 action={
                   <Button onClick={addCountries}>
-                    <Plus /> Add countries
+                    <Plus /> {t("trips.steps.countries.label")}
                   </Button>
                 }
               />

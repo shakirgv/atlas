@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The packing model beyond the bare row: quantities, item states, the "Before you go" section, linked
  * tickets, bags and weights, and safe reads of the columns 023_packing.sql adds (absent until it runs).
@@ -196,31 +197,31 @@ export function prepShare(items: StatItem[]) {
 export type BagKind = "carry_on" | "checked" | "wearing" | "other";
 export const BAG_KINDS: readonly BagKind[] = ["carry_on", "checked", "wearing", "other"];
 export const DEFAULT_BAGS: { name: string; kind: BagKind }[] = [
-  { name: "Carry-on", kind: "carry_on" },
-  { name: "Checked", kind: "checked" },
-  { name: "Wearing", kind: "wearing" },
+  { get name() { return tr("packing.bags.carryOn"); }, kind: "carry_on" },
+  { get name() { return tr("packing.bags.checked"); }, kind: "checked" },
+  { get name() { return tr("packing.bags.wearing"); }, kind: "wearing" },
 ];
 
 /** Grams for one piece of common items. A preset is offered when editing and estimates an item with no weight. */
 export const WEIGHT_PRESETS: { match: RegExp; label: string; grams: number }[] = [
-  { match: /\b(down jacket|parka|winter (coat|jacket)|coat|jacket)\b/i, label: "Jacket", grams: 1200 },
-  { match: /\b(boots?)\b/i, label: "Boots", grams: 1400 },
-  { match: /\b(sweaters?|jumpers?|hoodies?|fleece|cardigans?)\b/i, label: "Sweater", grams: 500 },
-  { match: /\b(jeans)\b/i, label: "Jeans", grams: 600 },
-  { match: /\b(laptops?|macbook|notebook computer)\b/i, label: "Laptop", grams: 1500 },
-  { match: /\b(phones?|iphone|smartphone)\b/i, label: "Phone", grams: 200 },
-  { match: /\b(shoes|sneakers|trainers)\b/i, label: "Shoes", grams: 900 },
-  { match: /\b(trousers|pants|chinos)\b/i, label: "Trousers", grams: 500 },
-  { match: /\b(t-?shirts?|tees?)\b/i, label: "T-shirt", grams: 150 },
-  { match: /\b(thermal|base ?layers?|long johns)\b/i, label: "Thermal layer", grams: 250 },
-  { match: /\b(socks?)\b/i, label: "Socks", grams: 60 },
-  { match: /\b(underwear|boxers|briefs)\b/i, label: "Underwear", grams: 60 },
-  { match: /\b(cameras?)\b/i, label: "Camera", grams: 700 },
-  { match: /\b(power ?banks?)\b/i, label: "Power bank", grams: 300 },
-  { match: /\b(tablets?|ipad|kindle|e-?reader)\b/i, label: "Tablet", grams: 450 },
-  { match: /\b(books?)\b/i, label: "Book", grams: 350 },
-  { match: /\b(towels?)\b/i, label: "Towel", grams: 400 },
-  { match: /\b(toiletr(y|ies)|wash ?bag)\b/i, label: "Toiletry bag", grams: 800 },
+  { match: /\b(down jacket|parka|winter (coat|jacket)|coat|jacket)\b/i, get label() { return tr("packing.weights.jacket"); }, grams: 1200 },
+  { match: /\b(boots?)\b/i, get label() { return tr("packing.weights.boots"); }, grams: 1400 },
+  { match: /\b(sweaters?|jumpers?|hoodies?|fleece|cardigans?)\b/i, get label() { return tr("packing.weights.sweater"); }, grams: 500 },
+  { match: /\b(jeans)\b/i, get label() { return tr("packing.weights.jeans"); }, grams: 600 },
+  { match: /\b(laptops?|macbook|notebook computer)\b/i, get label() { return tr("packing.weights.laptop"); }, grams: 1500 },
+  { match: /\b(phones?|iphone|smartphone)\b/i, get label() { return tr("packing.weights.phone"); }, grams: 200 },
+  { match: /\b(shoes|sneakers|trainers)\b/i, get label() { return tr("packing.weights.shoes"); }, grams: 900 },
+  { match: /\b(trousers|pants|chinos)\b/i, get label() { return tr("packing.items.trousers"); }, grams: 500 },
+  { match: /\b(t-?shirts?|tees?)\b/i, get label() { return tr("packing.weights.tshirt"); }, grams: 150 },
+  { match: /\b(thermal|base ?layers?|long johns)\b/i, get label() { return tr("packing.weights.thermal"); }, grams: 250 },
+  { match: /\b(socks?)\b/i, get label() { return tr("packing.items.socks"); }, grams: 60 },
+  { match: /\b(underwear|boxers|briefs)\b/i, get label() { return tr("packing.items.underwear"); }, grams: 60 },
+  { match: /\b(cameras?)\b/i, get label() { return tr("packing.weights.camera"); }, grams: 700 },
+  { match: /\b(power ?banks?)\b/i, get label() { return tr("packing.items.powerBank"); }, grams: 300 },
+  { match: /\b(tablets?|ipad|kindle|e-?reader)\b/i, get label() { return tr("packing.weights.tablet"); }, grams: 450 },
+  { match: /\b(books?)\b/i, get label() { return tr("packing.weights.book"); }, grams: 350 },
+  { match: /\b(towels?)\b/i, get label() { return tr("packing.weights.towel"); }, grams: 400 },
+  { match: /\b(toiletr(y|ies)|wash ?bag)\b/i, get label() { return tr("packing.weights.toiletryBag"); }, grams: 800 },
 ];
 
 /** The buttons in the weight field: the six the task names, in that order. */

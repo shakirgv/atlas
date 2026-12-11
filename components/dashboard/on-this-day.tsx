@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, History, ImageIcon } from "lucide-react";
@@ -18,6 +19,7 @@ export function onThisDayLabel(i: Pick<OnThisDayItem, "yearsAgo" | "date">, toda
  * arrows and dots step through them. With nothing to show, it isn't there at all.
  */
 export function OnThisDay({ items }: { items: OnThisDayItem[] }) {
+  const t = useTranslations();
   const [index, setIndex] = useState(0);
   const [viewer, setViewer] = useState(-1);
   const photos = items.flatMap((i) => (i.kind === "photo" ? [{ id: i.id, url: i.url, thumb_url: i.thumbUrl, caption: i.caption, taken_at: i.date } as PhotoView] : []));
@@ -36,15 +38,15 @@ export function OnThisDay({ items }: { items: OnThisDayItem[] }) {
   );
 
   return (
-    <section className="card flex h-full flex-col p-5" aria-label="On this day" aria-roledescription={items.length > 1 ? "carousel" : undefined}>
+    <section className="card flex h-full flex-col p-5" aria-label={t("dashboard.onThisDay")} aria-roledescription={items.length > 1 ? "carousel" : undefined}>
       <h2 className="mb-3 flex items-center gap-2 text-xl font-semibold">
-        <History className="size-5 text-accent" /> On this day
+        <History className="size-5 text-accent" /> {t("dashboard.onThisDay")}
         {items.length > 1 && (
           <span className="ml-auto flex gap-1">
-            <button type="button" onClick={() => step(-1)} aria-label="Previous" className="grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5">
+            <button type="button" onClick={() => step(-1)} aria-label={t("dashboard.onThisDayPrevious")} className="grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5">
               <ChevronLeft className="size-4" />
             </button>
-            <button type="button" onClick={() => step(1)} aria-label="Next" className="grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5">
+            <button type="button" onClick={() => step(1)} aria-label={t("dashboard.onThisDayNext")} className="grid size-8 place-items-center rounded-full text-muted hover:bg-ink/5">
               <ChevronRight className="size-4" />
             </button>
           </span>
@@ -64,7 +66,7 @@ export function OnThisDay({ items }: { items: OnThisDayItem[] }) {
       {items.length > 1 && (
         <div className="mt-3 flex justify-center gap-1.5">
           {items.map((x, k) => (
-            <button key={`${x.kind}-${x.id}`} type="button" onClick={() => setIndex(k)} aria-label={`Show ${k + 1} of ${items.length}`} aria-current={k === index} className={cn("size-2 rounded-full", k === index ? "bg-accent" : "bg-ink/15")} />
+            <button key={`${x.kind}-${x.id}`} type="button" onClick={() => setIndex(k)} aria-label={t("dashboard.onThisDayShow", { number: k + 1, total: items.length })} aria-current={k === index} className={cn("size-2 rounded-full", k === index ? "bg-accent" : "bg-ink/15")} />
           ))}
         </div>
       )}

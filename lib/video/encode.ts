@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 /**
  * Offline, frame-by-frame video encoding. The caller gives a renderFrame(t) that draws the exact state at time t
  * on a canvas and resolves once that frame is complete (tiles loaded, images decoded). Each frame is then encoded
@@ -75,7 +76,7 @@ function makeCanvas(width: number, height: number) {
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d", { alpha: false });
-  if (!ctx) throw new Error("This browser can't draw the video.");
+  if (!ctx) throw new Error(tr("video.cannotDraw"));
   return { canvas, ctx };
 }
 
@@ -85,7 +86,7 @@ export async function encodeVideo(o: EncodeOptions): Promise<EncodedVideo> {
   const config = await pickEncoderConfig(o.width, o.height, fps);
   if (config) return encodeWithWebCodecs(o, fps, config);
   const rec = pickRecorderFormat();
-  if (!rec) throw new Error("This browser can't export video. Try Chrome, Edge or Safari.");
+  if (!rec) throw new Error(tr("recap.videoUnsupported"));
   return encodeWithRecorder(o, fps, rec);
 }
 

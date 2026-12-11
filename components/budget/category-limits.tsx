@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Pencil } from "lucide-react";
@@ -15,14 +16,15 @@ import { CapBar } from "./country-caps";
  * Click an amount to change it; an empty value removes the limit.
  */
 export function CategoryLimitsCard({ totals, limits, currency, tripId }: { totals: CategoryTotals[]; limits: CategoryLimits; currency: string; tripId: string | null }) {
+  const tx = useTranslations();
   const rows = totals.filter((t) => t.actual + t.planned > 0 || limits[t.category]);
   const withLimit = rows.filter((r) => limits[r.category]).length;
   if (!rows.length) return null;
   return (
-    <section className="card p-5 lg:col-span-12" aria-label="Category limits">
+    <section className="card p-5 lg:col-span-12" aria-label={tx("budget.categoryLimits.title")}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-semibold">Category limits</h2>
-        <p className="text-xs text-muted">{withLimit ? "Spent + planned against each limit." : tripId ? "Optional. Set a limit to get a heads-up before a category runs over." : "Pick a single trip to set limits."}</p>
+        <h2 className="text-xl font-semibold">{tx("budget.categoryLimits.title")}</h2>
+        <p className="text-xs text-muted">{withLimit ? tx("budget.categoryLimits.against") : tripId ? tx("budget.categoryLimits.optional") : tx("budget.categoryLimits.pickTrip")}</p>
       </div>
       <ul className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
         {rows.map((r) => (
@@ -34,6 +36,7 @@ export function CategoryLimitsCard({ totals, limits, currency, tripId }: { total
 }
 
 function LimitRowItem({ row, limit, currency, tripId }: { row: CategoryTotals; limit: number; currency: string; tripId: string | null }) {
+  const t = useTranslations();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(limit ? String(limit) : "");
   const [pending, start] = useTransition();
@@ -44,13 +47,13 @@ function LimitRowItem({ row, limit, currency, tripId }: { row: CategoryTotals; l
 
   const save = () => {
     const next = value.trim() === "" ? null : Number(value.replace(",", "."));
-    if (next !== null && (!Number.isFinite(next) || next < 0)) return void toast.error("Enter a positive amount, or leave it empty to remove the limit");
+    if (next !== null && (!Number.isFinite(next) || next < 0)) return void toast.error(t("budget.categoryLimits.invalid"));
     setEditing(false);
     if ((next ?? 0) === limit || !tripId) return;
     start(async () => {
       const res = await setCategoryLimits(tripId, { [row.category]: next });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(next ? `${meta.label} limit set to ${formatMoney(next, currency)}` : `${meta.label} limit removed`);
+      toast.success(next ? t("budget.categoryLimits.saved", { category: meta.label, amount: formatMoney(next, currency) }) : t("budget.categoryLimits.removed", { category: meta.label }));
     });
   };
 
@@ -75,18 +78,18 @@ function LimitRowItem({ row, limit, currency, tripId }: { row: CategoryTotals; l
                 setEditing(false);
               }
             }}
-            placeholder="No limit"
-            aria-label={`${meta.label} limit in ${currency}`}
+            placeholder={t("budget.categoryLimits.noLimit")}
+            aria-label={t("budget.categoryLimits.inputLabel", { category: meta.label, currency })}
             className="num h-8 w-28 text-right text-sm"
           />
         ) : tripId ? (
-          <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent hover:bg-accent/10" aria-label={limit ? `Change the ${meta.label} limit` : `Set a ${meta.label} limit`}>
+          <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-accent hover:bg-accent/10" aria-label={limit ? t("budget.categoryLimits.changeNamed", { category: meta.label }) : t("budget.categoryLimits.setNamed", { category: meta.label })}>
             {limit ? (
               <>
                 <span className="num">{formatMoney(limit, currency)}</span> <Pencil className="size-3" />
               </>
             ) : (
-              "Set limit"
+              t("budget.categoryLimits.setLimit")
             )}
           </button>
         ) : limit ? (

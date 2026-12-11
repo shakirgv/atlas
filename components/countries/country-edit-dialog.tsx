@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState, useTransition } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -21,9 +23,9 @@ type In = z.input<typeof tripCountrySchema>;
 type Out = z.output<typeof tripCountrySchema>;
 
 export const GEO_STATUS_OPTIONS = [
-  { value: "wishlist" as const, label: "Wishlist", icon: Heart, color: "var(--wishlist)" },
-  { value: "planned" as const, label: "Planned", icon: CircleDashed, color: "var(--planned)" },
-  { value: "visited" as const, label: "Visited", icon: CircleCheck, color: "var(--visited)" },
+  { value: "wishlist" as const, get label() { return tr("enums.geoStatus.wishlist"); }, icon: Heart, color: "var(--wishlist)" },
+  { value: "planned" as const, get label() { return tr("enums.geoStatus.planned"); }, icon: CircleDashed, color: "var(--planned)" },
+  { value: "visited" as const, get label() { return tr("enums.geoStatus.visited"); }, icon: CircleCheck, color: "var(--visited)" },
 ];
 
 /** A country's status follows its dates, so only these two are ever chosen by hand. */
@@ -56,6 +58,7 @@ export function CountryEditDialog({
   onSaved?: (status: Out["status"]) => void;
   context?: CountryEditContext;
 }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [booking, setBooking] = useState<"open" | null>(null);
   const form = useForm<In, unknown, Out>({
@@ -89,7 +92,7 @@ export function CountryEditDialog({
     start(async () => {
       const res = await updateTripCountry(country.id, v);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Saved");
+      toast.success(t("common.saved"));
       onOpenChange(false);
       onSaved?.(v.status);
     }),
@@ -98,7 +101,7 @@ export function CountryEditDialog({
     start(async () => {
       const res = await createLegBooking(country.id, v);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Booking created and linked");
+      toast.success(t("countries.editDialog.bookingCreated"));
       onOpenChange(false);
       onSaved?.(v.status);
     }),
@@ -108,22 +111,22 @@ export function CountryEditDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Edit ${name}`}
-      description="The status follows the dates: Planned before the trip, Ongoing during it, Visited after it. Without dates you choose Wishlist or Planned."
+      title={t("countries.editDialog.title", { name })}
+      description={t("countries.editDialog.description")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <SubmitButton form="country-form" pending={pending}>
-            Save
+            {t("common.save")}
           </SubmitButton>
         </>
       }
     >
       <FormProvider {...form}>
       <form id="country-form" onSubmit={onSubmit} className="flex flex-col gap-4 pb-2">
-        <Field label="Dates" htmlFor="c-dates" error={formState.errors.depart_date?.message ?? formState.errors.arrive_date?.message} hint={stay || undefined}>
+        <Field label={t("countries.editDialog.dates")} htmlFor="c-dates" error={formState.errors.depart_date?.message ?? formState.errors.arrive_date?.message} hint={stay || undefined}>
           <DateRangePicker
             id="c-dates"
             value={{ start: arrive, end: depart }}
@@ -140,20 +143,20 @@ export function CountryEditDialog({
             {warnings.map((w, i) => (
               <li key={i} className="flex items-start gap-2">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-planned" />
-                {w.kind === "outside" ? `These dates are outside the trip (${fmtRange(context?.tripStart ?? null, context?.tripEnd ?? null)}).` : `Overlaps ${w.name} (${fmtRange(w.start ?? null, w.end ?? null)}).`}
+                {w.kind === "outside" ? t("countries.editDialog.outsideTrip", { range: fmtRange(context?.tripStart ?? null, context?.tripEnd ?? null) }) : t("countries.editDialog.overlaps", { country: w.name ?? "", range: fmtRange(w.start ?? null, w.end ?? null) })}
               </li>
             ))}
           </ul>
         )}
         {arrive && depart ? (
-          <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">The status is set from these dates.</p>
+          <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">{t("countries.editDialog.statusFromDates")}</p>
         ) : (
-          <Field label="Status" hint={country.status === "visited" ? "Marked as visited without dates. Choose a status to undo it." : undefined}>
+          <Field label={t("entry.table.colStatus")} hint={country.status === "visited" ? t("countries.editDialog.visitedWithoutDates") : undefined}>
             <Controller control={control} name="status" render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={CHOOSABLE_STATUS} />} />
           </Field>
         )}
         <LegSection baseCurrency={baseCurrency} isFirst={country.order_index === 0} linked={linked} pending={pending} onCreateBooking={() => onCreateBooking()} onOpenBooking={() => setBooking("open")} />
-        <Field label={`Budget cap (${baseCurrency})`} htmlFor="c-budget" error={formState.errors.budget?.message} hint="Optional. Shows a progress bar on the budget page.">
+        <Field label={t("countries.editDialog.budgetCap", { currency: baseCurrency })} htmlFor="c-budget" error={formState.errors.budget?.message} hint={t("countries.editDialog.budgetCapHint")}>
           <Input id="c-budget" inputMode="decimal" placeholder="2500" {...register("budget")} />
         </Field>
       </form>

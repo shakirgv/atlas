@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Watermarked copies made in the browser: the file is fetched through its 5-minute link, stamped here and
  * saved as a new file. Nothing is uploaded, and the stored original stays as it was.
@@ -24,13 +25,13 @@ async function watermarkImage(file: File, text: string): Promise<Blob> {
     for (let x = -diag; x < diag; x += w) ctx.fillText(text, x, y);
   }
   const png = file.type === "image/png";
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not make the copy."))), png ? "image/png" : "image/jpeg", 0.92));
+  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(tr("documents.watermark.failed")))), png ? "image/png" : "image/jpeg", 0.92));
 }
 
 /** Returns the copy and a file name for it, such as "Passport (watermarked).pdf". */
 export async function makeWatermarkedCopy(url: string, meta: { name: string | null; mime: string | null; title: string }, text: string): Promise<{ blob: Blob; name: string }> {
   const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error("Could not fetch the file. Try again.");
+  if (!res.ok) throw new Error(tr("documents.watermark.fetchFailed"));
   const bytes = await res.arrayBuffer();
   const base = (meta.name?.replace(/\.[^.]+$/, "") || meta.title).slice(0, 80);
   if (meta.mime === "application/pdf") {
@@ -41,7 +42,7 @@ export async function makeWatermarkedCopy(url: string, meta: { name: string | nu
     const blob = await watermarkImage(new File([bytes], meta.name ?? "image", { type: meta.mime }), text);
     return { blob, name: `${base} (watermarked).${blob.type === "image/png" ? "png" : "jpg"}` };
   }
-  throw new Error("Only PDFs and images can be watermarked.");
+  throw new Error(tr("documents.watermark.unsupported"));
 }
 
 export function saveBlob(blob: Blob, name: string) {

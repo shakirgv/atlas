@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useCallback, useTransition } from "react";
 import { toast } from "sonner";
 import { schedulePlace, unschedulePlace } from "@/actions/places";
@@ -14,16 +15,16 @@ export function useSchedulePlace(items: Pick<ItineraryItem, "day_id" | "start_ti
   const schedule = useCallback(
     (place: { id: string; name: string; status: string }, dayId: string) => {
       const day = days.find((d) => d.id === dayId);
-      if (!day) return void toast.error("Create that day in the itinerary first.");
+      if (!day) return void toast.error(tr("cities.days.createDayFirst"));
       const time = defaultSlot(items.filter((i) => i.day_id === dayId));
       start(async () => {
         const res = await schedulePlace(place.id, dayId, time);
         if (!res.ok) return void toast.error(res.error);
-        toast.success(`${place.name} added to ${day.label}, ${time}`, {
+        toast.success(tr("cities.days.added", { place: place.name, day: day.label, time }), {
           action: {
-            label: "Undo",
+            label: tr("common.undo"),
             onClick: () => {
-              void unschedulePlace(res.data.id, place.id, place.status as PlaceStatus).then((r) => (r.ok ? toast.success("Undone") : toast.error(r.error)));
+              void unschedulePlace(res.data.id, place.id, place.status as PlaceStatus).then((r) => (r.ok ? toast.success(tr("cities.days.undone")) : toast.error(r.error)));
             },
           },
         });

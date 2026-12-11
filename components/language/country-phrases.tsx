@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Info, Languages, Siren } from "lucide-react";
@@ -14,6 +15,7 @@ type Group = CountryPhrases["languages"][number];
  * Emergency category (SOS). There are no per-country copies: edits happen on the Language page.
  */
 export function CountryPhraseList({ cca2, kind, title }: { cca2: string; kind: "favorites" | "emergency"; title?: string }) {
+  const t = useTranslations();
   const [data, setData] = useState<CountryPhrases | null>(null);
   useEffect(() => {
     let live = true;
@@ -25,9 +27,9 @@ export function CountryPhraseList({ cca2, kind, title }: { cca2: string; kind: "
   if (!data || data.migrationNeeded || !data.languages.length) return null;
   const Icon = kind === "emergency" ? Siren : Languages;
   return (
-    <section className="card flex flex-col gap-2 p-5" aria-label={title ?? (kind === "emergency" ? "SOS phrases" : "Phrases")}>
+    <section className="card flex flex-col gap-2 p-5" aria-label={title ?? (kind === "emergency" ? t("language.countryPhrases.sos") : t("language.countryPhrases.phrases"))}>
       <h2 className="flex items-center gap-2 text-xl font-semibold">
-        <Icon className="size-5 text-accent" /> {title ?? (kind === "emergency" ? "SOS phrases" : "Phrases")}
+        <Icon className="size-5 text-accent" /> {title ?? (kind === "emergency" ? t("language.countryPhrases.sos") : t("language.countryPhrases.phrases"))}
       </h2>
       {data.languages.map((g) => (
         <LanguageGroup key={g.code} g={g} kind={kind} showTranslit={data.showTranslit} multi={data.languages.length > 1} />
@@ -37,6 +39,7 @@ export function CountryPhraseList({ cca2, kind, title }: { cca2: string; kind: "
 }
 
 function LanguageGroup({ g, kind, showTranslit, multi }: { g: Group; kind: "favorites" | "emergency"; showTranslit: boolean; multi: boolean }) {
+  const t = useTranslations();
   const speaker = useSpeech(g.code);
   const [full, setFull] = useState<Phrase | null>(null);
   const list = kind === "emergency" ? g.emergency : g.favorites;
@@ -50,7 +53,7 @@ function LanguageGroup({ g, kind, showTranslit, multi }: { g: Group; kind: "favo
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">{kind === "emergency" ? `No ${g.name} Emergency phrases yet.` : `No ${g.name} phrases yet.`}</p>
+        <p className="text-sm text-muted">{kind === "emergency" ? t("language.countryPhrases.noEmergency", { language: g.name }) : t("language.countryPhrases.none", { language: g.name })}</p>
       )}
       {speaker.available === false && list.length > 0 && (
         <p className="mt-1 flex items-start gap-1.5 text-xs text-muted">
@@ -58,7 +61,7 @@ function LanguageGroup({ g, kind, showTranslit, multi }: { g: Group; kind: "favo
         </p>
       )}
       <Link href={`/language/${g.code}`} className="mt-1 inline-block text-sm text-accent">
-        {g.total ? `Open the ${g.name} phrasebook (${g.total})` : `Start a ${g.name} phrasebook`}
+        {g.total ? t("language.countryPhrases.openPhrasebook", { language: g.name, count: g.total }) : t("language.countryPhrases.startPhrasebook", { language: g.name })}
       </Link>
       <FullscreenPhrase phrase={full} speaker={speaker} showTranslit={showTranslit} onClose={() => setFull(null)} />
     </div>

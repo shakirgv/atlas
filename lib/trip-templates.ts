@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** The starting points offered by "New trip". They only fill the form; everything stays editable. */
 import { addDays, getDay } from "date-fns";
 import { daysBetween, isoDate, shiftIso, toDate } from "@/lib/dates";
@@ -7,10 +8,10 @@ import type { ExpenseCategory } from "@/lib/types";
 export type TemplateKey = "blank" | "weekend" | "twoweeks" | "copy";
 
 export const TEMPLATES: { key: TemplateKey; label: string; hint: string; days: number | null }[] = [
-  { key: "blank", label: "Blank", hint: "", days: null },
-  { key: "weekend", label: "Weekend city break", hint: "Pick 1 country and add its city. 3 days are set for you.", days: 3 },
-  { key: "twoweeks", label: "2-week multi-city", hint: "Pick 1 or 2 countries and add 3 cities. 14 days, a packing list and budget categories are set for you.", days: 14 },
-  { key: "copy", label: "Copy from existing trip", hint: "Copies the stops, cities, itinerary and budget, starting a year later.", days: null },
+  { key: "blank", get label() { return tr("trips.templates.blank"); }, hint: "", days: null },
+  { key: "weekend", get label() { return tr("trips.templates.weekend"); }, get hint() { return tr("trips.templates.weekendHint"); }, days: 3 },
+  { key: "twoweeks", get label() { return tr("trips.templates.multiCity"); }, get hint() { return tr("trips.templates.multiCityHint"); }, days: 14 },
+  { key: "copy", get label() { return tr("trips.templates.copyExisting"); }, get hint() { return tr("trips.templates.copyExistingHint"); }, days: null },
 ];
 
 export const BUDGET_CATEGORIES: ExpenseCategory[] = ["flights", "accommodation", "food", "transport", "activities"];

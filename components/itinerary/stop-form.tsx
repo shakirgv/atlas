@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Check, Loader2, Lock, X } from "lucide-react";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ export function StopForm({
   onDone: () => void;
   onLocal?: (patch: Partial<PlanStop>) => void;
 }) {
+  const tx = useTranslations();
   const [pending, start] = useTransition();
   const startPlace = places.find((p) => p.id === stop.place_id) ?? null;
   const [title, setTitle] = useState(stop.title);
@@ -94,8 +96,8 @@ export function StopForm({
     e.preventDefault();
     const s = normalizeTime(from);
     const t = normalizeTime(to);
-    if ((s && !isTime(s)) || (t && !isTime(t))) return void toast.error("Use HH:MM for times");
-    if (!title.trim()) return void toast.error("Title is required");
+    if ((s && !isTime(s)) || (t && !isTime(t))) return void toast.error(tx("itinerary.stop.useHhmm"));
+    if (!title.trim()) return void toast.error(tx("itinerary.stop.titleRequired"));
     const custom = kindTouched && kind !== naturalKind ? kind : null;
     start(async () => {
       let placeId = place?.id ?? null;
@@ -111,7 +113,7 @@ export function StopForm({
       );
       if (!res.ok) return void toast.error(res.error);
       if (res.data.needsMigration && (custom || fixed)) toast.warning(res.data.needsMigration);
-      else toast.success("Stop updated");
+      else toast.success(tx("itinerary.stop.updated"));
       onLocal?.({ title: title.trim(), start_time: s || null, end_time: t || null, place_id: placeId, notes: notes.trim() || null, kind: custom, fixed_time: fixed });
       onDone();
     });
@@ -119,17 +121,17 @@ export function StopForm({
 
   return (
     <form className="flex flex-col gap-2" onSubmit={submit} onClick={(e) => e.stopPropagation()}>
-      <Input value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" placeholder="Name" autoFocus />
+      <Input value={title} onChange={(e) => setTitle(e.target.value)} aria-label={tx("common.title")} placeholder={tx("itinerary.stop.name")} autoFocus />
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[6.5rem_6.5rem_minmax(0,1fr)]">
-        <TimeField value={from} onChange={setFrom} label="Start time" placeholder="Start" />
-        <TimeField value={to} onChange={setTo} label="End time" placeholder="Optional" />
+        <TimeField value={from} onChange={setFrom} label={tx("itinerary.stop.startTime")} placeholder={tx("itinerary.stop.startPlaceholder")} />
+        <TimeField value={to} onChange={setTo} label={tx("itinerary.stop.endTime")} placeholder={tx("itinerary.stop.endPlaceholder")} />
         <NativeSelect
           value={kind}
           onChange={(e) => {
             setKind(e.target.value as ItemKind);
             setKindTouched(true);
           }}
-          aria-label="Type"
+          aria-label={tx("itinerary.stop.type")}
           className="col-span-2 sm:col-span-1"
         >
           {ITEM_KINDS.filter((k) => !DERIVED_ONLY_KINDS.includes(k) || k === naturalKind).map((k) => (
@@ -141,7 +143,7 @@ export function StopForm({
         </NativeSelect>
       </div>
       <p className="-mt-0.5 min-h-4 text-xs text-muted" aria-live="polite">
-        {minutes ? <span className="tabular-nums">{durationLabel(minutes)}</span> : isTime(normalizeTime(from)) ? "No end time" : ""}
+        {minutes ? <span className="tabular-nums">{durationLabel(minutes)}</span> : isTime(normalizeTime(from)) ? tx("itinerary.stop.noEndTime") : ""}
         {kindTouched && kind !== naturalKind && <span> · custom type</span>}
       </p>
       <PlacePicker
@@ -154,23 +156,23 @@ export function StopForm({
           poi ? (
             <button type="button" className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-left text-sm">
               <span className="min-w-0 flex-1 truncate">{poi.name}</span>
-              <span className="shrink-0 text-xs text-muted">New place</span>
+              <span className="shrink-0 text-xs text-muted">{tx("itinerary.stop.newPlace")}</span>
             </button>
           ) : undefined
         }
       />
-      <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes" rows={2} className="min-h-14" aria-label="Notes" />
+      <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tx("itinerary.print.notes")} rows={2} className="min-h-14" aria-label={tx("itinerary.print.notes")} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm">
-          <Switch checked={fixed} onCheckedChange={setFixed} aria-label="Fixed time" />
-          <Lock className="size-3.5 text-muted" /> Fixed time
+          <Switch checked={fixed} onCheckedChange={setFixed} aria-label={tx("itinerary.stop.fixedTime")} />
+          <Lock className="size-3.5 text-muted" /> {tx("itinerary.stop.fixedTime")}
         </label>
         <div className="flex gap-2">
           <Button size="sm" variant="ghost" type="button" onClick={onDone}>
-            <X /> Cancel
+            <X /> {tx("common.cancel")}
           </Button>
           <Button size="sm" type="submit" disabled={pending}>
-            {pending ? <Loader2 className="animate-spin" /> : <Check />} Save
+            {pending ? <Loader2 className="animate-spin" /> : <Check />} {tx("common.save")}
           </Button>
         </div>
       </div>

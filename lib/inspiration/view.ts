@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** What the Inspiration screens render. Safe on the client. */
 import type { InspirationMeta, InspirationSource, InspirationStatus, SuggestionStatus } from "@/lib/inspiration/model";
 import type { PlaceCategory } from "@/lib/types";
@@ -90,16 +91,16 @@ export function filterItems(items: InspirationItemView[], suggestions: Suggestio
 
 /** The site an item came from, for its card ("YouTube", "travel.example"). */
 export const sourceName = (item: Pick<InspirationItemView, "type" | "source" | "url" | "meta">): string => {
-  if (item.type === "screenshot") return "Screenshot";
-  if (item.type === "note") return "Note";
-  if (item.source === "youtube") return "YouTube";
-  if (item.source === "tiktok") return "TikTok";
-  if (item.source === "instagram") return "Instagram";
+  if (item.type === "screenshot") return tr("inspiration.modeScreenshot");
+  if (item.type === "note") return tr("inspiration.modeNote");
+  if (item.source === "youtube") return tr("inspiration.sources.youtube");
+  if (item.source === "tiktok") return tr("inspiration.sources.tiktok");
+  if (item.source === "instagram") return tr("inspiration.sources.instagram");
   if (item.meta.siteName) return item.meta.siteName;
   try {
-    return item.url ? new URL(item.url).hostname.replace(/^www\./, "") : "Link";
+    return item.url ? new URL(item.url).hostname.replace(/^www\./, "") : tr("inspiration.modeLink");
   } catch {
-    return "Link";
+    return tr("inspiration.modeLink");
   }
 };
 

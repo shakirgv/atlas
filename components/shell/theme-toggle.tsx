@@ -1,18 +1,21 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const OPTIONS = [
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
-  { value: "system", label: "System", icon: Monitor },
+  { value: "light", get label() { return tr("common.themeLight"); }, icon: Sun },
+  { value: "dark", get label() { return tr("common.themeDark"); }, icon: Moon },
+  { value: "system", get label() { return tr("common.themeSystem"); }, icon: Monitor },
 ] as const;
 
 const subscribe = () => () => {};
 
 export function ThemeToggle({ collapsed, onChange }: { collapsed?: boolean; onChange?: (theme: "light" | "dark" | "system") => void }) {
+  const t = useTranslations();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const current = mounted ? (theme ?? "system") : "system";
@@ -26,14 +29,14 @@ export function ThemeToggle({ collapsed, onChange }: { collapsed?: boolean; onCh
           onChange?.(next);
         }}
         className="grid size-10 place-items-center rounded-xl text-muted transition-colors hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
-        aria-label="Toggle theme"
+        aria-label={t("nav.toggleTheme")}
       >
         {mounted && resolvedTheme === "dark" ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
       </button>
     );
   }
   return (
-    <div role="radiogroup" aria-label="Theme" className="flex rounded-xl border border-border bg-surface p-0.5">
+    <div role="radiogroup" aria-label={t("common.theme")} className="flex rounded-xl border border-border bg-surface p-0.5">
       {OPTIONS.map((o) => (
         <button
           key={o.value}

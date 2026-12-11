@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { fmtNumber } from "@/lib/format";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Download, Loader2, Share2 } from "lucide-react";
@@ -53,6 +54,7 @@ export function statsFills(states: Record<string, MapCountryState>, p: ExportPal
 
 /** The share image as SVG with explicit colours, so the preview and the saved file are the same drawing. */
 export const StatsPoster = forwardRef<SVGSVGElement, PosterProps>(function StatsPoster({ W, H, template, palette: p, fonts, title, yearLabel, show, view, badges, mapImage, caption, className }, ref) {
+  const t = useTranslations();
   const u = Math.min(W, H) / 100;
   const pad = 7 * u;
   const card = template === "postcard";
@@ -65,8 +67,8 @@ export const StatsPoster = forwardRef<SVGSVGElement, PosterProps>(function Stats
   const stats = [
     show.countries && { big: `${view.countries.visited}`, small: "/ 195", label: "countries" },
     show.continents && { big: `${view.continentsVisited}`, small: "of 7", label: "continents" },
-    show.km && { big: nf(view.distance.completed.km), small: "km", label: `${view.distance.completed.earthLaps.toFixed(1)}× around the Earth` },
-    show.days && { big: nf(view.days.completed), small: "", label: "days on the road" },
+    show.km && { big: nf(view.distance.completed.km), small: "km", label: t("stats.share.aroundEarth", { laps: view.distance.completed.earthLaps.toFixed(1) }) },
+    show.days && { big: nf(view.days.completed), small: "", label: t("stats.share.daysWord") },
   ].filter(Boolean) as { big: string; small: string; label: string }[];
   const cols = wide ? 1 : 2;
   const cellH = 15 * u;
@@ -137,6 +139,7 @@ export const StatsPoster = forwardRef<SVGSVGElement, PosterProps>(function Stats
 });
 
 export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel }: { onOpenChange: (o: boolean) => void; view: StatsView; badges: BadgeState[]; states: Record<string, MapCountryState>; yearLabel: string }) {
+  const tx = useTranslations();
   const [shape, setShape] = useState<Shape>("9:16");
   const [theme, setTheme] = useState<Theme>("dark");
   const [template, setTemplate] = useState<Template>("minimal");
@@ -165,7 +168,7 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
   const snapshot = useMapSnapshot(mapRect ? { width: mapRect.w, height: mapRect.h, pixelRatio: size.width / base.width, ...cameraFor(worldMercator(mapRect), mapRect), theme, fills, fillOpacity: FILL_OPACITY * 1.6 } : null);
   const name = `${fileSlug(title, "atlas-stats")}-${fileSlug(yearLabel)}-${shape.replace(":", "x")}`;
   const render = async () => {
-    if (!svg.current) throw new Error("The preview isn't ready.");
+    if (!svg.current) throw new Error(tx("map.export.previewNotReady"));
     const copy = svg.current.cloneNode(true) as SVGSVGElement;
     await inlineImages(copy);
     const css = await embedFonts([fonts.display, fonts.body]);
@@ -176,7 +179,7 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
     try {
       await task();
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Could not export the image.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : tx("map.export.imageFailed"));
     } finally {
       setBusy(null);
     }
@@ -185,7 +188,7 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
   const copy = () =>
     run("copy", async () => {
       await copyImage(await svgToPng(await render(), size));
-      toast.success("Image copied");
+      toast.success(tx("common.imageCopied"));
     });
   const share = () =>
     run("share", async () => {
@@ -197,22 +200,22 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title="Share stats"
-      description="An image of your numbers for stories and chats."
+      title={tx("stats.shareStats")}
+      description={tx("stats.share.description")}
       className="max-w-4xl"
       bodyClassName="md:overflow-y-hidden"
       footer={
         <>
           {canShare && (
             <Button variant="secondary" onClick={share} disabled={Boolean(busy) || snapshot.loading}>
-              {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} Share
+              {busy === "share" ? <Loader2 className="animate-spin" /> : <Share2 />} {tx("common.share")}
             </Button>
           )}
           <Button variant="secondary" onClick={copy} disabled={Boolean(busy) || snapshot.loading}>
-            {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} Copy image
+            {busy === "copy" ? <Loader2 className="animate-spin" /> : <Copy />} {tx("common.copyImage")}
           </Button>
           <Button onClick={png} disabled={Boolean(busy) || snapshot.loading}>
-            {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} Download PNG
+            {busy === "png" ? <Loader2 className="animate-spin" /> : <Download />} {tx("common.downloadPng")}
           </Button>
         </>
       }
@@ -222,26 +225,26 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
           <StatsPoster ref={svg} W={base.width} H={base.height} template={template} palette={palette} fonts={fonts} title={title} yearLabel={yearLabel} show={show} view={view} badges={badges} mapImage={snapshot.url} caption={caption} className="max-h-full max-w-full rounded-lg shadow-lift" />
         </div>
         <div className="flex flex-col gap-3.5 md:min-h-0 md:overflow-y-auto md:pr-2">
-          <Field label="Title" htmlFor="share-title">
+          <Field label={tx("common.title")} htmlFor="share-title">
             <Input id="share-title" value={title} onChange={(e) => setTitle(e.target.value)} />
           </Field>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-ink/90">Template</span>
+            <span className="text-[13px] font-medium text-ink/90">{tx("map.export.template")}</span>
             <Segmented size="sm" value={template} onChange={setTemplate} options={(["minimal", "postcard"] as const).map((t) => ({ value: t, label: POSTER_TEMPLATES[t].label }))} />
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-ink/90">Shape</span>
+            <span className="text-[13px] font-medium text-ink/90">{tx("memories.video.shape")}</span>
             <Segmented size="sm" value={shape} onChange={setShape} options={SHAPES_ALLOWED.map((s) => ({ value: s, label: s }))} />
             <span className="num text-xs text-muted">
               {size.width} × {size.height} px
             </span>
           </div>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-medium text-ink/90">Theme</span>
-            <Segmented size="sm" value={theme} onChange={setTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} />
+            <span className="text-[13px] font-medium text-ink/90">{tx("common.theme")}</span>
+            <Segmented size="sm" value={theme} onChange={setTheme} options={[{ value: "light", label: tx("common.themeLight") }, { value: "dark", label: tx("common.themeDark") }]} />
           </div>
           <fieldset className="flex flex-col border-t border-border pt-3">
-            <legend className="mb-1 text-[13px] font-medium text-ink/90">Show</legend>
+            <legend className="mb-1 text-[13px] font-medium text-ink/90">{tx("common.show")}</legend>
             {(Object.keys(SHOW_LABELS) as (keyof StatsShow)[]).map((k) => (
               <label key={k} className={cn("flex min-h-9 items-center justify-between gap-3 text-sm")}>
                 {SHOW_LABELS[k]}
@@ -250,7 +253,7 @@ export function ShareStatsDialog({ onOpenChange, view, badges, states, yearLabel
             ))}
           </fieldset>
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <Check className="size-3.5" /> The preview is the exact image that gets saved.
+            <Check className="size-3.5" /> {tx("stats.share.exactPreview")}
           </p>
         </div>
       </div>

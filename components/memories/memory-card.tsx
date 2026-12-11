@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { AlertTriangle, CalendarDays, Heart, Images, Lock, MapPin, MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
@@ -11,7 +13,8 @@ import { coverFirst, MEMORY_TYPE_HINT, MEMORY_TYPE_LABEL, moodLabel, type Memory
 import { dayHref, dayLabel, placeHref, type LinkDay, type LinkPlace } from "@/lib/memory-links";
 import { photoFrame, weatherOf, weatherText } from "@/lib/memory-view";
 import { weatherFromCode } from "@/lib/climate";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { Markdown } from "@/components/common/markdown";
 import { PhotoGrid } from "@/components/photos/photo-grid";
 import { ShareDialog } from "@/components/share/share-dialog";
@@ -82,6 +85,7 @@ export function MemoryCard({
   onTag: (tag: string) => void;
   onPhotos: () => void;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const [sharing, setSharing] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -112,10 +116,10 @@ export function MemoryCard({
   return (
     <article id={`memory-${m.id}`} className={cn("card scroll-mt-28 overflow-hidden transition-shadow", highlighted && "ring-2 ring-accent")}>
       {main && (
-        <CardPhoto photo={main} alt={main.caption ?? m.title ?? ""} onClick={onPhotos} label={photos.length > 1 ? `Open ${photos.length} photos` : "Open photo"}>
+        <CardPhoto photo={main} alt={main.caption ?? m.title ?? ""} onClick={onPhotos} label={photos.length > 1 ? `Open ${photos.length} photos` : tx("memories.card.openPhoto")}>
           {photos.length > 1 && (
             <span className="absolute bottom-3 right-3 inline-flex h-7 items-center gap-1.5 rounded-full bg-black/55 px-2.5 text-xs font-medium text-white backdrop-blur" data-testid="more-photos">
-              <Images className="size-3.5" /> +{pluralize(photos.length - 1, "photo")}
+              <Images className="size-3.5" /> +{tr("units.photos", { count: photos.length - 1 })}
             </span>
           )}
         </CardPhoto>
@@ -135,7 +139,7 @@ export function MemoryCard({
               {m.mood ? (
                 <Tooltip content={mood ?? m.mood}>
                   <span className="text-lg leading-none">
-                    <Emoji emoji={m.mood} label={mood ?? "Mood"} />
+                    <Emoji emoji={m.mood} label={mood ?? tx("memories.filter.mood")} />
                   </span>
                 </Tooltip>
               ) : null}
@@ -143,8 +147,8 @@ export function MemoryCard({
                 <span className={cn("inline-flex h-5 items-center rounded-full px-1.5 text-[11px] font-medium", type === "during" ? "bg-surface-2 ring-1 ring-border" : "bg-accent-soft text-ink")}>{MEMORY_TYPE_LABEL[type]}</span>
               </Tooltip>
               {m.is_private && (
-                <Tooltip content="Private: never in shared links">
-                  <Lock className="size-3.5" aria-label="Private" />
+                <Tooltip content={tx("memories.card.privateTooltip")}>
+                  <Lock className="size-3.5" aria-label={tx("memories.card.private")} />
                 </Tooltip>
               )}
               {conflicts.length > 0 && <ConflictBadge memoryId={m.id} conflicts={conflicts} onEdit={onEdit} />}
@@ -152,34 +156,34 @@ export function MemoryCard({
             {m.title && <h3 className="mt-0.5 text-[22px] font-semibold leading-tight">{m.title}</h3>}
           </div>
           <div className="flex shrink-0 items-center">
-            <button type="button" onClick={toggleFavorite} aria-pressed={fav} aria-label={fav ? "Remove from favourites" : "Add to favourites"} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5">
+            <button type="button" onClick={toggleFavorite} aria-pressed={fav} aria-label={fav ? tx("memories.card.removeFavourite") : tx("memories.card.addFavourite")} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5">
               <Heart className={cn("size-4", fav && "fill-danger text-danger")} />
             </button>
             <DropdownMenu>
-              <DropdownMenuTrigger className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Memory actions">
+              <DropdownMenuTrigger className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={tx("memories.card.actions")}>
                 <MoreHorizontal className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem onSelect={onEdit}>
-                  <Pencil /> Edit
+                  <Pencil /> {tx("common.edit")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => (m.is_private ? toast.info("This memory is private. Turn Private off in Edit to share it.") : setSharing(true))}>
-                  <Share2 /> Share
+                <DropdownMenuItem onSelect={() => (m.is_private ? toast.info(tx("memories.card.privateShare")) : setSharing(true))}>
+                  <Share2 /> {tx("common.share")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   destructive
                   onSelect={async () => {
                     const own = m.photos.filter((p) => p.entity_type === "memory").length;
-                    if (!(await confirm({ title: "Delete this memory?", description: own ? `Its ${pluralize(own, "photo")} will be deleted too.` : undefined, confirmLabel: "Delete memory" }))) return;
+                    if (!(await confirm({ title: tx("memories.card.deleteTitle"), description: own ? `Its ${tr("units.photos", { count: own })} will be deleted too.` : undefined, confirmLabel: tx("memories.card.deleteAction") }))) return;
                     start(async () => {
                       const res = await deleteMemory(m.id);
                       if (!res.ok) toast.error(res.error);
-                      else toast.success("Memory deleted");
+                      else toast.success(tx("memories.card.deleted"));
                     });
                   }}
                 >
-                  <Trash2 /> Delete
+                  <Trash2 /> {tx("memories.drafts.deleteConfirm")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -192,7 +196,7 @@ export function MemoryCard({
             </div>
             {long && (
               <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-accent">
-                {expanded ? "Show less" : "Read more"}
+                {expanded ? tx("common.showLess") : tx("common.readMore")}
               </button>
             )}
           </div>
@@ -205,13 +209,13 @@ export function MemoryCard({
             </Link>
           )}
           {place && (
-            <Link href={placeHref(place.id)} className={cn(chip, "bg-accent-soft")} title="Open the linked place">
+            <Link href={placeHref(place.id)} className={cn(chip, "bg-accent-soft")} title={tx("memories.card.openPlace")}>
               <MapPin className="size-3.5 shrink-0 text-accent" />
               <span className="truncate">{place.name}</span>
             </Link>
           )}
           {day && (
-            <Link href={dayHref(day)} className={cn(chip, "bg-accent-soft")} title="Open the linked itinerary day">
+            <Link href={dayHref(day)} className={cn(chip, "bg-accent-soft")} title={tx("memories.card.openDay")}>
               <CalendarDays className="size-3.5 shrink-0 text-accent" />
               <span className="truncate">{dayLabel(day, dayCity)}</span>
             </Link>
@@ -222,7 +226,7 @@ export function MemoryCard({
               type="button"
               onClick={() => onTag(t)}
               aria-pressed={activeTag === t}
-              title={activeTag === t ? "Show every tag again" : `Show only #${t}`}
+              title={activeTag === t ? tx("memories.card.allTags") : tx("memories.card.onlyTag", { tag: t })}
               className={cn(chip, activeTag === t ? "bg-ink text-bg" : "bg-surface-2 text-muted ring-1 ring-border hover:text-ink")}
             >
               #{t}
@@ -233,27 +237,28 @@ export function MemoryCard({
           <PhotoGrid photos={[]} entityType="memory" entityId={m.id} addVariant="pill" columns="hidden" />
         </div>
       </div>
-      {sharing && <ShareDialog kind="memory" targetId={m.id} title={m.title ?? "This memory"} enabled={ws.sharingEnabled} onOpenChange={setSharing} />}
+      {sharing && <ShareDialog kind="memory" targetId={m.id} title={m.title ?? tx("memories.card.thisMemory")} enabled={ws.sharingEnabled} onOpenChange={setSharing} />}
     </article>
   );
 }
 
 /** The small ⚠ beside the date: what disagrees, with a one-click fix. Nothing changes until I click one. */
 export function ConflictBadge({ memoryId, conflicts, onEdit }: { memoryId: string; conflicts: MemoryConflict[]; onEdit: () => void }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [pending, start] = useTransition();
   const fix = (patch: Parameters<typeof patchMemory>[1]) =>
     start(async () => {
       const res = await patchMemory(memoryId, patch);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Memory updated");
+      toast.success(t("memories.composer.updated"));
       setOpen(false);
     });
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button type="button" aria-label={conflicts[0]!.message} data-testid="memory-conflict" className="inline-flex h-5 items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px] font-medium text-[#8a5a0c] dark:text-planned">
-          <AlertTriangle className="size-3" /> Check
+          <AlertTriangle className="size-3" /> {t("memories.checks.badge")}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 p-3">

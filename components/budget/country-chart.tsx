@@ -1,10 +1,11 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { ChevronDown, Globe2, List, MapPin, Search } from "lucide-react";
 import { cityBars, continentBars, countryBars, GROUPED_MAX, pseudoBars, sortBars, TOP_COUNTRIES, topWithOthers, type BarRow, type BudgetRow, type CountryChartMode, type CountrySort, type ScopeContext, type ScopeTotals } from "@/lib/budget";
 import { formatMoney } from "@/lib/money";
 import { matchesName } from "@/lib/normalize-name";
-import { pluralize } from "@/lib/plural";
 import { offsetsOf, visibleRange } from "@/lib/virtual";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -49,16 +50,17 @@ function BarLine({ row, scale, currency, onToggle, open }: { row: BarRow; scale:
 }
 
 function Legend() {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap gap-3 text-xs text-muted">
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-[3px]" style={{ background: "color-mix(in srgb, var(--planned) 60%, transparent)" }} /> Planned
+        <span className="size-2.5 rounded-[3px]" style={{ background: "color-mix(in srgb, var(--planned) 60%, transparent)" }} /> {t("budget.planned")}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="size-2.5 rounded-[3px] bg-visited" /> Spent
+        <span className="size-2.5 rounded-[3px] bg-visited" /> {t("budget.spent")}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-3 w-0.5 rounded-full bg-ink" /> Cap
+        <span className="h-3 w-0.5 rounded-full bg-ink" /> {t("countries.detail.cap")}
       </span>
     </div>
   );
@@ -68,6 +70,7 @@ const ROW_HEIGHT = 52;
 
 /** Every country, searchable and sortable; only the rows on screen are drawn. */
 function AllCountries({ rows, currency, onOpenChange }: { rows: BarRow[]; currency: string; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<CountrySort>("committed");
   const [scrollTop, setScrollTop] = useState(0);
@@ -78,18 +81,18 @@ function AllCountries({ rows, currency, onOpenChange }: { rows: BarRow[]; curren
   const offsets = useMemo(() => offsetsOf(list.map(() => ROW_HEIGHT)), [list]);
   const { from, to } = visibleRange(offsets, scrollTop, viewHeight);
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} title={`All ${pluralize(rows.length, "country", "countries")}`} description="Planned and spent per country, with each cap.">
+    <ResponsiveDialog open onOpenChange={onOpenChange} title={`All ${tr("units.countries", { count: rows.length })}`} description={t("budget.countryChart.allDescription")}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-2">
           <div className="relative min-w-40 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search countries" className="pl-9" aria-label="Search countries" />
+            <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("budget.capsCard.search")} className="pl-9" aria-label={t("budget.capsCard.search")} />
           </div>
-          <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as CountrySort)} aria-label="Sort by" className="w-44">
-            <option value="committed">Most committed</option>
-            <option value="spent">Most spent</option>
-            <option value="usage">Cap usage</option>
-            <option value="name">Name</option>
+          <NativeSelect value={sort} onChange={(e) => setSort(e.target.value as CountrySort)} aria-label={t("budget.countryChart.sortBy")} className="w-44">
+            <option value="committed">{t("budget.countryChart.sortCommitted")}</option>
+            <option value="spent">{t("budget.countryChart.sortSpent")}</option>
+            <option value="usage">{t("budget.countryChart.sortUsage")}</option>
+            <option value="name">{t("budget.countryChart.sortName")}</option>
           </NativeSelect>
         </div>
         <div onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)} className="relative h-[min(60vh,480px)] overflow-y-auto pr-2">
@@ -102,7 +105,7 @@ function AllCountries({ rows, currency, onOpenChange }: { rows: BarRow[]; curren
               ))}
             </div>
           ) : (
-            <p className="py-8 text-center text-sm text-muted">No country in this budget has that name.</p>
+            <p className="py-8 text-center text-sm text-muted">{t("budget.caps.noMatch")}</p>
           )}
         </div>
       </div>
@@ -116,6 +119,7 @@ function AllCountries({ rows, currency, onOpenChange }: { rows: BarRow[]; curren
  * one continent can roll up by continent.
  */
 export function CountryChart({ scopes, expenses, cities, ctx, currency }: { scopes: ScopeTotals[]; expenses: BudgetRow[]; cities: { id: string; name: string; trip_country_id: string }[]; ctx: ScopeContext; currency: string }) {
+  const t = useTranslations();
   const countries = useMemo(() => countryBars(scopes), [scopes]);
   const pseudo = useMemo(() => pseudoBars(scopes), [scopes]);
   const single = countries.length === 1 ? countries[0]! : null;
@@ -125,7 +129,7 @@ export function CountryChart({ scopes, expenses, cities, ctx, currency }: { scop
   const [showAll, setShowAll] = useState(false);
   const toggle = (key: string) => setExpanded((s) => new Set(s.has(key) ? [...s].filter((k) => k !== key) : [...s, key]));
 
-  if (!countries.length && !pseudo.length) return <p className="py-10 text-center text-sm text-muted">Link expenses to countries to compare.</p>;
+  if (!countries.length && !pseudo.length) return <p className="py-10 text-center text-sm text-muted">{t("budget.countryChart.linkExpenses")}</p>;
 
   const effective: CountryChartMode = mode === "city" && !single ? "country" : mode === "continent" && continents.length < 2 && countries.length <= GROUPED_MAX ? "country" : mode;
   let rows: BarRow[];
@@ -138,9 +142,9 @@ export function CountryChart({ scopes, expenses, cities, ctx, currency }: { scop
   const scale = Math.max(1, ...rows.map((r) => Math.max(r.committed, r.cap)), ...rows.flatMap((r) => (expanded.has(r.key) ? (r.children ?? []).map((c) => Math.max(c.committed, c.cap)) : [])));
 
   const options: { value: CountryChartMode; label: string; icon: React.ReactNode }[] = [
-    ...(single ? [{ value: "city" as const, label: "By city", icon: <MapPin /> }] : []),
-    { value: "country", label: "By country", icon: <List /> },
-    ...(continents.length > 1 || countries.length > GROUPED_MAX ? [{ value: "continent" as const, label: "By continent", icon: <Globe2 /> }] : []),
+    ...(single ? [{ value: "city" as const, label: t("budget.countryChart.byCity"), icon: <MapPin /> }] : []),
+    { value: "country", label: t("budget.countryChart.byCountry"), icon: <List /> },
+    ...(continents.length > 1 || countries.length > GROUPED_MAX ? [{ value: "continent" as const, label: t("budget.capsCard.byContinent"), icon: <Globe2 /> }] : []),
   ];
 
   return (
@@ -167,7 +171,7 @@ export function CountryChart({ scopes, expenses, cities, ctx, currency }: { scop
       </ul>
       {countries.length > GROUPED_MAX && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowAll(true)}>
-          <List /> Show all {countries.length}
+          <List /> {t("budget.capsCard.showAll", { count: countries.length })}
         </Button>
       )}
       {showAll && <AllCountries rows={countries} currency={currency} onOpenChange={setShowAll} />}

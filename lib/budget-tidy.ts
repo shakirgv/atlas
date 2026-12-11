@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The data side of the budget migration, worked out from the rows alone so it can be shown before it is
  * applied: which expenses get a scope ("Getting there & back", "Trip-wide"), which booking each existing
@@ -120,7 +121,7 @@ export function tidyItems(
   const where = (e: TidyExpense) => {
     const country = names.countries.find((c) => c.id === e.trip_country_id);
     const city = names.cities.find((c) => c.id === e.city_id);
-    return country ? [`${country.flag ? `${country.flag} ` : ""}${country.name}`, city?.name].filter(Boolean).join(" · ") : "No country";
+    return country ? [`${country.flag ? `${country.flag} ` : ""}${country.name}`, city?.name].filter(Boolean).join(" · ") : tr("budget.tidy.noCountry");
   };
   const out: TidyItem[] = [];
   const push = (change: TidyChange, from: string, to: string) => {

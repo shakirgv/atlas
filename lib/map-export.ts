@@ -1,14 +1,14 @@
+import { tr } from "@/lib/i18n";
 import { COUNTRIES } from "@/lib/countries";
-import { pluralize } from "@/lib/plural";
 import { STATUS_PALETTE } from "@/lib/status-palette";
 
 /** Sizes at 1x. The A3 poster keeps the ISO ratio (1 : √2). */
 export const EXPORT_ASPECTS = {
-  "1:1": { label: "Square", width: 1080, height: 1080 },
-  "4:5": { label: "Portrait", width: 1080, height: 1350 },
-  "9:16": { label: "Story", width: 1080, height: 1920 },
-  "16:9": { label: "Wide", width: 1920, height: 1080 },
-  a3: { label: "A3 poster", width: 1754, height: 2480 },
+  "1:1": { get label() { return tr("map.export.sizes.square"); }, width: 1080, height: 1080 },
+  "4:5": { get label() { return tr("map.export.sizes.portrait"); }, width: 1080, height: 1350 },
+  "9:16": { get label() { return tr("map.export.sizes.story"); }, width: 1080, height: 1920 },
+  "16:9": { get label() { return tr("map.export.sizes.wide"); }, width: 1920, height: 1080 },
+  a3: { get label() { return tr("map.export.sizes.a3"); }, width: 1754, height: 2480 },
 } as const;
 export type ExportAspect = keyof typeof EXPORT_ASPECTS;
 
@@ -48,9 +48,9 @@ export function exportStats(countries: { code: string; status: string }[], cityC
   const unique = new Map<string, string>();
   for (const c of countries) if (unique.get(c.code) !== "visited") unique.set(c.code, c.status);
   const visited = [...unique].filter(([, status]) => status === "visited").map(([code]) => code);
-  const cities = cityCount ? [pluralize(cityCount, "city")] : [];
-  if (visited.length) return [pluralize(visited.length, "country"), `${worldPercent(visited)}% of the world`, ...cities];
-  if (unique.size) return [`${pluralize(unique.size, "country")} planned`, ...cities];
+  const cities = cityCount ? [tr("units.cities", { count: cityCount })] : [];
+  if (visited.length) return [tr("units.countries", { count: visited.length }), `${worldPercent(visited)}% of the world`, ...cities];
+  if (unique.size) return [`${tr("units.countries", { count: unique.size })} planned`, ...cities];
   return cities;
 }
 
@@ -59,8 +59,8 @@ export type ExportLayers = { visited: boolean; planned: boolean; wishlist: boole
 export type ExportPreset = "clean" | "detailed";
 
 export const EXPORT_PRESETS: Record<ExportPreset, { label: string; hint: string; layers: ExportLayers }> = {
-  clean: { label: "Clean Map", hint: "Country colors and route lines only.", layers: { visited: true, planned: true, wishlist: true, route: true, cities: false, transport: false } },
-  detailed: { label: "Detailed Route", hint: "Country colors and route lines, with city dots and transport icons.", layers: { visited: true, planned: true, wishlist: true, route: true, cities: true, transport: true } },
+  clean: { get label() { return tr("map.export.presets.clean"); }, get hint() { return tr("map.export.presets.cleanHint"); }, layers: { visited: true, planned: true, wishlist: true, route: true, cities: false, transport: false } },
+  detailed: { get label() { return tr("map.export.presets.detailed"); }, get hint() { return tr("map.export.presets.detailedHint"); }, layers: { visited: true, planned: true, wishlist: true, route: true, cities: true, transport: true } },
 };
 
 /** The preset these layers match, or null once they've been changed by hand. */

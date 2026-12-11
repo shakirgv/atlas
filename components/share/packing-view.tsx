@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Check, ShoppingCart } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
 import { kgText, type PublicPackingView } from "@/lib/packing-share";
@@ -5,6 +6,7 @@ import { cn, gradientFor } from "@/lib/utils";
 
 /** The public, read-only packing list. Server rendered; the boxes show state and can't be ticked. */
 export function PublicPackingList({ view }: { view: PublicPackingView }) {
+  const t = useTranslations();
   const percent = view.total ? Math.round((view.packed / view.total) * 100) : 0;
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-10">
@@ -18,7 +20,7 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
           </p>
         ) : null}
       </header>
-      {!view.groups.length ? <p className="text-center text-muted">Nothing on this list yet.</p> : null}
+      {!view.groups.length ? <p className="text-center text-muted">{t("packing.share.public.empty")}</p> : null}
       <div className="columns-1 gap-4 md:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">
         {view.groups.map((g, gi) => (
           <section key={gi} className="card p-4" aria-label={g.heading}>
@@ -29,7 +31,7 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
                   <span
                     className={cn("mt-0.5 grid size-4 shrink-0 place-items-center rounded border", i.state === "packed" ? "border-visited bg-visited text-white" : "border-border")}
                     role="img"
-                    aria-label={i.state === "packed" ? "Packed" : i.state === "to_buy" ? "To buy" : "Not packed yet"}
+                    aria-label={i.state === "packed" ? t("packing.states.packed") : i.state === "to_buy" ? t("packing.states.toBuy") : "Not packed yet"}
                   >
                     {i.state === "packed" ? <Check className="size-3" /> : null}
                   </span>
@@ -38,7 +40,7 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
                     {i.quantity > 1 ? <span className="num ml-1 text-muted">×{i.quantity}</span> : null}
                     {i.state === "to_buy" ? (
                       <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 text-[11px]">
-                        <ShoppingCart className="size-3" aria-hidden /> To buy
+                        <ShoppingCart className="size-3" aria-hidden /> {t("packing.states.toBuy")}
                       </span>
                     ) : null}
                     {i.note ? <span className="block text-xs text-muted">{i.note}</span> : null}
@@ -50,7 +52,7 @@ export function PublicPackingList({ view }: { view: PublicPackingView }) {
           </section>
         ))}
       </div>
-      <footer className="pb-6 text-center text-xs text-muted">Shared from {APP_NAME}</footer>
+      <footer className="pb-6 text-center text-xs text-muted">{t("share.sharedFrom", { app: APP_NAME })}</footer>
     </main>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Check, Heart, Ticket } from "lucide-react";
 import type { PlaceVM } from "@/lib/data";
 import type { CostParts } from "@/lib/place-money";
@@ -36,6 +37,7 @@ export const ticketOpen = (p: Pick<PlaceVM, "ticket_needed" | "ticket_booked">) 
 
 /** One card of the Cards view, in two sizes: M (photo, status, footer) and S (small photo, title, city, schedule). */
 export function PlaceCard({ place: p, cost, size, days, dayChoices, onAddToDay, selectMode, selected, onActivate, onToggleMustSee }: PlaceCardProps) {
+  const t = useTranslations();
   const m = PLACE_CATEGORY_META[p.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
   const schedule = scheduleLabel(days);
   const small = size === "s";
@@ -43,7 +45,7 @@ export function PlaceCard({ place: p, cost, size, days, dayChoices, onAddToDay, 
     <span className="num truncate">{schedule}</span>
   ) : (
     <span className="flex items-center gap-1 text-muted">
-      Unscheduled
+      {t("places.card.unscheduled")}
       {dayChoices.length > 0 && <AddToDayMenu days={dayChoices} onPick={onAddToDay} className="size-7 max-md:size-9" />}
     </span>
   );
@@ -69,7 +71,7 @@ export function PlaceCard({ place: p, cost, size, days, dayChoices, onAddToDay, 
             <PlaceStatusChip status={p.status as PlaceStatus} onPhoto size="sm" />
           </div>
         )}
-        {small && p.must_see && <Heart className="absolute right-2 top-2 size-4 fill-accent text-accent drop-shadow" aria-label="Must-see" />}
+        {small && p.must_see && <Heart className="absolute right-2 top-2 size-4 fill-accent text-accent drop-shadow" aria-label={t("places.dialog.mustSee")} />}
         <div className={cn("absolute text-white", small ? "inset-x-2.5 bottom-2" : "inset-x-3.5 bottom-3")}>
           {!small && (
             <p className="flex items-center gap-1.5 text-xs text-white/85">
@@ -94,14 +96,14 @@ export function PlaceCard({ place: p, cost, size, days, dayChoices, onAddToDay, 
             <CostText parts={cost} />
             {ticketOpen(p) && (
               <span className="inline-flex items-center gap-1 rounded-full bg-planned-soft px-2 py-0.5 text-[11px] font-medium text-ink" data-testid="ticket-chip">
-                <Ticket className="size-3" /> Ticket not booked
+                <Ticket className="size-3" /> {t("places.card.ticketNotBooked")}
               </span>
             )}
             {onToggleMustSee && (
               <button
                 type="button"
                 aria-pressed={Boolean(p.must_see)}
-                aria-label={p.must_see ? "Remove from must-see" : "Mark as must-see"}
+                aria-label={p.must_see ? t("places.card.removeMustSee") : t("places.card.markMustSee")}
                 onClick={(e) => {
                   e.stopPropagation();
                   onToggleMustSee();

@@ -1,3 +1,5 @@
+import { getTranslations } from "next-intl/server";
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
@@ -10,10 +12,11 @@ import { travelDayLabel, travelDays } from "@/lib/stay";
 import { mergeCountryInfo } from "@/lib/country-info";
 import { phrasesForCountry } from "@/actions/language";
 
-export const metadata: Metadata = { title: "Printable itinerary" };
+export const metadata: Metadata = { get title() { return tr("pageTitles.printableItinerary"); } };
 
 /** The whole trip is loaded, so switching between a country, a city, dates or the trip happens on the page without a reload. */
 export default async function PrintPage({ searchParams }: PageProps<"/itinerary/print">) {
+  const t = await getTranslations();
   const sp = await searchParams;
   const { supabase, scope } = await getScope();
   const { selection, options } = parsePrint(sp);
@@ -62,10 +65,10 @@ export default async function PrintPage({ searchParams }: PageProps<"/itinerary/
     return {
       countryId: c.id,
       numbers: [
-        { label: "General", value: m.emergency_general.value },
-        { label: "Police", value: m.emergency_police.value },
-        { label: "Ambulance", value: m.emergency_ambulance.value },
-        { label: "Fire", value: m.emergency_fire.value },
+        { label: t("itinerary.print.emergencyGeneral"), value: m.emergency_general.value },
+        { label: t("itinerary.print.police"), value: m.emergency_police.value },
+        { label: t("itinerary.print.ambulance"), value: m.emergency_ambulance.value },
+        { label: t("itinerary.print.fire"), value: m.emergency_fire.value },
       ].filter((n): n is { label: string; value: string } => Boolean(n.value)),
       embassy: [m.embassy_name.value, m.embassy_phone.value, m.embassy_emergency_phone.value && `Emergency: ${m.embassy_emergency_phone.value}`, m.embassy_email.value, m.embassy_address.value].filter(Boolean).join("\n") || null,
       phrases: p?.ok ? p.data.languages.map((l) => ({ code: l.code, name: l.name, phrasebook: l.phrasebook })) : [],

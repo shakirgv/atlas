@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Lightbulb, Plus } from "lucide-react";
 import type { InspirationItemView, SuggestionView } from "@/lib/inspiration/view";
@@ -7,6 +8,7 @@ import { SourceIcon } from "./inspiration-card";
 
 /** "Inspiration (N)" on a city or trip page: the items saved for it, each opening on the board. */
 export function InspirationStrip({ items, suggestions, filter }: { items: InspirationItemView[]; suggestions: SuggestionView[]; filter: { trip?: string; city?: string } }) {
+  const t = useTranslations();
   const live = items.filter((i) => i.status !== "archived");
   const query = new URLSearchParams(Object.entries(filter).filter(([, v]) => v) as [string, string][]).toString();
   return (
@@ -14,11 +16,11 @@ export function InspirationStrip({ items, suggestions, filter }: { items: Inspir
       <SectionTitle
         action={
           <Link href={`/inspiration${query ? `?${query}` : ""}`} className="text-sm font-medium text-accent hover:underline">
-            {live.length ? "See all" : "Open board"}
+            {live.length ? t("inspiration.seeAll") : t("inspiration.openBoard")}
           </Link>
         }
       >
-        <span id="inspiration-title">Inspiration ({live.length})</span>
+        <span id="inspiration-title">{t("inspiration.stripTitle", { count: live.length })}</span>
       </SectionTitle>
       {live.length ? (
         <ul className="flex flex-col gap-2">

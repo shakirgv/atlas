@@ -523,7 +523,9 @@
     "flagNamed": "",
     "undone": "",
     "fromDate": "",
-    "untilDate": ""
+    "untilDate": "",
+    "starsLabel": "",
+    "ratedStars": ""
   },
   "units": {
     "days": "",
@@ -560,7 +562,52 @@
     "megabytes": "",
     "gigabytes": "",
     "dateRange": "",
-    "dateTime": ""
+    "dateTime": "",
+    "guests": "",
+    "legs": "",
+    "crossBorderCosts": "",
+    "expenses": "",
+    "estimates": "",
+    "countryCaps": "",
+    "caps": "",
+    "payments": "",
+    "tripDays": "",
+    "changes": "",
+    "transactions": "",
+    "names": "",
+    "covers": "",
+    "cards": "",
+    "moreLanguages": "",
+    "pages": "",
+    "times": "",
+    "documentWarnings": "",
+    "notes": "",
+    "fields": "",
+    "issues": "",
+    "dates": "",
+    "phrases": "",
+    "essentialPhrases": "",
+    "trips": "",
+    "drafts": "",
+    "textOnlyMemories": "",
+    "privateMemories": "",
+    "countriesWord": "",
+    "citiesWord": "",
+    "daysWord": "",
+    "memoriesWord": "",
+    "photosWord": "",
+    "items": "",
+    "offlineChanges": "",
+    "dismissedSuggestions": "",
+    "locations": "",
+    "rows": "",
+    "moreDays": "",
+    "visits": "",
+    "territories": "",
+    "tickets": "",
+    "mustSeePlaces": "",
+    "inspirationItems": "",
+    "things": ""
   },
   "nav": {
     "groupOverview": "",
@@ -1254,7 +1301,12 @@
       "unselectAll": "",
       "unselectIn": "",
       "inTrip": "",
-      "noMatch": ""
+      "noMatch": "",
+      "selectAllResults": "",
+      "unselectResults": "",
+      "selectAllCountries": "",
+      "unselectCountries": "",
+      "selectedCount": ""
     },
     "essentials": {
       "editedByYou": "",
@@ -1608,7 +1660,8 @@
       "name": "",
       "latitude": "",
       "longitude": "",
-      "timeZone": ""
+      "timeZone": "",
+      "allowedRange": ""
     },
     "addDialog": {
       "title": "",
@@ -2661,7 +2714,12 @@
       "hideMap": "",
       "movePin": "",
       "removePin": "",
-      "mapHint": ""
+      "mapHint": "",
+      "checkedBaggageKg": "",
+      "checkedBaggageHint": "",
+      "baggagePlaceholder": "",
+      "roomPlaceholder": "",
+      "fieldsAutoFilled": ""
     },
     "fields": {
       "propertyName": "",
@@ -3499,7 +3557,12 @@
     "charts": {
       "noSpending": "",
       "linkExpenses": "",
-      "curve": ""
+      "curve": "",
+      "plannedThatDay": "",
+      "spentThatDay": "",
+      "committedSoFar": "",
+      "spentSoFar": "",
+      "needDates": ""
     },
     "caps": {
       "hint": "",
@@ -3604,7 +3667,12 @@
       "negativeTitle": "",
       "negativeBody": "",
       "saveAnyway": "",
-      "dayNote": ""
+      "dayNote": "",
+      "receiptsAttached": "",
+      "rateLine": "",
+      "rateLineApprox": "",
+      "rateLineStale": "",
+      "autoBadge": ""
     },
     "unpricedLegsHint": "",
     "kpi": {
@@ -4082,7 +4150,8 @@
       "insurer": "",
       "hotline": "",
       "hotlineHint": "",
-      "policyNumber": ""
+      "policyNumber": "",
+      "archiveOld": ""
     },
     "warnings": {
       "count": "",
@@ -8130,5 +8199,8 @@
     "chooseLanguage": "",
     "migrationPending": "",
     "changeFailed": ""
+  },
+  "cards": {
+    "estimatedAmount": ""
   }
 }

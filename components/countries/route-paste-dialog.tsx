@@ -1,11 +1,13 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useDeferredValue, useMemo, useState, useTransition } from "react";
 import { AlertTriangle, CheckCircle2, CircleHelp, Copy, ListPlus, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { applyRouteOrder } from "@/actions/countries";
 import { buildRoutePreview, type RouteStop, type UnresolvedEntry } from "@/lib/route-paste";
 import type { ActionResult } from "@/lib/types";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Field, NativeSelect, Textarea } from "@/components/ui/input";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
@@ -46,6 +48,7 @@ function Names({ stops }: { stops: { key: string; label: string }[] }) {
 
 /** "Reorder route": paste the order you want as text, check what it matched, then apply. Only the order changes. */
 export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange, apply = applyRouteOrder }: { countries: RouteCountry[]; trips: { id: string; title: string }[]; initialTripId: string | null; onOpenChange: (open: boolean) => void; apply?: Apply }) {
+  const tx = useTranslations();
   const [tripId, setTripId] = useState(initialTripId ?? trips[0]?.id ?? "");
   const [text, setText] = useState("");
   const [picks, setPicks] = useState<Record<number, string | null>>({});
@@ -77,14 +80,14 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
       const before = route.map((r) => r.id);
       const res = await apply(tripId, preview.order.map((r) => r.id));
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Route order updated", {
-        description: "Only the order changed. Dates and everything else stayed as they were.",
+      toast.success(tx("countries.routePaste.updated"), {
+        description: tx("countries.routePaste.updatedBody"),
         duration: 10000,
         action: {
-          label: "Undo",
+          label: tx("common.undo"),
           onClick: async () => {
             const back = await apply(tripId, before);
-            if (back.ok) toast.success("Previous order restored");
+            if (back.ok) toast.success(tx("countries.routePaste.restored"));
             else toast.error(back.error);
           },
         },
@@ -96,17 +99,17 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
-      title="Reorder route"
-      description="Paste your countries in the order you want. Names, codes like AZ, GE, TR and numbered lists all work."
+      title={tx("countries.reorderRoute")}
+      description={tx("countries.routePaste.description")}
       className="max-w-4xl"
       footer={
         <>
-          {open > 0 && <p className="mr-auto self-center text-xs text-muted">{pluralize(open, "name")} left out unless you pick a country.</p>}
+          {open > 0 && <p className="mr-auto self-center text-xs text-muted">{tr("units.names", { count: open })} left out unless you pick a country.</p>}
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={run} disabled={pending || !preview.matched.length || preview.unchanged} data-testid="apply-order">
-            {pending && <Loader2 className="animate-spin" />} Apply order
+            {pending && <Loader2 className="animate-spin" />} {tx("countries.routePaste.applyOrder")}
           </Button>
         </>
       }
@@ -114,7 +117,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
       <div className="grid gap-4 pb-2 lg:grid-cols-2" data-testid="route-paste">
         <div className="flex flex-col gap-3">
           {trips.length > 1 && (
-            <Field label="Trip" htmlFor="paste-trip">
+            <Field label={tx("entry.table.trip")} htmlFor="paste-trip">
               <NativeSelect
                 id="paste-trip"
                 value={tripId}
@@ -131,7 +134,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
               </NativeSelect>
             </Field>
           )}
-          <Field label="Your route" htmlFor="paste-route" hint={`${pluralize(route.length, "country", "countries")} on this route.`}>
+          <Field label={tx("countries.routePaste.yourRoute")} htmlFor="paste-route" hint={`${tr("units.countries", { count: route.length })} on this route.`}>
             <Textarea
               id="paste-route"
               autoFocus
@@ -148,15 +151,15 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
           <div className="grid place-items-center rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted">
             <span className="flex flex-col items-center gap-2">
               <ListPlus className="size-6 text-accent" />
-              The check appears here as you paste. Nothing changes until you apply it.
+              {tx("countries.routePaste.previewHint")}
             </span>
           </div>
         ) : (
           <div className="flex min-w-0 flex-col gap-2.5" aria-live="polite">
-            <Group icon={CheckCircle2} tone="var(--visited)" title={`Matched: ${pluralize(preview.matched.length, "country", "countries")}`} />
+            <Group icon={CheckCircle2} tone="var(--visited)" title={`Matched: ${tr("units.countries", { count: preview.matched.length })}`} />
 
             {open > 0 && (
-              <Group icon={CircleHelp} tone="var(--danger)" title={`Not recognised: ${pluralize(open, "name")}. Pick the right country.`}>
+              <Group icon={CircleHelp} tone="var(--danger)" title={`Not recognised: ${tr("units.names", { count: open })}. Pick the right country.`}>
                 <ul className="flex flex-col gap-2.5">
                   {preview.unresolved.map((u) => {
                     const suggested = u.suggestions.map((id) => route.find((r) => r.id === id)).filter((r): r is RouteCountry => Boolean(r));
@@ -165,10 +168,10 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
                         <p className="min-w-0 text-[13px]">
                           <span className="break-words font-medium">{u.text}</span> <span className="text-muted">· {REASON[u.reason]}</span>
                         </p>
-                        <NativeSelect aria-label={`Country for ${u.text}`} value="" onChange={(e) => e.target.value && pick(u.index, e.target.value)}>
-                          <option value="">Choose a country…</option>
+                        <NativeSelect aria-label={tx("countries.routePaste.countryFor", { text: u.text })} value="" onChange={(e) => e.target.value && pick(u.index, e.target.value)}>
+                          <option value="">{tx("common.chooseCountry")}</option>
                           {suggested.length > 0 && (
-                            <optgroup label="Closest">
+                            <optgroup label={tx("countries.routePaste.closest")}>
                               {suggested.map((r) => (
                                 <option key={r.id} value={r.id}>
                                   {r.flag} {r.name}
@@ -176,7 +179,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
                               ))}
                             </optgroup>
                           )}
-                          <optgroup label="On this route">
+                          <optgroup label={tx("countries.routePaste.onThisRoute")}>
                             {route
                               .filter((r) => !used.has(r.id) && !u.suggestions.includes(r.id))
                               .map((r) => (
@@ -185,7 +188,7 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
                                 </option>
                               ))}
                           </optgroup>
-                          <option value={SKIP}>Leave this line out</option>
+                          <option value={SKIP}>{tx("countries.routePaste.leaveOut")}</option>
                         </NativeSelect>
                       </li>
                     );
@@ -195,17 +198,17 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
             )}
 
             {handled.length > 0 && (
-              <Group icon={CheckCircle2} tone="var(--visited)" title={`Decided by you: ${handled.length}`}>
+              <Group icon={CheckCircle2} tone="var(--visited)" title={tx("countries.routePaste.decided", { count: handled.length })}>
                 <ul className="flex flex-col gap-1">
                   {handled.map(([i, id]) => {
                     const stop = id ? route.find((r) => r.id === id) : null;
                     return (
                       <li key={i} className="flex items-center justify-between gap-2 text-[13px]">
                         <span className="min-w-0 break-words">
-                          {preview.entries[Number(i)]} <span className="text-muted">→ {stop ? `${stop.flag} ${stop.name}` : "left out"}</span>
+                          {preview.entries[Number(i)]} <span className="text-muted">→ {stop ? `${stop.flag} ${stop.name}` : tx("countries.routePaste.leftOut")}</span>
                         </span>
                         <Button variant="ghost" size="sm" className="h-7 shrink-0 px-2" onClick={() => unpick(Number(i))}>
-                          <Undo2 /> Change
+                          <Undo2 /> {tx("common.change")}
                         </Button>
                       </li>
                     );
@@ -215,19 +218,19 @@ export function RoutePasteDialog({ countries, trips, initialTripId, onOpenChange
             )}
 
             {preview.duplicates.length > 0 && (
-              <Group icon={Copy} tone="var(--planned)" title={`Repeated: ${preview.duplicates.length}. The first mention counts.`}>
+              <Group icon={Copy} tone="var(--planned)" title={tx("countries.routePaste.repeated", { count: preview.duplicates.length })}>
                 <Names stops={preview.duplicates.map((d, i) => ({ key: `${d.stop.id}-${i}`, label: `${d.text} (${d.stop.name})` }))} />
               </Group>
             )}
 
             {preview.missing.length > 0 && (
-              <Group icon={AlertTriangle} tone="var(--muted)" title={`Not in your list: ${pluralize(preview.missing.length, "country", "countries")}. They stay, at the end, in their current order.`}>
+              <Group icon={AlertTriangle} tone="var(--muted)" title={`Not in your list: ${tr("units.countries", { count: preview.missing.length })}. They stay, at the end, in their current order.`}>
                 <Names stops={preview.missing.map((r) => ({ key: r.id, label: r.name }))} />
               </Group>
             )}
 
             <section className="rounded-xl border border-border bg-surface-2 p-3">
-              <h3 className="text-sm font-medium">{preview.unchanged ? "This is already your route order" : "New order"}</h3>
+              <h3 className="text-sm font-medium">{preview.unchanged ? tx("countries.routePaste.alreadyOrder") : tx("countries.routePaste.newOrder")}</h3>
               <ol className="mt-2 flex max-h-56 flex-col gap-0.5 overflow-y-auto text-[13px]" data-testid="new-order">
                 {preview.order.map((r, i) => (
                   <li key={r.id} className={cn("flex items-center gap-2 rounded-md py-0.5", !named.has(r.id) && "text-muted")}>

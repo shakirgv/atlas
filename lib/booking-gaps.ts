@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * What still has no booking on a trip: route legs nothing is booked for (home → first city, city → city,
  * last city → home) and nights no stay covers. Built from the same legs as the trip prep progress and
@@ -5,7 +6,6 @@
  */
 import { datesInRange, fmtRangeCompact, shiftIso } from "@/lib/dates";
 import { isStay, isTransport } from "@/lib/booking-model";
-import { pluralize } from "@/lib/plural";
 import type { BookingType } from "@/lib/types";
 import type { TripLeg } from "@/lib/trip-legs";
 
@@ -71,7 +71,7 @@ export function bookingGaps({
       kind: "leg",
       key: `leg-${l.key}`,
       title: `${l.from.name} → ${l.to.name}`,
-      detail: l.date ? "no booking" : "no date, no booking",
+      detail: l.date ? "no booking" : tr("bookings.gaps.noDate"),
       date: l.date,
       draft: {
         type,
@@ -100,7 +100,7 @@ export function bookingGaps({
         kind: "stay",
         key: `stay-${s.key}-${first}`,
         title: s.name,
-        detail: `${pluralize(run.length, "night")} not covered (${fmtRangeCompact(first, end)})`,
+        detail: `${tr("units.nights", { count: run.length })} not covered (${fmtRangeCompact(first, end)})`,
         date: first,
         end,
         nights: run.length,

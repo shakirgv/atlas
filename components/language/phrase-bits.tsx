@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { BadgeCheck, Bot, Maximize2, Mic, Pencil, Play, Square, Volume2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -11,11 +12,12 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 /** "AI · not verified", "Verified" or "Manual". Shown everywhere a phrase appears. */
 export function VerificationLabel({ phrase, className }: { phrase: Pick<Phrase, "source" | "verified">; className?: string }) {
+  const t = useTranslations();
   const label = sourceLabel(phrase);
   const tone = phrase.verified ? "bg-visited-soft text-ink" : phrase.source === "ai" ? "bg-planned-soft text-ink" : "bg-surface-2 text-muted";
   const Icon = phrase.verified ? BadgeCheck : phrase.source === "ai" ? Bot : Pencil;
   return (
-    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", tone, className)} title={phrase.verified ? "Checked by you" : phrase.source === "ai" ? "Written by AI. Check it with a native speaker or a trusted source, then mark it verified." : "Entered by you"}>
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", tone, className)} title={phrase.verified ? t("language.phraseBits.checkedByYou") : phrase.source === "ai" ? t("language.phraseBits.aiWarning") : t("language.phraseBits.enteredByYou")}>
       <Icon className="size-3" aria-hidden />
       {label}
     </span>
@@ -25,9 +27,10 @@ export function VerificationLabel({ phrase, className }: { phrase: Pick<Phrase, 
 export type Speaker = { available: boolean | null; speak: (text: string, rate?: number) => void; speaking: boolean };
 
 export function SpeakButton({ speaker, text, className, size = "icon-sm" }: { speaker: Speaker; text: string; className?: string; size?: "icon-sm" | "icon" }) {
+  const t = useTranslations();
   if (!speaker.available) return null;
   return (
-    <Button variant="ghost" size={size} className={className} aria-label="Speak" title="Speak" onClick={() => speaker.speak(text)}>
+    <Button variant="ghost" size={size} className={className} aria-label={t("language.phraseBits.speak")} title={t("language.phraseBits.speak")} onClick={() => speaker.speak(text)}>
       <Volume2 />
     </Button>
   );
@@ -35,6 +38,7 @@ export function SpeakButton({ speaker, text, className, size = "icon-sm" }: { sp
 
 /** Hold to record; plays back next to the TTS. Stays on this device. */
 export function RecordButton({ phraseId }: { phraseId: string }) {
+  const tx = useTranslations();
   const [rec, setRec] = useState<MediaRecorder | null>(null);
   const [has, setHas] = useState(false);
   const chunks = useRef<Blob[]>([]);
@@ -61,7 +65,7 @@ export function RecordButton({ phraseId }: { phraseId: string }) {
       r.start();
       setRec(r);
     } catch {
-      toast.error("Microphone not available. Allow it in the browser to record.");
+      toast.error(tx("language.phraseBits.micUnavailable"));
     }
   };
   const stop = () => {
@@ -77,8 +81,8 @@ export function RecordButton({ phraseId }: { phraseId: string }) {
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label={rec ? "Recording… release to stop" : "Hold to record yourself"}
-        title="Hold to record yourself (stays on this device)"
+        aria-label={rec ? tx("language.phraseBits.recording") : tx("language.phraseBits.holdToRecord")}
+        title={tx("language.phraseBits.holdToRecordLocal")}
         className={cn(rec && "text-danger")}
         onPointerDown={start}
         onPointerUp={stop}
@@ -89,7 +93,7 @@ export function RecordButton({ phraseId }: { phraseId: string }) {
         {rec ? <Square /> : <Mic />}
       </Button>
       {has && !rec && (
-        <Button variant="ghost" size="icon-sm" aria-label="Play my recording" title="Play my recording" onClick={play}>
+        <Button variant="ghost" size="icon-sm" aria-label={tx("language.phraseBits.playRecording")} title={tx("language.phraseBits.playRecording")} onClick={play}>
           <Play />
         </Button>
       )}
@@ -99,6 +103,7 @@ export function RecordButton({ phraseId }: { phraseId: string }) {
 
 /** Large-type card to show someone. */
 export function FullscreenPhrase({ phrase, speaker, showTranslit, onClose }: { phrase: Phrase | null; speaker: Speaker; showTranslit: boolean; onClose: () => void }) {
+  const t = useTranslations();
   return (
     <Dialog open={Boolean(phrase)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-3xl">
@@ -113,11 +118,11 @@ export function FullscreenPhrase({ phrase, speaker, showTranslit, onClose }: { p
             <div className="flex items-center gap-2">
               {speaker.available && (
                 <Button size="lg" onClick={() => speaker.speak(phrase.local_text)}>
-                  <Volume2 /> Speak
+                  <Volume2 /> {t("language.phraseBits.speak")}
                 </Button>
               )}
               <Button size="lg" variant="secondary" onClick={onClose}>
-                <X /> Close
+                <X /> {t("common.close")}
               </Button>
             </div>
             <VerificationLabel phrase={phrase} />
@@ -130,6 +135,7 @@ export function FullscreenPhrase({ phrase, speaker, showTranslit, onClose }: { p
 
 /** Compact phrase line for Essentials, SOS and city pages. */
 export function PhraseLine({ phrase, speaker, showTranslit, onFullscreen, extra }: { phrase: Phrase; speaker: Speaker; showTranslit: boolean; onFullscreen: (p: Phrase) => void; /** More buttons, such as edit and delete. */ extra?: React.ReactNode }) {
+  const t = useTranslations();
   return (
     <li className="flex items-start gap-2 py-2">
       <div className="min-w-0 flex-1">
@@ -141,7 +147,7 @@ export function PhraseLine({ phrase, speaker, showTranslit, onFullscreen, extra 
         <VerificationLabel phrase={phrase} className="mt-1" />
       </div>
       <SpeakButton speaker={speaker} text={phrase.local_text} />
-      <Button variant="ghost" size="icon-sm" aria-label="Show full-screen" title="Show full-screen" onClick={() => onFullscreen(phrase)}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("language.phraseBits.fullScreen")} title={t("language.phraseBits.fullScreen")} onClick={() => onFullscreen(phrase)}>
         <Maximize2 />
       </Button>
       {extra}

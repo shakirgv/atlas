@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/share/[token]">):
   const packing = await loadPackingShare(token);
   if (packing) return { title: { absolute: `${packing.view.title}: ${packing.view.subtitle.toLowerCase()} · ${APP_NAME}` }, robots: { index: false, follow: false } };
   const found = await loadPlanShare(token);
-  return { title: found ? { absolute: `${found.view.title} · ${APP_NAME}` } : "Not found", robots: { index: false, follow: false } };
+  return { title: found ? { absolute: `${found.view.title} · ${APP_NAME}` } : tr("errors.notFound"), robots: { index: false, follow: false } };
 }
 
 /** The public plan of one trip. Unknown, switched off and replaced tokens all get the same plain 404. */

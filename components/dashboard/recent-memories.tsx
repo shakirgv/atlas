@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowRight, Camera, PenLine, Plus } from "lucide-react";
 import type { MemoryVM } from "@/lib/data";
@@ -11,15 +12,16 @@ import { useWorkspace } from "@/components/shell/workspace";
 export type PhotoStrip = { tripId: string; date: string; photos: { id: string; thumbUrl: string | null; caption: string | null }[] };
 
 export function RecentMemories({ memories, strip }: { memories: MemoryVM[]; strip: PhotoStrip | null }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   return (
-    <section aria-label="Recent memories">
+    <section aria-label={t("dashboard.memories.title")}>
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-xl font-semibold">
-          <Camera className="size-5 text-accent" /> Recent memories
+          <Camera className="size-5 text-accent" /> {t("dashboard.memories.title")}
         </h2>
         <Link href="/memories" className="flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-medium text-accent">
-          See all <ArrowRight className="size-4" />
+          {t("common.seeAll")} <ArrowRight className="size-4" />
         </Link>
       </div>
       {memories.length ? (
@@ -33,19 +35,19 @@ export function RecentMemories({ memories, strip }: { memories: MemoryVM[]; stri
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {strip.photos.map((p) => (
               <li key={p.id} className="relative aspect-square overflow-hidden rounded-xl bg-surface-2">
-                {p.thumbUrl && <img src={p.thumbUrl} alt={p.caption ?? "Trip photo"} loading="lazy" className="absolute inset-0 size-full object-cover" />}
+                {p.thumbUrl && <img src={p.thumbUrl} alt={p.caption ?? t("dashboard.memories.tripPhoto")} loading="lazy" className="absolute inset-0 size-full object-cover" />}
               </li>
             ))}
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted">Your latest photos aren&apos;t part of a memory yet.</p>
             <Button size="sm" onClick={() => ws.openQuickAdd({ kind: "memory", draft: { tripId: strip.tripId, date: strip.date, photoIds: strip.photos.map((p) => p.id) } })}>
-              <PenLine /> Turn into a memory
+              <PenLine /> {t("dashboard.memories.turnInto")}
             </Button>
           </div>
         </div>
       ) : (
-        <EmptyState compact icon={Camera} title="No memories yet" description="Post a few lines and photos before, during and after the trip." action={<Button size="sm" onClick={() => ws.openQuickAdd("memory")}><Plus /> New memory</Button>} />
+        <EmptyState compact icon={Camera} title={t("dashboard.memories.emptyTitle")} description={t("dashboard.memories.emptyDescription")} action={<Button size="sm" onClick={() => ws.openQuickAdd("memory")}><Plus /> {t("common.newMemory")}</Button>} />
       )}
     </section>
   );

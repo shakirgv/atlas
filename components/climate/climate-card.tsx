@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { CloudOff, CloudSun, Droplets, Star, Wind, ChevronRight } from "lucide-react";
 import { CLIMATE_LABEL, climateKey, weatherFromCode, type ForecastDay, isBestMonth, MONTH_NAMES, monthsInStay, placeChartLabels, verdictForStay, verdictReason, type ChartLabelCandidate, type ClimateMonth } from "@/lib/climate";
@@ -32,6 +33,7 @@ function useWidth() {
 
 /** Twelve months as two small panels on a shared month axis: temperature range above, rain below. */
 export function ClimateChart({ months, planned }: { months: ClimateMonth[]; planned: number[] }) {
+  const t = useTranslations();
   const [active, setActive] = useState<number | null>(null);
   const lo = Math.floor(Math.min(...months.map((m) => m.tmin)) / 5) * 5;
   const hi = Math.ceil(Math.max(...months.map((m) => m.tmax)) / 5) * 5;
@@ -78,7 +80,7 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
 
   return (
     <div onMouseLeave={() => setActive(null)} className="relative">
-      <p className="text-xs text-muted">Temperature range, °C</p>
+      <p className="text-xs text-muted">{t("climate.tempRange")}</p>
       <div className="relative mt-5 h-36 pl-9">
         {ticks.map((tick) => (
           <div key={tick} className="absolute inset-x-0 flex items-center" style={{ bottom: `${pct(tick, lo, top)}%` }}>
@@ -111,10 +113,10 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
         </div>
       </div>
 
-      <p className="mb-1.5 mt-3 text-xs text-muted">Rain, mm per month</p>
+      <p className="mb-1.5 mt-3 text-xs text-muted">{t("climate.rainPerMonth")}</p>
       <div className="relative h-12 pl-9">
         <span className="num absolute left-0 top-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">{Math.round(maxRain)} mm</span>
-        <span className="num absolute bottom-0 left-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">0 mm</span>
+        <span className="num absolute bottom-0 left-0 w-9 pr-1.5 text-right text-[10px] leading-none text-muted">{t("climate.rainAxisZero")}</span>
         <span className="absolute inset-x-0 bottom-0 ml-9 h-px bg-border" />
         <div className="absolute inset-y-0 left-9 right-0 grid grid-cols-12">
           {months.map((m) =>
@@ -158,15 +160,16 @@ export function ClimateChart({ months, planned }: { months: ClimateMonth[]; plan
 
 /** City "Climate" card. Presentational: the data comes in, so every state can be previewed. */
 export function ClimateCard({ months, loading, arrive, depart, className, extra }: { months: ClimateMonth[] | null | undefined; loading?: boolean; arrive?: string | null; depart?: string | null; className?: string; /** Beside the title, e.g. a switch to the forecast. */ extra?: React.ReactNode }) {
+  const t = useTranslations();
   const planned = monthsInStay(arrive, depart);
   const verdict = months ? verdictForStay(months, arrive, depart) : null;
   const best = months?.filter(isBestMonth) ?? [];
   return (
-    <section className={cn("card p-5", className)} aria-label="Climate">
+    <section className={cn("card p-5", className)} aria-label={t("climate.title")}>
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-xl font-semibold">
-            <CloudSun className="size-5 text-accent" /> Climate
+            <CloudSun className="size-5 text-accent" /> {t("climate.title")}
           </h2>
           <p className="mt-0.5 text-xs text-muted">{CLIMATE_LABEL}</p>
         </div>
@@ -189,16 +192,16 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
           </div>
           <details className="group mt-3 text-xs">
             <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden /> See the numbers
+              <ChevronRight className="size-3.5 transition-transform group-open:rotate-90" aria-hidden /> {t("climate.seeNumbers")}
             </summary>
             <table className="num mt-2 w-full text-right">
               <thead className="text-muted">
                 <tr>
-                  <th scope="col" className="py-0.5 text-left font-medium">Month</th>
-                  <th scope="col" className="font-medium">Low °C</th>
-                  <th scope="col" className="font-medium">High °C</th>
-                  <th scope="col" className="font-medium">Rain mm</th>
-                  <th scope="col" className="font-medium">Wet days</th>
+                  <th scope="col" className="py-0.5 text-left font-medium">{t("common.month")}</th>
+                  <th scope="col" className="font-medium">{t("climate.low")}</th>
+                  <th scope="col" className="font-medium">{t("climate.high")}</th>
+                  <th scope="col" className="font-medium">{t("climate.rain")}</th>
+                  <th scope="col" className="font-medium">{t("climate.wetDays")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -219,7 +222,7 @@ export function ClimateCard({ months, loading, arrive, depart, className, extra 
         <Skeleton className="h-52 w-full" />
       ) : (
         <p className="flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-6 text-sm text-muted">
-          <CloudOff className="size-4 shrink-0" /> Weather unavailable. It will try again next time.
+          <CloudOff className="size-4 shrink-0" /> {t("climate.retryLater")}
         </p>
       )}
     </section>
@@ -265,23 +268,24 @@ export function ForecastList({ days, reachesTo }: { days: ForecastDay[]; reaches
  * stay (Open-Meteo, cached for three hours); "Typical climate" switches back to the monthly chart.
  */
 export function CityClimateCard({ lat, lng, arrive, depart, className }: { lat: number; lng: number; arrive?: string | null; depart?: string | null; className?: string }) {
+  const t = useTranslations();
   const today = todayIso();
   const live = forecastOn(arrive, depart, today);
   const [mode, setMode] = useState<"forecast" | "typical">("forecast");
   const showForecast = live && mode === "forecast";
   const { data, loading } = useClimate([{ lat, lng }]);
   const forecast = useForecast(lat, lng, showForecast);
-  const switcher = <Segmented size="sm" value={mode} onChange={setMode} options={[{ value: "forecast", label: "Forecast" }, { value: "typical", label: "Typical climate" }]} />;
+  const switcher = <Segmented size="sm" value={mode} onChange={setMode} options={[{ value: "forecast", label: t("climate.forecast") }, { value: "typical", label: t("climate.typicalClimate") }]} />;
   if (!showForecast) return <ClimateCard months={data[climateKey(lat, lng)]} loading={loading} arrive={arrive} depart={depart} className={className} extra={live ? switcher : undefined} />;
 
   const inStay = forecast.days ? forecastForStay(forecast.days, arrive, depart) : [];
   const last = forecast.days?.at(-1)?.date ?? null;
   const reaches = last && (depart ?? arrive) && last < (depart ?? arrive!) ? last : null;
   return (
-    <section className={cn("card p-5", className)} aria-label="Forecast">
+    <section className={cn("card p-5", className)} aria-label={t("climate.forecast")}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-xl font-semibold">
-          <CloudSun className="size-5 text-accent" /> Forecast
+          <CloudSun className="size-5 text-accent" /> {t("climate.forecast")}
         </h2>
         {switcher}
       </div>

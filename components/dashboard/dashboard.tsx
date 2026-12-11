@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { ExpiryNotifier } from "@/components/documents/expiry-notifier";
 import type { ExpiryWatch } from "@/lib/expiry-notices";
 import { CheckInNotifier, type CheckInWatch } from "@/components/bookings/check-in-notifier";
@@ -49,7 +51,7 @@ const NONE: never[] = [];
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return h < 5 ? tr("dashboard.greetingNight") : h < 12 ? tr("dashboard.greetingMorning") : h < 18 ? tr("dashboard.greetingAfternoon") : tr("dashboard.greetingEvening");
 }
 
 export function Dashboard({
@@ -130,6 +132,7 @@ export function Dashboard({
   languages: DashboardLanguage[];
   today: string;
 }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const quiet = useQuietHours(notify?.quiet, notify?.zone ?? null);
   const first = displayName.split(" ")[0];
@@ -148,15 +151,15 @@ export function Dashboard({
         </div>
         <EmptyState
           icon={Earth}
-          title="Let's plan your first trip"
-          description="Create a trip, add countries in bulk, pin cities, generate days — Atlas guides you step by step."
+          title={t("dashboard.empty.title")}
+          description={t("dashboard.empty.description")}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={() => ws.openQuickAdd("trip")}>
-                <Plus /> Create a trip
+                <Plus /> {t("dashboard.empty.action")}
               </Button>
               <Button variant="secondary" asChild>
-                <Link href="/settings/data#sample">Load sample data</Link>
+                <Link href="/settings/data#sample">{t("dashboard.empty.loadSample")}</Link>
               </Button>
             </div>
           }
@@ -184,13 +187,13 @@ export function Dashboard({
             {!recap.prominent && (
               <Button variant="ghost" size="sm" asChild className="h-9">
                 <Link href={`/recap/${recap.year}`}>
-                  <Sparkles className="!size-3.5 text-accent" /> {recap.year} recap
+                  <Sparkles className="!size-3.5 text-accent" /> {t("dashboard.recapCard.recapLink", { year: recap.year })}
                 </Link>
               </Button>
             )}
             <Button variant="ghost" size="sm" asChild className="h-9">
               <Link href={`/stats?year=${recap.year}`}>
-                <BarChart3 className="!size-3.5 text-accent" /> {recap.year} stats
+                <BarChart3 className="!size-3.5 text-accent" /> {t("dashboard.recapCard.statsLink", { year: recap.year })}
               </Link>
             </Button>
           </div>
@@ -214,8 +217,8 @@ export function Dashboard({
             <Sparkles className="size-6" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-2xl font-semibold leading-tight">Your {recap.year} recap is ready</span>
-            <span className="block text-sm opacity-80">{recap.kind === "planning" ? "The trips you planned, your routes and the countdown." : "Countries, kilometres, photos and your favourite moments."}</span>
+            <span className="block font-display text-2xl font-semibold leading-tight">{t("dashboard.recapCard.title", { year: recap.year })}</span>
+            <span className="block text-sm opacity-80">{recap.kind === "planning" ? t("dashboard.recapCard.descriptionPlanning") : t("dashboard.recapCard.description")}</span>
           </span>
           <ArrowRight className="size-5 shrink-0" />
         </Link>
@@ -232,18 +235,18 @@ export function Dashboard({
         </StaggerItem>
 
         <StaggerItem className="md:col-span-2 lg:col-span-8">
-          <section className="card relative h-full min-h-[300px] overflow-hidden" aria-label="World map">
+          <section className="card relative h-full min-h-[300px] overflow-hidden" aria-label={t("dashboard.map.title")}>
             <div className="absolute left-5 top-4 z-10">
               <h2 className="flex items-center gap-2 text-xl font-semibold">
-                <Earth className="size-5 text-accent" /> Your world
+                <Earth className="size-5 text-accent" /> {t("dashboard.map.eyebrow")}
               </h2>
             </div>
             <Link href="/map" className="absolute right-4 top-4 z-10 flex items-center gap-1 rounded-full bg-surface/85 px-3 py-1.5 text-sm font-medium text-accent backdrop-blur">
-              Open map <ArrowRight className="size-4" />
+              {t("dashboard.map.openMap")} <ArrowRight className="size-4" />
             </Link>
-            <Link href="/map" aria-label="Open world map" className="relative block h-full min-h-[300px] bg-ocean">
+            <Link href="/map" aria-label={t("dashboard.map.openWorldMap")} className="relative block h-full min-h-[300px] bg-ocean">
               <StaticMap
-                label="World map of your countries"
+                label={t("map.worldLabel")}
                 states={map.states}
                 layers={{ dream: false }}
                 routes={map.routes}

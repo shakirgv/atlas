@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { hour12, intlTag } from "@/lib/format";
 import { TZDate, tzOffset } from "@date-fns/tz";
 
@@ -55,7 +56,7 @@ export function formatLocalDay(tz: string | null | undefined, date: Date = new D
 
 /** Short human offset difference: +5h, −3h 30m, same time. */
 export function formatHourDiff(hours: number) {
-  if (Math.abs(hours) < 0.01) return "same time";
+  if (Math.abs(hours) < 0.01) return tr("jetlag.card.sameTime");
   const sign = hours > 0 ? "+" : "−";
   const abs = Math.abs(hours);
   const h = Math.floor(abs);

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Printer, ShoppingCart } from "lucide-react";
 import { extrasOf, itemState, orderCategories } from "@/lib/packing";
@@ -10,6 +11,7 @@ import { usePacking } from "./store";
 
 /** Everything marked "To buy", by category. Ticking one means bought: it moves to Ready. */
 export function ShoppingList() {
+  const t = useTranslations();
   const { data, items, setState } = usePacking();
   const list = items.filter((i) => itemState(i) === "to_buy");
   const groups = orderCategories(data.trip.prefs, list.map((i) => i.category))
@@ -21,7 +23,7 @@ export function ShoppingList() {
         <p className="flex-1 text-sm text-muted">Tick what you&rsquo;ve bought: it moves to Ready on the packing list.</p>
         <Button variant="secondary" size="sm" asChild>
           <Link href={`/packing/print?trip=${data.trip.id}&list=shopping`}>
-            <Printer /> Print shopping list
+            <Printer /> {t("packing.shopping.print")}
           </Link>
         </Button>
         <ShareListButton shopping />

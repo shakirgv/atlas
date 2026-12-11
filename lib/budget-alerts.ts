@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Heads-up items about a trip's money: caps passed once planned costs count, category limits passed, and,
  * from two weeks before departure, cash the wallets don't cover. Pure: server, browser and tests.
@@ -21,14 +22,14 @@ export function budgetAlerts({ scopes, limits, cash, daysToDeparture, tripOver, 
       level: "warning",
       kind: "budget",
       title: `${s.flag ? `${s.flag} ` : ""}${s.name}: ${money(s.over)} over the cap`,
-      detail: `${money(s.spent)} spent · ${money(s.planned)} planned / ${money(s.cap)}`,
+      detail: tr("budget.capsCard.capLine", { spent: money(s.spent), planned: money(s.planned), cap: money(s.cap) }),
       href: "/budget",
-      action: "Budget",
+      action: tr("budget.timeline.budgetLine"),
     });
   }
   for (const l of limits) {
     if (l.over <= 0) continue;
-    out.push({ id: `limit-${l.category}`, level: "warning", kind: "budget", title: `${EXPENSE_CATEGORY_META[l.category].label}: ${money(l.over)} over the limit`, detail: `${money(l.committed)} committed of ${money(l.limit)}`, href: "/budget", action: "Budget" });
+    out.push({ id: `limit-${l.category}`, level: "warning", kind: "budget", title: tr("budget.kpi.limitOverChip", { category: EXPENSE_CATEGORY_META[l.category].label, amount: money(l.over) }), detail: `${money(l.committed)} committed of ${money(l.limit)}`, href: "/budget", action: tr("budget.timeline.budgetLine") });
   }
   if (cash && cash.shortBase > 0 && daysToDeparture !== null && daysToDeparture <= CASH_ALERT_DAYS) {
     const short = cash.rows.filter((r) => r.short > 0);
@@ -36,10 +37,10 @@ export function budgetAlerts({ scopes, limits, cash, daysToDeparture, tripOver, 
       id: "cash-short",
       level: daysToDeparture <= 3 ? "danger" : "warning",
       kind: "budget",
-      title: `Cash: ${short.map((r) => formatMoney(r.short, r.currency)).join(" + ")} short`,
-      detail: cash.bring.length ? `Bring ≈ ${cash.bring.map((b) => formatMoney(b.amount, b.currency)).join(" or ")} to exchange.` : `≈ ${money(cash.shortBase)} more cash needed.`,
+      title: tr("budget.alerts.cashShort", { amounts: short.map((r) => formatMoney(r.short, r.currency)).join(" + ") }),
+      detail: cash.bring.length ? tr("budget.alerts.cashBring", { amounts: cash.bring.map((b) => formatMoney(b.amount, b.currency)).join(" or ") }) : tr("budget.alerts.cashMore", { amount: money(cash.shortBase) }),
       href: "/budget?tab=cash",
-      action: "Cash",
+      action: tr("budget.cash"),
     });
   }
   return out;

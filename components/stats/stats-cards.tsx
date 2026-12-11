@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -7,7 +9,8 @@ import { countryFlag, countryName } from "@/lib/countries";
 import { formatMoney } from "@/lib/money";
 import type { ContinentRow, DistanceStats, ExtremePoint, RecordSet, SpendingStats } from "@/lib/stats";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/types";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { useReducedMotion } from "@/hooks/use-media-query";
 import { CategoryDonut } from "@/components/charts/charts";
 import { Progress, Segmented } from "@/components/ui/misc";
@@ -30,28 +33,29 @@ function CardTitle({ icon: Icon, children, right }: { icon: React.ComponentType<
 
 type Tab = "completed" | "planned";
 const TABS = [
-  { value: "completed" as const, label: "Completed" },
-  { value: "planned" as const, label: "Planned" },
+  { value: "completed" as const, get label() { return tr("stats.completed"); } },
+  { value: "planned" as const, get label() { return tr("stats.planned"); } },
 ];
 
 export function RecordsCard({ records }: { records: { completed: RecordSet; planned: RecordSet } }) {
+  const t = useTranslations();
   const [tab, setTab] = useState<Tab>("completed");
   const r = records[tab];
   const planned = tab === "planned";
   const empty = !r.longestTrip && !r.mostVisited && !r.longestStay;
   return (
-    <section className="card p-5" aria-label="Records">
+    <section className="card p-5" aria-label={t("stats.records")}>
       <CardTitle icon={Trophy} right={<Segmented size="sm" value={tab} onChange={setTab} options={TABS} />}>
-        Records
+        {t("stats.records")}
       </CardTitle>
       {empty ? (
-        <p className="text-sm text-muted">{planned ? "No planned trips with dates yet." : "Your first record will appear after your first trip."}</p>
+        <p className="text-sm text-muted">{planned ? t("stats.noPlannedDated") : t("stats.firstRecord")}</p>
       ) : (
         <dl className="flex flex-col gap-4">
-          {planned && <p className="-mt-1 text-xs font-medium uppercase tracking-wide text-planned">Planned, not yet travelled</p>}
-          <Row label="Longest trip" value={r.longestTrip ? `${r.longestTrip.title} · ${pluralize(r.longestTrip.days, "day")}` : "—"} />
-          <Row label="Most visited country" value={r.mostVisited ? `${countryFlag(r.mostVisited.code)} ${countryName(r.mostVisited.code)} · ${pluralize(r.mostVisited.trips, "trip")}` : "—"} />
-          <Row label="Longest stay" value={r.longestStay ? `${countryFlag(r.longestStay.code)} ${countryName(r.longestStay.code)} · ${pluralize(r.longestStay.days, "day")}` : "—"} />
+          {planned && <p className="-mt-1 text-xs font-medium uppercase tracking-wide text-planned">{t("stats.plannedNotTravelled")}</p>}
+          <Row label={t("stats.longestTrip")} value={r.longestTrip ? `${r.longestTrip.title} · ${tr("units.days", { count: r.longestTrip.days })}` : "—"} />
+          <Row label={t("stats.mostVisitedCountry")} value={r.mostVisited ? `${countryFlag(r.mostVisited.code)} ${countryName(r.mostVisited.code)} · ${tr("units.trips", { count: r.mostVisited.trips })}` : "—"} />
+          <Row label={t("stats.longestStay")} value={r.longestStay ? `${countryFlag(r.longestStay.code)} ${countryName(r.longestStay.code)} · ${tr("units.days", { count: r.longestStay.days })}` : "—"} />
         </dl>
       )}
     </section>
@@ -68,6 +72,7 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function ContinentsCard({ rows }: { rows: ContinentRow[] }) {
+  const t = useTranslations();
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const reduce = useReducedMotion();
   const toggle = (name: string) =>
@@ -78,8 +83,8 @@ export function ContinentsCard({ rows }: { rows: ContinentRow[] }) {
       return next;
     });
   return (
-    <section className="card p-5" aria-label="By continent">
-      <CardTitle icon={Globe2}>By continent</CardTitle>
+    <section className="card p-5" aria-label={t("stats.byContinent")}>
+      <CardTitle icon={Globe2}>{t("stats.byContinent")}</CardTitle>
       <ul className="flex flex-col gap-1">
         {rows.map((c) => {
           const isOpen = open.has(c.name);
@@ -95,7 +100,7 @@ export function ContinentsCard({ rows }: { rows: ContinentRow[] }) {
                     {c.name}
                   </span>
                   <span className="num text-muted">
-                    {c.total ? `${c.visited.length} / ${c.total}` : c.territoriesVisited.length ? "Visited" : "No countries"}
+                    {c.total ? `${c.visited.length} / ${c.total}` : c.territoriesVisited.length ? t("collections.statuses.visited") : t("stats.noCountries")}
                     {c.territoriesVisited.length > 0 && c.total > 0 && ` · +${c.territoriesVisited.length}`}
                   </span>
                 </span>
@@ -114,7 +119,7 @@ export function ContinentsCard({ rows }: { rows: ContinentRow[] }) {
                           </li>
                         );
                       })}
-                      {!c.visited.length && !c.planned.length && !c.territoriesVisited.length && <li className="text-xs text-muted">Nothing here yet.</li>}
+                      {!c.visited.length && !c.planned.length && !c.territoriesVisited.length && <li className="text-xs text-muted">{t("common.nothingHereYet")}</li>}
                     </ul>
                   </motion.div>
                 )}
@@ -128,18 +133,19 @@ export function ContinentsCard({ rows }: { rows: ContinentRow[] }) {
 }
 
 export function DistanceCard({ distance }: { distance: { completed: DistanceStats; planned: DistanceStats } }) {
+  const t = useTranslations();
   const d = distance.completed;
   const p = distance.planned;
   const rows: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; planned: string | null }[] = [
-    { icon: Route, label: "Total distance", value: fmtDistance(d.km, { digits: 0 }), planned: p.km ? `+${fmtDistance(p.km, { digits: 0 })}` : null },
-    { icon: Globe2, label: "Around the Earth", value: `${nf(d.earthLaps, 2)}×`, planned: p.km ? `+${nf(p.earthLaps, 2)}×` : null },
-    { icon: Plane, label: "Flights", value: nf(d.flights), planned: p.flights ? `+${p.flights}` : null },
-    { icon: Clock, label: "Hours in the air", value: `${nf(d.airHours, 1)} h`, planned: p.flights ? `+${nf(p.airHours, 1)} h` : null },
-    { icon: Clock, label: "Time zones crossed", value: nf(d.timeZones), planned: p.timeZones ? `+${p.timeZones}` : null },
+    { icon: Route, label: t("stats.totalDistance"), value: fmtDistance(d.km, { digits: 0 }), planned: p.km ? `+${fmtDistance(p.km, { digits: 0 })}` : null },
+    { icon: Globe2, label: t("stats.aroundEarth"), value: `${nf(d.earthLaps, 2)}×`, planned: p.km ? `+${nf(p.earthLaps, 2)}×` : null },
+    { icon: Plane, label: t("stats.flights"), value: nf(d.flights), planned: p.flights ? `+${p.flights}` : null },
+    { icon: Clock, label: t("stats.hoursInAir"), value: `${nf(d.airHours, 1)} h`, planned: p.flights ? `+${nf(p.airHours, 1)} h` : null },
+    { icon: Clock, label: t("stats.timeZonesCrossed"), value: nf(d.timeZones), planned: p.timeZones ? `+${p.timeZones}` : null },
   ];
   return (
-    <section className="card p-5" aria-label="Distance">
-      <CardTitle icon={Route}>Distance</CardTitle>
+    <section className="card p-5" aria-label={t("stats.distance")}>
+      <CardTitle icon={Route}>{t("stats.distance")}</CardTitle>
       <dl className="flex flex-col divide-y divide-border">
         {rows.map((r) => (
           <div key={r.label} className="flex items-baseline justify-between gap-3 py-2.5 first:pt-0">
@@ -148,7 +154,7 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
             </dt>
             <dd className="num text-right">
               <span className="font-display text-lg font-semibold">{r.value}</span>
-              {r.planned && <span className="ml-2 text-xs text-muted">{r.planned} planned</span>}
+              {r.planned && <span className="ml-2 text-xs text-muted">{t("stats.plannedCount", { count: r.planned })}</span>}
             </dd>
           </div>
         ))}
@@ -158,7 +164,7 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
           <>
             Great-circle legs from home through every city and back. Flights and hours in the air come from your{" "}
             <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
-              flight log
+              {t("stats.flightLogLink")}
             </Link>
             .
           </>
@@ -166,7 +172,7 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
           <>
             Great-circle legs from home through every city and back. Air time: distance ÷ 800 km/h + 30 min a flight. Booked or logged flights replace this estimate in the{" "}
             <Link href="/bookings?tab=flights" className="font-medium text-accent hover:underline">
-              Flights tab
+              {t("stats.flightsTabLink")}
             </Link>
             .
           </>
@@ -179,17 +185,18 @@ export function DistanceCard({ distance }: { distance: { completed: DistanceStat
 const EXTREME_ICON: Record<ExtremePoint["kind"], React.ComponentType<{ className?: string }>> = { north: ArrowUpToLine, south: ArrowDownToLine, farthest: Route, highest: Mountain };
 
 export function ExtremesCard({ extremes }: { extremes: { completed: ExtremePoint[]; planned: ExtremePoint[] } }) {
+  const t = useTranslations();
   const [tab, setTab] = useState<Tab>("completed");
   const list = extremes[tab];
   return (
-    <section className="card p-5" aria-label="Extreme points">
+    <section className="card p-5" aria-label={t("stats.extremePoints")}>
       <CardTitle icon={ArrowUpToLine} right={<Segmented size="sm" value={tab} onChange={setTab} options={TABS} />}>
-        Extreme points
+        {t("stats.extremePoints")}
       </CardTitle>
       {list.length ? (
         <div className="grid gap-4 sm:grid-cols-[1.3fr_1fr]">
           <StaticMap
-            label="Map of extreme points"
+            label={t("stats.extremeMap")}
             dots={list.map((e, i) => ({ lat: e.lat, lng: e.lng, text: String(i + 1), color: tab === "planned" ? "var(--planned)" : "var(--accent)" }))}
             className="aspect-[2/1] w-full self-start rounded-xl"
           />
@@ -215,7 +222,7 @@ export function ExtremesCard({ extremes }: { extremes: { completed: ExtremePoint
           </ol>
         </div>
       ) : (
-        <p className="text-sm text-muted">{tab === "planned" ? "No planned cities with a location yet." : "Your extremes will appear once a trip with mapped cities is over."}</p>
+        <p className="text-sm text-muted">{tab === "planned" ? t("stats.noPlannedCities") : t("stats.extremesLater")}</p>
       )}
     </section>
   );
@@ -224,6 +231,7 @@ export function ExtremesCard({ extremes }: { extremes: { completed: ExtremePoint
 type SpendTab = "category" | "country" | "trip";
 
 export function SpendingCard({ spending, currency }: { spending: SpendingStats; currency: string }) {
+  const t = useTranslations();
   const [tab, setTab] = useState<SpendTab>("category");
   const money = (n: number) => formatMoney(n, currency);
   const categories = spending.byCategory
@@ -234,10 +242,10 @@ export function SpendingCard({ spending, currency }: { spending: SpendingStats; 
       else acc.push({ ...c });
       return acc;
     }, []);
-  const rows = tab === "country" ? spending.byCountry.map((r) => ({ ...r, label: r.key ? `${countryFlag(r.key)} ${countryName(r.key)}` : "No country" })) : spending.byTrip;
+  const rows = tab === "country" ? spending.byCountry.map((r) => ({ ...r, label: r.key ? `${countryFlag(r.key)} ${countryName(r.key)}` : t("stats.noCountry") })) : spending.byTrip;
   const max = Math.max(1, ...rows.map((r) => r.amount));
   return (
-    <section className="card p-5" aria-label="Spending">
+    <section className="card p-5" aria-label={t("stats.spending")}>
       <CardTitle
         icon={Wallet}
         right={
@@ -246,21 +254,21 @@ export function SpendingCard({ spending, currency }: { spending: SpendingStats; 
             value={tab}
             onChange={setTab}
             options={[
-              { value: "category", label: "Category" },
-              { value: "country", label: "Country" },
-              { value: "trip", label: "Trip" },
+              { value: "category", label: t("common.category") },
+              { value: "country", label: t("collections.filters.country") },
+              { value: "trip", label: t("collections.itemDialog.trip") },
             ]}
           />
         }
       >
-        Spending
+        {t("stats.spending")}
       </CardTitle>
       <p className="mb-3 text-sm text-muted">
         <span className="num font-display text-2xl font-semibold text-ink">{money(spending.total)}</span> spent · {money(spending.perDay)} a day
         {spending.planned > 0 && <span className="ml-1">· {money(spending.planned)} planned</span>}
       </p>
       {!spending.total ? (
-        <p className="text-sm text-muted">Spending appears here once a trip with expenses is over.</p>
+        <p className="text-sm text-muted">{t("stats.spendingLater")}</p>
       ) : tab === "category" ? (
         <CategoryDonut data={categories} currency={currency} height={240} />
       ) : (

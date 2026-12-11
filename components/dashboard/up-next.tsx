@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { CalendarClock, MapPin } from "lucide-react";
 import { fmtDate, todayIso } from "@/lib/dates";
@@ -29,8 +30,9 @@ function Entry({ e }: { e: TimelineEntry }) {
 }
 
 export function UpNext({ days }: { days: UpDay[] }) {
+  const t = useTranslations();
   return (
-    <Panel title="Up next" icon={CalendarClock} action={<Link href="/itinerary" className="text-sm font-medium text-accent">Itinerary</Link>} className="h-full">
+    <Panel title={t("dashboard.upNext.title")} icon={CalendarClock} action={<Link href="/itinerary" className="text-sm font-medium text-accent">{t("common.itinerary")}</Link>} className="h-full">
       {days.length ? (
         <ol className="relative flex flex-col gap-4 before:absolute before:bottom-2 before:left-[19px] before:top-2 before:w-px before:bg-border">
           {days.map((d) => (
@@ -42,14 +44,14 @@ export function UpNext({ days }: { days: UpDay[] }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">
                   {d.flags} {d.title}
-                  {d.date === todayIso() && <span className="ml-2 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">Today</span>}
+                  {d.date === todayIso() && <span className="ml-2 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">{t("common.today")}</span>}
                 </p>
                 <ul className="mt-1 flex flex-col gap-0.5">
                   {d.entries.slice(0, MAX_PER_DAY).map((e) => (
                     <Entry key={e.key} e={e} />
                   ))}
                   {d.entries.length > MAX_PER_DAY && <li className="text-xs text-muted">+{d.entries.length - MAX_PER_DAY} more</li>}
-                  {!d.entries.length && <li className="text-xs text-muted">Nothing planned yet</li>}
+                  {!d.entries.length && <li className="text-xs text-muted">{t("dashboard.upNext.nothing")}</li>}
                 </ul>
               </div>
             </li>
@@ -59,7 +61,7 @@ export function UpNext({ days }: { days: UpDay[] }) {
         <p className="text-sm text-muted">
           No upcoming days.{" "}
           <Link href="/itinerary" className="font-medium text-accent">
-            Generate days
+            {t("itinerary.generate.button")}
           </Link>{" "}
           from your country dates.
         </p>

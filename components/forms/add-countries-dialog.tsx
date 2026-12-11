@@ -1,10 +1,11 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
-import { pluralize } from "@/lib/plural";
 import { Check, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { addCountries } from "@/actions/countries";
-import { COUNTRIES, getCountry, searchCountries } from "@/lib/countries";
+import { COUNTRIES, countryName, getCountry, searchCountries } from "@/lib/countries";
 import { cn } from "@/lib/utils";
 import { useAutoCover } from "@/hooks/use-auto-cover";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ export function AddCountriesDialog({
   tripId?: string | null;
   preselect?: string[];
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const fallbackTrip = useDefaultTripId();
   const [tripId, setTripId] = useState<string | null>(initialTripId ?? fallbackTrip);
@@ -51,7 +53,7 @@ export function AddCountriesDialog({
   // "Select all" acts on what is visible right now: everything, one continent, or the search results.
   const selectable = list.filter((c) => !existing.has(c.cca2));
   const allVisibleSelected = selectable.length > 0 && selectable.every((c) => selected.includes(c.cca2));
-  const scopeLabel = query.trim() ? "results" : region === "All" ? "countries" : `in ${region}`;
+  const scopeLabel = region;
   const toggleAllVisible = () => {
     const codes = selectable.map((c) => c.cca2);
     if (allVisibleSelected) setSelected((s) => s.filter((c) => !codes.includes(c)));
@@ -61,10 +63,10 @@ export function AddCountriesDialog({
 
   const submit = () =>
     start(async () => {
-      if (!activeTrip) return void toast.error("Create a trip first");
+      if (!activeTrip) return void toast.error(tx("countries.addDialog.createTripFirst"));
       const res = await addCountries(activeTrip, selected);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${pluralize(res.data.ids.length, "country")} to your route`);
+      toast.success(tx("countries.addDialog.addedToRoute", { count: res.data.ids.length }));
       autoCover("country", res.data.ids);
       setSelected([]);
       setQuery("");
@@ -75,23 +77,23 @@ export function AddCountriesDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add countries"
-      description="Tick as many as you like. They join the route in the order you pick them."
+      title={tx("common.addCountries")}
+      description={tx("countries.addDialog.description")}
       className="max-w-xl"
       bodyClassName="flex flex-col gap-3 pt-1"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <SubmitButton pending={pending} disabled={!selected.length || !activeTrip} onClick={submit} type="button">
-            {selected.length ? `Add ${pluralize(selected.length, "country")}` : "Add countries"}
+            {selected.length ? tx("countries.closing.addNamed", { name: tr("units.countries", { count: selected.length }) }) : tx("common.addCountries")}
           </SubmitButton>
         </>
       }
     >
       {ws.trips.length > 1 && (
-        <NativeSelect value={activeTrip ?? ""} onChange={(e) => setTripId(e.target.value)} aria-label="Trip" className="shrink-0">
+        <NativeSelect value={activeTrip ?? ""} onChange={(e) => setTripId(e.target.value)} aria-label={tx("common.trip")} className="shrink-0">
           {ws.trips.map((t) => (
             <option key={t.id} value={t.id}>
               {t.title}
@@ -101,9 +103,9 @@ export function AddCountriesDialog({
       )}
       <div className="relative shrink-0">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search countries or capitals…" className="pl-9" aria-label="Search countries" />
+        <Input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("countries.addDialog.searchPlaceholder")} className="pl-9" aria-label={tx("common.searchCountries")} />
       </div>
-      <div className="scrollbar-none -mx-1 flex shrink-0 gap-1.5 overflow-x-auto px-1 py-0.5" role="group" aria-label="Continent">
+      <div className="scrollbar-none -mx-1 flex shrink-0 gap-1.5 overflow-x-auto px-1 py-0.5" role="group" aria-label={tx("common.continent")}>
         {REGIONS.map((r) => (
           <button
             key={r}
@@ -123,18 +125,22 @@ export function AddCountriesDialog({
         <span className="text-muted">
           {selected.length ? (
             <>
-              <span className="num font-medium text-ink">{selected.length}</span> selected ·{" "}
+              <span className="num">{tx("countries.addDialog.selectedCount", { count: selected.length })}</span>{" "}
               <button type="button" onClick={() => setSelected([])} className="font-medium text-accent">
-                Clear
+                {tx("common.clear")}
               </button>
             </>
           ) : (
-            <span className="num">{selectable.length} available</span>
+            <span className="num">{tx("countries.addDialog.available", { count: selectable.length })}</span>
           )}
         </span>
         <Button size="sm" variant="secondary" onClick={toggleAllVisible} disabled={!selectable.length}>
           {allVisibleSelected ? <X /> : <Check />}
-          {allVisibleSelected ? `Unselect ${scopeLabel}` : `Select all ${scopeLabel}`}
+          {query.trim()
+            ? tx(allVisibleSelected ? "countries.addDialog.unselectResults" : "countries.addDialog.selectAllResults")
+            : region === "All"
+              ? tx(allVisibleSelected ? "countries.addDialog.unselectCountries" : "countries.addDialog.selectAllCountries")
+              : tx(allVisibleSelected ? "countries.addDialog.unselectIn" : "countries.addDialog.selectAllIn", { region: scopeLabel })}
           <span className="num text-muted">{selectable.length}</span>
         </Button>
       </div>
@@ -148,10 +154,10 @@ export function AddCountriesDialog({
                 type="button"
                 onClick={() => toggle(code)}
                 className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-surface pl-1.5 pr-2 text-xs font-medium"
-                aria-label={`Remove ${c.name}`}
+                aria-label={tx("common.removeNamed", { name: countryName(code) })}
               >
                 <span className="num grid size-4 place-items-center rounded-full bg-accent text-[10px] text-white">{i + 1}</span>
-                {c.flag} {c.name}
+                {c.flag} {countryName(code)}
                 <X className="size-3 text-muted" />
               </button>
             );
@@ -159,7 +165,7 @@ export function AddCountriesDialog({
           {selected.length > SHOWN && <span className="inline-flex h-7 items-center px-2 text-xs font-medium text-muted">+{selected.length - SHOWN} more</span>}
         </div>
       )}
-      <ul className="-mx-1 flex min-h-40 flex-col overflow-y-auto max-md:max-h-[40vh] md:max-h-[340px]" role="listbox" aria-multiselectable aria-label="Countries">
+      <ul className="-mx-1 flex min-h-40 flex-col overflow-y-auto max-md:max-h-[40vh] md:max-h-[340px]" role="listbox" aria-multiselectable aria-label={tx("common.countries")}>
         {list.map((c) => {
           const already = existing.has(c.cca2);
           const checked = selected.includes(c.cca2);
@@ -185,7 +191,7 @@ export function AddCountriesDialog({
                   </span>
                 </span>
                 {already ? (
-                  <span className="text-xs text-muted">In trip</span>
+                  <span className="text-xs text-muted">{tx("countries.addDialog.inTrip")}</span>
                 ) : (
                   <span
                     className={cn(
@@ -200,7 +206,7 @@ export function AddCountriesDialog({
             </li>
           );
         })}
-        {!list.length && <li className="py-10 text-center text-sm text-muted">No countries match “{query}”.</li>}
+        {!list.length && <li className="py-10 text-center text-sm text-muted">{tx("countries.addDialog.noMatch", { query })}</li>}
       </ul>
     </ResponsiveDialog>
   );

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -20,14 +22,14 @@ export type AddPrefill = { mode?: AddMode; url?: string | null; text?: string | 
 
 /** Runs extraction after a save, and says what happened. Shared by the dialog and "Find places again". */
 export async function runExtractionToast(id: string, router: ReturnType<typeof useRouter>) {
-  const t = toast.loading("Reading places…");
+  const t = toast.loading(tr("inspiration.readingPlaces"));
   const res = await extractInspiration(id);
   toast.dismiss(t);
   router.refresh();
   if (!res.ok) return toast.error(res.error);
   const o = res.data;
-  if (o.state === "done") toast.success(o.count ? `${o.count === 1 ? "1 place" : `${o.count} places`} to review. Nothing is added until you click.` : (o.note ?? "No new places found."));
-  else toast.message(o.note ?? "Saved without AI. Add places by hand.");
+  if (o.state === "done") toast.success(o.count ? `${o.count === 1 ? "1 place" : `${o.count} places`} to review. Nothing is added until you click.` : (o.note ?? tr("inspiration.noNewPlaces")));
+  else toast.message(o.note ?? tr("inspiration.savedWithoutAi"));
 }
 
 export function AddInspirationDialog({
@@ -49,6 +51,7 @@ export function AddInspirationDialog({
   aiReady: boolean;
   onSaved?: (id: string) => void;
 }) {
+  const tx = useTranslations();
   const router = useRouter();
   const ws = useWorkspace();
   const [mode, setMode] = useState<AddMode>("link");
@@ -99,7 +102,7 @@ export function AddInspirationDialog({
 
   const pickFile = (f: File | null | undefined) => {
     if (!f) return;
-    if (!f.type.startsWith("image/") && !/\.(heic|heif)$/i.test(f.name)) return toast.error("That isn't an image.");
+    if (!f.type.startsWith("image/") && !/\.(heic|heif)$/i.test(f.name)) return toast.error(tx("inspiration.notImage"));
     setFile(f);
     setMode("screenshot");
   };
@@ -108,7 +111,7 @@ export function AddInspirationDialog({
     start(async () => {
       let imagePath: string | null = null;
       if (mode === "screenshot") {
-        if (!file) return void toast.error("Add a screenshot first");
+        if (!file) return void toast.error(tx("inspiration.addScreenshotFirst"));
         try {
           // Same pipeline as memory photos: resized WebP, EXIF and GPS stripped, private bucket.
           const img = await processImage(file, "photo");
@@ -116,7 +119,7 @@ export function AddInspirationDialog({
           const up = await createClient().storage.from(BUCKETS.photos).upload(imagePath, img.full, { contentType: "image/webp" });
           if (up.error) throw new Error(up.error.message);
         } catch (e) {
-          return void toast.error(e instanceof Error ? e.message : "Upload failed");
+          return void toast.error(e instanceof Error ? e.message : tx("inspiration.uploadFailed"));
         }
       }
       const common = { tripId: tripId || null, cityId: cityId || null, boardId: boardId || null, tags: [] };
@@ -130,7 +133,7 @@ export function AddInspirationDialog({
       onOpenChange(false);
       onSaved?.(res.data.id);
       if (res.data.hint) toast.message(res.data.hint);
-      else toast.success("Saved to Inspiration");
+      else toast.success(tx("inspiration.saved"));
       router.refresh();
       if (aiReady) await runExtractionToast(res.data.id, router);
     });
@@ -139,17 +142,17 @@ export function AddInspirationDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={(o) => !pending && onOpenChange(o)}
-      title="Add inspiration"
-      description="A link, a screenshot or a note. Places found in it wait for your review: nothing is added on its own."
+      title={tx("inspiration.add")}
+      description={tx("inspiration.addDescription")}
       className="sm:max-w-lg"
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={pending || (mode === "link" ? !url.trim() : mode === "note" ? !note.trim() : !file)}>
             {pending ? <Loader2 className="animate-spin" /> : null}
-            Save
+            {tx("common.save")}
           </Button>
         </>
       }
@@ -166,21 +169,21 @@ export function AddInspirationDialog({
           value={mode}
           onChange={setMode}
           options={[
-            { value: "link", label: "Link", icon: <Link2 /> },
-            { value: "screenshot", label: "Screenshot", icon: <ImagePlus /> },
-            { value: "note", label: "Note", icon: <NotebookPen /> },
+            { value: "link", label: tx("inspiration.modeLink"), icon: <Link2 /> },
+            { value: "screenshot", label: tx("inspiration.modeScreenshot"), icon: <ImagePlus /> },
+            { value: "note", label: tx("inspiration.modeNote"), icon: <NotebookPen /> },
           ]}
         />
         {mode === "link" ? (
           <>
-            <Field label="Link">
-              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://… YouTube, TikTok, Instagram or an article" inputMode="url" autoFocus />
+            <Field label={tx("inspiration.modeLink")}>
+              <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={tx("inspiration.linkPlaceholder")} inputMode="url" autoFocus />
             </Field>
             {source === "instagram" ? <p className="rounded-[10px] bg-accent-soft px-3 py-2 text-[13px] text-ink/80">{INSTAGRAM_HINT}</p> : null}
             {source === "youtube" || source === "tiktok" || source === "instagram" ? <p className="text-[12px] text-muted">{AUDIO_NOTE}</p> : null}
             {source === "instagram" || caption ? (
-              <Field label="Caption (optional)">
-                <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} placeholder="Paste the post's caption" />
+              <Field label={tx("inspiration.captionOptional")}>
+                <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} placeholder={tx("inspiration.captionPlaceholder")} />
               </Field>
             ) : null}
           </>
@@ -190,7 +193,7 @@ export function AddInspirationDialog({
             {preview ? (
               <div className="relative overflow-hidden rounded-[12px] border border-border">
                 <img src={preview} alt="Screenshot to save" className="max-h-72 w-full object-contain" />
-                <Button size="icon" variant="secondary" className="absolute right-2 top-2" onClick={() => setFile(null)} aria-label="Remove screenshot">
+                <Button size="icon" variant="secondary" className="absolute right-2 top-2" onClick={() => setFile(null)} aria-label={tx("inspiration.removeScreenshot")}>
                   <X />
                 </Button>
               </div>
@@ -198,19 +201,19 @@ export function AddInspirationDialog({
               <button type="button" onClick={() => fileInput.current?.click()} className="grid h-36 place-items-center rounded-[12px] border border-dashed border-border bg-surface text-sm text-muted hover:border-ink/30">
                 <span className="flex flex-col items-center gap-1">
                   <ImagePlus className="size-5" />
-                  Drop, paste or choose a screenshot
+                  {tx("inspiration.dropScreenshot")}
                 </span>
               </button>
             )}
             <input ref={fileInput} type="file" accept="image/*,.heic,.heif" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
-            <p className="text-[12px] text-muted">Stored privately, resized, with location and camera details removed.</p>
+            <p className="text-[12px] text-muted">{tx("inspiration.screenshotPrivacy")}</p>
           </div>
         ) : null}
-        <Field label={mode === "note" ? "Note" : "My note (optional)"}>
-          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={mode === "note" ? 5 : 2} placeholder={mode === "note" ? "A place a friend recommended, a list from a forum…" : "Why I saved it"} />
+        <Field label={mode === "note" ? tx("inspiration.modeNote") : tx("inspiration.myNoteOptional")}>
+          <Textarea value={note} onChange={(e) => setNote(e.target.value)} rows={mode === "note" ? 5 : 2} placeholder={mode === "note" ? tx("inspiration.notePlaceholder") : tx("inspiration.whySaved")} />
         </Field>
         <div className="grid gap-3 sm:grid-cols-3">
-          <Field label="Trip">
+          <Field label={tx("inspiration.trip")}>
             <NativeSelect
               value={tripId}
               onChange={(e) => {
@@ -218,7 +221,7 @@ export function AddInspirationDialog({
                 setCityId("");
               }}
             >
-              <option value="">No trip</option>
+              <option value="">{tx("inspiration.noTrip")}</option>
               {trips.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.title}
@@ -226,9 +229,9 @@ export function AddInspirationDialog({
               ))}
             </NativeSelect>
           </Field>
-          <Field label="City">
+          <Field label={tx("inspiration.city")}>
             <NativeSelect value={cityId} onChange={(e) => setCityId(e.target.value)}>
-              <option value="">Any city</option>
+              <option value="">{tx("inspiration.anyCity")}</option>
               {tripCities.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -237,9 +240,9 @@ export function AddInspirationDialog({
               ))}
             </NativeSelect>
           </Field>
-          <Field label="Board">
+          <Field label={tx("inspiration.board")}>
             <NativeSelect value={boardId} onChange={(e) => setBoardId(e.target.value)}>
-              <option value="">{tripId ? "The trip's board" : "Someday"}</option>
+              <option value="">{tripId ? tx("inspiration.tripBoard") : tx("inspiration.someday")}</option>
               {boards.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name}
@@ -248,7 +251,7 @@ export function AddInspirationDialog({
             </NativeSelect>
           </Field>
         </div>
-        {!aiReady ? <p className="text-[12px] text-muted">AI extraction is off or not set up (Settings → AI), so you add places by hand after saving.</p> : null}
+        {!aiReady ? <p className="text-[12px] text-muted">{tx("inspiration.aiOff")}</p> : null}
       </div>
     </ResponsiveDialog>
   );

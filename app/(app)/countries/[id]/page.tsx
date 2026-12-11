@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { isLegacyCountryTab, resolveCountryTab } from "@/lib/country-tabs";
@@ -18,7 +19,7 @@ import { loadCountryDishes } from "@/lib/server/food";
 import { aiFeatureOn } from "@/lib/server/ai-on";
 import { MustTryCard } from "@/components/food/must-try";
 
-export const metadata: Metadata = { title: "Country" };
+export const metadata: Metadata = { get title() { return tr("entry.table.colCountry"); } };
 
 /** "Suggest dishes with AI" in the Must-try card waits for the model. */
 export const maxDuration = 60;

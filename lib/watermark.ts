@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Diagonal, repeated watermark text over a document. Runs in the browser (export and share) and on the
  * server (emergency copies); the stored original is never changed, only the copy that is handed out.
@@ -46,7 +47,7 @@ export async function watermarkPdf(bytes: Uint8Array | ArrayBuffer, text: string
   try {
     doc = await PDFDocument.load(bytes);
   } catch {
-    throw new Error("This PDF is protected or damaged, so it can't be watermarked.");
+    throw new Error(tr("documents.watermark.protectedPdf"));
   }
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
   const safe = encodableText(font, text);

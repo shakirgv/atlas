@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { CalendarDays, Info, MapPin, Sparkles, X } from "lucide-react";
 import { placeNameAt } from "@/actions/memories";
@@ -48,6 +49,7 @@ export function PhotoSuggestionNote({
   usedDate?: boolean;
   usedPlace?: boolean;
 }) {
+  const t = useTranslations();
   const near = usePlaceName(suggestion.point);
   const parts = [suggestion.date ? `Taken ${fmtDate(suggestion.date, "d MMM yyyy")}` : "Taken", near ? `near ${near}` : null].filter(Boolean).join(" ");
   const ask = suggestion.date && near ? "Use this date/place?" : suggestion.date ? "Use this date?" : "Use this place?";
@@ -61,20 +63,20 @@ export function PhotoSuggestionNote({
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {suggestion.date && onUseDate && (
             <Button size="sm" variant={usedDate ? "soft" : "secondary"} className="h-7 px-2.5" onClick={onUseDate} aria-pressed={usedDate}>
-              <CalendarDays /> Use date
+              <CalendarDays /> {t("memories.exif.useDate")}
             </Button>
           )}
           {suggestion.point && onUsePlace && (
             <Button size="sm" variant={usedPlace ? "soft" : "secondary"} className="h-7 px-2.5" onClick={onUsePlace} aria-pressed={usedPlace}>
-              <MapPin /> Use place
+              <MapPin /> {t("memories.exif.usePlace")}
             </Button>
           )}
           <Button size="sm" variant="ghost" className="h-7 px-2.5" onClick={onIgnore}>
-            Ignore
+            {t("memories.exif.ignore")}
           </Button>
         </div>
       </div>
-      <button type="button" aria-label="Dismiss" onClick={onIgnore} className="text-muted hover:text-ink">
+      <button type="button" aria-label={t("common.dismiss")} onClick={onIgnore} className="text-muted hover:text-ink">
         <X className="size-4" />
       </button>
     </div>
@@ -83,9 +85,10 @@ export function PhotoSuggestionNote({
 
 /** The tiny "photo date" mark in the gallery when the EXIF date differs from the memory's. */
 export function PhotoDateMark({ exifDate, className }: { exifDate: string; className?: string }) {
+  const t = useTranslations();
   return (
-    <Tooltip content={`Photo date: ${fmtDate(exifDate, "d MMM yyyy")}`}>
-      <span className={className} aria-label={`Photo date: ${fmtDate(exifDate, "d MMM yyyy")}`} role="img">
+    <Tooltip content={t("memories.exif.photoDate", { date: fmtDate(exifDate, "d MMM yyyy") })}>
+      <span className={className} aria-label={t("memories.exif.photoDate", { date: fmtDate(exifDate, "d MMM yyyy") })} role="img">
         <Info className="size-3" />
       </span>
     </Tooltip>

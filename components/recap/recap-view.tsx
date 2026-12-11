@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,16 +37,17 @@ function ToolButton({ label, onClick, disabled, pressed, children }: { label: st
 
 /** The year chips: the same look as before, with a dot for Travelled (filled) or Planning (ring). */
 function YearChips({ years, current }: { years: RecapYear[]; current: number }) {
+  const t = useTranslations();
   if (!years.length) return null;
   return (
-    <nav className="scrollbar-none flex max-w-[46vw] gap-1 overflow-x-auto" aria-label="Recap year">
+    <nav className="scrollbar-none flex max-w-[46vw] gap-1 overflow-x-auto" aria-label={t("recap.yearLabel")}>
       {years.map((y) => (
         <Link
           key={y.year}
           href={`/recap/${y.year}`}
           aria-current={current === y.year ? "page" : undefined}
           aria-label={`${y.year}, ${y.kind === "travelled" ? "Travelled" : "Planning"}`}
-          title={y.kind === "travelled" ? "Travelled" : "Planning"}
+          title={y.kind === "travelled" ? t("recap.travelled") : t("recap.planning")}
           className={cn("num inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm", current === y.year ? "bg-white text-black" : "text-white/70 hover:text-white")}
         >
           <span aria-hidden className={cn("size-1.5 rounded-full", y.kind === "travelled" ? "bg-current" : "border border-current")} />
@@ -58,6 +60,7 @@ function YearChips({ years, current }: { years: RecapYear[]; current: number }) 
 
 /** Full-screen story: 9:16 frame, autoplay, hold or Space to pause, taps, arrows, swipes and exports. `embedded` keeps it inside its parent. */
 export function RecapView({ story, years, speed = "normal", embedded, share }: { story: RecapStory; years: RecapYear[]; speed?: RecapSpeed; embedded?: boolean; share?: React.ReactNode }) {
+  const tx = useTranslations();
   const router = useRouter();
   const reduce = useReducedMotion();
   const slides = story.slides;
@@ -155,7 +158,7 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void shell.current?.requestFullscreen?.().catch(() => toast.error("Fullscreen isn't available here."));
+    else void shell.current?.requestFullscreen?.().catch(() => toast.error(tx("recap.fullscreenUnavailable")));
   };
 
   // Tap the left third to go back, the rest to go on; hold to pause; swipe sideways on a phone.
@@ -198,7 +201,7 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
       r = await createRecapRenderer({ ...story, slides: [slide] }, fonts);
       downloadBlob(await r.png(0), `${name}-${String(index + 1).padStart(2, "0")}-${slide.key}.png`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not export the slide.");
+      toast.error(e instanceof Error ? e.message : tx("recap.exportSlideFailed"));
     } finally {
       r?.dispose();
       setBusy(null);
@@ -215,7 +218,7 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
       for (let i = 0; i < slides.length; i++) zip.file(`${name}-${String(i + 1).padStart(2, "0")}-${slides[i]!.key}.png`, await r.png(i), { compression: "STORE" });
       downloadBlob(await zip.generateAsync({ type: "blob" }), `${name}.zip`);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not export the slides.");
+      toast.error(e instanceof Error ? e.message : tx("recap.exportSlidesFailed"));
     } finally {
       r?.dispose();
       setBusy(null);
@@ -226,17 +229,17 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
     const ac = new AbortController();
     videoAbort.current = ac;
     setBusy("video");
-    setVideo({ phase: "preparing", label: "Preparing the slides…", fraction: 0 });
+    setVideo({ phase: "preparing", label: tx("recap.preparing"), fraction: 0 });
     let r: Awaited<ReturnType<typeof createRecapRenderer>> | null = null;
     try {
       const support = await videoSupport();
-      if (!support) throw new Error("This browser can't export video. Try Chrome, Edge or Safari.");
+      if (!support) throw new Error(tx("recap.videoUnsupported"));
       setFallback(support.mode === "recorder");
-      r = await createRecapRenderer(story, fonts, ac.signal, (fraction) => setVideo({ phase: "preparing", label: "Preparing the slides…", fraction }));
+      r = await createRecapRenderer(story, fonts, ac.signal, (fraction) => setVideo({ phase: "preparing", label: tx("recap.preparing"), fraction }));
       const out = await renderRecapVideo(r, story, ac.signal, (p) => setVideo({ phase: "rendering", ...p }));
       downloadBlob(out.blob, `${name}.${out.ext}`);
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : "Could not export the video.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error ? e.message : tx("recap.videoFailed"));
     } finally {
       r?.dispose();
       videoAbort.current = null;
@@ -252,8 +255,8 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
     <div className="relative z-20 flex items-center justify-between gap-2 p-3">
       <div className="flex min-w-0 items-center gap-1">
         {!embedded && (
-          <Tooltip content="Close (Esc)" side="bottom">
-            <Link href="/" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Close recap">
+          <Tooltip content={tx("recap.closeEsc")} side="bottom">
+            <Link href="/" className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label={tx("recap.close")}>
               <X className="size-5" />
             </Link>
           </Tooltip>
@@ -263,22 +266,22 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
       {slide && (
         <div className="flex shrink-0 items-center gap-0.5">
           {share}
-          <ToolButton label={scrolling ? "Story view" : "Scroll view"} onClick={() => setScrolling((s) => !s)} pressed={scrolling}>
+          <ToolButton label={scrolling ? tx("recap.storyView") : tx("recap.scrollView")} onClick={() => setScrolling((s) => !s)} pressed={scrolling}>
             {scrolling ? <Play className="size-5" /> : <GalleryVertical className="size-5" />}
           </ToolButton>
           {!scrolling && (
-            <ToolButton label="Download this slide (PNG)" onClick={downloadOne} disabled={busy !== null}>
+            <ToolButton label={tx("recap.downloadSlide")} onClick={downloadOne} disabled={busy !== null}>
               {busy === "one" ? <Loader2 className="size-5 animate-spin" /> : <Download className="size-5" />}
             </ToolButton>
           )}
-          <ToolButton label="Download all slides (ZIP)" onClick={downloadAll} disabled={busy !== null}>
+          <ToolButton label={tx("recap.downloadAllSlides")} onClick={downloadAll} disabled={busy !== null}>
             {busy === "all" ? <Loader2 className="size-5 animate-spin" /> : <FileArchive className="size-5" />}
           </ToolButton>
-          <ToolButton label="Export video" onClick={downloadVideo} disabled={busy !== null}>
+          <ToolButton label={tx("recap.downloadVideo")} onClick={downloadVideo} disabled={busy !== null}>
             {busy === "video" ? <Loader2 className="size-5 animate-spin" /> : <Clapperboard className="size-5" />}
           </ToolButton>
           {!embedded && (
-            <ToolButton label={fullscreen ? "Exit fullscreen" : "Present (fullscreen)"} onClick={toggleFullscreen} pressed={fullscreen}>
+            <ToolButton label={fullscreen ? tx("recap.exitFullscreen") : tx("recap.present")} onClick={toggleFullscreen} pressed={fullscreen}>
               {fullscreen ? <Minimize2 className="size-5" /> : <Maximize2 className="size-5" />}
             </ToolButton>
           )}
@@ -294,11 +297,11 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
         <div className="mx-auto max-w-xl flex-1 px-4 py-16">
           <EmptyState
             icon={Compass}
-            title={`Nothing to recap for ${story.year}`}
-            description="A recap appears for a year with a completed trip day, or with trips planned in it. Photos alone don't make a year."
+            title={tx("recap.emptyTitle", { year: story.year })}
+            description={tx("recap.emptyDescription")}
             action={
               <Button variant="secondary" asChild>
-                <Link href="/">Back to the dashboard</Link>
+                <Link href="/">{tx("recap.backToDashboard")}</Link>
               </Button>
             }
           />
@@ -318,7 +321,7 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
       {topBar}
 
       <p className="sr-only" aria-live="polite" aria-atomic="true">
-        {`Slide ${index + 1} of ${slides.length}. ${summary}`}
+        {tx("recap.srSlide", { number: index + 1, total: slides.length, summary })}
       </p>
 
       {scrolling ? (
@@ -333,11 +336,11 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
         <div className="relative z-10 flex min-h-0 flex-1 items-center justify-center px-2 pb-3 sm:pb-6">
           <div className="relative aspect-[9/16] h-full max-h-full max-w-full overflow-hidden rounded-[28px] shadow-[0_30px_80px_rgba(0,0,0,.55)] ring-1 ring-white/10">
             {/* Progress: one bar per slide; click one to jump there. */}
-            <div className="absolute inset-x-0 top-0 z-20 flex gap-1 bg-gradient-to-b from-black/50 to-transparent px-3 pb-6 pt-3" role="group" aria-label={`Slide ${index + 1} of ${slides.length}`}>
+            <div className="absolute inset-x-0 top-0 z-20 flex gap-1 bg-gradient-to-b from-black/50 to-transparent px-3 pb-6 pt-3" role="group" aria-label={tx("recap.slideOf", { number: index + 1, total: slides.length })}>
               {slides.map((s, i) => {
                 const fill = i < index ? 1 : i > index ? 0 : reduce ? 1 : Math.min(1, elapsed / (duration * 1000));
                 return (
-                  <button key={`${s.key}-${i}`} type="button" onClick={() => goTo(i)} className="group flex h-4 flex-1 items-center" aria-label={`Go to slide ${i + 1}`} aria-current={i === index ? "step" : undefined}>
+                  <button key={`${s.key}-${i}`} type="button" onClick={() => goTo(i)} className="group flex h-4 flex-1 items-center" aria-label={tx("recap.goToSlide", { number: i + 1 })} aria-current={i === index ? "step" : undefined}>
                     <span className="block h-1 w-full overflow-hidden rounded-full bg-white/30 group-hover:bg-white/45">
                       <span className="block h-full rounded-full bg-white" style={{ width: `${fill * 100}%` }} />
                     </span>
@@ -347,7 +350,7 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
             </div>
             {(paused || held) && !reduce && (
               <div className="pointer-events-none absolute left-1/2 top-9 z-20 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/55 px-3 py-1 text-xs font-medium backdrop-blur" role="status">
-                <Pause className="size-3" /> Paused
+                <Pause className="size-3" /> {tx("recap.paused")}
               </div>
             )}
             <div className="absolute inset-0 touch-pan-y select-none" onPointerDown={onPointerDown} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onPointerLeave={onPointerCancel} onContextMenu={(e) => e.preventDefault()}>
@@ -367,10 +370,10 @@ export function RecapView({ story, years, speed = "normal", embedded, share }: {
             {reduce && (
               <div className="absolute inset-x-0 bottom-3 z-20 flex justify-center gap-2">
                 <Button size="sm" variant="secondary" onClick={() => goTo(index - 1)} disabled={index === 0}>
-                  Previous slide
+                  {tx("recap.previousSlide")}
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => goTo(index + 1)} disabled={index === last}>
-                  Next slide
+                  {tx("recap.nextSlide")}
                 </Button>
               </div>
             )}

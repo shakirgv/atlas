@@ -1,8 +1,10 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { AlertCircle, Undo2 } from "lucide-react";
 import { extrasOf, orderCategories } from "@/lib/packing";
 import { dontForget, returnItems } from "@/lib/packing-return";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { Checkbox, Progress } from "@/components/ui/misc";
 import { usePackingUi } from "@/hooks/use-packing-ui";
 import { categoryIcon } from "./category-icon";
@@ -12,6 +14,7 @@ const STAYS = new Set(["hotel", "hostel", "apartment"]);
 
 /** Packing to go home: its own ticks and progress, apart from "% packed" for the way out. */
 export function ReturnView() {
+  const t = useTranslations();
   const { data, items, setReturn } = usePacking();
   const [ui, setUi] = usePackingUi(data.trip.id);
   const { keep, left } = returnItems(items);
@@ -38,16 +41,16 @@ export function ReturnView() {
           </span>
         </div>
         <Progress value={total ? (done / total) * 100 : 0} color="var(--wishlist)" />
-        {left.length > 0 && <p className="mt-2 text-xs text-muted">Left out: {pluralize(left.length, "item")} used up or marked “Leave behind” ({left.map((i) => extrasOf(i).name).slice(0, 4).join(", ")}{left.length > 4 ? "…" : ""}).</p>}
+        {left.length > 0 && <p className="mt-2 text-xs text-muted">Left out: {tr("units.items", { count: left.length })} used up or marked “Leave behind” ({left.map((i) => extrasOf(i).name).slice(0, 4).join(", ")}{left.length > 4 ? "…" : ""}).</p>}
         {!data.ready && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-danger">
-            <AlertCircle className="size-3.5" aria-hidden /> Return ticks need supabase/migrations/023_packing.sql. “Don’t forget” works already.
+            <AlertCircle className="size-3.5" aria-hidden /> {t("packing.returnTrip.migrationNote")}
           </p>
         )}
       </div>
 
       <section className="card border-planned/50 bg-planned-soft/40 p-4" aria-label="Don't forget">
-        <h2 className="mb-2 text-lg font-semibold">Don’t forget</h2>
+        <h2 className="mb-2 text-lg font-semibold">{t("packing.returnTrip.dontForget")}</h2>
         <ul className="flex flex-col">
           {checks.map((c) => {
             const on = ui.returnChecks.includes(c.id);

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useState, useTransition } from "react";
 import dynamic from "next/dynamic";
@@ -16,7 +18,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { daysBetween, fmtRange } from "@/lib/dates";
 import type { PrepSummary } from "@/lib/trip-view";
 import type { Trip, TripStatus } from "@/lib/types";
-import { pluralize } from "@/lib/utils";
+
 import { PrepBar } from "./prep-bar";
 import { TripMenu } from "./trip-menu";
 
@@ -42,6 +44,7 @@ export function TripHero({
   map: React.ReactNode;
   isActive: boolean;
 }) {
+  const t = useTranslations();
   usePageTitle(trip.title);
   const ws = useWorkspace();
   const router = useRouter();
@@ -66,37 +69,37 @@ export function TripHero({
                 trip={{ id: trip.id, title: trip.title, dream: trip.status === "dreaming", archived: Boolean(trip.archived_at) }}
                 onDeleted={() => router.push("/trips")}
                 trigger={
-                  <HeroButton aria-label="Trip actions" className="w-9 justify-center px-0">
+                  <HeroButton aria-label={t("trips.hero.actions")} className="w-9 justify-center px-0">
                     <MoreHorizontal />
                   </HeroButton>
                 }
               >
                 <DropdownMenuItem onSelect={() => setDialog("edit")}>
-                  <Pencil /> Edit trip
+                  <Pencil /> {t("trips.hero.edit")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setDialog("link")}>
-                  <Link2 /> Share link
+                  <Link2 /> {t("trips.hero.shareLink")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setDialog("export")}>
-                  <FileDown /> Export PDF
+                  <FileDown /> {t("trips.hero.exportPdf")}
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
                   <Link href={`/trips/${trip.id}/journal`}>
-                    <BookOpen /> Export journal
+                    <BookOpen /> {t("memories.menu.exportJournal")}
                   </Link>
                 </DropdownMenuItem>
                 {/* A plain link: the answer is a file to download, not a page. */}
                 <DropdownMenuItem asChild>
                   <a href={`/api/trips/${trip.id}/calendar`} download>
-                    <CalendarPlus /> Add to calendar
+                    <CalendarPlus /> {t("trips.hero.addToCalendar")}
                   </a>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setDialog("story")}>
-                  <Share2 /> Share trip story
+                  <Share2 /> {t("trips.hero.shareStory")}
                 </DropdownMenuItem>
                 {!isActive && (
                   <DropdownMenuItem onSelect={() => start(async () => void (await setActiveTrip(trip.id)))}>
-                    <Crosshair /> Focus this trip everywhere
+                    <Crosshair /> {t("trips.hero.focus")}
                   </DropdownMenuItem>
                 )}
               </TripMenu>
@@ -107,7 +110,7 @@ export function TripHero({
             <div className="min-w-0">
               <p className="num text-sm font-medium text-white/80">
                 {fmtRange(trip.start_date, trip.end_date)}
-                {days ? ` · ${pluralize(days, "day")}` : ""}
+                {days ? ` · ${tr("units.days", { count: days })}` : ""}
               </p>
               <h1 className="mt-1 text-[32px] font-semibold leading-[1.05] [overflow-wrap:anywhere] sm:text-[48px]">{trip.title}</h1>
               {trip.description ? <p className="mt-2 line-clamp-2 max-w-2xl text-[15px] text-white/85">{trip.description}</p> : null}

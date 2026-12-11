@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { DOCUMENT_TYPE_RULES } from "@/lib/document-types";
 /** Sent by actions when the vault must be opened first; the UI answers it with the keypad. */
 export const VAULT_LOCKED = "VAULT_LOCKED";
@@ -10,7 +11,7 @@ export const SENSITIVE_TYPES: readonly string[] = Object.entries(DOCUMENT_TYPE_R
   .map(([t]) => t);
 /** Auto-lock choices in minutes. 30 is no longer offered, but rows that already have it keep working. */
 export const LOCK_TIMEOUTS = [1, 5, 15, 60] as const;
-export const lockTimeoutLabel = (m: number) => (m === 60 ? "1 hour" : m === 1 ? "1 minute" : `${m} minutes`);
+export const lockTimeoutLabel = (m: number) => (m === 60 ? tr("settings.security.lockHour") : m === 1 ? "1 minute" : `${m} minutes`);
 
 export type VaultState = { hasPin: boolean; unlocked: boolean; pinLength: number | null; lockedUntil: string | null };
 

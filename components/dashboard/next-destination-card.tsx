@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Plane } from "lucide-react";
@@ -36,6 +37,7 @@ function ClockRow({ label, name, tz, now, large }: { label: string; name: string
 
 /** Where the itinerary goes next, its clock against Baku's, and its weather. Re-renders every minute. */
 export function NextDestinationCard({ destination }: { destination: NextDestinationData | null }) {
+  const t = useTranslations();
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -57,20 +59,20 @@ export function NextDestinationCard({ destination }: { destination: NextDestinat
   const diff = away && now && isValidTimeZone(away.tz) ? (offsetMinutesAt(away.tz, now) - offsetMinutesAt(HOME_CITY.tz, now)) / 60 : null;
 
   return (
-    <section className="card flex h-full flex-col gap-3 p-5" aria-label="Next destination">
+    <section className="card flex h-full flex-col gap-3 p-5" aria-label={t("dashboard.nextDestination.title")}>
       <div>
         <h2 className="flex items-center gap-2 text-xl font-semibold">
-          <Plane className="size-5 text-accent" /> Next destination
+          <Plane className="size-5 text-accent" /> {t("dashboard.nextDestination.title")}
         </h2>
         {destination && <p className="mt-0.5 truncate text-xs text-muted">Arriving {fmtDate(destination.arrive, "dd MMM")}</p>}
       </div>
       <ul className="flex flex-col gap-2.5">
-        {away && <ClockRow label="Local time" name={away.name} tz={away.tz} now={now} large />}
-        <ClockRow label={destination?.isHome ? "Home · Next destination" : "Home"} name={HOME_CITY.name} tz={HOME_CITY.tz} now={now} large={destination?.isHome} />
+        {away && <ClockRow label={t("dashboard.nextDestination.localTime")} name={away.name} tz={away.tz} now={now} large />}
+        <ClockRow label={destination?.isHome ? t("dashboard.nextDestination.homeAndNext") : t("nav.home")} name={HOME_CITY.name} tz={HOME_CITY.tz} now={now} large={destination?.isHome} />
         {diff !== null && (
           <li className="flex items-baseline justify-between gap-3 border-t border-border pt-2.5 text-sm">
-            <span className="text-muted">Time difference</span>
-            <span className="num font-medium">{diff === 0 ? `Same time as ${HOME_CITY.name}` : `${formatHourDiff(diff)} from ${HOME_CITY.name}`}</span>
+            <span className="text-muted">{t("dashboard.nextDestination.timeDifference")}</span>
+            <span className="num font-medium">{diff === 0 ? t("dashboard.nextDestination.sameTime", { city: HOME_CITY.name }) : t("dashboard.nextDestination.difference", { difference: formatHourDiff(diff), city: HOME_CITY.name })}</span>
           </li>
         )}
       </ul>

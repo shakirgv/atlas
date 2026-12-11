@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { FileText, ShieldAlert, ShieldCheck } from "lucide-react";
@@ -20,10 +22,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function Closed({ text }: { text: string }) {
+  const t = useTranslations();
   return (
     <Shell>
       <ShieldAlert className="size-8 text-danger" />
-      <h1 className="font-display text-2xl font-semibold">Link not available</h1>
+      <h1 className="font-display text-2xl font-semibold">{t("documents.emergency.visitor.notAvailable")}</h1>
       <p className="text-sm text-muted">{text}</p>
     </Shell>
   );
@@ -34,11 +37,12 @@ function Closed({ text }: { text: string }) {
  * entered; then only the chosen documents, each served as a watermarked copy, for 30 minutes.
  */
 export default async function EmergencyPage({ params }: PageProps<"/emergency/[token]">) {
+  const t = await getTranslations();
   const { token } = await params;
-  if (!isSharingEnabled()) return <Closed text="Sharing is not set up on this server." />;
+  if (!isSharingEnabled()) return <Closed text={t("documents.emergency.visitor.notConfigured")} />;
   const admin = createAdminClient();
   const found = await findEmergencyLink(admin, token);
-  if (found.kind !== "open") return <Closed text="This link has expired or was revoked. Ask the person who sent it for a new one." />;
+  if (found.kind !== "open") return <Closed text={t("documents.emergency.visitor.closed")} />;
   const { link } = found;
   const session = (await cookies()).get(emergencyCookie(link.id))?.value;
 
@@ -47,8 +51,8 @@ export default async function EmergencyPage({ params }: PageProps<"/emergency/[t
       <Shell>
         <ShieldCheck className="size-8 text-accent" />
         <div className="flex flex-col gap-1.5">
-          <h1 className="font-display text-2xl font-semibold">Emergency documents</h1>
-          <p className="text-sm text-muted">Someone shared travel documents with you. Enter the 6-digit code they gave you separately.</p>
+          <h1 className="font-display text-2xl font-semibold">{t("documents.emergency.visitor.pageTitle")}</h1>
+          <p className="text-sm text-muted">{t("documents.emergency.visitor.intro")}</p>
         </div>
         <EmergencyCodeForm token={token} />
         <p className="text-xs text-muted">This link works until {fmtDate(link.expires_at)}. Wrong codes pause it, and too many close it.</p>
@@ -61,8 +65,8 @@ export default async function EmergencyPage({ params }: PageProps<"/emergency/[t
   return (
     <Shell>
       <div className="flex flex-col gap-1.5">
-        <h1 className="font-display text-2xl font-semibold">Emergency documents</h1>
-        <p className="text-sm text-muted">Each file opens as a copy marked “Emergency copy” with today’s date. This page closes after 30 minutes; enter the code again to come back.</p>
+        <h1 className="font-display text-2xl font-semibold">{t("documents.emergency.visitor.pageTitle")}</h1>
+        <p className="text-sm text-muted">{t("documents.emergency.visitor.copiesNote")}</p>
       </div>
       {list.length ? (
         <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
@@ -83,7 +87,7 @@ export default async function EmergencyPage({ params }: PageProps<"/emergency/[t
           })}
         </ul>
       ) : (
-        <p className="text-sm text-muted">The documents on this link were removed.</p>
+        <p className="text-sm text-muted">{t("documents.emergency.visitor.removed")}</p>
       )}
       <p className="text-xs text-muted">Link valid until {fmtDate(link.expires_at)}.</p>
     </Shell>

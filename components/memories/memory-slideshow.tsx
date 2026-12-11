@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
@@ -18,6 +19,7 @@ const FADE_MS = 900;
  * caption, city and date, 4 s a photo by default, looping. Space plays and pauses, arrows step, Esc closes.
  */
 export function MemorySlideshow({ slides, onClose, start = 0 }: { slides: SlideItem[]; onClose: () => void; start?: number }) {
+  const tx = useTranslations();
   const [index, setIndex] = useState(start);
   const [prev, setPrev] = useState<number | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -115,7 +117,7 @@ export function MemorySlideshow({ slides, onClose, start = 0 }: { slides: SlideI
       ref={root}
       role="dialog"
       aria-modal
-      aria-label="Slideshow"
+      aria-label={tx("memories.menu.slideshow")}
       className={cn("fixed inset-0 z-[100] bg-black text-white", !chrome && "cursor-none")}
       onPointerMove={wake}
       onTouchStart={(e) => (touch.current = e.touches[0]?.clientX ?? null)}
@@ -147,29 +149,29 @@ export function MemorySlideshow({ slides, onClose, start = 0 }: { slides: SlideI
         </span>
         <div className="flex items-center gap-1.5">
           <label className="flex items-center gap-1.5 rounded-full bg-black/40 px-3 py-1 text-sm backdrop-blur">
-            <span className="sr-only sm:not-sr-only">Seconds per photo</span>
-            <NativeSelect variant="ghost" value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} aria-label="Seconds per photo" triggerClassName="h-6 px-1 text-sm text-white">
+            <span className="sr-only sm:not-sr-only">{tx("memories.slideshow.secondsPerPhoto")}</span>
+            <NativeSelect variant="ghost" value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} aria-label={tx("memories.slideshow.secondsPerPhoto")} triggerClassName="h-6 px-1 text-sm text-white">
               {SLIDE_SECONDS.map((n) => (
                 <option key={n} value={n}>
-                  {n} s
+                  {tx("memories.slideshow.seconds", { count: n })}
                 </option>
               ))}
             </NativeSelect>
           </label>
-          <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? "Pause" : "Play"} className="grid size-10 place-items-center rounded-full bg-black/40 backdrop-blur hover:bg-black/60">
+          <button type="button" onClick={() => setPlaying((p) => !p)} aria-label={playing ? tx("memories.slideshow.pause") : tx("memories.slideshow.play")} className="grid size-10 place-items-center rounded-full bg-black/40 backdrop-blur hover:bg-black/60">
             {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
           </button>
-          <button type="button" onClick={onClose} aria-label="Close slideshow" className="grid size-10 place-items-center rounded-full bg-black/40 backdrop-blur hover:bg-black/60">
+          <button type="button" onClick={onClose} aria-label={tx("memories.slideshow.close")} className="grid size-10 place-items-center rounded-full bg-black/40 backdrop-blur hover:bg-black/60">
             <X className="size-5" />
           </button>
         </div>
       </div>
       {count > 1 && (
         <>
-          <button type="button" onClick={() => go(index - 1)} aria-label="Previous photo" className={cn("absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
+          <button type="button" onClick={() => go(index - 1)} aria-label={tx("memories.slideshow.previous")} className={cn("absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
             <ChevronLeft className="size-6" />
           </button>
-          <button type="button" onClick={() => go(index + 1)} aria-label="Next photo" className={cn("absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
+          <button type="button" onClick={() => go(index + 1)} aria-label={tx("memories.slideshow.next")} className={cn("absolute right-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/40 backdrop-blur transition-opacity hover:bg-black/60", chrome ? "opacity-100" : "opacity-0")}>
             <ChevronRight className="size-6" />
           </button>
         </>

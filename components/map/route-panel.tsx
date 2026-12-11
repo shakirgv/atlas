@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ChevronDown, Earth, House, Plus, Search, X } from "lucide-react";
@@ -8,7 +10,8 @@ import type { MapTrip, MapTripCountry, MapScope } from "@/lib/map-trips";
 import { searchRoute } from "@/lib/map-view";
 import { transportMeta } from "@/lib/transport";
 import { stayText, tripTotals, type TripLeg } from "@/lib/trip-legs";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { GeoStatusChip } from "@/components/common/status-chip";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,20 +23,21 @@ function fmtHours(h: number) {
   const total = Math.round(h * 60);
   const hh = Math.floor(total / 60);
   const mm = total % 60;
-  return hh ? `${hh} h${mm ? ` ${mm} min` : ""}` : `${mm} min`;
+  return hh ? `${hh} h${mm ? ` ${mm} min` : ""}` : tr("units.durationMinutes", { minutes: mm });
 }
-const fmtCo2 = (kg: number) => (kg >= 1000 ? `${(kg / 1000).toFixed(kg >= 10_000 ? 0 : 1)} t` : `${nf.format(kg)} kg`);
+const fmtCo2 = (kg: number) => (kg >= 1000 ? `${(kg / 1000).toFixed(kg >= 10_000 ? 0 : 1)} t` : tr("packing.bags.weight", { kg: nf.format(kg) }));
 
 /** Distance, estimated flight time and CO₂, cities and nights, for the trips in view. */
 export function TripTotalsBlock({ legs, className }: { legs: TripLeg[]; className?: string }) {
+  const tx = useTranslations();
   const t = useMemo(() => tripTotals(legs), [legs]);
   if (!legs.length) return null;
   const items = [
-    { label: "Distance", value: fmtKm(t.km), title: "Great-circle distance of every leg, the way home included" },
-    { label: "Flight time", value: t.flights ? fmtHours(t.flightHours) : "—", est: true, title: "Distance ÷ 800 km/h, plus 30 min per flight" },
-    { label: "CO₂", value: fmtCo2(t.co2Kg), est: true, title: "Per passenger: about 0.15 kg/km by plane, 0.04 by train, 0.17 by car" },
-    { label: "Cities", value: String(t.cities) },
-    { label: "Nights", value: String(t.nights) },
+    { label: tx("map.routePanel.distance"), value: fmtKm(t.km), title: tx("map.routePanel.distanceHint") },
+    { label: tx("map.routePanel.flightTime"), value: t.flights ? fmtHours(t.flightHours) : "—", est: true, title: tx("map.routePanel.flightTimeHint") },
+    { label: tx("map.routePanel.co2"), value: fmtCo2(t.co2Kg), est: true, title: tx("map.routePanel.co2Hint") },
+    { label: tx("common.cities"), value: String(t.cities) },
+    { label: tx("map.routePanel.nights"), value: String(t.nights) },
   ];
   return (
     <dl className={cn("grid grid-cols-3 gap-x-3 gap-y-2 rounded-2xl border border-border bg-surface-2 px-3 py-2.5", className)} data-testid="trip-totals">
@@ -41,7 +45,7 @@ export function TripTotalsBlock({ legs, className }: { legs: TripLeg[]; classNam
         <div key={i.label} className="min-w-0" title={i.title}>
           <dt className="text-[11px] leading-4 text-muted">
             {i.label}
-            {i.est && <span className="ml-1 rounded bg-ink/[0.06] px-1 text-[10px] dark:bg-white/[0.08]">est.</span>}
+            {i.est && <span className="ml-1 rounded bg-ink/[0.06] px-1 text-[10px] dark:bg-white/[0.08]">{tx("map.routePanel.estimateShort")}</span>}
           </dt>
           <dd className="num truncate font-display text-[15px] font-semibold leading-5">{i.value}</dd>
         </div>
@@ -51,19 +55,21 @@ export function TripTotalsBlock({ legs, className }: { legs: TripLeg[]; classNam
 }
 
 function LegBadge({ leg }: { leg: TripLeg }) {
+  const t = useTranslations();
   if (leg.booking === "booked")
-    return <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-visited-soft px-1.5 text-[10px] font-semibold text-visited">Booked</span>;
+    return <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-visited-soft px-1.5 text-[10px] font-semibold text-visited">{t("enums.bookingStatus.booked")}</span>;
   if (leg.booking === "pending")
-    return <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-planned-soft px-1.5 text-[10px] font-semibold text-ink">Pending</span>;
+    return <span className="inline-flex h-5 shrink-0 items-center rounded-full bg-planned-soft px-1.5 text-[10px] font-semibold text-ink">{t("enums.bookingStatus.pending")}</span>;
   return (
     <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-danger-soft px-1.5 text-[10px] font-semibold text-danger">
       <AlertTriangle className="size-3" aria-hidden />
-      {leg.isReturn ? "Return not booked" : "Not booked"}
+      {leg.isReturn ? t("map.routePanel.returnNotBooked") : t("enums.bookingStatus.notBooked")}
     </span>
   );
 }
 
 function LegRow({ leg, onHover }: { leg: TripLeg; onHover: (key: string | null) => void }) {
+  const t = useTranslations();
   const meta = transportMeta(leg.mode);
   const stay = leg.to.home ? "" : stayText(leg.to);
   const when = [leg.date ? fmtDate(leg.date, "d MMM") : null, leg.time].filter(Boolean).join(" ");
@@ -77,9 +83,9 @@ function LegRow({ leg, onHover }: { leg: TripLeg; onHover: (key: string | null) 
       tabIndex={0}
       data-testid="route-leg"
     >
-      <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", leg.mode ? "bg-accent-soft text-accent" : "border border-dashed border-border text-muted")} title={leg.mode ? meta.label : "Transport not set"}>
+      <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full", leg.mode ? "bg-accent-soft text-accent" : "border border-dashed border-border text-muted")} title={leg.mode ? meta.label : t("transport.notSet")}>
         {leg.to.home ? <House className="size-3.5" /> : <meta.icon className="size-3.5" />}
-        <span className="sr-only">{leg.mode ? meta.label : "Transport not set"}</span>
+        <span className="sr-only">{leg.mode ? meta.label : t("transport.notSet")}</span>
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex items-start justify-between gap-2">
@@ -100,6 +106,7 @@ function LegRow({ leg, onHover }: { leg: TripLeg; onHover: (key: string | null) 
 type Row = { trip: MapTrip; country: MapTripCountry; n: number; legs: TripLeg[] };
 
 function CountryRow({ row, states, open, onToggle, onHoverCountry, onHoverLeg }: { row: Row; states: Record<string, MapCountryState>; open: boolean; onToggle: () => void; onHoverCountry: (code: string | null) => void; onHoverLeg: (key: string | null) => void }) {
+  const t = useTranslations();
   const { country: c, trip } = row;
   const m = transportMeta(c.transport);
   const status = mapStatusOf(c.status, trip.dream);
@@ -109,9 +116,9 @@ function CountryRow({ row, states, open, onToggle, onHoverCountry, onHoverLeg }:
       <div className="flex items-start gap-1 rounded-xl hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]" onMouseEnter={() => onHoverCountry(c.code)} onMouseLeave={() => onHoverCountry(null)}>
         <Link href={`/countries/${c.id}`} className="flex min-w-0 flex-1 items-start gap-3 px-2 py-2">
           <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-bg">{row.n}</span>
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft" title={c.transport ? m.label : "Transport not set"}>
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft" title={c.transport ? m.label : t("transport.notSet")}>
             <m.icon className={cn("size-3.5", c.transport ? "text-accent" : "text-muted")} />
-            <span className="sr-only">{c.transport ? m.label : "Transport not set"}</span>
+            <span className="sr-only">{c.transport ? m.label : t("transport.notSet")}</span>
           </span>
           <span className="text-xl leading-none">{c.flag}</span>
           <span className="flex min-w-0 flex-1 flex-col">
@@ -119,7 +126,7 @@ function CountryRow({ row, states, open, onToggle, onHoverCountry, onHoverLeg }:
             <span className="text-xs text-muted">{fmtRange(c.arrive, c.depart)}</span>
             <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
               <GeoStatusChip status={ongoing ? "ongoing" : status} size="sm" />
-              {pluralize(c.cities, "city", "cities")}
+              {tr("units.cities", { count: c.cities })}
             </span>
           </span>
         </Link>
@@ -130,7 +137,7 @@ function CountryRow({ row, states, open, onToggle, onHoverCountry, onHoverLeg }:
         )}
       </div>
       {open && (
-        <ol className="mb-1 ml-[46px] flex flex-col border-l border-border pl-1.5" aria-label={`Legs in ${c.name}`}>
+        <ol className="mb-1 ml-[46px] flex flex-col border-l border-border pl-1.5" aria-label={t("map.routePanel.legsIn", { country: c.name })}>
           {row.legs.map((l) => (
             <LegRow key={l.key} leg={l} onHover={onHoverLeg} />
           ))}
@@ -158,6 +165,7 @@ export function RoutePanel({
   onHoverCountry: (code: string | null) => void;
   onHoverLeg: (key: string | null) => void;
 }) {
+  const tx = useTranslations();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const groups = useMemo(
@@ -179,10 +187,10 @@ export function RoutePanel({
       <div className={cn("flex shrink-0 flex-col gap-3 px-5 pb-3", titled && "pt-5")}>
         {titled && (
           <div>
-            <h2 className="text-xl font-semibold">Route</h2>
+            <h2 className="text-xl font-semibold">{tx("common.route")}</h2>
             <p className="text-xs text-muted">
-              {grouped ? `${pluralize(trips.length, "trip", "trips")} · ` : ""}
-              {pluralize(total, "country", "countries")} in route order
+              {grouped ? `${tr("units.trips", { count: trips.length })} · ` : ""}
+              {tr("units.countries", { count: total })} in route order
             </p>
           </div>
         )}
@@ -190,15 +198,15 @@ export function RoutePanel({
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search countries" aria-label="Search countries in the route" className="pl-9 pr-9" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tx("common.searchCountries")} aria-label={tx("map.routePanel.searchLabel")} className="pl-9 pr-9" />
             {query && (
-              <button type="button" onClick={() => setQuery("")} className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label="Clear search">
+              <button type="button" onClick={() => setQuery("")} className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={tx("map.routePanel.clearSearch")}>
                 <X className="size-4" />
               </button>
             )}
           </div>
           <Button variant="secondary" className="shrink-0" onClick={onAdd}>
-            <Plus /> Add
+            <Plus /> {tx("common.add")}
           </Button>
         </div>
       </div>
@@ -234,7 +242,7 @@ export function RoutePanel({
         {!total && (
           <p className="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted">
             <Earth className="size-6 text-accent" />
-            Click any country on the map to add it to your trip.
+            {tx("map.routePanel.clickToAdd")}
           </p>
         )}
       </div>

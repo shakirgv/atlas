@@ -1,6 +1,7 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { forwardRef, useId, useMemo, type ReactNode } from "react";
-import { pluralize } from "@/lib/plural";
+
 import { Check, Compass, House, Plane } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
 import type { ExportPalette } from "@/lib/map-export";
@@ -44,11 +45,13 @@ const approxWidth = (text: string, size: number, k = 0.55) => text.length * size
 
 /** A finished poster as SVG, drawn only with explicit colours so it survives being serialized. */
 export const Poster = forwardRef<SVGSVGElement, Props>(function Poster(props, ref) {
+  // Rendered with renderToStaticMarkup for exports, outside the intl provider.
+  const t = tr;
   const { template, plan, data, palette: p, fonts, hole, className } = props;
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const bg = posterBackground(template, p);
   return (
-    <svg ref={ref} viewBox={`0 0 ${plan.W} ${plan.H}`} xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={data.title || "Travel map"} fontFamily={fonts.body}>
+    <svg ref={ref} viewBox={`0 0 ${plan.W} ${plan.H}`} xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={data.title || t("map.poster.travelMap")} fontFamily={fonts.body}>
       {!hole && bg && <rect width={plan.W} height={plan.H} fill={bg} />}
       {!hole && <PosterMap {...props} clipId={`${id}-map`} />}
       {template === "minimal" && <Minimal {...props} />}
@@ -257,7 +260,7 @@ function Photos({ box, photos, gap, radius, uid }: { box: Rect; photos: string[]
 }
 
 function stayLine(s: { name: string; nights: number | null }) {
-  return s.nights != null ? `${s.name} · ${pluralize(s.nights, "night")}` : s.name;
+  return s.nights != null ? `${s.name} · ${tr("units.nights", { count: s.nights })}` : s.name;
 }
 
 /** "Astana · 2 nights" lines that fit in `slots`, the last slot saying how many more there are. */
@@ -446,6 +449,7 @@ function barcode(seed: string, n: number) {
 }
 
 function Boarding({ plan, data, palette: p, fonts, show, attribution, watermark, uid }: Props & { uid: string }) {
+  const tx = tr;
   const { u, boxes, has } = plan;
   const t = textSizes(u);
   const card = boxes.card!;
@@ -494,7 +498,7 @@ function Boarding({ plan, data, palette: p, fonts, show, attribution, watermark,
       </g>
       <line x1={card.x + notch + 10 * u} x2={card.x + card.w - notch - 10 * u} y1={stub.y} y2={stub.y} stroke={muted} strokeOpacity={0.7} strokeWidth={3 * u} strokeDasharray={`${10 * u} ${10 * u}`} />
       <text x={card.x + pad} y={header + t.statLabel} fontSize={t.statLabel} fontWeight={700} letterSpacing={5 * u} fill={p.accent}>
-        BOARDING PASS
+        {tx("map.poster.boardingPass")}
       </text>
       <text x={card.x + card.w - pad} y={header + t.statLabel} textAnchor="end" fontSize={t.statLabel} fontWeight={700} letterSpacing={5 * u} fill={muted}>
         ATLAS
@@ -569,7 +573,7 @@ function Boarding({ plan, data, palette: p, fonts, show, attribution, watermark,
         })}
         {more > 0 && (
           <text x={card.x + pad} y={y + rows.length * rowH} fill={muted} fontSize={t.list * 0.8}>
-            +{more} more {more === 1 ? "leg" : "legs"}
+            {tx("common.moreCount", { count: more })} {more === 1 ? "leg" : "legs"}
           </text>
         )}
       </g>

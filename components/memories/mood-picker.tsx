@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useSyncExternalStore } from "react";
 import { SmilePlus } from "lucide-react";
 import { parseRecentEmoji, recentEmojiSnapshot, subscribeRecentEmoji } from "@/lib/emoji";
@@ -13,6 +14,7 @@ const MAX_OWN = 6;
 
 /** The ten preset moods, the emoji I picked myself lately, and + for any other emoji. Clicking the chosen one clears it. */
 export function MoodPicker({ value, onChange }: { value: string; onChange: (emoji: string) => void }) {
+  const t = useTranslations();
   // localStorage isn't there on the server: it renders with none and fills in after hydration.
   const raw = useSyncExternalStore(subscribeRecentEmoji, recentEmojiSnapshot, () => "[]");
   const recent = useMemo(() => parseRecentEmoji(raw), [raw]);
@@ -38,20 +40,20 @@ export function MoodPicker({ value, onChange }: { value: string; onChange: (emoj
 
   return (
     <div className="flex flex-col gap-1">
-      <div role="radiogroup" aria-label="Mood" className="flex flex-wrap items-center gap-1">
+      <div role="radiogroup" aria-label={t("memories.filter.mood")} className="flex flex-wrap items-center gap-1">
         {MOODS.map((m) => chip(m.emoji, m.label))}
         {own.length > 0 && <span className="mx-0.5 h-5 w-px bg-border" aria-hidden />}
         {own.map((e) => chip(e, e === value ? name : null))}
         <EmojiPicker
           onPick={onChange}
         >
-          <button type="button" aria-label="Choose another emoji" title="Choose another emoji" className="grid size-9 place-items-center rounded-full border border-dashed border-border text-muted transition-colors hover:border-accent hover:text-accent">
+          <button type="button" aria-label={t("memories.composer.moodChooseOther")} title={t("memories.composer.moodChooseOther")} className="grid size-9 place-items-center rounded-full border border-dashed border-border text-muted transition-colors hover:border-accent hover:text-accent">
             <SmilePlus className="size-4" />
           </button>
         </EmojiPicker>
       </div>
       <p className="h-4 pl-1 text-xs text-muted" aria-live="polite">
-        {value ? `${label ?? "Your emoji"} · click again to clear` : ""}
+        {value ? t("memories.composer.moodClear", { mood: label ?? "Your emoji" }) : ""}
       </p>
     </div>
   );

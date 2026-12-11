@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import { flightLegs, jetLagReminder } from "@/lib/jetlag-legs";
 import { plansFor } from "@/lib/jetlag-plan";
 import { countryTabHref } from "@/lib/country-tabs";
@@ -46,6 +47,7 @@ import { loadPhotoStrip, loadStatRows } from "@/lib/server/dashboard-stats";
 import { loadDishRows } from "@/lib/server/food";
 
 export default async function DashboardPage() {
+  const tx = await getTranslations();
   const { supabase, scope } = await getScope();
   const todayDate = todayIso();
   const [g, map, cash, onThisDay, recapYears, reviews, lang, statData, promptDays, dishRows] = await Promise.all([
@@ -80,7 +82,7 @@ export default async function DashboardPage() {
       date,
       href: `/itinerary?country=${rows[0]!.trip_country_id}&day=${rows[0]!.id}`,
       flags: [...new Set(rows.map((d) => g.countries.find((c) => c.id === d.trip_country_id)?.flag ?? ""))].join(""),
-      title: [...new Set(names.filter(Boolean))].join(" → ") || `Day ${rows[0]!.day_number}`,
+      title: [...new Set(names.filter(Boolean))].join(" → ") || tx("trips.countdown.day", { day: rows[0]!.day_number }),
       entries: dayTimeline({ date, days: g.days, stops: g.items, bookings: g.bookings, cityName }),
     };
   });
@@ -216,14 +218,14 @@ export default async function DashboardPage() {
         id: `docs-missing-${trip.id}`,
         level: "warning",
         kind: "document",
-        title: missing.length === 1 ? `Missing for ${trip.title}: ${missing[0]!.label}` : `${missing.length} required documents missing for ${trip.title}`,
+        title: missing.length === 1 ? tx("dashboard.alerts.docsMissingOne", { trip: trip.title, document: missing[0]!.label }) : `${missing.length} required documents missing for ${trip.title}`,
         detail: [...new Set(missing.map((x) => x.label.replace(/:.*$/, "")))].slice(0, 4).join(", "),
         href: countryTabHref(missing[0]!.countryId, "documents"),
-        action: "Open documents",
+        action: tx("dashboard.alerts.openDocuments"),
       });
     }
     const gap = Object.values(slots).flat().find((x) => x.key === "insurance" && x.warning);
-    if (gap) checks.push({ id: `insurance-gap-${trip.id}`, level: "warning", kind: "insurance", title: `Travel insurance doesn't cover all of ${trip.title}`, detail: gap.doc?.title ?? "Travel insurance", href: gap.doc ? `/documents?open=${gap.doc.id}` : "/documents", action: "Open document" });
+    if (gap) checks.push({ id: `insurance-gap-${trip.id}`, level: "warning", kind: "insurance", title: tx("dashboard.alerts.insuranceGap", { trip: trip.title }), detail: gap.doc?.title ?? tx("countries.documentsTab.slotInsurance"), href: gap.doc ? `/documents?open=${gap.doc.id}` : "/documents", action: tx("dashboard.alerts.openDocument") });
   }
 
   // Bookings: payments due, free cancellation ending, online check-in open. Trips that are not over only.

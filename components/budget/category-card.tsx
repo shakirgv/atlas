@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { categorySlices, defaultCategoryView, type CategoryTotals, type CategoryView, type TripPhase } from "@/lib/budget";
 import { EXPENSE_CATEGORY_META, formatMoney } from "@/lib/money";
@@ -9,21 +10,22 @@ const VIEW_LABEL: Record<CategoryView, string> = { planned: "Planned", spent: "S
 
 /** By category: planned, spent or both, as a donut with amounts and shares. Planned before the trip, both during, spent after. */
 export function CategoryCard({ totals, phase, currency }: { totals: CategoryTotals[]; phase: TripPhase; currency: string }) {
+  const t = useTranslations();
   const [view, setView] = useState<CategoryView>(() => defaultCategoryView(phase));
   const slices = categorySlices(totals, view);
   const total = slices.reduce((s, x) => s + x.value, 0);
   return (
-    <section className="card flex flex-col gap-3 p-5 lg:col-span-4" aria-label="By category">
+    <section className="card flex flex-col gap-3 p-5 lg:col-span-4" aria-label={t("budget.byCategory")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">By category</h2>
+        <h2 className="text-xl font-semibold">{t("budget.byCategory")}</h2>
         <Segmented
           size="sm"
           value={view}
           onChange={setView}
           options={[
-            { value: "planned", label: "Planned" },
-            { value: "spent", label: "Spent" },
-            { value: "both", label: "Both" },
+            { value: "planned", label: t("budget.planned") },
+            { value: "spent", label: t("budget.spent") },
+            { value: "both", label: t("budget.categoryView.both") },
           ]}
         />
       </div>
@@ -31,7 +33,7 @@ export function CategoryCard({ totals, phase, currency }: { totals: CategoryTota
         data={slices}
         currency={currency}
         height={200}
-        empty={view === "spent" ? "Nothing spent yet" : "No estimates yet"}
+        empty={view === "spent" ? t("budget.categoryView.nothingSpent") : t("budget.categoryView.noEstimates")}
         center={
           <div>
             <p className="text-xs text-muted">{VIEW_LABEL[view]}</p>

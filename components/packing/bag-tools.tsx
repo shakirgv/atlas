@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { MoreHorizontal, Pencil, Plane, Plus, Trash2 } from "lucide-react";
 import { addBag, deleteBag, updateBag } from "@/actions/packing";
@@ -24,6 +25,7 @@ export function bagLimit(bag: PackingBag, bookings: { id: string; allowanceKg: n
 
 /** Weight, allowance and progress under a bag's name. Things worn don't count toward a limit. */
 export function BagMeta({ bag, items }: { bag: PackingBag; items: PackingItem[] }) {
+  const t = useTranslations();
   const { data } = usePacking();
   const { grams, estimated } = totalGrams(items);
   const wearing = bag.kind === "wearing";
@@ -48,13 +50,14 @@ export function BagMeta({ bag, items }: { bag: PackingBag; items: PackingItem[] 
       </div>
       {limit ? <Progress value={Math.min(100, (grams / (limit * 1000)) * 100)} color={tone === "over" ? "var(--danger)" : tone === "warn" ? "var(--planned)" : "var(--visited)"} /> : null}
       <span className="num text-xs text-muted">
-        {packed} of {items.length} packed
+        {t("packing.progress.packed", { packed, total: items.length })}
       </span>
     </div>
   );
 }
 
 function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => void }) {
+  const t = useTranslations();
   const { data, run } = usePacking();
   const [name, setName] = useState(bag?.name ?? "");
   const [flight, setFlight] = useState(bag?.booking_id ?? NO_FLIGHT);
@@ -74,14 +77,14 @@ function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => vo
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={bag ? `Edit “${bag.name}”` : "New bag"}
+      title={bag ? t("packing.bags.edit", { name: bag.name }) : "New bag"}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={submit} disabled={!name.trim() || bad}>
-            {bag ? "Save" : "Add bag"}
+            {bag ? t("common.save") : t("packing.bags.add")}
           </Button>
         </>
       }
@@ -93,23 +96,23 @@ function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => vo
           submit();
         }}
       >
-        <Field label="Name" htmlFor="bag-name">
-          <Input id="bag-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus placeholder="Day pack" />
+        <Field label={t("packing.categoryTools.name")} htmlFor="bag-name">
+          <Input id="bag-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoFocus placeholder={t("packing.bags.namePlaceholder")} />
         </Field>
         {bag && bag.kind !== "wearing" && (
           <>
-            <Field label="Flight" htmlFor="bag-flight" hint={selected ? (selected.allowanceKg ? `Allowance: ${selected.allowanceKg} kg` : "This flight has no baggage allowance in kg yet. Add it on the booking, or type a limit below.") : undefined}>
+            <Field label={t("packing.bags.flight")} htmlFor="bag-flight" hint={selected ? (selected.allowanceKg ? t("packing.bags.allowance", { kg: selected.allowanceKg }) : "This flight has no baggage allowance in kg yet. Add it on the booking, or type a limit below.") : undefined}>
               <Combobox
                 id="bag-flight"
                 value={flight}
                 onChange={setFlight}
-                options={[{ value: NO_FLIGHT, label: "No flight" }, ...flights.map((f) => ({ value: f.id, label: f.title }))]}
-                placeholder="No flight"
-                searchPlaceholder="Find a flight"
-                emptyText="No flights booked"
+                options={[{ value: NO_FLIGHT, label: t("packing.bags.noFlight") }, ...flights.map((f) => ({ value: f.id, label: f.title }))]}
+                placeholder={t("packing.bags.noFlight")}
+                searchPlaceholder={t("packing.bags.findFlight")}
+                emptyText={t("packing.bags.noFlights")}
               />
             </Field>
-            <Field label="Own limit, kg" htmlFor="bag-limit" hint="Wins over the flight's allowance. Leave empty to use the flight's." error={bad ? "Between 0 and 200 kg" : undefined}>
+            <Field label={t("packing.bags.limit")} htmlFor="bag-limit" hint={t("packing.bags.limitHint")} error={bad ? "Between 0 and 200 kg" : undefined}>
               <Input id="bag-limit" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.,]/g, ""))} placeholder="23" />
             </Field>
           </>
@@ -120,6 +123,7 @@ function BagDialog({ bag, onClose }: { bag: PackingBag | null; onClose: () => vo
 }
 
 export function BagMenu({ bag }: { bag: PackingBag }) {
+  const t = useTranslations();
   const { run } = usePacking();
   const confirm = useConfirm();
   const [edit, setEdit] = useState(false);
@@ -127,22 +131,22 @@ export function BagMenu({ bag }: { bag: PackingBag }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`More for ${bag.name}`}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("packing.item.moreFor", { name: bag.name })}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-52">
           <DropdownMenuItem onSelect={() => setEdit(true)}>
-            <Pencil /> {bag.kind === "wearing" ? "Rename" : "Rename, flight and limit"}
+            <Pencil /> {bag.kind === "wearing" ? t("packing.categoryTools.rename") : "Rename, flight and limit"}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             destructive
             onSelect={async () => {
-              if (await confirm({ title: `Delete “${bag.name}”?`, description: "Its items stay on the list, in no bag.", confirmLabel: "Delete bag" })) run(() => deleteBag(bag.id), "Bag deleted");
+              if (await confirm({ title: t("packing.categoryTools.deleteTitle", { name: bag.name }), description: "Its items stay on the list, in no bag.", confirmLabel: "Delete bag" })) run(() => deleteBag(bag.id), "Bag deleted");
             }}
           >
-            <Trash2 /> Delete
+            <Trash2 /> {t("packing.item.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -152,11 +156,12 @@ export function BagMenu({ bag }: { bag: PackingBag }) {
 }
 
 export function AddBagButton() {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   return (
     <>
       <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-        <Plus /> Add bag
+        <Plus /> {t("packing.bags.add")}
       </Button>
       {open && <BagDialog bag={null} onClose={() => setOpen(false)} />}
     </>

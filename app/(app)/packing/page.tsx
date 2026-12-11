@@ -1,8 +1,9 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { PackingSection } from "@/components/sections/packing-section";
 
-export const metadata: Metadata = { title: "Packing" };
+export const metadata: Metadata = { get title() { return tr("packing.title"); } };
 
 export default async function PackingPage({ searchParams }: PageProps<"/packing">) {
   const sp = await searchParams;

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, type ReactNode } from "react";
 import { Check, ChevronsUpDown, Loader2, MapPin, Search } from "lucide-react";
 import { useGeocode, type GeoResult } from "@/hooks/use-geocode";
@@ -47,6 +48,7 @@ export function PlacePicker({
   onOpenChange?: (open: boolean) => void;
   align?: "start" | "end" | "center";
 }) {
+  const t = useTranslations();
   const [own, setOwn] = useState(false);
   const open = openProp ?? own;
   const setOpen = onOpenChange ?? setOwn;
@@ -73,37 +75,37 @@ export function PlacePicker({
         {trigger ?? (
           <button
             type="button"
-            aria-label="Linked place"
+            aria-label={t("itinerary.stop.linkedPlace")}
             className="flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-border bg-surface px-3 text-left text-sm transition-colors hover:border-ink/30"
           >
             <MapPin className="size-4 shrink-0 text-accent" />
-            <span className={cn("min-w-0 flex-1 truncate", !current && "text-muted")}>{current ? current.name : "No place · search to link one"}</span>
+            <span className={cn("min-w-0 flex-1 truncate", !current && "text-muted")}>{current ? current.name : t("itinerary.placePicker.noPlaceSearch")}</span>
             <ChevronsUpDown className="size-4 shrink-0 text-muted" />
           </button>
         )}
       </PopoverTrigger>
       <PopoverContent align={align} className="w-[var(--radix-popover-trigger-width)] min-w-[min(20rem,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] overflow-hidden p-0" onClick={(e) => e.stopPropagation()}>
         <Command shouldFilter={false}>
-          <CommandInput value={query} onValueChange={setQuery} placeholder={cityName ? `Search places in ${cityName}…` : "Search places…"} aria-label="Search places" />
+          <CommandInput value={query} onValueChange={setQuery} placeholder={cityName ? t("itinerary.placePicker.searchIn", { city: cityName }) : t("itinerary.placePicker.search")} aria-label={t("itinerary.unscheduled.search")} />
           <CommandList>
-            <CommandEmpty>{loading ? "Searching…" : query.trim().length < 3 ? "Type a name to search the map." : "No place matches."}</CommandEmpty>
+            <CommandEmpty>{loading ? t("itinerary.placePicker.searching") : query.trim().length < 3 ? t("itinerary.placePicker.typeToSearch") : t("itinerary.placePicker.noMatch")}</CommandEmpty>
             {allowNone && !query && (
               <CommandGroup>
                 <CommandItem value="__none" onSelect={() => choose({ kind: "none" })}>
-                  <span className="text-muted">No place</span>
+                  <span className="text-muted">{t("itinerary.stop.noPlace")}</span>
                   <Check className={cn("ml-auto", !value ? "opacity-100" : "opacity-0")} />
                 </CommandItem>
               </CommandGroup>
             )}
             {local.length > 0 && (
-              <CommandGroup heading={cityName ? `My places in ${cityName}` : "My places"}>
+              <CommandGroup heading={cityName ? t("itinerary.placePicker.myPlacesIn", { city: cityName }) : t("itinerary.placePicker.myPlaces")}>
                 {local.map((p) => {
                   const meta = PLACE_CATEGORY_META[p.category as PlaceCategory] ?? PLACE_CATEGORY_META.other;
                   return (
                     <CommandItem key={p.id} value={`place:${p.id}`} onSelect={() => choose({ kind: "place", place: p })}>
                       <meta.icon className="size-4 shrink-0" style={{ color: meta.color }} />
                       <span className="min-w-0 flex-1 whitespace-normal wrap-break-word">{p.name}</span>
-                      {p.lat == null && <span className="shrink-0 text-xs text-muted">No pin</span>}
+                      {p.lat == null && <span className="shrink-0 text-xs text-muted">{t("itinerary.placePicker.noPin")}</span>}
                       <Check className={cn("shrink-0", p.id === value ? "opacity-100" : "opacity-0")} />
                     </CommandItem>
                   );
@@ -111,10 +113,10 @@ export function PlacePicker({
               </CommandGroup>
             )}
             {(remote.length > 0 || (loading && query.trim().length >= 3)) && (
-              <CommandGroup heading="On the map">
+              <CommandGroup heading={t("itinerary.placePicker.onTheMap")}>
                 {loading && !remote.length && (
                   <p className="flex items-center gap-2 px-2.5 py-2 text-sm text-muted">
-                    <Loader2 className="size-4 animate-spin" /> Searching…
+                    <Loader2 className="size-4 animate-spin" /> {t("itinerary.placePicker.searching")}
                   </p>
                 )}
                 {remote.map((r) => (

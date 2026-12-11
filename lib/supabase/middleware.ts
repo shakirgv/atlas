@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
@@ -97,7 +98,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   // API routes answer 401 themselves; never redirect them to an HTML page.
-  if (pathname.startsWith("/api/")) return needsMfa ? NextResponse.json({ error: "Two-factor verification required" }, { status: 401 }) : response;
+  if (pathname.startsWith("/api/")) return needsMfa ? NextResponse.json({ error: tr("errors.twoFactorRequired") }, { status: 401 }) : response;
 
   if (needsMfa) {
     const url = request.nextUrl.clone();

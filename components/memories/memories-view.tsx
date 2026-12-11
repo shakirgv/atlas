@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, BookOpen, Camera, ChevronDown, Clapperboard, Images, Map as MapIcon, MoreHorizontal, Play, Rows3, SearchX, Share2 } from "lucide-react";
@@ -8,7 +10,7 @@ import { clearFilters, filterMemories, filterOptions, writeFilters, type MemoryF
 import { coverFirst, isDraft, memoryConflicts, memoryTypeOf, photoLabelValues, type MemoryConflict, type MemoryType } from "@/lib/memory-checks";
 import type { LinkDay, LinkPlace } from "@/lib/memory-links";
 import type { PromptDay } from "@/lib/memory-prompt";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/common/page-header";
 import { useSectionParam } from "@/components/common/embedded";
@@ -62,6 +64,7 @@ export function MemoriesView({
   initialTab: string;
   initialFilters: MemoryFilters;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const memories = useMemo(() => everything.filter((m) => !isDraft(m)), [everything]);
   const drafts = useMemo(() => everything.filter(isDraft), [everything]);
@@ -190,11 +193,11 @@ export function MemoriesView({
     <EmptyState
       compact
       icon={SearchX}
-      title="No memories match"
-      description="Try other words, or clear a filter."
+      title={tx("memories.noMatchTitle")}
+      description={tx("memories.noMatchDescription")}
       action={
         <Button size="sm" variant="secondary" onClick={() => setFilters(clearFilters(defaultTrip))}>
-          Clear filters
+          {tx("common.clearFilters")}
         </Button>
       }
     />
@@ -203,35 +206,35 @@ export function MemoriesView({
   const menu = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="secondary" size="icon" aria-label="More memory actions">
+        <Button variant="secondary" size="icon" aria-label={tx("memories.menu.more")}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => setDialog("check")}>
-          <AlertTriangle /> Check memories{checkRows.length ? ` (${checkRows.length})` : ""}
+          <AlertTriangle /> {tx("memories.checks.menu")}{checkRows.length ? ` (${checkRows.length})` : ""}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setDialog("slideshow")} disabled={!slides.length}>
-          <Play /> Slideshow
+          <Play /> {tx("memories.menu.slideshow")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => setDialog("video")} disabled={!slides.length}>
-          <Clapperboard /> Export video
+          <Clapperboard /> {tx("memories.menu.exportVideo")}
         </DropdownMenuItem>
         {trip ? (
           <DropdownMenuItem asChild>
             <Link href={`/trips/${trip.id}/journal`}>
-              <BookOpen /> Export journal
+              <BookOpen /> {tx("memories.menu.exportJournal")}
             </Link>
           </DropdownMenuItem>
         ) : (
           <DropdownMenuItem disabled>
-            <BookOpen /> Export journal (pick a trip)
+            <BookOpen /> {tx("memories.menu.exportJournalPickTrip")}
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setDialog("share")} disabled={!shown.length}>
-          <Share2 /> Share…
+          <Share2 /> {tx("memories.menu.share")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -239,24 +242,24 @@ export function MemoriesView({
 
   return (
     <PageTransition className="flex flex-col gap-6">
-      <PageHeader eyebrow="Track" title="Memories" description={memories.length ? `${pluralize(memories.length, "memory", "memories")} · ${pluralize(photoTotal, "photo")}` : "Notes and photos from before, during and after the trip."} actions={memories.length ? menu : undefined} />
+      <PageHeader eyebrow={tx("nav.groupTrack")} title={tx("common.memories")} description={memories.length ? `${tr("units.memories", { count: memories.length })} · ${tr("units.photos", { count: photoTotal })}` : tx("memories.subtitle")} actions={memories.length ? menu : undefined} />
       <DailyPrompt days={promptDays} />
       <MemoryComposerCard />
       <MemoryDrafts drafts={drafts} tripTitle={(id) => byId.trip.get(id)?.title ?? null} onEdit={setEditingId} />
       {!memories.length ? (
-        <EmptyState icon={Camera} title="Your journal is empty" description="Write the first memory above — a sentence, a mood, a handful of photos. Dates and GPS come from your photos." />
+        <EmptyState icon={Camera} title={tx("memories.emptyTitle")} description={tx("memories.emptyDescription")} />
       ) : (
         <Tabs value={tab} onValueChange={onTab}>
           <div className="flex flex-col gap-4">
-            <TabsList aria-label="Memory views">
+            <TabsList aria-label={tx("memories.views")}>
               <TabsTrigger value="timeline">
-                <Rows3 /> Timeline
+                <Rows3 /> {tx("memories.timeline")}
               </TabsTrigger>
               <TabsTrigger value="gallery">
-                <Images /> Gallery
+                <Images /> {tx("memories.gallery")}
               </TabsTrigger>
               <TabsTrigger value="map">
-                <MapIcon /> Map
+                <MapIcon /> {tx("common.viewMap")}
               </TabsTrigger>
             </TabsList>
             <MemoryFilterBar filters={filters} onChange={setFilters} options={options} trips={trips} defaultTrip={defaultTrip} moods={moodsUsed} shown={shown.length} total={inTrip.length} />
@@ -270,7 +273,7 @@ export function MemoriesView({
                 {groups.length > 1 && (
                   <div className="-mb-3 flex justify-end">
                     <button type="button" onClick={() => setCollapsed(allCollapsed ? new Set() : new Set(groups.map(([k]) => k)))} className="text-sm font-medium text-accent">
-                      {allCollapsed ? "Expand all months" : "Collapse all months"}
+                      {allCollapsed ? tx("memories.expandMonths") : tx("memories.collapseMonths")}
                     </button>
                   </div>
                 )}
@@ -284,8 +287,8 @@ export function MemoriesView({
                           <ChevronDown className={cn("size-5 shrink-0 text-muted transition-transform", !open && "-rotate-90")} />
                           <span className="text-[26px] font-semibold">{label}</span>
                           <span className="num text-sm font-normal text-muted">
-                            {pluralize(list.length, "memory", "memories")}
-                            {photos ? ` · ${pluralize(photos, "photo")}` : ""}
+                            {tr("units.memories", { count: list.length })}
+                            {photos ? ` · ${tr("units.photos", { count: photos })}` : ""}
                           </span>
                         </button>
                       </h2>
@@ -330,7 +333,7 @@ export function MemoriesView({
             ) : galleryItems.length ? (
               <>
                 <p className="num mb-3 text-sm text-muted">
-                  {pluralize(galleryItems.length, "photo")} from {pluralize(new Set(galleryItems.map((i) => i.memory.id)).size, "memory", "memories")}
+                  {tr("units.photos", { count: galleryItems.length })} from {tr("units.memories", { count: new Set(galleryItems.map((i) => i.memory.id)).size })}
                 </p>
                 <ul className="columns-2 gap-2.5 sm:columns-3 lg:columns-4" data-testid="gallery-masonry">
                   {galleryItems.map((item, i) => (
@@ -341,7 +344,7 @@ export function MemoriesView({
                 </ul>
               </>
             ) : (
-              <EmptyState compact icon={Images} title="No photos here yet" description="Add photos to a memory and they appear in this gallery." />
+              <EmptyState compact icon={Images} title={tx("memories.noPhotos")} description={tx("memories.noPhotosHint")} />
             )}
           </TabsContent>
 
@@ -354,7 +357,7 @@ export function MemoriesView({
       {editing && <MemoryEditDialog memory={editing} onOpenChange={(o) => !o && setEditingId(null)} />}
       {dialog === "check" && <CheckMemoriesDialog rows={checkRows} onOpenChange={(o) => !o && setDialog(null)} onOpen={openMemory} onEdit={setEditingId} />}
       {dialog === "slideshow" && <MemorySlideshow slides={slides} onClose={() => setDialog(null)} />}
-      {dialog === "video" && <SlideshowVideoDialog slides={slides} title={trip?.title ?? "Memories"} tripId={trip?.id ?? null} onOpenChange={(o: boolean) => !o && setDialog(null)} />}
+      {dialog === "video" && <SlideshowVideoDialog slides={slides} title={trip?.title ?? tx("common.memories")} tripId={trip?.id ?? null} onOpenChange={(o: boolean) => !o && setDialog(null)} />}
       {dialog === "share" && (
         <ShareMemoriesDialog
           memoryIds={shown.filter((m) => !m.is_private).map((m) => m.id)}
@@ -370,6 +373,7 @@ export function MemoriesView({
 
 /** A gallery photo in its own shape, with the date and city (the photo's own when I chose them). */
 function GalleryTile({ item, city, onOpen }: { item: ViewerItem; city: string | null; onOpen: () => void }) {
+  const t = useTranslations();
   const { photo, memory } = item;
   const own = photo.use_own_place && photo.lat != null && photo.lng != null ? { lat: photo.lat, lng: photo.lng } : null;
   const near = usePlaceName(own);
@@ -377,7 +381,7 @@ function GalleryTile({ item, city, onOpen }: { item: ViewerItem; city: string | 
   const ratio = photo.width && photo.height ? `${photo.width} / ${photo.height}` : "3 / 4";
   return (
     <div className="relative">
-      <button type="button" onClick={onOpen} className="group relative block w-full overflow-hidden rounded-xl bg-surface-2" style={{ aspectRatio: ratio }} aria-label={`Open photo from ${memory.title ?? fmtDate(memory.date)}`}>
+      <button type="button" onClick={onOpen} className="group relative block w-full overflow-hidden rounded-xl bg-surface-2" style={{ aspectRatio: ratio }} aria-label={t("memories.openPhotoFrom", { memory: memory.title ?? fmtDate(memory.date) })}>
         {(photo.medium_url ?? photo.thumb_url) && <img src={(photo.medium_url ?? photo.thumb_url)!} alt={photo.caption ?? memory.title ?? ""} loading="lazy" decoding="async" className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]" />}
         <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-2.5 pb-2 pt-8 text-left text-white">
           <span className="block truncate text-[13px] font-medium">{photo.caption ?? memory.title ?? fmtDate(memory.date)}</span>

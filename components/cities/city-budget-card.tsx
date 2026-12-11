@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowRight, Pencil, Wallet } from "lucide-react";
@@ -18,11 +19,12 @@ const metaOf = (c: string) => EXPENSE_CATEGORY_META[c as ExpenseCategory] ?? EXP
 
 /** Inline cap editor: a number saves it, an empty field removes it. */
 function CapEditor({ cityId, cap, onDone }: { cityId: string; cap: number | null; onDone: () => void }) {
+  const t = useTranslations();
   const [value, setValue] = useState(cap ? String(cap) : "");
   const [pending, start] = useTransition();
   const save = () => {
     const n = value.trim() === "" ? null : Number(value.replace(",", "."));
-    if (n !== null && (!Number.isFinite(n) || n <= 0)) return void toast.error("Enter an amount above zero, or leave it empty.");
+    if (n !== null && (!Number.isFinite(n) || n <= 0)) return void toast.error(t("cities.budget.capInvalid"));
     start(async () => {
       const res = await saveCityBudgetCap(cityId, n);
       if (!res.ok) return void toast.error(res.error);
@@ -37,12 +39,12 @@ function CapEditor({ cityId, cap, onDone }: { cityId: string; cap: number | null
         save();
       }}
     >
-      <Input autoFocus inputMode="decimal" aria-label="City cap" placeholder="e.g. 600" value={value} onChange={(e) => setValue(e.target.value)} className="h-9 w-28" />
+      <Input autoFocus inputMode="decimal" aria-label={t("cities.budget.capLabel")} placeholder={t("cities.budget.capPlaceholder")} value={value} onChange={(e) => setValue(e.target.value)} className="h-9 w-28" />
       <Button size="sm" type="submit" disabled={pending}>
-        Save
+        {t("common.save")}
       </Button>
       <Button size="sm" variant="ghost" type="button" onClick={onDone}>
-        Cancel
+        {t("common.cancel")}
       </Button>
     </form>
   );
@@ -54,20 +56,21 @@ function CapEditor({ cityId, cap, onDone }: { cityId: string; cap: number | null
  * shown muted beside them.
  */
 export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }: { budget: CityBudget; cityId: string; budgetHref: string; baseCurrency: string; fx: { rate: number; code: string } | null }) {
+  const tx = useTranslations();
   const [editing, setEditing] = useState(false);
   const money = (n: number) => formatMoney(n, baseCurrency);
   const local = (n: number) => (fx ? localAmount(n, fx.rate, fx.code) : null);
   const bar = budgetBar({ spent: budget.spent, estimated: budget.estimated, cap: budget.cap ?? 0 });
   const total = budget.byCategory.reduce((s, c) => s + c.total, 0);
   const tiles: { label: string; value: number; tone?: string }[] = [
-    { label: "Estimated", value: budget.estimated },
-    { label: "Spent", value: budget.spent },
+    { label: tx("cities.budget.estimated"), value: budget.estimated },
+    { label: tx("cities.budget.spent"), value: budget.spent },
   ];
   return (
     <section className="card p-5" aria-labelledby="budget-title" data-testid="city-budget-card">
       <SectionTitle>
         <span id="budget-title" className="flex items-center gap-2">
-          <Wallet className="size-5 text-accent" /> City budget
+          <Wallet className="size-5 text-accent" /> {tx("cities.budget.title")}
         </span>
       </SectionTitle>
       <div className="grid grid-cols-3 gap-3">
@@ -80,9 +83,9 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
         ))}
         <div className="min-w-0">
           <p className="flex items-center gap-1 text-xs text-muted">
-            City cap
+            {tx("cities.budget.capLabel")}
             {!editing && (
-              <button type="button" onClick={() => setEditing(true)} className="grid size-6 place-items-center rounded-md text-muted hover:bg-ink/5" aria-label={budget.cap ? "Edit city cap" : "Set a city cap"}>
+              <button type="button" onClick={() => setEditing(true)} className="grid size-6 place-items-center rounded-md text-muted hover:bg-ink/5" aria-label={budget.cap ? tx("cities.budget.editCap") : tx("cities.budget.setCap")}>
                 <Pencil className="size-3" />
               </button>
             )}
@@ -113,7 +116,7 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
 
       {total > 0 && (
         <div className="mt-4">
-          <p className="mb-1.5 text-xs text-muted">Estimates by category</p>
+          <p className="mb-1.5 text-xs text-muted">{tx("cities.budget.estimates")}</p>
           <div className="flex h-2.5 overflow-hidden rounded-full" role="img" aria-label={budget.byCategory.map((c) => `${metaOf(c.category).label} ${money(c.total)}`).join(", ")}>
             {budget.byCategory.map((c) => (
               <span key={c.category} style={{ width: `${(c.total / total) * 100}%`, background: metaOf(c.category).color }} title={`${metaOf(c.category).label}: ${money(c.total)}`} />
@@ -130,7 +133,7 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
       )}
 
       {budget.top.length > 0 ? (
-        <ol className="mt-4 flex flex-col divide-y divide-border" aria-label="Biggest items">
+        <ol className="mt-4 flex flex-col divide-y divide-border" aria-label={tx("cities.budget.biggest")}>
           {budget.top.map((t) => {
             const Icon = EXPENSE_CATEGORY_ICON[t.category as ExpenseCategory] ?? EXPENSE_CATEGORY_ICON.other;
             return (
@@ -148,10 +151,10 @@ export function CityBudgetCard({ budget, cityId, budgetHref, baseCurrency, fx }:
           })}
         </ol>
       ) : (
-        <p className="mt-4 rounded-xl bg-surface-2 px-3 py-3 text-sm text-muted">No estimates or expenses for this city yet.</p>
+        <p className="mt-4 rounded-xl bg-surface-2 px-3 py-3 text-sm text-muted">{tx("cities.budget.empty")}</p>
       )}
       <Link href={budgetHref} className="mt-3 inline-flex min-h-9 items-center gap-1 text-sm font-medium text-accent">
-        Open in country budget <ArrowRight className="size-3.5" />
+        {tx("cities.budget.openCountry")} <ArrowRight className="size-3.5" />
       </Link>
     </section>
   );

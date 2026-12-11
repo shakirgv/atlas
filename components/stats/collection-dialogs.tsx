@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { Loader2, MapPin, Search, SmilePlus } from "lucide-react";
 import { toast } from "sonner";
@@ -52,6 +53,7 @@ export function ItemDialog({
   onSave: (values: CollectionItemFields & { name?: string }) => Promise<ActionResult>;
   children?: React.ReactNode;
 }) {
+  const tx = useTranslations();
   const [v, setV] = useState<ItemFormValues>(initial);
   const [pending, start] = useTransition();
   const status: StatusChoice = v.status ?? "none";
@@ -62,7 +64,7 @@ export function ItemDialog({
     start(async () => {
       const res = await onSave({ ...v, ...(editName ? { name: v.name ?? "" } : {}) });
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Saved");
+      toast.success(tx("collections.itemDialog.saved"));
       onOpenChange(false);
     });
   return (
@@ -74,42 +76,42 @@ export function ItemDialog({
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={save} disabled={pending}>
-            {pending && <Loader2 className="animate-spin" />} Save
+            {pending && <Loader2 className="animate-spin" />} {tx("common.save")}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
         {editName && (
-          <Field label="Name" htmlFor="item-name">
+          <Field label={tx("collections.itemDialog.name")} htmlFor="item-name">
             <Input id="item-name" value={v.name ?? ""} maxLength={200} onChange={(e) => set({ name: e.target.value })} />
           </Field>
         )}
         <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium">Status</span>
+          <span className="text-[13px] font-medium">{tx("collections.filters.status")}</span>
           <Segmented<StatusChoice>
             value={status}
             onChange={(s) => set({ status: s === "none" ? null : s })}
             options={[
-              { value: "visited", label: "Visited" },
-              { value: "planned", label: "Planned" },
-              { value: "wishlist", label: "Wishlist" },
-              { value: "none", label: "None" },
+              { value: "visited", label: tx("collections.statuses.visited") },
+              { value: "planned", label: tx("stats.planned") },
+              { value: "wishlist", label: tx("collections.statuses.wishlist") },
+              { value: "none", label: tx("collections.statuses.none") },
             ]}
           />
           {derivedHint && !v.status && <p className="text-xs text-muted">{derivedHint}</p>}
         </div>
         {v.status === "visited" && (
-          <Field label="Visited on" htmlFor="item-visited">
-            <DatePicker id="item-visited" value={v.visited_on ?? ""} onChange={(d) => set({ visited_on: d || null })} clearable aria-label="Visited on" />
+          <Field label={tx("collections.itemDialog.visitedOn")} htmlFor="item-visited">
+            <DatePicker id="item-visited" value={v.visited_on ?? ""} onChange={(d) => set({ visited_on: d || null })} clearable aria-label={tx("collections.itemDialog.visitedOn")} />
           </Field>
         )}
-        <Field label="Trip" htmlFor="item-trip">
+        <Field label={tx("collections.itemDialog.trip")} htmlFor="item-trip">
           <NativeSelect id="item-trip" value={v.trip_id ?? ""} onChange={(e) => set({ trip_id: e.target.value || null })}>
-            <option value="">No trip</option>
+            <option value="">{tx("collections.itemDialog.noTrip")}</option>
             {links.trips.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -118,9 +120,9 @@ export function ItemDialog({
           </NativeSelect>
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Place" htmlFor="item-place">
+          <Field label={tx("collections.itemDialog.place")} htmlFor="item-place">
             <NativeSelect id="item-place" value={v.place_id ?? ""} onChange={(e) => set({ place_id: e.target.value || null })}>
-              <option value="">No place</option>
+              <option value="">{tx("collections.itemDialog.noPlace")}</option>
               {tripPlaces.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -129,9 +131,9 @@ export function ItemDialog({
               ))}
             </NativeSelect>
           </Field>
-          <Field label="Memory" htmlFor="item-memory">
+          <Field label={tx("collections.review.kindMemory")} htmlFor="item-memory">
             <NativeSelect id="item-memory" value={v.memory_id ?? ""} onChange={(e) => set({ memory_id: e.target.value || null })}>
-              <option value="">No memory</option>
+              <option value="">{tx("collections.itemDialog.noMemory")}</option>
               {tripMemories.map((m) => (
                 <option key={m.id} value={m.id}>
                   {fmtDate(m.date)}
@@ -141,7 +143,7 @@ export function ItemDialog({
             </NativeSelect>
           </Field>
         </div>
-        <Field label="Note" htmlFor="item-note">
+        <Field label={tx("collections.itemDialog.note")} htmlFor="item-note">
           <Textarea id="item-note" rows={3} maxLength={2000} value={v.note ?? ""} onChange={(e) => set({ note: e.target.value || null })} />
         </Field>
         {children}
@@ -152,6 +154,7 @@ export function ItemDialog({
 
 /** New collection, or a rename: name, emoji icon and description. */
 export function CollectionDialog({ open, onOpenChange, initial }: { open: boolean; onOpenChange: (open: boolean) => void; initial: { id: string; name: string; icon: string | null; description: string | null } | null }) {
+  const t = useTranslations();
   const [name, setName] = useState(initial?.name ?? "");
   const [icon, setIcon] = useState<string | null>(initial?.icon ?? null);
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -161,22 +164,22 @@ export function CollectionDialog({ open, onOpenChange, initial }: { open: boolea
       const input = { name, icon, description };
       const res = initial ? await updateCollection(initial.id, input) : await createCollection(input);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(initial ? "Collection saved" : "Collection created");
+      toast.success(initial ? t("collections.collectionDialog.saved") : t("collections.collectionDialog.created"));
       onOpenChange(false);
     });
   return (
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={initial ? "Edit collection" : "New collection"}
-      description="Your own list to tick off: rooftop bars, F1 circuits, the best ramen in town."
+      title={initial ? t("collections.collectionDialog.editTitle") : t("collections.newCollection")}
+      description={t("collections.collectionDialog.description")}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={save} disabled={pending || !name.trim()}>
-            {pending && <Loader2 className="animate-spin" />} {initial ? "Save" : "Create"}
+            {pending && <Loader2 className="animate-spin" />} {initial ? t("common.save") : t("collections.collectionDialog.create")}
           </Button>
         </>
       }
@@ -184,15 +187,15 @@ export function CollectionDialog({ open, onOpenChange, initial }: { open: boolea
       <div className="flex flex-col gap-4">
         <div className="flex items-end gap-3">
           <EmojiPicker onPick={setIcon}>
-            <Button type="button" variant="secondary" size="icon" aria-label={icon ? "Change the icon" : "Pick an icon"}>
+            <Button type="button" variant="secondary" size="icon" aria-label={icon ? t("collections.collectionDialog.changeIcon") : t("collections.collectionDialog.pickIcon")}>
               {icon ? <Emoji emoji={icon} className="text-xl" /> : <SmilePlus />}
             </Button>
           </EmojiPicker>
-          <Field label="Name" htmlFor="collection-name" className="flex-1">
-            <Input id="collection-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Rooftop bars" autoFocus />
+          <Field label={t("collections.itemDialog.name")} htmlFor="collection-name" className="flex-1">
+            <Input id="collection-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder={t("collections.collectionDialog.namePlaceholder")} autoFocus />
           </Field>
         </div>
-        <Field label="Description" htmlFor="collection-description">
+        <Field label={t("collections.collectionDialog.descriptionLabel")} htmlFor="collection-description">
           <Textarea id="collection-description" rows={2} maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
       </div>
@@ -202,6 +205,7 @@ export function CollectionDialog({ open, onOpenChange, initial }: { open: boolea
 
 /** Adds to my own collection: one of my Atlas places, or any location from the search. */
 export function AddItemDialog({ open, onOpenChange, collectionId, links, existing }: { open: boolean; onOpenChange: (open: boolean) => void; collectionId: string; links: LinkOptions; existing: Set<string> }) {
+  const t = useTranslations();
   const [mode, setMode] = useState<"places" | "search">("places");
   const [query, setQuery] = useState("");
   const [pending, start] = useTransition();
@@ -211,17 +215,17 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
     start(async () => {
       const res = await addCustomItem(collectionId, input);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${input.name}`);
+      toast.success(t("collections.addItem.added", { name: input.name }));
     });
   return (
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add to the collection"
-      description="Pick one of your places, or search for any location."
+      title={t("collections.addItem.title")}
+      description={t("collections.addItem.description")}
       footer={
         <Button variant="secondary" onClick={() => onOpenChange(false)}>
-          Done
+          {t("common.done")}
         </Button>
       }
     >
@@ -230,13 +234,13 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
           value={mode}
           onChange={setMode}
           options={[
-            { value: "places", label: "My places" },
-            { value: "search", label: "Search a location" },
+            { value: "places", label: t("collections.addItem.myPlaces") },
+            { value: "search", label: t("collections.addItem.searchLocation") },
           ]}
         />
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={mode === "places" ? "Search your places" : "Search a place, landmark or address"} aria-label="Search" className="pl-9" autoFocus />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={mode === "places" ? t("collections.addItem.searchPlaces") : t("collections.addItem.searchAnywhere")} aria-label={t("common.search")} className="pl-9" autoFocus />
         </div>
         <ul className="flex max-h-[50vh] flex-col divide-y divide-border overflow-y-auto rounded-xl border border-border">
           {mode === "places" &&
@@ -259,14 +263,14 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
                 </li>
               ))
             ) : (
-              <li className="px-3 py-6 text-center text-sm text-muted">No places match.</li>
+              <li className="px-3 py-6 text-center text-sm text-muted">{t("collections.addItem.noPlaces")}</li>
             ))}
           {mode === "search" &&
             (query.trim().length < 2 ? (
-              <li className="px-3 py-6 text-center text-sm text-muted">Type at least two letters.</li>
+              <li className="px-3 py-6 text-center text-sm text-muted">{t("collections.addItem.typeMore")}</li>
             ) : loading && !results.length ? (
               <li className="flex justify-center px-3 py-6 text-muted">
-                <Loader2 className="size-4 animate-spin" aria-label="Searching" />
+                <Loader2 className="size-4 animate-spin" aria-label={t("collections.addItem.searching")} />
               </li>
             ) : results.length ? (
               results
@@ -288,7 +292,7 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
                   </li>
                 ))
             ) : (
-              <li className="px-3 py-6 text-center text-sm text-muted">{error ?? "No results."}</li>
+              <li className="px-3 py-6 text-center text-sm text-muted">{error ?? t("common.noResults")}</li>
             ))}
         </ul>
       </div>
@@ -298,6 +302,7 @@ export function AddItemDialog({ open, onOpenChange, collectionId, links, existin
 
 /** A UNESCO site (or a wonder) as a Want to go place in one of my trips' cities. */
 export function AddToTripDialog({ open, onOpenChange, item, trips }: { open: boolean; onOpenChange: (open: boolean) => void; item: { name: string; lat: number; lng: number; countries: string[] }; trips: LinkOptions["trips"] }) {
+  const tx = useTranslations();
   // Trips with a city in the site's country first.
   const sorted = useMemo(() => {
     const here = (t: LinkOptions["trips"][number]) => t.cities.some((c) => item.countries.includes(c.code));
@@ -315,29 +320,29 @@ export function AddToTripDialog({ open, onOpenChange, item, trips }: { open: boo
     start(async () => {
       const res = await createPlace({ name: item.name.slice(0, 160), city_id: effectiveCity, category: "sight", status: "want", lat: item.lat, lng: item.lng });
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`${item.name} is on your Want to go list`);
+      toast.success(tx("collections.addToTrip.added", { name: item.name }));
       onOpenChange(false);
     });
   return (
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Add to a trip"
-      description={`${item.name} becomes a Want to go place in the city you pick.`}
+      title={tx("collections.addToTrip.title")}
+      description={tx("collections.addToTrip.description", { name: item.name })}
       footer={
         <>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={save} disabled={pending || !effectiveCity}>
-            {pending && <Loader2 className="animate-spin" />} Add place
+            {pending && <Loader2 className="animate-spin" />} {tx("collections.addToTrip.submit")}
           </Button>
         </>
       }
     >
       {sorted.length ? (
         <div className="flex flex-col gap-4">
-          <Field label="Trip" htmlFor="add-trip">
+          <Field label={tx("collections.itemDialog.trip")} htmlFor="add-trip">
             <NativeSelect id="add-trip" value={tripId} onChange={(e) => setTripId(e.target.value)}>
               {sorted.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -346,7 +351,7 @@ export function AddToTripDialog({ open, onOpenChange, item, trips }: { open: boo
               ))}
             </NativeSelect>
           </Field>
-          <Field label="City" htmlFor="add-city">
+          <Field label={tx("collections.addToTrip.city")} htmlFor="add-city">
             <NativeSelect id="add-city" value={effectiveCity} onChange={(e) => setCityId(e.target.value)}>
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -358,7 +363,7 @@ export function AddToTripDialog({ open, onOpenChange, item, trips }: { open: boo
           </Field>
         </div>
       ) : (
-        <p className="text-sm text-muted">Add a trip with at least one city first.</p>
+        <p className="text-sm text-muted">{tx("collections.addToTrip.noTrips")}</p>
       )}
     </ResponsiveDialog>
   );

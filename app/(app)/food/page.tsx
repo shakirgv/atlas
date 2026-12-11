@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { todayIso } from "@/lib/dates";
@@ -6,7 +7,7 @@ import { aiFeatureOn } from "@/lib/server/ai-on";
 import { dishViews, loadDishRows } from "@/lib/server/food";
 import { FoodView } from "@/components/food/food-view";
 
-export const metadata: Metadata = { title: "Food" };
+export const metadata: Metadata = { get title() { return tr("food.title"); } };
 
 /** "Suggest dishes with AI" waits for the model. */
 export const maxDuration = 60;

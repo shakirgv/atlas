@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
@@ -38,6 +39,7 @@ function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: bool
 }
 
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+  const t = useTranslations();
   const pathname = usePathname();
   return (
     <aside
@@ -45,10 +47,10 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         "no-print sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border bg-bg/80 px-3 pb-3 pt-4 transition-[width] duration-200 md:flex",
         collapsed ? "w-[72px]" : "w-64",
       )}
-      aria-label="Main navigation"
+      aria-label={t("nav.main")}
     >
       <div className={cn("mb-4 flex items-center gap-2 px-1", collapsed && "justify-center px-0")}>
-        <Link href="/" className="flex items-center gap-2.5" aria-label={`${APP_NAME} home`}>
+        <Link href="/" className="flex items-center gap-2.5" aria-label={t("nav.appHome", { app: APP_NAME })}>
           <span className="grid size-9 place-items-center rounded-xl bg-ink text-bg shadow-sm">
             <Compass className="size-5" />
           </span>
@@ -59,7 +61,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
             type="button"
             onClick={onToggle}
             className="ml-auto grid size-8 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
-            aria-label="Collapse sidebar"
+            aria-label={t("nav.collapseSidebar")}
           >
             <PanelLeftClose className="size-4" />
           </button>
@@ -92,10 +94,10 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
                 "flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-sm font-medium text-ink/70 hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5",
                 collapsed && "size-10 justify-center px-0",
               )}
-              aria-label="Sign out"
+              aria-label={t("common.signOut")}
             >
               <LogOut className="size-[18px] text-muted" />
-              {!collapsed && "Sign out"}
+              {!collapsed && t("common.signOut")}
             </button>
           </form>
           {collapsed && (
@@ -103,7 +105,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
               type="button"
               onClick={onToggle}
               className="grid size-10 place-items-center rounded-xl text-muted hover:bg-ink/5 hover:text-ink dark:hover:bg-white/5"
-              aria-label="Expand sidebar"
+              aria-label={t("nav.expandSidebar")}
             >
               <PanelLeftOpen className="size-4" />
             </button>

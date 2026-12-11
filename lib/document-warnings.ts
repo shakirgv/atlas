@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Warnings about documents, built once as a deduplicated list. Each warning has one key, made of the
  * document, the trip and the rule, so the same warning can never be shown twice. Pure: server, browser and tests.
@@ -53,8 +54,8 @@ export function documentWarnings(documents: WarnDoc[], trips: WarnTrip[], today:
         rule: "passport_6m",
         level: dream ? "info" : "danger",
         dream,
-        title: `${passport.title} expires too soon for ${t.title}`,
-        detail: `Expires ${fmtDate(passport.expiry_date)} — many countries require 6 months after ${fmtDate(t.end_date)}.`,
+        title: tr("dashboard.alerts.passportTooSoon", { document: passport.title, trip: t.title }),
+        detail: tr("dashboard.alerts.passportTooSoonBody", { expiry: fmtDate(passport.expiry_date), end: fmtDate(t.end_date) }),
         subtitle: null,
         href: `/documents?open=${passport.id}`,
       });

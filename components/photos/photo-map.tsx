@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useRef, useState, useTransition } from "react";
 import dynamic from "next/dynamic";
 import type { Map as MapLibreMap } from "maplibre-gl";
@@ -8,7 +10,8 @@ import { setPhotoLocation } from "@/actions/photos";
 import { pinBounds, toMapZoom } from "@/lib/map-pins";
 import { filterPins, pinYears, type PhotoPin, type UnlocatedPhoto } from "@/lib/photo-pins";
 import type { ActionResult } from "@/lib/types";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/misc";
@@ -38,6 +41,7 @@ export function PhotoMap({
   onMemory?: (id: string) => void;
   saveLocation?: (id: string, lat: number, lng: number) => Promise<ActionResult>;
 }) {
+  const tx = useTranslations();
   const [trip, setTrip] = useState("");
   const [country, setCountry] = useState("");
   const [year, setYear] = useState("");
@@ -106,7 +110,7 @@ export function PhotoMap({
       <div className="grid h-[50vh] min-h-72 place-items-center rounded-[16px] border border-border bg-surface-2 text-center">
         <div className="flex flex-col items-center gap-2 p-6 text-sm text-muted">
           <MapPinned className="size-6 text-accent" />
-          Photos with GPS, or linked to a place or city, appear here.
+          {tx("photos.map.emptyHint")}
         </div>
       </div>
     );
@@ -114,10 +118,10 @@ export function PhotoMap({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter photos">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tx("photos.map.filter")}>
         {trips.length > 1 && (
-          <NativeSelect value={trip} onChange={(e) => setTrip(e.target.value)} aria-label="Trip" className="w-44">
-            <option value="">All trips</option>
+          <NativeSelect value={trip} onChange={(e) => setTrip(e.target.value)} aria-label={tx("memories.filter.trip")} className="w-44">
+            <option value="">{tx("memories.filter.allTrips")}</option>
             {trips.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
@@ -125,23 +129,23 @@ export function PhotoMap({
             ))}
           </NativeSelect>
         )}
-        <NativeSelect value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country" className="w-44">
-          <option value="">All countries</option>
+        <NativeSelect value={country} onChange={(e) => setCountry(e.target.value)} aria-label={tx("memories.filter.country")} className="w-44">
+          <option value="">{tx("memories.filter.allCountries")}</option>
           {countries.map((c) => (
             <option key={c.id} value={c.id}>
               {c.flag} {c.name}
             </option>
           ))}
         </NativeSelect>
-        <NativeSelect value={year} onChange={(e) => setYear(e.target.value)} aria-label="Year" className="w-32">
-          <option value="">All years</option>
+        <NativeSelect value={year} onChange={(e) => setYear(e.target.value)} aria-label={tx("memories.filter.year")} className="w-32">
+          <option value="">{tx("memories.filter.allYears")}</option>
           {years.map((y) => (
             <option key={y} value={y}>
               {y}
             </option>
           ))}
         </NativeSelect>
-        <span className="num self-center text-xs text-muted">{pluralize(visible.length, "photo")} on the map</span>
+        <span className="num self-center text-xs text-muted">{tr("units.photos", { count: visible.length })} on the map</span>
       </div>
 
       <div
@@ -178,7 +182,7 @@ export function PhotoMap({
         />
         {placing && (
           <div className="absolute inset-x-3 top-3 z-[500] flex flex-wrap items-center justify-between gap-2 rounded-xl bg-ink px-3 py-2 text-sm text-bg shadow-lg">
-            <span>Click the map where this photo was taken.</span>
+            <span>{tx("memories.map.clickWhere")}</span>
             <span className="flex gap-1.5">
               <Button
                 size="sm"
@@ -188,10 +192,10 @@ export function PhotoMap({
                   if (c) place(placing, c.lat, c.lng);
                 }}
               >
-                <Crosshair /> Map center
+                <Crosshair /> {tx("common.mapCenter")}
               </Button>
               <Button size="sm" variant="secondary" onClick={() => setPlacing(null)}>
-                Cancel
+                {tx("common.cancel")}
               </Button>
             </span>
           </div>
@@ -199,14 +203,14 @@ export function PhotoMap({
         {stripPhotos.length > 0 && (
           <div data-testid="photo-strip" className="absolute inset-x-3 bottom-3 z-[500] rounded-2xl border border-border bg-surface/95 p-2.5 shadow-xl backdrop-blur">
             <div className="mb-2 flex items-center justify-between gap-2 px-0.5">
-              <span className="text-sm font-medium">{pluralize(stripPhotos.length, "photo")}</span>
+              <span className="text-sm font-medium">{tr("units.photos", { count: stripPhotos.length })}</span>
               <span className="flex gap-1">
                 {stripPhotos.length > 1 && (
                   <Button size="sm" variant="ghost" onClick={zoomToStrip}>
-                    <ZoomIn /> Zoom in
+                    <ZoomIn /> {tx("common.zoomIn")}
                   </Button>
                 )}
-                <button type="button" onClick={() => setStrip(null)} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Close photos">
+                <button type="button" onClick={() => setStrip(null)} className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={tx("photos.map.close")}>
                   <X className="size-4" />
                 </button>
               </span>
@@ -214,7 +218,7 @@ export function PhotoMap({
             <ul className="scrollbar-none flex gap-2 overflow-x-auto">
               {stripPhotos.map((p, i) => (
                 <li key={p.id} className="shrink-0">
-                  <button type="button" onClick={() => setLightbox(i)} className="block size-20 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-border" aria-label={`Open photo ${i + 1}`}>
+                  <button type="button" onClick={() => setLightbox(i)} className="block size-20 overflow-hidden rounded-xl bg-surface-2 ring-1 ring-border" aria-label={tx("common.openPhotoNumber", { number: i + 1 })}>
                     {p.thumb_url && <img src={p.thumb_url} alt={p.caption ?? ""} className="size-full object-cover" loading="lazy" />}
                   </button>
                 </li>
@@ -225,12 +229,12 @@ export function PhotoMap({
       </div>
 
       {tray.length > 0 && (
-        <section className="card p-4" aria-label="Photos without location">
+        <section className="card p-4" aria-label={tx("memories.map.unlocatedTitle")}>
           <h3 className="flex items-center gap-2 text-base font-semibold">
-            <ImageOff className="size-4 text-accent" /> Photos without location
+            <ImageOff className="size-4 text-accent" /> {tx("memories.map.unlocatedTitle")}
             <span className="num text-xs font-normal text-muted">{tray.length}</span>
           </h3>
-          <p className="mb-3 mt-0.5 text-xs text-muted">Drag one onto the map, or tap it and then tap the map.</p>
+          <p className="mb-3 mt-0.5 text-xs text-muted">{tx("photos.map.dragHint")}</p>
           <ul className="scrollbar-none flex gap-2 overflow-x-auto pb-1">
             {tray.map((u) => (
               <li key={u.photo.id} className="shrink-0">
@@ -243,7 +247,7 @@ export function PhotoMap({
                   }}
                   onClick={() => setPlacing((c) => (c === u.photo.id ? null : u.photo.id))}
                   aria-pressed={placing === u.photo.id}
-                  aria-label={`Place ${u.label || "photo"} on the map`}
+                  aria-label={tx("photos.map.placeNamed", { name: u.label || "photo" })}
                   className={cn("block size-16 cursor-grab overflow-hidden rounded-xl bg-surface-2 ring-1 ring-border active:cursor-grabbing", placing === u.photo.id && "ring-2 ring-accent")}
                 >
                   {u.photo.thumb_url && <img src={u.photo.thumb_url} alt="" draggable={false} className="size-full object-cover" loading="lazy" />}

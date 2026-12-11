@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { fmtNumber } from "@/lib/format";
 import { Banknote, Languages, Phone, Plug, Sunrise, Sunset, type LucideIcon } from "lucide-react";
 import { telHref } from "@/lib/country-info";
@@ -18,24 +19,25 @@ function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string;
 
 /** Practical facts about the destination's country. A field with no data is left out. */
 export function GoodToKnowBlock({ info }: { info: GoodToKnow }) {
+  const t = useTranslations();
   const power = [info.plugs.length ? `Plug ${info.plugs.join(", ")}` : null, info.voltage].filter(Boolean).join(" · ");
   if (!info.money && !power && !info.language && !info.emergency.length && !info.sun) return null;
   return (
     <div className="flex flex-col gap-2.5 border-t border-border pt-3 text-sm">
-      <h3 className="eyebrow !font-sans">Good to know</h3>
+      <h3 className="eyebrow !font-sans">{t("dashboard.goodToKnow.title")}</h3>
       <dl className="flex flex-col gap-2.5">
         {info.money && (
-          <Row icon={Banknote} label="Currency">
-            <span className="num">{info.money.rate ? `1 ${info.money.home} ≈ ${rateText(info.money.rate)} ${info.money.code}` : `${info.money.code} · rate unavailable`}</span>
+          <Row icon={Banknote} label={t("common.currency")}>
+            <span className="num">{info.money.rate ? `1 ${info.money.home} ≈ ${rateText(info.money.rate)} ${info.money.code}` : t("dashboard.goodToKnow.rateUnavailable", { currency: info.money.code })}</span>
           </Row>
         )}
         {power && (
-          <Row icon={Plug} label="Power">
+          <Row icon={Plug} label={t("dashboard.goodToKnow.power")}>
             {power}
           </Row>
         )}
         {(info.language || info.phrases.length > 0) && (
-          <Row icon={Languages} label="Language">
+          <Row icon={Languages} label={t("dashboard.goodToKnow.language")}>
             {info.language}
             {info.phrases.length > 0 && (
               <ul className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5">
@@ -51,7 +53,7 @@ export function GoodToKnowBlock({ info }: { info: GoodToKnow }) {
           </Row>
         )}
         {info.emergency.length > 0 && (
-          <Row icon={Phone} label="Emergency numbers">
+          <Row icon={Phone} label={t("dashboard.goodToKnow.emergencyNumbers")}>
             <ul className="flex flex-wrap gap-x-3 gap-y-0.5">
               {info.emergency.map((e) => (
                 <li key={e.label}>
@@ -65,11 +67,11 @@ export function GoodToKnowBlock({ info }: { info: GoodToKnow }) {
           </Row>
         )}
         {info.sun && (
-          <Row icon={Sunrise} label="Sunrise and sunset">
+          <Row icon={Sunrise} label={t("dashboard.goodToKnow.sun")}>
             <span className="num inline-flex flex-wrap items-center gap-x-2">
-              <span>Sunrise {info.sun.sunrise}</span>
+              <span>{t("dashboard.goodToKnow.sunrise", { time: info.sun.sunrise })}</span>
               <span className="inline-flex items-center gap-1">
-                <Sunset className="size-3.5 text-muted" aria-hidden /> Sunset {info.sun.sunset}
+                <Sunset className="size-3.5 text-muted" aria-hidden /> {t("dashboard.goodToKnow.sunset", { time: info.sun.sunset })}
               </span>
             </span>
             <span className="block text-xs text-muted">on {fmtDate(info.sun.date, "dd MMM")}</span>

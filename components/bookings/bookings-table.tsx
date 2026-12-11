@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Paperclip } from "lucide-react";
 import type { BookingType } from "@/lib/types";
@@ -14,22 +16,23 @@ import { CostText, copyText } from "./booking-card";
 
 type Col = "type" | "title" | "when" | "where" | "pnr" | "status" | "payment" | "cancel" | "cost" | "files";
 const COLS: { key: Col; label: string; sortable: boolean }[] = [
-  { key: "type", label: "Type", sortable: true },
-  { key: "title", label: "Title", sortable: true },
-  { key: "when", label: "Date and time (local)", sortable: true },
-  { key: "where", label: "From → to / city", sortable: true },
-  { key: "pnr", label: "Reference", sortable: true },
-  { key: "status", label: "Booking", sortable: true },
-  { key: "payment", label: "Payment", sortable: true },
-  { key: "cancel", label: "Free cancel until", sortable: true },
-  { key: "cost", label: "Cost", sortable: true },
-  { key: "files", label: "Files", sortable: true },
+  { key: "type", get label() { return tr("common.type"); }, sortable: true },
+  { key: "title", get label() { return tr("common.title"); }, sortable: true },
+  { key: "when", get label() { return tr("bookings.table.dateTime"); }, sortable: true },
+  { key: "where", get label() { return tr("bookings.table.route"); }, sortable: true },
+  { key: "pnr", get label() { return tr("bookings.fields.reference"); }, sortable: true },
+  { key: "status", get label() { return tr("bookings.table.booking"); }, sortable: true },
+  { key: "payment", get label() { return tr("bookings.form.payment"); }, sortable: true },
+  { key: "cancel", get label() { return tr("bookings.table.freeCancelUntil"); }, sortable: true },
+  { key: "cost", get label() { return tr("bookings.form.cost"); }, sortable: true },
+  { key: "files", get label() { return tr("bookings.table.files"); }, sortable: true },
 ];
 
 const where = (v: BookingView) => (v.booking.from_label && v.booking.to_label ? `${v.booking.from_label} → ${v.booking.to_label}` : [v.place.flag, v.place.city ?? v.place.country ?? v.booking.to_label ?? v.booking.from_label].filter(Boolean).join(" "));
 
 /** Every booking as a row; any column sorts. */
 export function BookingsTable({ views, baseCurrency, onOpen, onAttachments }: { views: BookingView[]; baseCurrency: string; onOpen: (v: BookingView) => void; onAttachments: (v: BookingView) => void }) {
+  const t = useTranslations();
   const [sort, setSort] = useState<{ col: Col; dir: 1 | -1 }>({ col: "when", dir: 1 });
   const rows = useMemo(() => {
     const key = (v: BookingView): string | number => {
@@ -109,7 +112,7 @@ export function BookingsTable({ views, baseCurrency, onOpen, onAttachments }: { 
                 <td className="max-w-48 truncate px-3 py-2">{where(v) || "—"}</td>
                 <td className="px-3 py-2">
                   {b.confirmation_no ? (
-                    <button type="button" onClick={() => void copyText(b.confirmation_no!, `Copied ${b.confirmation_no}`)} className="inline-flex items-center gap-1 font-mono text-[13px] hover:text-accent" aria-label={`Copy ${b.confirmation_no}`}>
+                    <button type="button" onClick={() => void copyText(b.confirmation_no!, `Copied ${b.confirmation_no}`)} className="inline-flex items-center gap-1 font-mono text-[13px] hover:text-accent" aria-label={t("documents.emergency.copy", { what: b.confirmation_no })}>
                       {b.confirmation_no} <Copy className="size-3 text-muted" />
                     </button>
                   ) : null}
@@ -117,7 +120,7 @@ export function BookingsTable({ views, baseCurrency, onOpen, onAttachments }: { 
                 <td className="whitespace-nowrap px-3 py-2">{BOOKING_STATUS_META[b.status as keyof typeof BOOKING_STATUS_META]?.label ?? b.status}</td>
                 <td className="whitespace-nowrap px-3 py-2">{cancelled ? "" : PAYMENT_STATUS_META[x.paymentStatus].label}</td>
                 <td className={cn("whitespace-nowrap px-3 py-2", cancel?.tone === "soon" && "font-medium text-planned", cancel?.tone === "expired" && "text-muted")}>
-                  {cancel ? (cancel.tone === "expired" ? "Non-refundable now" : fmtDate(cancel.until.slice(0, 10), "d MMM")) : ""}
+                  {cancel ? (cancel.tone === "expired" ? t("bookings.card.nonRefundable") : fmtDate(cancel.until.slice(0, 10), "d MMM")) : ""}
                 </td>
                 <td className="whitespace-nowrap px-3 py-2">
                   <CostText view={v} baseCurrency={baseCurrency} />

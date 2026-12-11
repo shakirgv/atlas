@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { AlertTriangle, ArrowRight, CalendarPlus, Clock, Copy, CopyPlus, MapPin, Moon, MoreHorizontal, Navigation, Paperclip, Pencil, Plane, PlaneTakeoff, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { BookingType } from "@/lib/types";
@@ -13,7 +15,7 @@ import type { BookingView } from "@/lib/booking-view";
 import type { JetLagBadge } from "@/lib/jetlag-legs";
 import { fmtDate } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -47,7 +49,7 @@ export async function copyText(text: string, done: string) {
     await navigator.clipboard.writeText(text);
     toast.success(done);
   } catch {
-    toast.error("Couldn't copy. Select the text and copy it instead.");
+    toast.error(tr("bookings.card.copyFailed"));
   }
 }
 
@@ -80,6 +82,7 @@ export function bookingLinks(v: BookingView) {
 }
 
 export function BookingCard({ view: v, baseCurrency, now, jetlag, ...actions }: { view: BookingView; baseCurrency: string; now: Date; jetlag?: JetLagBadge } & CardActions) {
+  const t = useTranslations();
   const b = v.booking;
   const x = extrasOf(b);
   const meta = BOOKING_TYPE_META[b.type as BookingType] ?? BOOKING_TYPE_META.other;
@@ -120,58 +123,59 @@ export function BookingCard({ view: v, baseCurrency, now, jetlag, ...actions }: 
         ) : null}
         {x.notes ? <p className="line-clamp-2 whitespace-pre-wrap text-xs text-muted">{x.notes}</p> : null}
       </div>
-      <Footer view={v} baseCurrency={baseCurrency} refLabel={fields.layout === "flight" ? "PNR" : "Ref"} perforated={ticket} links={links} {...actions} />
+      <Footer view={v} baseCurrency={baseCurrency} refLabel={fields.layout === "flight" ? "PNR" : t("bookings.ref")} perforated={ticket} links={links} {...actions} />
     </article>
   );
 }
 
 function CardMenu({ view: v, links, onEdit, onDuplicate, onDelete, onAttachments }: { view: BookingView; links: ReturnType<typeof bookingLinks> } & CardActions) {
+  const t = useTranslations();
   const n = v.attachments.length;
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Booking actions">
+      <DropdownMenuTrigger className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={t("bookings.actions")}>
         <MoreHorizontal className="size-4" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         {links.pnr ? (
           <DropdownMenuItem onSelect={() => void copyText(links.pnr!, `Copied ${links.pnr}`)}>
-            <Copy /> Copy reference
+            <Copy /> {t("bookings.card.copyReference")}
           </DropdownMenuItem>
         ) : null}
         {links.checkIn ? (
           <DropdownMenuItem asChild>
             <a href={links.checkIn.url} target="_blank" rel="noopener noreferrer">
-              <PlaneTakeoff /> {links.checkIn.known ? "Online check-in" : "Search check-in"}
+              <PlaneTakeoff /> {links.checkIn.known ? t("bookings.card.onlineCheckIn") : t("bookings.card.searchCheckIn")}
             </a>
           </DropdownMenuItem>
         ) : null}
         {links.directions ? (
           <DropdownMenuItem asChild>
             <a href={links.directions} target="_blank" rel="noopener noreferrer">
-              <Navigation /> Directions
+              <Navigation /> {t("bookings.card.directions")}
             </a>
           </DropdownMenuItem>
         ) : null}
         {v.booking.start_at || v.booking.end_at ? (
           <DropdownMenuItem onSelect={() => downloadIcs(v)}>
-            <CalendarPlus /> Add to calendar
+            <CalendarPlus /> {t("bookings.card.addToCalendar")}
           </DropdownMenuItem>
         ) : null}
         {n ? (
           <DropdownMenuItem onSelect={onAttachments}>
-            <Paperclip /> {n === 1 ? "Open attachment" : `Open attachments (${n})`}
+            <Paperclip /> {n === 1 ? t("bookings.card.openAttachment") : `Open attachments (${n})`}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onEdit}>
-          <Pencil /> Edit
+          <Pencil /> {t("common.edit")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={onDuplicate}>
-          <CopyPlus /> {bookingGroup(v.booking.type) === "transport" ? "Duplicate as return" : "Duplicate"}
+          <CopyPlus /> {bookingGroup(v.booking.type) === "transport" ? t("bookings.card.duplicateAsReturn") : t("trips.menu.duplicate")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem destructive onSelect={onDelete}>
-          <Trash2 /> Delete
+          <Trash2 /> {t("bookings.flights.detail.delete")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -180,6 +184,7 @@ function CardMenu({ view: v, links, onEdit, onDuplicate, onDelete, onAttachments
 
 /** Booking status, payment status, free cancellation, what's still due, and a guessed zone. */
 function Chips({ view: v, now, baseCurrency, jetlag }: { view: BookingView; now: Date; baseCurrency: string; jetlag?: JetLagBadge }) {
+  const t = useTranslations();
   const b = v.booking;
   const x = extrasOf(b);
   const status = BOOKING_STATUS_META[b.status as keyof typeof BOOKING_STATUS_META] ?? BOOKING_STATUS_META.booked;
@@ -202,9 +207,9 @@ function Chips({ view: v, now, baseCurrency, jetlag }: { view: BookingView; now:
         </Tooltip>
       ) : null}
       {cancel ? (
-        <Tooltip content={cancel.tone === "expired" ? `Free cancellation ended ${fmtDate(cancel.until.slice(0, 10), "dd MMM")} at ${cancel.until.slice(11, 16)}` : `Cancel free of charge until ${fmtDate(cancel.until.slice(0, 10), "dd MMM")} at ${cancel.until.slice(11, 16)}, local time`}>
+        <Tooltip content={cancel.tone === "expired" ? t("bookings.card.freeCancelEndedTip", { date: fmtDate(cancel.until.slice(0, 10), "dd MMM"), time: cancel.until.slice(11, 16) }) : t("bookings.card.freeCancelUntilTip", { date: fmtDate(cancel.until.slice(0, 10), "dd MMM"), time: cancel.until.slice(11, 16) })}>
           <span tabIndex={0} className={cn(chip, cancel.tone === "expired" ? "bg-surface-2 text-muted" : cancel.tone === "soon" ? "bg-planned text-white" : "bg-visited-soft text-ink")}>
-            {cancel.tone === "expired" ? "Non-refundable now" : `Free cancel until ${fmtDate(cancel.until.slice(0, 10), "d MMM")}`}
+            {cancel.tone === "expired" ? t("bookings.card.nonRefundable") : t("bookings.card.freeCancelUntil", { date: fmtDate(cancel.until.slice(0, 10), "d MMM") })}
           </span>
         </Tooltip>
       ) : null}
@@ -215,13 +220,13 @@ function Chips({ view: v, now, baseCurrency, jetlag }: { view: BookingView; now:
       ) : null}
       {jetlag && b.status !== "cancelled" ? (
         <a href={`/trips/${b.trip_id}#jetlag`} className={cn(chip, "bg-accent-soft text-ink hover:bg-accent/20")}>
-          <Moon className="size-3" aria-hidden /> {jetlag.hours} {jetlag.direction} · plan ready
+          <Moon className="size-3" aria-hidden /> {t("jetlag.badge", { hours: jetlag.hours, direction: jetlag.direction })}
         </a>
       ) : null}
       {v.zones.guessed && bookingGroup(b.type) === "transport" && (b.start_at || b.end_at) ? (
-        <Tooltip content="Time zones were filled in from the airports or cities. Check them and save the booking to confirm.">
+        <Tooltip content={t("bookings.card.zoneGuessedTip")}>
           <span tabIndex={0} className={cn(chip, "border border-dashed border-border text-muted")}>
-            Zone guessed
+            {t("bookings.card.zoneGuessed")}
           </span>
         </Tooltip>
       ) : null}
@@ -250,7 +255,7 @@ function Body({ view: v, layout, minutes }: { view: BookingView; layout: Booking
 function Shift({ n }: { n: number }) {
   if (!n) return null;
   return (
-    <sup className="ml-0.5 text-[10px] font-semibold text-accent" title={n > 0 ? `Arrives ${pluralize(n, "day")} later, local time` : `Arrives ${pluralize(-n, "day")} earlier, local time`}>
+    <sup className="ml-0.5 text-[10px] font-semibold text-accent" title={n > 0 ? `Arrives ${tr("units.days", { count: n })} later, local time` : `Arrives ${tr("units.days", { count: -n })} earlier, local time`}>
       {n > 0 ? `+${n}` : n}
     </sup>
   );
@@ -344,13 +349,14 @@ function JourneyBody({ view: v, minutes }: { view: BookingView; minutes: number 
 
 /** Car hire: pick-up and drop-off side by side, with the number of days. */
 function RentalBody({ view: v }: { view: BookingView }) {
+  const t = useTranslations();
   const b = v.booking;
   const days = nightsBetween(b.start_at, b.end_at);
   return (
     <div className="grid grid-cols-2 gap-2">
       {[
-        { label: "Pick-up", place: b.from_label, at: b.start_at, tz: v.zones.start },
-        { label: "Drop-off", place: b.to_label, at: b.end_at, tz: v.zones.end },
+        { label: t("bookings.pickUp"), place: b.from_label, at: b.start_at, tz: v.zones.start },
+        { label: t("bookings.dropOff"), place: b.to_label, at: b.end_at, tz: v.zones.end },
       ].map((p) => (
         <div key={p.label} className="min-w-0 rounded-xl bg-surface-2 px-3 py-2.5">
           <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{p.label}</p>
@@ -364,33 +370,34 @@ function RentalBody({ view: v }: { view: BookingView }) {
           ) : null}
         </div>
       ))}
-      {days ? <p className="col-span-2 text-xs text-muted">{pluralize(days, "day")} with the car</p> : null}
+      {days ? <p className="col-span-2 text-xs text-muted">{tr("units.days", { count: days })} with the car</p> : null}
     </div>
   );
 }
 
 /** Hotel, hostel, apartment: check-in, nights, check-out, and where it is. */
 function StayBody({ view: v }: { view: BookingView }) {
+  const t = useTranslations();
   const b = v.booking;
   const x = extrasOf(b);
   const nights = nightsBetween(b.start_at, b.end_at);
   if (!b.start_at && !b.end_at && !b.to_label) return null;
-  const extra = [x.details.room_type, x.details.breakfast ? "Breakfast included" : x.details.breakfast === false ? "No breakfast" : null, x.details.guests ? pluralize(x.details.guests, "guest") : null].filter(Boolean).join(" · ");
+  const extra = [x.details.room_type, x.details.breakfast ? "Breakfast included" : x.details.breakfast === false ? "No breakfast" : null, x.details.guests ? tr("units.guests", { count: x.details.guests }) : null].filter(Boolean).join(" · ");
   return (
     <div className="flex flex-col gap-2.5">
       {(b.start_at || b.end_at) && (
         <div className="flex items-stretch rounded-xl bg-surface-2">
           <div className="min-w-0 flex-1 px-3 py-2.5">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted">Check-in</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{t("bookings.checkIn")}</p>
             <p className="num font-display text-lg font-semibold">{day(b.start_at, "EEE dd MMM") ?? "—"}</p>
             {clock(b.start_at) && clock(b.start_at) !== "00:00" ? <p className="num text-xs text-muted">from {clock(b.start_at)}</p> : null}
           </div>
           <div className="flex shrink-0 flex-col items-center justify-center gap-0.5 border-x border-dashed border-border px-3 text-visited">
             <Moon className="size-4" />
-            <span className="num text-xs font-semibold">{nights ? pluralize(nights, "night") : "—"}</span>
+            <span className="num text-xs font-semibold">{nights ? tr("units.nights", { count: nights }) : "—"}</span>
           </div>
           <div className="min-w-0 flex-1 px-3 py-2.5 text-right">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-muted">Check-out</p>
+            <p className="text-[11px] font-medium uppercase tracking-wider text-muted">{t("bookings.checkOut")}</p>
             <p className="num font-display text-lg font-semibold">{day(b.end_at, "EEE dd MMM") ?? "—"}</p>
             {clock(b.end_at) && clock(b.end_at) !== "00:00" ? <p className="num text-xs text-muted">by {clock(b.end_at)}</p> : null}
           </div>
@@ -491,6 +498,7 @@ function Footer({
   perforated: boolean;
   links: ReturnType<typeof bookingLinks>;
 } & CardActions) {
+  const t = useTranslations();
   const b = v.booking;
   const n = v.attachments.length;
   const icon = "grid size-8 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink [&_svg]:size-4";
@@ -504,7 +512,7 @@ function Footer({
         </>
       ) : null}
       {b.confirmation_no ? (
-        <button type="button" onClick={() => void copyText(b.confirmation_no!, `Copied ${b.confirmation_no}`)} className="group inline-flex items-center gap-1.5 rounded-md font-mono text-[13px] hover:text-accent" aria-label={`Copy ${refLabel} ${b.confirmation_no}`}>
+        <button type="button" onClick={() => void copyText(b.confirmation_no!, `Copied ${b.confirmation_no}`)} className="group inline-flex items-center gap-1.5 rounded-md font-mono text-[13px] hover:text-accent" aria-label={t("bookings.card.copyReferenceNamed", { label: refLabel, reference: b.confirmation_no })}>
           <span className="text-muted">{refLabel}</span>
           <span className="font-semibold">{b.confirmation_no}</span>
           <Copy className="size-3.5 text-muted group-hover:text-accent" />
@@ -513,29 +521,29 @@ function Footer({
       <CostText view={v} baseCurrency={baseCurrency} className="text-muted" />
       <span className="ml-auto flex items-center">
         {links.checkIn ? (
-          <Tooltip content={links.checkIn.known ? "Online check-in" : "Search for online check-in"}>
-            <a href={links.checkIn.url} target="_blank" rel="noopener noreferrer" className={icon} aria-label={links.checkIn.known ? "Online check-in" : "Search for online check-in"}>
+          <Tooltip content={links.checkIn.known ? t("bookings.card.onlineCheckIn") : t("bookings.card.searchCheckInLong")}>
+            <a href={links.checkIn.url} target="_blank" rel="noopener noreferrer" className={icon} aria-label={links.checkIn.known ? t("bookings.card.onlineCheckIn") : t("bookings.card.searchCheckInLong")}>
               <PlaneTakeoff />
             </a>
           </Tooltip>
         ) : null}
         {links.directions ? (
-          <Tooltip content="Directions">
-            <a href={links.directions} target="_blank" rel="noopener noreferrer" className={icon} aria-label="Directions">
+          <Tooltip content={t("bookings.card.directions")}>
+            <a href={links.directions} target="_blank" rel="noopener noreferrer" className={icon} aria-label={t("bookings.card.directions")}>
               <Navigation />
             </a>
           </Tooltip>
         ) : null}
         {b.start_at || b.end_at ? (
-          <Tooltip content="Add to calendar">
-            <button type="button" onClick={() => downloadIcs(v)} className={icon} aria-label="Add to calendar">
+          <Tooltip content={t("bookings.card.addToCalendar")}>
+            <button type="button" onClick={() => downloadIcs(v)} className={icon} aria-label={t("bookings.card.addToCalendar")}>
               <CalendarPlus />
             </button>
           </Tooltip>
         ) : null}
         {n ? (
           <Tooltip content={n === 1 ? v.attachments[0]!.title : `${n} attachments`}>
-            <button type="button" onClick={onAttachments} className={cn(icon, "w-auto gap-1 px-1.5 text-xs font-medium")} aria-label={n === 1 ? `Open ${v.attachments[0]!.title}` : `Open ${n} attachments`}>
+            <button type="button" onClick={onAttachments} className={cn(icon, "w-auto gap-1 px-1.5 text-xs font-medium")} aria-label={n === 1 ? t("common.openNamed", { name: v.attachments[0]!.title }) : `Open ${n} attachments`}>
               <Paperclip /> {n}
             </button>
           </Tooltip>

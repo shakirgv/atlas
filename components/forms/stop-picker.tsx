@@ -1,6 +1,8 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import { pluralize } from "@/lib/plural";
+
 import { Loader2, MapPin, Plus, Search, X } from "lucide-react";
 import { FlagChip } from "@/components/common/flag";
 import { Button } from "@/components/ui/button";
@@ -13,6 +15,7 @@ import type { DraftCity, DraftStop } from "@/lib/trip-plan";
 const SHOWN = 12;
 
 function CitySearch({ code, taken, onAdd }: { code: string; taken: string[]; onAdd: (city: DraftCity) => void }) {
+  const t = useTranslations();
   const [query, setQuery] = useState("");
   const info = getCountry(code);
   const { results, loading, error } = useGeocode(query, { layer: "city", country: code, near: info ? { lat: info.latlng[0], lng: info.latlng[1] } : null });
@@ -26,8 +29,8 @@ function CitySearch({ code, taken, onAdd }: { code: string; taken: string[]; onA
     <div className="flex flex-col gap-1">
       <div className="relative">
         <Input
-          aria-label={`Search cities in ${countryName(code)}`}
-          placeholder="City name"
+          aria-label={t("trips.form.stopSearchCities", { country: countryName(code) })}
+          placeholder={t("trips.form.stopCityName")}
           value={query}
           autoFocus
           onChange={(e) => setQuery(e.target.value)}
@@ -53,7 +56,7 @@ function CitySearch({ code, taken, onAdd }: { code: string; taken: string[]; onA
           ))}
           <li>
             <button type="button" onClick={() => add({ name: query.trim(), lat: null, lng: null })} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-muted hover:bg-ink/5 dark:hover:bg-white/5">
-              <Plus className="size-3.5 shrink-0" /> Add “{query.trim()}” without a map pin
+              <Plus className="size-3.5 shrink-0" /> {t("cities.addDialog.addWithoutPin", { name: query.trim() })}
             </button>
           </li>
         </ul>
@@ -65,6 +68,7 @@ function CitySearch({ code, taken, onAdd }: { code: string; taken: string[]; onA
 
 /** Countries in the order they are picked, each with its optional cities. */
 export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: (stops: DraftStop[]) => void }) {
+  const t = useTranslations();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState<number | null>(null);
   const [all, setAll] = useState(false);
@@ -83,7 +87,7 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
         <Input
           id="trip-countries"
-          placeholder="Search countries"
+          placeholder={t("common.searchCountries")}
           autoComplete="off"
           className="pl-9"
           value={query}
@@ -104,12 +108,12 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
                 <button type="button" disabled={picked.has(c.cca2)} onClick={() => add(c.cca2)} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-ink/5 disabled:opacity-50 dark:hover:bg-white/5">
                   <span aria-hidden>{c.flag}</span>
                   <span className="truncate">{c.name}</span>
-                  {picked.has(c.cca2) && <span className="ml-auto text-xs text-muted">Added</span>}
+                  {picked.has(c.cca2) && <span className="ml-auto text-xs text-muted">{t("common.added")}</span>}
                 </button>
               </li>
             ))
           ) : (
-            <li className="px-3 py-2 text-sm text-muted">No country by that name</li>
+            <li className="px-3 py-2 text-sm text-muted">{t("trips.form.stopNoCountry")}</li>
           )}
         </ul>
       )}
@@ -122,9 +126,9 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
                 <FlagChip code={stop.code} size="sm" />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{countryName(stop.code)}</span>
                 <Button variant="ghost" size="sm" aria-expanded={searching === i} onClick={() => setSearching(searching === i ? null : i)}>
-                  <Plus /> City
+                  <Plus /> {t("common.city")}
                 </Button>
-                <Button variant="ghost" size="icon-sm" aria-label={`Remove ${countryName(stop.code)}`} onClick={() => (setSearching(null), onChange(stops.filter((_, x) => x !== i)))}>
+                <Button variant="ghost" size="icon-sm" aria-label={t("common.removeNamed", { name: countryName(stop.code) })} onClick={() => (setSearching(null), onChange(stops.filter((_, x) => x !== i)))}>
                   <X />
                 </Button>
               </div>
@@ -133,7 +137,7 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
                   {stop.cities.map((city, c) => (
                     <li key={`${city.name}-${c}`} className="inline-flex items-center gap-1 rounded-full border border-border bg-surface py-0.5 pl-2.5 pr-1 text-xs">
                       {city.name}
-                      <button type="button" aria-label={`Remove ${city.name}`} onClick={() => update(i, { ...stop, cities: stop.cities.filter((_, x) => x !== c) })} className="grid size-5 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
+                      <button type="button" aria-label={t("common.removeNamed", { name: city.name })} onClick={() => update(i, { ...stop, cities: stop.cities.filter((_, x) => x !== c) })} className="grid size-5 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
                         <X className="size-3" />
                       </button>
                     </li>
@@ -151,7 +155,7 @@ export function StopPicker({ stops, onChange }: { stops: DraftStop[]; onChange: 
       )}
       {stops.length > SHOWN && (
         <Button variant="ghost" size="sm" onClick={() => setAll((v) => !v)} className="self-start">
-          {all ? "Show fewer" : `Show all ${pluralize(stops.length, "country")}`}
+          {all ? t("common.showFewer") : t("common.showAllCount", { count: tr("units.countries", { count: stops.length }) })}
         </Button>
       )}
     </div>

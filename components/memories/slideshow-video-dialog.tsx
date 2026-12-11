@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clapperboard } from "lucide-react";
 import { toast } from "sonner";
@@ -44,6 +45,7 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, max: number) {
  * the trip title as intro and the route map as outro. Length is photos × seconds, capped at 60 s.
  */
 export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { slides: SlideItem[]; title: string; tripId: string | null; onOpenChange: (o: boolean) => void }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const [shape, setShape] = useState<VideoShape>("9:16");
   const [seconds, setSeconds] = useState<number>(4);
@@ -64,10 +66,10 @@ export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { 
     const ac = new AbortController();
     abort.current = ac;
     const { width: W, height: H } = VIDEO_SHAPES[shape];
-    setState({ phase: "preparing", label: "Loading photos…", fraction: 0 });
+    setState({ phase: "preparing", label: tx("memories.video.loading"), fraction: 0 });
     try {
       const support = await videoSupport(W, H);
-      if (!support) throw new Error("This browser can't export video. Try Chrome, Edge or Safari.");
+      if (!support) throw new Error(tx("memories.video.unsupported"));
       setFallback(support.mode === "recorder");
       const images = await preloadImages(picked.map((s) => s.url), ac.signal);
       // The outro's TomTom map, drawn once for the route's framing.
@@ -146,9 +148,9 @@ export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { 
         },
       });
       downloadBlob(out.blob, `${title.replace(/[^\p{L}\p{N}]+/gu, "-") || "memories"}-${shape.replace(":", "x")}.${out.ext}`);
-      toast.success("Video saved");
+      toast.success(tx("memories.video.saved"));
     } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error && e.name !== "SecurityError" ? e.message : "Could not export the video.");
+      if (!(e instanceof DOMException && e.name === "AbortError")) toast.error(e instanceof Error && e.name !== "SecurityError" ? e.message : tx("memories.video.failed"));
     } finally {
       abort.current = null;
       setState(null);
@@ -162,15 +164,15 @@ export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { 
         if (!o) abort.current?.abort();
         onOpenChange(o);
       }}
-      title="Export video"
-      description="The slideshow as a video file, with the trip title first and the route map at the end."
+      title={tx("memories.menu.exportVideo")}
+      description={tx("memories.video.description")}
       className="max-w-md"
     >
       <div className="flex flex-col gap-4 pb-2">
-        <Field label="Shape">
+        <Field label={tx("memories.video.shape")}>
           <Segmented value={shape} onChange={setShape} options={(Object.keys(VIDEO_SHAPES) as VideoShape[]).map((k) => ({ value: k, label: `${k} · ${VIDEO_SHAPES[k].hint}` }))} />
         </Field>
-        <Field label="Seconds per photo">
+        <Field label={tx("memories.slideshow.secondsPerPhoto")}>
           <Segmented value={String(seconds)} onChange={(v) => setSeconds(Number(v))} options={SLIDE_SECONDS.map((n) => ({ value: String(n), label: `${n} s` }))} />
         </Field>
         <p className="num text-sm text-muted">
@@ -180,7 +182,7 @@ export function SlideshowVideoDialog({ slides, title, tripId, onOpenChange }: { 
           <VideoExportProgress state={state} fallback={fallback} onCancel={() => abort.current?.abort()} />
         ) : (
           <Button onClick={run} disabled={!picked.length}>
-            <Clapperboard /> Export video
+            <Clapperboard /> {tx("memories.menu.exportVideo")}
           </Button>
         )}
       </div>

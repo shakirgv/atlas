@@ -1,16 +1,18 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Database, ExternalLink } from "lucide-react";
 import { DATA_SOURCES } from "@/lib/data-sources";
 import { SettingRow, SettingsSection, SettingsSubheading } from "./ui";
 
 /** Settings → About → Data sources: every bundled dataset and outside service, with its license. */
 export function DataSourcesSection() {
+  const t = useTranslations();
   const groups = [
-    { title: "Bundled open data", list: DATA_SOURCES.filter((s) => s.kind === "bundled") },
-    { title: "Services Atlas reads from", list: DATA_SOURCES.filter((s) => s.kind === "service") },
+    { title: t("settings.about.bundled"), list: DATA_SOURCES.filter((s) => s.kind === "bundled") },
+    { title: t("settings.about.services"), list: DATA_SOURCES.filter((s) => s.kind === "service") },
   ];
   return (
-    <SettingsSection id="data-sources" icon={Database} title="Data sources" description="Open data that ships with Atlas, and the services it reads, with their licenses.">
+    <SettingsSection id="data-sources" icon={Database} title={t("settings.about.dataSources")} description={t("settings.about.dataSourcesDescription")}>
       {groups.map((g, gi) => (
         <div key={g.title}>
           <SettingsSubheading first={gi === 0}>{g.title}</SettingsSubheading>
@@ -24,7 +26,7 @@ export function DataSourcesSection() {
               }
               hint={
                 <>
-                  {s.use}. By {s.by}.{s.file ? <span className="block font-mono text-[11px]">{s.file}</span> : null}
+                  {t("settings.about.by", { use: s.use, by: s.by })}{s.file ? <span className="block font-mono text-[11px]">{s.file}</span> : null}
                 </>
               }
             >

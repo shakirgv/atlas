@@ -1,5 +1,5 @@
+import { tr } from "@/lib/i18n";
 import { AlarmClock, CalendarCheck, TriangleAlert } from "lucide-react";
-import { pluralize } from "@/lib/plural";
 import { daysUntil, fmtDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,7 @@ export function ExpiryChip({ expiry, className }: { expiry: string | null; class
   const n = daysUntil(expiry);
   const level = expiryLevel(expiry);
   if (level === "none") return null;
-  const label = n! < 0 ? `Expired ${fmtDate(expiry)}` : n === 0 ? "Expires today" : level === "ok" ? `Valid until ${fmtDate(expiry)}` : `Expires in ${pluralize(n!, "day")}`;
+  const label = n! < 0 ? `Expired ${fmtDate(expiry)}` : n === 0 ? "Expires today" : level === "ok" ? `Valid until ${fmtDate(expiry)}` : `Expires in ${tr("units.days", { count: n! })}`;
   const Icon = level === "urgent" ? TriangleAlert : level === "soon" ? AlarmClock : CalendarCheck;
   return (
     <span

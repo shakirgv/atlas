@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Packing templates: the built-in ones and the user's own (packing_templates table), their items, and the
  * conditions that make one "Recommended for this trip". Pure: server, browser and tests.
@@ -18,7 +19,7 @@ export type TripType = (typeof TRIP_TYPES)[number];
 export const TRIP_TYPE_LABEL: Record<TripType, string> = {
   solo: "Solo",
   with_others: "With others",
-  short: "Short (up to 4 days)",
+  get short() { return tr("packing.templateTools.tripTypes.short"); },
   long: "Long (2 weeks or more)",
   multi_country: "Several countries",
 };
@@ -85,7 +86,7 @@ const items = (rows: [string, string, number?][]): TemplateItem[] => rows.map(([
 /** Built-in, reusable templates. Users can also save their own. */
 export const BUILTIN_TEMPLATES: Template[] = [
   {
-    name: "Essentials",
+    get name() { return tr("packing.templates.essentials"); },
     builtin: true,
     conditions: {},
     items: items([
@@ -95,7 +96,7 @@ export const BUILTIN_TEMPLATES: Template[] = [
     ]),
   },
   {
-    name: "Clothes (1 week)",
+    get name() { return tr("packing.templates.clothesWeek"); },
     builtin: true,
     conditions: { min_days: 5 },
     items: items([
@@ -104,7 +105,7 @@ export const BUILTIN_TEMPLATES: Template[] = [
     ]),
   },
   {
-    name: "Beach & heat",
+    get name() { return tr("packing.templates.beach"); },
     builtin: true,
     conditions: { max_above: 25 },
     items: items([
@@ -113,7 +114,7 @@ export const BUILTIN_TEMPLATES: Template[] = [
     ]),
   },
   {
-    name: "Cold weather",
+    get name() { return tr("packing.templates.cold"); },
     builtin: true,
     conditions: { min_below: 5 },
     items: items([
@@ -122,7 +123,7 @@ export const BUILTIN_TEMPLATES: Template[] = [
     ]),
   },
   {
-    name: "Toiletries kit",
+    get name() { return tr("packing.templates.toiletries"); },
     builtin: true,
     conditions: {},
     items: items([
@@ -131,7 +132,7 @@ export const BUILTIN_TEMPLATES: Template[] = [
     ]),
   },
   {
-    name: "Before you go",
+    get name() { return tr("packing.templates.beforeYouGo"); },
     builtin: true,
     conditions: {},
     items: items([

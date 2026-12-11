@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Languages, Loader2, Pencil, Plus, Sparkles, Trash2, WifiOff } from "lucide-react";
@@ -6,7 +8,6 @@ import { toast } from "sonner";
 import { addEssentialPhrases, createPhrase, deletePhrase, phrasesForCountry, setPhraseFlags, updatePhrase, type CountryPhrases } from "@/actions/language";
 import type { Phrase, PhraseDraft } from "@/lib/language/types";
 import { useSpeech } from "@/lib/language/speech";
-import { pluralize } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { FullscreenPhrase, PhraseLine } from "./phrase-bits";
@@ -48,6 +49,7 @@ async function fetchBook(cca2: string): Promise<{ data: CountryPhrases; offline:
  * Adding, editing and deleting change the shared phrases, so the Language page shows the same ones.
  */
 export function CountryPhrasebook({ cca2 }: { cca2: string }) {
+  const t = useTranslations();
   const [book, setBook] = useState<{ data: CountryPhrases; offline: boolean } | null>(null);
   const reload = useCallback(async () => {
     const r = await fetchBook(cca2);
@@ -66,13 +68,13 @@ export function CountryPhrasebook({ cca2 }: { cca2: string }) {
   const offline = Boolean(book?.offline);
   if (!data || data.migrationNeeded || !data.languages.length) return null;
   return (
-    <section className="card flex flex-col gap-2 p-5" aria-label="Phrasebook">
+    <section className="card flex flex-col gap-2 p-5" aria-label={t("language.tabs.phrasebook")}>
       <h2 className="flex items-center gap-2 text-xl font-semibold">
-        <Languages className="size-5 text-accent" /> Phrasebook
+        <Languages className="size-5 text-accent" /> {t("language.tabs.phrasebook")}
       </h2>
       {offline && (
         <p className="flex items-center gap-1.5 text-xs text-muted">
-          <WifiOff className="size-3.5" /> Offline: showing the copy saved on this device.
+          <WifiOff className="size-3.5" /> {t("countries.essentials.offlineCopy")}
         </p>
       )}
       {data.languages.map((g) => (
@@ -83,6 +85,7 @@ export function CountryPhrasebook({ cca2 }: { cca2: string }) {
 }
 
 function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group; showTranslit: boolean; multi: boolean; offline: boolean; onChanged: () => Promise<void> }) {
+  const t = useTranslations();
   const speaker = useSpeech(g.code);
   const confirm = useConfirm();
   const [full, setFull] = useState<Phrase | null>(null);
@@ -92,7 +95,7 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, done?: string) =>
     start(async () => {
       const res = await fn();
-      if (!res.ok) return void toast.error(res.error ?? "Something went wrong");
+      if (!res.ok) return void toast.error(res.error ?? t("common.somethingWrong"));
       if (done) toast.success(done);
       setEditing(null);
       await onChanged();
@@ -109,7 +112,7 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
   };
 
   const remove = async (p: Phrase) => {
-    if (!(await confirm({ title: `Delete “${p.english}”?`, description: `It is removed from the ${g.name} phrasebook everywhere, including the Language page.`, confirmLabel: "Delete phrase" }))) return;
+    if (!(await confirm({ title: t("trips.deleteDialog.title", { title: p.english }), description: t("countries.essentials.deletePhraseBody", { language: g.name }), confirmLabel: t("countries.essentials.deletePhraseAction") }))) return;
     run(() => deletePhrase(p.id), "Phrase deleted");
   };
 
@@ -117,7 +120,7 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
     start(async () => {
       const res = await addEssentialPhrases(g.code);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Added ${pluralize(res.data.added, "phrase")} to the ${g.name} phrasebook`);
+      toast.success(`Added ${tr("units.phrases", { count: res.data.added })} to the ${g.name} phrasebook`);
       await onChanged();
     });
 
@@ -136,10 +139,10 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
               extra={
                 !offline && (
                   <>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Edit “${p.english}”`} title="Edit" onClick={() => setEditing({ phrase: p, draft: { english: p.english, local_text: p.local_text, transliteration: p.transliteration, category: p.category, notes: p.notes, source: p.source } })}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t("countries.essentials.editPhraseLabel", { phrase: p.english })} title={t("common.edit")} onClick={() => setEditing({ phrase: p, draft: { english: p.english, local_text: p.local_text, transliteration: p.transliteration, category: p.category, notes: p.notes, source: p.source } })}>
                       <Pencil />
                     </Button>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Delete “${p.english}”`} title="Delete" onClick={() => remove(p)}>
+                    <Button variant="ghost" size="icon-sm" aria-label={t("countries.essentials.deletePhraseLabel", { phrase: p.english })} title={t("common.delete")} onClick={() => remove(p)}>
                       <Trash2 />
                     </Button>
                   </>
@@ -149,20 +152,20 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">No {g.name} phrases yet.</p>
+        <p className="text-sm text-muted">{t("language.countryPhrases.none", { language: g.name })}</p>
       )}
       {!offline && (
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {g.missingEssentials > 0 && (
             <Button size="sm" onClick={fill} disabled={pending}>
-              {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} Add {pluralize(g.missingEssentials, "essential phrase")}
+              {pending ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("common.add")} {tr("units.essentialPhrases", { count: g.missingEssentials })}
             </Button>
           )}
           <Button size="sm" variant="secondary" onClick={() => setEditing({ phrase: null, draft: emptyDraft() })}>
-            <Plus /> Add phrase
+            <Plus /> {t("language.phrasebook.addPhrase")}
           </Button>
           <Link href={`/language/${g.code}`} className="text-sm text-accent">
-            {g.total ? `Open the ${g.name} phrasebook (${g.total})` : `Start a ${g.name} phrasebook`}
+            {g.total ? t("language.countryPhrases.openPhrasebook", { language: g.name, count: g.total }) : t("language.countryPhrases.startPhrasebook", { language: g.name })}
           </Link>
         </div>
       )}
@@ -170,7 +173,7 @@ function LanguageBook({ g, showTranslit, multi, offline, onChanged }: { g: Group
         <PhraseDialog
           open
           onOpenChange={(o) => !o && setEditing(null)}
-          title={editing.phrase ? "Edit phrase" : `New ${g.name} phrase`}
+          title={editing.phrase ? t("language.phrasebook.editPhrase") : t("countries.essentials.newPhrase", { language: g.name })}
           initial={editing.draft}
           lang={g.code}
           saving={pending}

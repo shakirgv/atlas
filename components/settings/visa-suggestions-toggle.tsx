@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useOptimistic, useTransition } from "react";
 import { setVisaSuggestions } from "@/actions/entry";
 import { fmtDate } from "@/lib/dates";
@@ -9,6 +10,7 @@ import { autosave, SettingRow } from "./ui";
 
 /** Settings → Planning defaults: the unverified visa hints from the bundled open dataset, on or off. */
 export function VisaSuggestionsToggle({ on, passportCountry }: { on: boolean; passportCountry: string | null }) {
+  const t = useTranslations();
   const [value, setValue] = useOptimistic(on);
   const [, start] = useTransition();
   const covered = Boolean(passportCountry && SUGGESTION_PASSPORTS.includes(passportCountry.trim().toUpperCase()));
@@ -20,7 +22,7 @@ export function VisaSuggestionsToggle({ on, passportCountry }: { on: boolean; pa
   return (
     <SettingRow
       id="s-visa-suggestions"
-      label="Visa suggestions (unverified)"
+      label={t("settings.visaSuggestions.title")}
       hint={
         <>
           Grey hints on Visas &amp; entry from the open passport-index dataset (MIT licence, data from {fmtDate(SUGGESTION_SNAPSHOT_DATE)}). Never saved as verified and never counted as Ready.
@@ -28,7 +30,7 @@ export function VisaSuggestionsToggle({ on, passportCountry }: { on: boolean; pa
         </>
       }
     >
-      <Switch checked={value} onCheckedChange={toggle} aria-label="Show unverified visa suggestions" />
+      <Switch checked={value} onCheckedChange={toggle} aria-label={t("settings.visaSuggestions.aria")} />
     </SettingRow>
   );
 }

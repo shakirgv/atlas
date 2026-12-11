@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState, useTransition } from "react";
 import { AlertTriangle, CalendarPlus, ChevronDown, Coffee, Loader2, MoonStar, Plane, Sun, SunDim } from "lucide-react";
 import { toast } from "sonner";
@@ -26,6 +28,7 @@ const keyOf = (p: JetLagPlan) => p.chain.legs[0]!.id;
  * medication. "Add to itinerary" saves the ticked steps as Wellbeing stops, only on apply.
  */
 export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tripId: string; legs: FlightLeg[]; missing?: string[]; sleep: SleepProfile; dayDates: string[] }) {
+  const t = useTranslations();
   const plans = useMemo(() => plansFor(legs, sleep), [legs, sleep]);
   const [open, setOpen] = useState<Set<string>>(() => {
     const real = plans.filter((p) => p.kind === "plan");
@@ -45,19 +48,19 @@ export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tr
       <div className="flex items-center gap-2">
         <MoonStar className="size-5 text-accent" aria-hidden />
         <h2 id="jetlag-title" className="text-lg font-semibold">
-          Jet lag
+          {t("jetlag.card.title")}
         </h2>
       </div>
       {missing.length > 0 && (
         <p className="rounded-lg bg-planned-soft px-3 py-2 text-sm">
           {missing.length === 1 ? `“${missing[0]}” needs` : `${missing.length} flights need`} both a departure and an arrival time to be planned.{" "}
           <a href="/bookings" className="font-medium text-accent">
-            Open bookings
+            {t("jetlag.card.openBookings")}
           </a>
         </p>
       )}
       {!plans.length ? (
-        !missing.length && <p className="text-sm text-muted">Add flight bookings with departure and arrival times to see a jet lag plan.</p>
+        !missing.length && <p className="text-sm text-muted">{t("jetlag.card.noFlights")}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
           {plans.map((p) => (
@@ -73,18 +76,20 @@ export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tr
 const routeText = (plan: JetLagPlan) => `${plan.chain.fromLabel || zoneCity(plan.chain.fromTz)} → ${plan.chain.toLabel || zoneCity(plan.chain.toTz)}`;
 
 function ShiftChip({ shift }: { shift: number }) {
+  const t = useTranslations();
   const b = shiftBadge(shift);
-  return <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-surface-2 px-2 text-xs font-medium tabular-nums">{b.direction === "none" ? "same time" : `${b.hours} ${b.direction}`}</span>;
+  return <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-surface-2 px-2 text-xs font-medium tabular-nums">{b.direction === "none" ? t("jetlag.card.sameTime") : `${b.hours} ${b.direction}`}</span>;
 }
 
 /** A journey that needs no plan: one line. */
 function JourneyHeader({ plan }: { plan: JetLagPlan }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 sm:px-4">
       <span className="min-w-0 font-medium">{routeText(plan)}</span>
       <span className="text-sm text-muted">{fmtDate(localDate(plan.chain.depart, plan.chain.fromTz), "d MMM")}</span>
       <ShiftChip shift={plan.shift} />
-      <span className="ml-auto inline-flex h-6 items-center rounded-full bg-visited-soft px-2 text-xs font-medium">No adjustment needed</span>
+      <span className="ml-auto inline-flex h-6 items-center rounded-full bg-visited-soft px-2 text-xs font-medium">{t("jetlag.card.noAdjustment")}</span>
     </div>
   );
 }
@@ -116,6 +121,7 @@ function Journey({ plan, open, onToggle, tripId, dayDates }: { plan: Plan; open:
 }
 
 function PlanView({ plan, tripId, dayDates }: { plan: Plan; tripId: string; dayDates: string[] }) {
+  const t = useTranslations();
   const [axis, setAxis] = useState<"home" | "dest">("home");
   const [adding, setAdding] = useState(false);
   const tz = axis === "home" ? plan.chain.fromTz : plan.chain.toTz;
@@ -129,15 +135,15 @@ function PlanView({ plan, tripId, dayDates }: { plan: Plan; tripId: string; dayD
           value={axis}
           onChange={setAxis}
           options={[
-            { value: "home", label: `${zoneCity(plan.chain.fromTz)} time` },
-            { value: "dest", label: `${zoneCity(plan.chain.toTz)} time` },
+            { value: "home", label: t("jetlag.card.zoneTime", { city: zoneCity(plan.chain.fromTz) }) },
+            { value: "dest", label: t("jetlag.card.zoneTime", { city: zoneCity(plan.chain.toTz) }) },
           ]}
         />
       </div>
       <Nights plan={plan} tz={tz} otherTz={otherTz} />
       <Tips plan={plan} />
       <Button variant="secondary" size="sm" className="self-start" onClick={() => setAdding(true)}>
-        <CalendarPlus /> Add to itinerary
+        <CalendarPlus /> {t("jetlag.card.addToItinerary")}
       </Button>
       {adding && <ProposalsDialog plan={plan} tripId={tripId} dayDates={dayDates} onClose={() => setAdding(false)} />}
     </div>
@@ -183,6 +189,7 @@ function Nights({ plan, tz, otherTz }: { plan: Plan; tz: string; otherTz: string
 }
 
 function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[]; tz: string; otherTz: string }) {
+  const tx = useTranslations();
   // Noon before this day's bedtime, in the chosen zone.
   const from = wallTimeToUtc(`${localDate(new Date(day.bed.getTime() - 12 * HOUR_MS), tz)}T12:00`, tz);
   const to = new Date(from.getTime() + 24 * HOUR_MS);
@@ -213,7 +220,7 @@ function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[];
           );
         })}
         {coffee != null && (
-          <span className="absolute -top-1 -bottom-1 flex flex-col items-center" style={{ left: `${coffee}%` }} title={`Last coffee ${t(day.caffeineCutoff)}`}>
+          <span className="absolute -top-1 -bottom-1 flex flex-col items-center" style={{ left: `${coffee}%` }} title={tx("jetlag.card.lastCoffee", { time: t(day.caffeineCutoff) })}>
             <span className="w-0.5 flex-1 bg-danger" />
           </span>
         )}
@@ -221,7 +228,7 @@ function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[];
       <p className="text-xs text-muted tabular-nums">
         <Coffee className="mr-1 inline size-3 text-danger" aria-hidden />
         Coffee until {t(day.caffeineCutoff)} · <MoonStar className="mx-1 inline size-3" aria-hidden />
-        Bed {t(day.bed)} <span className="opacity-70">({hhmm(day.bed, otherTz)} {zoneCity(otherTz)})</span> · <Sun className="mx-1 inline size-3 text-[#D9822B]" aria-hidden />
+        {tx("jetlag.card.bed")} {t(day.bed)} <span className="opacity-70">({hhmm(day.bed, otherTz)} {zoneCity(otherTz)})</span> · <Sun className="mx-1 inline size-3 text-[#D9822B]" aria-hidden />
         Up {t(up)} <span className="opacity-70">({hhmm(up, otherTz)} {zoneCity(otherTz)})</span>
       </p>
     </div>
@@ -229,6 +236,7 @@ function NightBar({ day, pieces, tz, otherTz }: { day: PlanDay; pieces: Piece[];
 }
 
 function FlightLine({ plan, day, tz }: { plan: Plan; day: PlanDay; tz: string }) {
+  const t = useTranslations();
   const toTz = plan.chain.toTz;
   const board = day.notes.flatMap((n) => (n.code === "sleep_on_board" ? [`${hhmm(n.start, toTz)}–${hhmm(n.end, toTz)}`] : []));
   const uniqueBoard = [...new Set(board)];
@@ -258,30 +266,31 @@ function FlightLine({ plan, day, tz }: { plan: Plan; day: PlanDay; tz: string })
       {long.length > 0 && (
         <span className="flex items-center gap-1.5 text-xs font-medium text-danger">
           <AlertTriangle className="size-3.5" aria-hidden />
-          {long.length === 1 ? `Check the flight times: ${long[0]} h is longer than any flight.` : "Check the flight times: some legs are longer than any flight."}
+          {long.length === 1 ? t("jetlag.card.longFlight", { hours: long[0] }) : t("jetlag.card.longFlights")}
         </span>
       )}
       <span className="flex items-center gap-1.5 text-xs text-muted">
         <MoonStar className="size-3.5" aria-hidden />
-        {uniqueBoard.length ? `Sleep on board ${uniqueBoard.join(", ")} ${zoneCity(toTz)} time` : "Stay awake on board: it's daytime where you land"}
+        {uniqueBoard.length ? t("jetlag.card.sleepOnBoard", { times: uniqueBoard.join(", "), city: zoneCity(toTz) }) : t("jetlag.card.stayAwake")}
       </span>
     </div>
   );
 }
 
 const PIECE: Record<Piece["kind"], { label: string; icon: typeof Sun; className: string }> = {
-  sleep: { label: "Sleep", icon: MoonStar, className: "bg-[#5A6B8C] text-white" },
-  light_seek: { label: "Get daylight", icon: Sun, className: "bg-[#F2A93B]/85 text-[#3d2a05]" },
-  light_avoid: { label: "Avoid bright light", icon: SunDim, className: "bg-ink/15 text-ink" },
+  sleep: { get label() { return tr("jetlag.blocks.sleep"); }, icon: MoonStar, className: "bg-[#5A6B8C] text-white" },
+  light_seek: { get label() { return tr("jetlag.card.getDaylight"); }, icon: Sun, className: "bg-[#F2A93B]/85 text-[#3d2a05]" },
+  light_avoid: { get label() { return tr("jetlag.blocks.lightAvoid"); }, icon: SunDim, className: "bg-ink/15 text-ink" },
 };
 
 /** What to do, said once per phase instead of on every day. */
 function Tips({ plan }: { plan: Plan }) {
+  const tx = useTranslations();
   const bigEast = plan.days.some((d) => d.notes.some((n) => n.code === "big_east_light"));
   const tips: { title: string; text: string }[] = [
-    { title: "Before you fly", text: `Move bedtime and wake-up ${plan.stepMinutes} min ${plan.direction === "east" ? "earlier" : "later"} each day.` },
-    { title: "On board", text: "Sleep when it's night where you land; otherwise stay awake." },
-    { title: "After you land", text: `Live on local time. Avoid naps over 30 min.${bigEast ? " First 2 days: no bright light for 3 h after waking, then daylight." : ""}` },
+    { title: tx("jetlag.tips.before"), text: `Move bedtime and wake-up ${plan.stepMinutes} min ${plan.direction === "east" ? "earlier" : "later"} each day.` },
+    { title: tx("jetlag.tips.onBoard"), text: tx("jetlag.tips.onBoardText") },
+    { title: tx("jetlag.tips.after"), text: `Live on local time. Avoid naps over 30 min.${bigEast ? " First 2 days: no bright light for 3 h after waking, then daylight." : ""}` },
   ];
   return (
     <dl className="grid gap-3 rounded-lg bg-surface-2/60 p-3 text-sm sm:grid-cols-3">
@@ -296,8 +305,9 @@ function Tips({ plan }: { plan: Plan }) {
 }
 
 function Legend() {
+  const t = useTranslations();
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label="Legend">
+    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted" aria-label={t("jetlag.card.legend")}>
       {(Object.keys(PIECE) as Piece["kind"][]).map((k) => {
         const S = PIECE[k];
         return (
@@ -310,7 +320,7 @@ function Legend() {
         );
       })}
       <li className="flex items-center gap-1.5">
-        <span className="inline-block h-3.5 w-0.5 bg-danger" /> Last coffee
+        <span className="inline-block h-3.5 w-0.5 bg-danger" /> {t("jetlag.blocks.caffeine")}
       </li>
     </ul>
   );
@@ -319,6 +329,7 @@ function Legend() {
 const KIND_ICON: Record<ProposalKind, typeof Sun> = { light_seek: Sun, light_avoid: SunDim, caffeine: Coffee, bed: MoonStar };
 
 function ProposalsDialog({ plan, tripId, dayDates, onClose }: { plan: Plan; tripId: string; dayDates: string[]; onClose: () => void }) {
+  const t = useTranslations();
   const proposals = useMemo(() => wellbeingProposals(plan), [plan]);
   const days = useMemo(() => new Set(dayDates), [dayDates]);
   const usable = proposals.filter((p) => days.has(p.date));
@@ -344,12 +355,12 @@ function ProposalsDialog({ plan, tripId, dayDates, onClose }: { plan: Plan; trip
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title="Add to itinerary"
-      description="Ticked steps become Wellbeing stops on the trip's days. Nothing is saved until you add them."
+      title={t("jetlag.card.addToItinerary")}
+      description={t("jetlag.proposals.description")}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={apply} disabled={pending || !count}>
             {pending && <Loader2 className="animate-spin" />} {count === 1 ? "Add 1 stop" : `Add ${count} stops`}

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { CircleCheck, CircleDashed, Clock3, Home } from "lucide-react";
 import { JetLagChip } from "@/components/route/jetlag-chip";
@@ -8,10 +10,10 @@ import { fmtRangeCompact } from "@/lib/dates";
 import type { CityStop, LegLine } from "@/lib/route-view";
 import { BOOKING_TYPES } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { pluralize } from "@/lib/plural";
 
 /** Booked, pending or not booked. "Not booked" opens a booking already filled in for this leg. */
 export function BookingState({ leg, tripId, quiet, className }: { leg: LegLine; tripId: string; quiet?: boolean; className?: string }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   // Walking and cycling need no booking.
   if (leg.mode === "walk" || leg.mode === "bike") return null;
@@ -19,14 +21,14 @@ export function BookingState({ leg, tripId, quiet, className }: { leg: LegLine; 
   if (leg.booking === "booked") {
     return (
       <span className={cn(base, "text-visited", !quiet && "bg-visited-soft")}>
-        <CircleCheck className="size-3.5" /> Booked
+        <CircleCheck className="size-3.5" /> {t("enums.bookingStatus.booked")}
       </span>
     );
   }
   if (leg.booking === "pending") {
     return (
       <span className={cn(base, "text-ink", !quiet && "bg-planned-soft")}>
-        <Clock3 className="size-3.5" /> Pending
+        <Clock3 className="size-3.5" /> {t("enums.bookingStatus.pending")}
       </span>
     );
   }
@@ -42,18 +44,19 @@ export function BookingState({ leg, tripId, quiet, className }: { leg: LegLine; 
         })
       }
       className={cn(base, "text-muted hover:text-ink", !quiet && "border border-dashed border-border")}
-      aria-label={`${leg.fromName} to ${leg.toName} is not booked. Add the booking`}
+      aria-label={t("trips.route.legNotBooked", { from: leg.fromName, to: leg.toName })}
     >
-      <CircleDashed className="size-3.5" /> Not booked
+      <CircleDashed className="size-3.5" /> {t("enums.bookingStatus.notBooked")}
     </button>
   );
 }
 
 /** The line above a stop: how to get there, whether it is booked, and the jet lag. */
 export function LegRow({ leg, tripId, className }: { leg: LegLine; tripId: string; className?: string }) {
+  const t = useTranslations();
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5 py-1.5", className)}>
-      {leg.fromHome && <span className="text-[11px] text-muted">From {leg.fromName}</span>}
+      {leg.fromHome && <span className="text-[11px] text-muted">{t("trips.route.from", { place: leg.fromName })}</span>}
       <TransportChip mode={leg.mode} note={leg.note} owner={leg.owner} toName={leg.toName} />
       <BookingState leg={leg} tripId={tripId} />
       <JetLagChip jetlag={leg.jetlag} from={leg.fromName} />
@@ -63,6 +66,7 @@ export function LegRow({ leg, tripId, className }: { leg: LegLine; tripId: strin
 
 /** The cities of one country, with the way between them. */
 export function CityLegs({ cities, tripId, id }: { cities: CityStop[]; tripId: string; id: string }) {
+  const t = useTranslations();
   return (
     <ol id={id} className="ml-6 mt-1 flex flex-col border-l-2 border-border pl-4">
       {cities.map((city) => (
@@ -71,7 +75,7 @@ export function CityLegs({ cities, tripId, id }: { cities: CityStop[]; tripId: s
           <Link href={`/cities/${city.id}`} className="flex items-baseline justify-between gap-3 rounded-lg px-2 py-1 hover:bg-ink/[0.04] dark:hover:bg-white/[0.04]">
             <span className="min-w-0 truncate text-sm font-medium">{city.name}</span>
             <span className="num shrink-0 text-xs text-muted">
-              {[fmtRangeCompact(city.arrive, city.depart), city.nights != null ? pluralize(city.nights, "night") : null].filter(Boolean).join(" · ") || "No dates"}
+              {[fmtRangeCompact(city.arrive, city.depart), city.nights != null ? tr("units.nights", { count: city.nights }) : null].filter(Boolean).join(" · ") || t("common.noDates")}
             </span>
           </Link>
         </li>
@@ -82,10 +86,11 @@ export function CityLegs({ cities, tripId, id }: { cities: CityStop[]; tripId: s
 
 /** The last line of the route: the way back. */
 export function ReturnLeg({ leg, tripId, className }: { leg: LegLine; tripId: string; className?: string }) {
+  const t = useTranslations();
   return (
     <div className={cn("flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border px-3 py-2.5", className)}>
       <Home className="size-4 shrink-0 text-muted" />
-      <span className="min-w-0 truncate text-sm font-medium">Return to {leg.toName}</span>
+      <span className="min-w-0 truncate text-sm font-medium">{t("trips.route.returnTo", { place: leg.toName })}</span>
       <span className="ml-auto flex items-center gap-1.5">
         <TransportChip mode={leg.mode} />
         <BookingState leg={leg} tripId={tripId} />

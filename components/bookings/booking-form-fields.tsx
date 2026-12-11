@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Marker } from "maplibre-gl";
 import { FileUp, Link2, Loader2, MapPin, Paperclip, Sparkles, X } from "lucide-react";
@@ -32,10 +33,11 @@ export function useAirports(enabled = true) {
 
 /** A small "auto-filled" marker next to a label. */
 export function AutoMark({ on }: { on?: boolean }) {
+  const t = useTranslations();
   if (!on) return null;
   return (
     <span className="ml-1.5 inline-flex items-center gap-0.5 rounded-full bg-wishlist-soft px-1.5 py-0.5 align-middle text-[10px] font-semibold text-wishlist">
-      <Sparkles className="size-2.5" /> Auto-filled
+      <Sparkles className="size-2.5" /> {t("bookings.form.autoFilled")}
     </span>
   );
 }
@@ -169,6 +171,7 @@ export function zoneNear(rows: AirportRow[] | null, lat: number, lng: number): s
 
 /** A station: free text, stations used in other bookings, and a city that sets the zone. */
 export function StationField({ id, label, value, endpoint, suggestions, onChange }: { id: string; label: string; value: string; endpoint: Endpoint | null; suggestions: { label: string; endpoint: Endpoint | null }[]; onChange: (label: string, endpoint: Endpoint | null) => void }) {
+  const tx = useTranslations();
   const rows = useAirports();
   const cities = useZoneCities(rows);
   const [cityText, setCityText] = useState(endpoint?.city ?? "");
@@ -180,7 +183,7 @@ export function StationField({ id, label, value, endpoint, suggestions, onChange
   }
   const stationOptions = useMemo(() => {
     const q = value.trim().toLowerCase();
-    return suggestions.filter((s) => s.label.toLowerCase() !== q && (!q || s.label.toLowerCase().includes(q))).slice(0, 6).map((s) => ({ key: s.label, label: s.label, hint: s.endpoint?.city ? `${s.endpoint.city} · used before` : "Used before", value: s }));
+    return suggestions.filter((s) => s.label.toLowerCase() !== q && (!q || s.label.toLowerCase().includes(q))).slice(0, 6).map((s) => ({ key: s.label, label: s.label, hint: s.endpoint?.city ? tx("bookings.form.cityUsedBefore", { city: s.endpoint.city }) : tx("bookings.form.usedBefore"), value: s }));
   }, [suggestions, value]);
   const cityOptions = useMemo(() => {
     const q = cityText.trim().toLowerCase();
@@ -192,12 +195,12 @@ export function StationField({ id, label, value, endpoint, suggestions, onChange
   }, [cities, cityText, endpoint?.city]);
   return (
     <div className="flex flex-col gap-1.5">
-      <Suggest id={id} ariaLabel={label} value={value} placeholder="Station or stop" onText={(t) => onChange(t, endpoint)} options={stationOptions} onPick={(s) => onChange(s.label, s.endpoint ?? endpoint)} />
+      <Suggest id={id} ariaLabel={label} value={value} placeholder={tx("bookings.form.stationPlaceholder")} onText={(t) => onChange(t, endpoint)} options={stationOptions} onPick={(s) => onChange(s.label, s.endpoint ?? endpoint)} />
       <Suggest
         id={`${id}-city`}
         ariaLabel={`${label}: city`}
         value={cityText}
-        placeholder="City (sets the time zone)"
+        placeholder={tx("bookings.form.cityForZone")}
         loading={!rows && cityText.length >= 2}
         onText={(t) => {
           setCityText(t);
@@ -215,6 +218,7 @@ export function StationField({ id, label, value, endpoint, suggestions, onChange
 
 /** An address with search and a pin on the map (labels in English). The pin also sets the zone. */
 export function AddressField({ id, label, value, endpoint, near, onChange, placeholder }: { id: string; label: string; value: string; endpoint: Endpoint | null; near?: { lat: number; lng: number } | null; onChange: (label: string, endpoint: Endpoint | null) => void; placeholder?: string }) {
+  const tx = useTranslations();
   const rows = useAirports();
   const [query, setQuery] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
@@ -241,7 +245,7 @@ export function AddressField({ id, label, value, endpoint, near, onChange, place
       />
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
         <Button type="button" variant="ghost" size="sm" onClick={() => setMapOpen((o) => !o)} aria-expanded={mapOpen}>
-          <MapPin /> {endpoint?.lat != null ? (mapOpen ? "Hide map" : "Move the pin") : "Pick on map"}
+          <MapPin /> {endpoint?.lat != null ? (mapOpen ? tx("bookings.form.hideMap") : tx("bookings.form.movePin")) : tx("bookings.form.pickOnMap")}
         </Button>
         {endpoint?.lat != null && endpoint.lng != null ? (
           <span className="num">
@@ -251,7 +255,7 @@ export function AddressField({ id, label, value, endpoint, near, onChange, place
         ) : null}
         {endpoint?.lat != null ? (
           <button type="button" className="underline-offset-2 hover:underline" onClick={() => onChange(value, endpoint ? { ...endpoint, lat: null, lng: null } : null)}>
-            Remove pin
+            {tx("bookings.form.removePin")}
           </button>
         ) : null}
       </div>
@@ -262,6 +266,7 @@ export function AddressField({ id, label, value, endpoint, near, onChange, place
 
 /** Click to put the pin. */
 function PinMap({ pin, center, onPick }: { pin: { lat: number; lng: number } | null; center: { lat: number; lng: number } | null; onPick: (lat: number, lng: number) => void }) {
+  const t = useTranslations();
   const start = pin ?? center ?? { lat: 40.4093, lng: 49.8671 };
   const { container, map } = useBaseMap({ center: [start.lat, start.lng], zoom: pin ? 15 : center ? 12 : 3, onClick: onPick });
   const marker = useRef<Marker | null>(null);
@@ -277,21 +282,22 @@ function PinMap({ pin, center, onPick }: { pin: { lat: number; lng: number } | n
   }, [map, pin]);
   return (
     <div className="overflow-hidden rounded-xl border border-border">
-      <div ref={container} className="h-56 w-full" role="application" aria-label="Map: click to place the pin" />
+      <div ref={container} className="h-56 w-full" role="application" aria-label={t("bookings.form.mapHint")} />
     </div>
   );
 }
 
 /** A date (the app's day / month / year picker) and a time, with the zone it's in and the day shift. */
 export function DateTimeField({ id, label, date, time, onDate, onTime, tz, note, invalid }: { id: string; label: string; date: string; time: string; onDate: (v: string) => void; onTime: (v: string) => void; tz: string | null; note?: React.ReactNode; invalid?: boolean }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
         <DatePartsField id={id} label={label} value={date} onChange={onDate} invalid={invalid} shortMonths />
-        <Input type="time" aria-label={`${label} time`} value={time} onChange={(e) => onTime(e.target.value)} className="w-28 shrink-0" step={300} />
+        <Input type="time" aria-label={t("bookings.card.zoneTime", { city: label })} value={time} onChange={(e) => onTime(e.target.value)} className="w-28 shrink-0" step={300} />
       </div>
       <p className="num min-h-4 text-xs text-muted">
-        {tz ? zoneLabel(tz) : "Pick the place to set its time zone"}
+        {tz ? zoneLabel(tz) : t("bookings.form.pickPlaceForZone")}
         {note ? <span className="ml-1.5 font-medium text-ink">{note}</span> : null}
       </p>
     </div>
@@ -325,6 +331,7 @@ export function AttachmentsField({
   onReadPdf?: (file: File) => void;
   error?: string | null;
 }) {
+  const t = useTranslations();
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const unlinked = documents.filter((d) => !linked.some((l) => l.id === d.id));
@@ -351,7 +358,7 @@ export function AttachmentsField({
             choose files
           </button>
         </p>
-        <p className="text-xs text-muted">PDF or images, up to 10 MB each. Saved in Documents too.</p>
+        <p className="text-xs text-muted">{t("bookings.form.attachmentsHint")}</p>
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1} onChange={(e) => {
           onFiles([...(e.target.files ?? [])]);
           e.target.value = "";
@@ -366,7 +373,7 @@ export function AttachmentsField({
               <li key={d.id} className="flex items-center gap-2 rounded-lg bg-surface-2 px-2.5 py-1.5 text-sm">
                 <Icon className="size-4 shrink-0 text-accent" />
                 <span className="min-w-0 flex-1 truncate">{d.title}</span>
-                <button type="button" onClick={() => onUnlink(d.id)} className="grid size-7 place-items-center rounded-md text-muted hover:bg-ink/5" aria-label={`Remove ${d.title}`}>
+                <button type="button" onClick={() => onUnlink(d.id)} className="grid size-7 place-items-center rounded-md text-muted hover:bg-ink/5" aria-label={t("common.removeNamed", { name: d.title })}>
                   <X className="size-3.5" />
                 </button>
               </li>
@@ -376,13 +383,13 @@ export function AttachmentsField({
             <li key={f.key} className="flex items-center gap-2 rounded-lg bg-surface-2 px-2.5 py-1.5 text-sm">
               <Paperclip className="size-4 shrink-0 text-accent" />
               <span className="min-w-0 flex-1 truncate">{f.file.name}</span>
-              <span className="text-xs text-muted">Uploads on save</span>
+              <span className="text-xs text-muted">{t("bookings.form.uploadsOnSave")}</span>
               {onReadPdf && f.file.type === "application/pdf" ? (
                 <button type="button" onClick={() => onReadPdf(f.file)} className="rounded-md px-1.5 py-1 text-xs font-medium text-accent hover:bg-accent-soft">
-                  Read text
+                  {t("bookings.form.readText")}
                 </button>
               ) : null}
-              <button type="button" onClick={() => onRemoveFile(f.key)} className="grid size-7 place-items-center rounded-md text-muted hover:bg-ink/5" aria-label={`Remove ${f.file.name}`}>
+              <button type="button" onClick={() => onRemoveFile(f.key)} className="grid size-7 place-items-center rounded-md text-muted hover:bg-ink/5" aria-label={t("common.removeNamed", { name: f.file.name })}>
                 <X className="size-3.5" />
               </button>
             </li>
@@ -392,7 +399,7 @@ export function AttachmentsField({
       {unlinked.length ? (
         <label className="flex items-center gap-2 text-sm">
           <Link2 className="size-4 shrink-0 text-muted" />
-          <span className="sr-only">Link an existing document</span>
+          <span className="sr-only">{t("bookings.form.linkExisting")}</span>
           <NativeSelect
             value=""
             onChange={(e) => {
@@ -400,7 +407,7 @@ export function AttachmentsField({
             }}
             className="flex-1"
           >
-            <option value="">Link an existing document…</option>
+            <option value="">{t("bookings.form.linkExistingPick")}</option>
             {unlinked.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.title}

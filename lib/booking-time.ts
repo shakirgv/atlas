@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Booking times: start_at / end_at are local wall-clock times ("2027-02-14T08:05"), each in the zone of its
  * own endpoint. Durations, ordering and reminders convert to UTC; what is shown stays local.
@@ -11,7 +12,7 @@ export const MAX_FLIGHT_MINUTES = 20 * 60;
 const timed = (v: string | null | undefined): v is string => Boolean(v && v.length >= 16);
 
 /** "Baku time". Empty without a zone. */
-export const zoneLabel = (tz: string | null | undefined) => (tz ? `${zoneCity(tz)} time` : "");
+export const zoneLabel = (tz: string | null | undefined) => (tz ? tr("countries.detail.zoneTime", { city: zoneCity(tz) }) : "");
 
 /** The UTC moment of a local wall time in a zone; null without a time. */
 export function utcOf(local: string | null | undefined, tz: string | null | undefined): Date | null {

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
@@ -13,7 +15,7 @@ import { useClimate } from "@/hooks/use-climate";
 import { verdictReason, worstVerdict, type ClimateStop } from "@/lib/climate";
 import { fmtRange } from "@/lib/dates";
 import type { CountryStop, RouteView } from "@/lib/route-view";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { CityLegs, LegRow, ReturnLeg } from "./route-legs";
 
 /** The climate lookup takes this many places at once. */
@@ -36,13 +38,14 @@ function Row({
   onToggle: () => void;
   flash: boolean;
 }) {
+  const t = useTranslations();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stop.id });
   const cities = `route-cities-${stop.id}`;
   return (
     <li ref={setNodeRef} id={`route-${stop.id}`} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative flex flex-col", isDragging && "z-10")}>
       {stop.leg && <LegRow leg={stop.leg} tripId={tripId} className="pl-[52px]" />}
       <div className={cn("flex items-center gap-2 rounded-xl bg-surface px-1.5 py-1.5 ring-1 ring-border transition-shadow", (isDragging || flash) && "shadow-lift ring-2 ring-accent/50")}>
-        <button type="button" className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted hover:bg-ink/5 active:cursor-grabbing" aria-label={`Reorder ${stop.name}`} {...attributes} {...listeners}>
+        <button type="button" className="grid size-9 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted hover:bg-ink/5 active:cursor-grabbing" aria-label={t("trips.route.reorderNamed", { name: stop.name })} {...attributes} {...listeners}>
           <GripVertical className="size-4" />
         </button>
         <span className="num grid size-6 shrink-0 place-items-center rounded-full bg-ink text-[11px] font-semibold text-bg">{index + 1}</span>
@@ -52,7 +55,7 @@ function Row({
             <span className="truncate font-medium">{stop.name}</span>
             <span className="truncate text-xs text-muted">
               {fmtRange(stop.arrive, stop.depart)}
-              {stop.days ? ` · ${pluralize(stop.days, "day")}` : ""}
+              {stop.days ? ` · ${tr("units.days", { count: stop.days })}` : ""}
             </span>
           </span>
           {climate && <VerdictChip verdict={climate.verdict} size="sm" title={`${climate.stop.name}. ${verdictReason(climate.month)}`} />}

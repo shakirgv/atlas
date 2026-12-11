@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadConversation } from "@/actions/ai";
 import type { ChatItem } from "@/lib/ai/conversation";
@@ -81,7 +82,7 @@ export function useChat(opts: { conversationId: string | null; source: "page" | 
             regenerate: Boolean(body.regenerate),
           }),
         });
-        if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.error ?? "AI request failed, try again.");
+        if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.error ?? tr("assistant.requestFailed"));
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buf = "";
@@ -110,7 +111,7 @@ export function useChat(opts: { conversationId: string | null; source: "page" | 
           }
         }
       } catch (e) {
-        if (!ctrl.signal.aborted) setError({ code: "failed", message: e instanceof Error ? e.message : "AI request failed, try again." });
+        if (!ctrl.signal.aborted) setError({ code: "failed", message: e instanceof Error ? e.message : tr("assistant.requestFailed") });
       } finally {
         patch((a) => ({ ...a, streaming: false }));
         setItems((prev) => prev.filter((i) => !(i.id === assistantId && i.kind === "assistant" && !i.text && !i.proposals.length && !i.tools.length)));

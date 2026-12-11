@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * "Required for this trip": the documents one country stop needs, as slots that are filled by an
  * uploaded document or still missing. Pure: server, browser and tests.
@@ -57,30 +58,30 @@ export function documentSlots(input: {
 
   // Passport: many countries ask for 6 months of validity after the trip ends.
   const passportWarning = passport?.expiry_date && end && passport.expiry_date < addMonthsIso(end, 6) ? "Expires less than 6 months after the trip ends" : null;
-  slots.push({ key: "passport", label: "Passport", type: "passport", doc: take(passport), done: Boolean(passport), warning: passportWarning });
+  slots.push({ key: "passport", label: tr("enums.documentType.passport"), type: "passport", doc: take(passport), done: Boolean(passport), warning: passportWarning });
 
   const insurance = documents.find((d) => d.type === "insurance" && (d.trip_id === input.tripId || d.trip_country_id === input.tripCountryId)) ?? null;
   const gap = insurance && start && end && ((insurance.issue_date && insurance.issue_date > start) || (insurance.expiry_date && insurance.expiry_date < end));
-  slots.push({ key: "insurance", label: "Travel insurance", type: "insurance", doc: take(insurance), done: Boolean(insurance), warning: gap ? "Doesn't cover all trip dates" : null });
+  slots.push({ key: "insurance", label: tr("countries.documentsTab.slotInsurance"), type: "insurance", doc: take(insurance), done: Boolean(insurance), warning: gap ? tr("countries.documentsTab.insuranceGap") : null });
 
   for (const leg of input.legs) {
     const booking = leg.bookingTitle ? input.bookings.find((b) => lower(b.title) === lower(leg.bookingTitle)) : undefined;
     const doc =
       (booking?.document_id && byId.get(booking.document_id)) ||
       own.find((d) => !used.has(d.id) && normalizeDocumentType(d.type) === "ticket" && (mentions(d.title, leg.toName) || mentions(d.title, leg.fromName) || (leg.bookingTitle && mentions(d.title, leg.bookingTitle))));
-    slots.push({ key: `leg:${leg.key}`, label: `Ticket: ${leg.label}`, type: "ticket", doc: take(doc), done: Boolean(doc), warning: null });
+    slots.push({ key: `leg:${leg.key}`, label: tr("countries.documentsTab.slotTicket", { leg: leg.label }), type: "ticket", doc: take(doc), done: Boolean(doc), warning: null });
   }
 
   for (const b of input.bookings.filter((x) => HOTEL_TYPES.has(x.type) && x.trip_country_id === input.tripCountryId)) {
     const doc = (b.document_id && byId.get(b.document_id)) || own.find((d) => !used.has(d.id) && d.type === "accommodation" && mentions(d.title, b.title));
-    slots.push({ key: `stay:${b.id}`, label: `Accommodation: ${b.title}`, type: "accommodation", doc: take(doc), done: Boolean(doc), warning: null });
+    slots.push({ key: `stay:${b.id}`, label: tr("countries.documentsTab.slotStay", { name: b.title }), type: "accommodation", doc: take(doc), done: Boolean(doc), warning: null });
   }
 
   const entry = input.entry;
   if (entry && VISA_TYPES.has(entry.requirement_type)) {
     const linked = entry.document_id ? byId.get(entry.document_id) : undefined;
     const visa = (linked && linked.type !== "passport" ? linked : undefined) ?? own.find((d) => d.type === "visa");
-    slots.push({ key: "visa", label: "Visa", type: "visa", doc: take(visa), done: Boolean(visa), warning: null });
+    slots.push({ key: "visa", label: tr("enums.expenseCategory.visa"), type: "visa", doc: take(visa), done: Boolean(visa), warning: null });
   }
   for (const item of parseChecklist(entry?.checklist)) {
     if (COVERED.has(item.id)) continue;

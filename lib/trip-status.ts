@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The one rule for a trip's status, length and countdown. The user only chooses between Planning and
  * Dreaming; Ongoing and Completed follow from the dates. Pure: server, browser and tests.
@@ -5,7 +6,6 @@
 import { differenceInCalendarDays, differenceInCalendarMonths, differenceInCalendarYears } from "date-fns";
 import { daysBetween, toDate } from "@/lib/dates";
 import { daysNightsText } from "@/lib/stay";
-import { pluralize } from "@/lib/plural";
 import { DREAM_TRIP_STATUS } from "@/lib/map-status";
 import type { TripStatus } from "@/lib/types";
 
@@ -32,9 +32,9 @@ export function lengthText(start: string | null | undefined, end: string | null 
 /** A trip's length in the largest unit that reads well: "14 days", "5 months", "6 years". */
 export function spanText(days: number) {
   if (days <= 0) return "";
-  if (days >= 548) return pluralize(Math.round(days / 365.25), "year");
-  if (days >= 90) return pluralize(Math.round(days / 30.44), "month");
-  return pluralize(days, "day");
+  if (days >= 548) return tr("units.years", { count: Math.round(days / 365.25) });
+  if (days >= 90) return tr("units.months", { count: Math.round(days / 30.44) });
+  return tr("units.days", { count: days });
 }
 
 function ago(end: string, today: string) {
@@ -42,11 +42,11 @@ function ago(end: string, today: string) {
   const b = toDate(end)!;
   const days = differenceInCalendarDays(a, b);
   if (days === 1) return "yesterday";
-  if (days < 45) return `${pluralize(days, "day")} ago`;
+  if (days < 45) return `${tr("units.days", { count: days })} ago`;
   const months = Math.max(2, differenceInCalendarMonths(a, b));
-  if (months < 12) return `${pluralize(months, "month")} ago`;
+  if (months < 12) return `${tr("units.months", { count: months })} ago`;
   const years = Math.max(1, differenceInCalendarYears(a, b));
-  return `${pluralize(years, "year")} ago`;
+  return `${tr("units.years", { count: years })} ago`;
 }
 
 /** "64 days to go", "Day 3 of 14" or "Ended 2 months ago". Null without the dates to say it. */
@@ -56,9 +56,9 @@ export function tripCountdown(trip: Pick<Dated, "start_date" | "end_date">, toda
   if (!start) return null;
   if (start > today) {
     const left = differenceInCalendarDays(toDate(start)!, toDate(today)!);
-    return left === 1 ? "Starts tomorrow" : `${pluralize(left, "day")} to go`;
+    return left === 1 ? tr("trips.countdown.startsTomorrow") : `${tr("units.days", { count: left })} to go`;
   }
   const day = daysBetween(start, today);
   const total = daysBetween(start, end);
-  return total ? `Day ${day} of ${total}` : `Day ${day}`;
+  return total ? tr("trips.countdown.dayOfTotal", { day, total }) : tr("trips.countdown.day", { day });
 }

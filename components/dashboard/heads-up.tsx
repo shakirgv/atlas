@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { AlertTriangle, ArrowRight, BellRing, Check, Info } from "lucide-react";
@@ -8,7 +10,7 @@ import type { Alert } from "@/lib/alerts";
 import { climateKey, monthsInStay } from "@/lib/climate";
 import { countdownItems, type CountdownItem } from "@/lib/countdown-tasks";
 import { bySeverity } from "@/lib/trip-checks";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useClimate, useForecast } from "@/hooks/use-climate";
 import { Panel } from "./panel";
 import type { WeatherStop } from "./weather-tile";
@@ -43,7 +45,7 @@ function useColdAlert(stop: WeatherStop | null): { alert: Alert | null; loading:
   const low = day?.tmin ?? month?.tmin;
   const alert: Alert | null =
     low !== undefined && low < 0
-      ? { id: "cold", level: "info", kind: "weather", title: `Freezing in ${stop.name}: ${fmtTemp(low)}`, detail: day ? "Forecast low on the day you arrive. Pack warm layers." : "Typical low for the month you arrive. Pack warm layers.", href: "/packing" }
+      ? { id: "cold", level: "info", kind: "weather", title: `Freezing in ${stop.name}: ${fmtTemp(low)}`, detail: day ? tr("dashboard.headsUp.forecastLow") : tr("dashboard.headsUp.typicalLow"), href: "/packing" }
       : null;
   return { alert, loading: climate.loading || forecast.loading };
 }
@@ -65,9 +67,10 @@ function AlertRow({ a }: { a: Alert }) {
   );
 }
 
-const dueLabel = (t: CountdownItem) => (t.state === "overdue" ? "overdue" : t.state === "today" ? "due today" : `in ${pluralize(t.inDays, "day")}`);
+const dueLabel = (t: CountdownItem) => (t.state === "overdue" ? "overdue" : t.state === "today" ? tr("dashboard.headsUp.dueToday") : tr("places.duplicates.inCity", { city: tr("units.days", { count: t.inDays }) }));
 
 function Tasks({ countdown }: { countdown: Countdown }) {
+  const tx = useTranslations();
   const [done, toggle] = useOptimistic(countdown.done, (state, change: { id: string; done: boolean }) => (change.done ? [...state, change.id] : state.filter((id) => id !== change.id)));
   const [, start] = useTransition();
   const [showDone, setShowDone] = useState(false);
@@ -110,15 +113,15 @@ function Tasks({ countdown }: { countdown: Countdown }) {
 
   return (
     <div className="mt-4 border-t border-border pt-3">
-      <h3 className="eyebrow !font-sans mb-2">Before you go</h3>
+      <h3 className="eyebrow !font-sans mb-2">{tx("dashboard.headsUp.beforeYouGo")}</h3>
       <ul className="flex flex-col gap-2">
         {open.map(row)}
         {showDone && finished.map(row)}
       </ul>
-      {!open.length && <p className="text-sm text-muted">Nothing left to do.</p>}
+      {!open.length && <p className="text-sm text-muted">{tx("dashboard.headsUp.nothingLeft")}</p>}
       {finished.length > 0 && (
         <button type="button" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone} className="mt-2 text-xs font-medium text-accent">
-          {showDone ? "Hide done" : `${finished.length} done`}
+          {showDone ? tx("dashboard.headsUp.hideDone") : tx("dashboard.headsUp.doneCount", { count: finished.length })}
         </button>
       )}
     </div>
@@ -128,12 +131,13 @@ function Tasks({ countdown }: { countdown: Countdown }) {
 const SHOWN = 5;
 
 export function HeadsUp({ alerts, weather, countdown }: { alerts: Alert[]; weather: WeatherStop | null; countdown: Countdown | null }) {
+  const t = useTranslations();
   const cold = useColdAlert(weather);
   const [expanded, setExpanded] = useState(false);
   const all = bySeverity(cold.alert ? [...alerts, cold.alert] : alerts);
   const shown = expanded ? all : all.slice(0, SHOWN);
   return (
-    <Panel title="Heads-up" icon={BellRing} className="h-full">
+    <Panel title={t("dashboard.headsUp.title")} icon={BellRing} className="h-full">
       {all.length ? (
         <>
           <ul className="flex flex-col gap-2">
@@ -143,18 +147,18 @@ export function HeadsUp({ alerts, weather, countdown }: { alerts: Alert[]; weath
           </ul>
           {all.length > SHOWN && (
             <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} className="mt-2 self-start text-xs font-medium text-accent">
-              {expanded ? "Show fewer" : `Show ${all.length - SHOWN} more`}
+              {expanded ? t("common.showFewer") : t("common.showMoreCount", { count: all.length - SHOWN })}
             </button>
           )}
         </>
       ) : cold.loading ? (
-        <p className="text-sm text-muted">Checking…</p>
+        <p className="text-sm text-muted">{t("dashboard.headsUp.checking")}</p>
       ) : (
         <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted">
           <span className="grid size-10 place-items-center rounded-full bg-visited-soft text-visited">
             <Check className="size-5" />
           </span>
-          All clear. Nothing needs your attention.
+          {t("dashboard.headsUp.allClear")}
         </div>
       )}
       {countdown && <Tasks countdown={countdown} />}

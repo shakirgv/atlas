@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { PHRASE_CATEGORIES } from "@/lib/language/catalog";
 import type { PhraseDraft } from "@/lib/language/types";
@@ -10,26 +11,27 @@ import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { VerificationLabel } from "./phrase-bits";
 
 export function PhraseFields({ value, onChange, lang, compact }: { value: PhraseDraft; onChange: (v: PhraseDraft) => void; lang: string; compact?: boolean }) {
+  const t = useTranslations();
   const set = (k: keyof PhraseDraft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => onChange({ ...value, [k]: e.target.value });
   return (
     <div className={cn("grid gap-3", compact ? "sm:grid-cols-2" : "")}>
-      <Field label="English">
+      <Field label={t("language.editor.english")}>
         <Input value={value.english} onChange={set("english")} maxLength={500} />
       </Field>
-      <Field label="Local text">
+      <Field label={t("language.editor.localText")}>
         <Input value={value.local_text} onChange={set("local_text")} lang={lang} maxLength={500} className="text-lg" />
       </Field>
-      <Field label="Transliteration">
+      <Field label={t("language.editor.transliteration")}>
         <Input value={value.transliteration ?? ""} onChange={set("transliteration")} maxLength={500} />
       </Field>
-      <Field label="Category">
+      <Field label={t("common.category")}>
         <NativeSelect value={value.category} onChange={set("category")}>
           {PHRASE_CATEGORIES.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </NativeSelect>
       </Field>
-      <Field label="Notes" hint="Usage or formality" className={compact ? "sm:col-span-2" : ""}>
+      <Field label={t("common.notes")} hint={t("language.editor.usage")} className={compact ? "sm:col-span-2" : ""}>
         <Textarea value={value.notes ?? ""} onChange={set("notes")} rows={2} maxLength={1000} />
       </Field>
     </div>
@@ -55,6 +57,7 @@ export function PhraseDialog({
   onSave: (d: PhraseDraft) => void;
   saving: boolean;
 }) {
+  const t = useTranslations();
   const [draft, setDraft] = useState(initial);
   return (
     <ResponsiveDialog
@@ -64,10 +67,10 @@ export function PhraseDialog({
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button disabled={saving || !draft.english.trim() || !draft.local_text.trim()} onClick={() => onSave(draft)}>
-            Save
+            {t("common.save")}
           </Button>
         </>
       }
@@ -94,13 +97,14 @@ export function DraftReviewList({
   onSelect: (i: number, v: boolean) => void;
   lang: string;
 }) {
+  const t = useTranslations();
   const [editing, setEditing] = useState<number | null>(null);
   return (
     <ul className="divide-y divide-border">
       {drafts.map((d, i) => (
         <li key={i} className="py-3">
           <div className="flex items-start gap-3">
-            <Checkbox checked={selected[i]} onCheckedChange={(v) => onSelect(i, v === true)} aria-label={`Include ${d.english}`} className="mt-1" />
+            <Checkbox checked={selected[i]} onCheckedChange={(v) => onSelect(i, v === true)} aria-label={t("language.editor.include", { phrase: d.english })} className="mt-1" />
             <div className="min-w-0 flex-1">
               {editing === i ? (
                 <PhraseFields value={d} onChange={(v) => onChange(i, v)} lang={lang} compact />
@@ -119,7 +123,7 @@ export function DraftReviewList({
               <div className="mt-1 flex items-center gap-2">
                 <VerificationLabel phrase={{ source: d.source, verified: false }} />
                 <Button variant="link" size="sm" onClick={() => setEditing(editing === i ? null : i)}>
-                  {editing === i ? "Done" : "Edit"}
+                  {editing === i ? t("common.done") : t("common.edit")}
                 </Button>
               </div>
             </div>

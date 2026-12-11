@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTheme } from "next-themes";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -18,6 +19,7 @@ import { setPlanningPrefs, setUnitPrefs } from "@/lib/format";
 import { readPrefs } from "@/lib/prefs";
 
 export function AppShell({ workspace, sidebarCollapsed, children }: { workspace: Workspace; sidebarCollapsed: boolean; children: React.ReactNode }) {
+  const t = useTranslations();
   const [collapsed, setCollapsed] = useState(sidebarCollapsed);
   const [quick, setQuick] = useState<QuickAddRequest | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -76,7 +78,7 @@ export function AppShell({ workspace, sidebarCollapsed, children }: { workspace:
           <ConfirmProvider>
             <AiPanelProvider>
             <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">
-              Skip to content
+              {t("nav.skipToContent")}
             </a>
             <div className="flex min-h-dvh">
               <Sidebar collapsed={collapsed} onToggle={toggleSidebar} />

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState, useTransition } from "react";
 import { AlertTriangle, ArrowDown, ArrowUpDown, CalendarClock, Clock, Footprints, Loader2, Pencil, Sunrise, Wallet, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +8,8 @@ import { updateStop } from "@/actions/itinerary";
 import { distanceLabel, modeMinutes, OVERRIDE_MODES, type BarBlock, type Connector, type Issue, type IssueFix, type OverrideMode } from "@/lib/day-schedule";
 import { durationLabel, fromMinutes } from "@/lib/day-plan";
 import { formatHours } from "@/lib/place-visit";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Input, NativeSelect } from "@/components/ui/input";
@@ -15,6 +18,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 
 /** "↓ 8 min walk · 650 m" between two stops. A stop that can be edited lets the way be set by hand. */
 export function ConnectorLine({ connector, stopId, onLocal }: { connector: Connector; stopId: string | null; onLocal?: (patch: { travel_mode: string | null; travel_minutes: number | null }) => void }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<OverrideMode>(connector.manual ? (connector.mode as OverrideMode) : connector.mode === "pedestrian" ? "walk" : "taxi");
   const [minutes, setMinutes] = useState(String(connector.minutes));
@@ -71,40 +75,40 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
       {stopId ? (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <button type="button" className="group/c inline-flex items-center gap-1 rounded-md px-1 hover:bg-ink/5 hover:text-ink" title="Change how you get here">
+            <button type="button" className="group/c inline-flex items-center gap-1 rounded-md px-1 hover:bg-ink/5 hover:text-ink" title={t("itinerary.connector.changeHint")}>
               {line}
               <Pencil className="size-2.5 opacity-0 group-hover/c:opacity-100" />
             </button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-64 p-3" onClick={(e) => e.stopPropagation()}>
-            <p className="mb-2 text-xs text-muted">How do you get here? The time fills in for the way you pick; change it if you know better.</p>
+            <p className="mb-2 text-xs text-muted">{t("itinerary.connector.explain")}</p>
             <div className="flex gap-2">
-              <NativeSelect value={mode} onChange={(e) => void pickMode(e.target.value as OverrideMode)} aria-label="Way" className="flex-1">
+              <NativeSelect value={mode} onChange={(e) => void pickMode(e.target.value as OverrideMode)} aria-label={t("itinerary.connector.way")} className="flex-1">
                 {OVERRIDE_MODES.map((m) => (
                   <option key={m} value={m}>
-                    {m === "walk" ? "Walk" : m === "metro" ? "Metro" : m === "taxi" ? "Taxi" : "Bus"}
+                    {m === "walk" ? t("itinerary.itemKinds.walk") : m === "metro" ? t("itinerary.connector.modeMetro") : m === "taxi" ? t("itinerary.connector.modeTaxi") : t("itinerary.itemKinds.bus")}
                   </option>
                 ))}
               </NativeSelect>
-              <Input value={minutes} onChange={(e) => setMinutes(e.target.value)} inputMode="numeric" aria-label="Minutes" className="w-20 tabular-nums" />
+              <Input value={minutes} onChange={(e) => setMinutes(e.target.value)} inputMode="numeric" aria-label={t("itinerary.connector.minutes")} className="w-20 tabular-nums" />
             </div>
             <p className="mt-1 h-4 text-[11px] text-muted" aria-live="polite">
-              {working ? "Working out the time…" : mode === "metro" || mode === "bus" ? "Estimated from the distance, with walking and waiting" : ""}
+              {working ? t("itinerary.connector.working") : mode === "metro" || mode === "bus" ? t("itinerary.connector.transitEstimate") : ""}
             </p>
             <div className="mt-2 flex justify-between gap-2">
               <Button size="sm" variant="ghost" disabled={pending || !connector.manual} onClick={() => save({ travel_mode: null, travel_minutes: null })}>
-                Use estimate
+                {t("itinerary.connector.useEstimate")}
               </Button>
               <Button
                 size="sm"
                 disabled={pending || working}
                 onClick={() => {
                   const n = Number(minutes);
-                  if (!Number.isInteger(n) || n < 0 || n > 1440) return void toast.error("Enter minutes, 0 to 1440");
+                  if (!Number.isInteger(n) || n < 0 || n > 1440) return void toast.error(t("itinerary.connector.minutesInvalid"));
                   save({ travel_mode: mode, travel_minutes: n });
                 }}
               >
-                {pending && <Loader2 className="animate-spin" />} Save
+                {pending && <Loader2 className="animate-spin" />} {t("common.save")}
               </Button>
             </div>
           </PopoverContent>
@@ -118,6 +122,7 @@ export function ConnectorLine({ connector, stopId, onLocal }: { connector: Conne
 
 /** Warnings under a stop, each with its fix. */
 export function IssueList({ issues, onFix }: { issues: Issue[]; onFix: (issue: Issue, fix: IssueFix) => void }) {
+  const t = useTranslations();
   return (
     <ul className="mt-1.5 ml-8 flex flex-col gap-1" data-testid="stop-issues">
       {issues.map((i, n) => (
@@ -131,7 +136,7 @@ export function IssueList({ issues, onFix }: { issues: Issue[]; onFix: (issue: I
               </span>
             ) : (
               <button key={k} type="button" onClick={() => onFix(i, f)} className="font-medium text-accent hover:underline">
-                {f.kind === "move" ? `Move to ${f.time}` : "Swap with previous"}
+                {f.kind === "move" ? t("itinerary.issues.moveTo", { time: f.time }) : t("itinerary.issues.swap")}
               </button>
             ),
           )}
@@ -146,7 +151,7 @@ export function IssuesChip({ count, className }: { count: number; className?: st
   if (!count) return null;
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[11px] font-medium normal-case tracking-normal text-danger", className)} data-testid="issues-chip">
-      <AlertTriangle className="size-3" /> {pluralize(count, "issue")}
+      <AlertTriangle className="size-3" /> {tr("units.issues", { count: count })}
     </span>
   );
 }
@@ -206,24 +211,25 @@ export type OptimizePreview = {
 
 /** Before and after of "Optimize order"; nothing changes until Apply. */
 export function OptimizeDialog({ preview, onClose, onApply, pending }: { preview: OptimizePreview | null; onClose: () => void; onApply: () => void; pending: boolean }) {
+  const t = useTranslations();
   const saved = preview ? preview.beforeMinutes - preview.afterMinutes : 0;
   return (
     <Dialog open={Boolean(preview)} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ArrowUpDown className="size-5 text-accent" /> Optimize order
+            <ArrowUpDown className="size-5 text-accent" /> {t("itinerary.optimize.menu")}
           </DialogTitle>
           <DialogDescription>
             {preview && !preview.changed
-              ? "This order already travels least. Bookings and fixed-time stops stay where they are."
-              : `Saves about ${durationLabel(Math.max(saved, 0))} of travel (${preview?.beforeMinutes ?? 0} → ${preview?.afterMinutes ?? 0} min). Bookings and fixed-time stops stay where they are.`}
+              ? t("itinerary.optimize.alreadyBest")
+              : t("itinerary.optimize.saves", { duration: durationLabel(Math.max(saved, 0)), before: preview?.beforeMinutes ?? 0, after: preview?.afterMinutes ?? 0 })}
           </DialogDescription>
         </DialogHeader>
         {preview && (
           <DialogBody className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="eyebrow mb-1.5">Now</p>
+              <p className="eyebrow mb-1.5">{t("itinerary.optimize.now")}</p>
               <ol className="flex flex-col gap-1">
                 {preview.before.map((b) => (
                   <li key={b.key} className="flex gap-2">
@@ -234,7 +240,7 @@ export function OptimizeDialog({ preview, onClose, onApply, pending }: { preview
               </ol>
             </div>
             <div>
-              <p className="eyebrow mb-1.5">New order</p>
+              <p className="eyebrow mb-1.5">{t("itinerary.optimize.newOrder")}</p>
               <ol className="flex flex-col gap-1">
                 {preview.after.map((a, i) => (
                   <li key={a.key} className="flex gap-2">
@@ -251,10 +257,10 @@ export function OptimizeDialog({ preview, onClose, onApply, pending }: { preview
         )}
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancel
+            {t("common.cancel")}
           </Button>
           <Button onClick={onApply} disabled={pending || !preview?.changed}>
-            {pending ? <Loader2 className="animate-spin" /> : <CalendarClock />} Apply
+            {pending ? <Loader2 className="animate-spin" /> : <CalendarClock />} {t("itinerary.optimize.apply")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -274,15 +280,16 @@ export type DayInfoData = {
  * tooltips in a compact row.
  */
 export function DayInfo({ info, iconsOnly = false, className }: { info: DayInfoData; iconsOnly?: boolean; className?: string }) {
+  const t = useTranslations();
   const temp = (n: number) => `${Math.round(n)}°`;
   const items: { key: string; icon: LucideIcon; text: string; tip: string }[] = [];
   if (info.weather) {
     const range = `${temp(info.weather.tmin)}…${temp(info.weather.tmax)}`;
-    items.push({ key: "weather", icon: info.weather.icon, text: info.weather.typical ? `${range} typical` : range, tip: info.weather.typical ? `Typical for the month: ${range}` : `${info.weather.label}, ${range}` });
+    items.push({ key: "weather", icon: info.weather.icon, text: info.weather.typical ? t("itinerary.dayInfo.typical", { range }) : range, tip: info.weather.typical ? t("itinerary.dayInfo.typicalTip", { range }) : `${info.weather.label}, ${range}` });
   }
-  if (info.sun) items.push({ key: "sun", icon: Sunrise, text: info.sun, tip: `Sunrise–sunset ${info.sun}` });
+  if (info.sun) items.push({ key: "sun", icon: Sunrise, text: info.sun, tip: t("itinerary.dayInfo.sunTip", { times: info.sun }) });
   if (info.cost) items.push({ key: "cost", icon: Wallet, text: info.cost.text, tip: info.cost.detail });
-  if (info.walk) items.push({ key: "walk", icon: Footprints, text: info.walk, tip: `About ${info.walk} on foot` });
+  if (info.walk) items.push({ key: "walk", icon: Footprints, text: info.walk, tip: t("itinerary.dayInfo.walkTip", { distance: info.walk }) });
   if (!items.length) return null;
   if (iconsOnly)
     return (
@@ -297,7 +304,7 @@ export function DayInfo({ info, iconsOnly = false, className }: { info: DayInfoD
       </span>
     );
   return (
-    <ul className={cn("mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted", className)} data-testid="day-info" aria-label="Day info">
+    <ul className={cn("mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted", className)} data-testid="day-info" aria-label={t("itinerary.dayInfo.label")}>
       {items.map((i) => (
         <li key={i.key} className="inline-flex items-center gap-1.5 tabular-nums" title={i.tip}>
           <i.icon className="size-3.5 shrink-0" aria-hidden />

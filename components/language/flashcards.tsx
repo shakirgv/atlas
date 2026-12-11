@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, CloudOff, Ear, Layers, RotateCcw, Volume2 } from "lucide-react";
@@ -23,6 +24,7 @@ const toState = (c: Card): SrsState => ({ ease: c.ease, intervalDays: c.interval
 type Result = { rating: Rating };
 
 export function Flashcards({ language, phrases: serverPhrases, cards: serverCards, settings, newStartedToday, speaker, showTranslit }: { language: Language; phrases: Phrase[]; cards: Card[]; settings: LanguageSettings; newStartedToday: number; speaker: Speaker; showTranslit: boolean }) {
+  const t = useTranslations();
   const router = useRouter();
   const code = language.code;
   const online = useOnline();
@@ -142,7 +144,7 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
     return (
       <div className="flex flex-col gap-4">
         <DeckOptions directions={directions} typing={typing} newPerDay={newPerDay} onChange={setDeckOption} />
-        <EmptyState icon={Layers} title="No flashcards yet" description="In the phrasebook, use “Add to deck” for a category or your favorites, or add single phrases from their ⋯ menu." />
+        <EmptyState icon={Layers} title={t("language.flashcards.emptyTitle")} description={t("language.flashcards.emptyDescription")} />
       </div>
     );
   }
@@ -155,7 +157,7 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
     return (
       <div className="card mx-auto flex max-w-lg flex-col items-center gap-3 p-8 text-center">
         <CheckCircle2 className="size-10 text-visited" />
-        <h2 className="text-2xl font-semibold">Session done</h2>
+        <h2 className="text-2xl font-semibold">{t("language.flashcards.sessionDone")}</h2>
         <p className="text-muted">
           {reviewed} reviewed · {reviewed ? Math.round((correct / reviewed) * 100) : 0}% right first time
         </p>
@@ -173,7 +175,7 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
             router.refresh();
           }}
         >
-          <RotateCcw /> Back to the deck
+          <RotateCcw /> {t("language.flashcards.backToDeck")}
         </Button>
       </div>
     );
@@ -189,12 +191,12 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
           </p>
           {offline && (
             <p className="flex items-center gap-1.5 text-sm text-muted">
-              <CloudOff className="size-4" /> Offline: using the deck saved on this device.
+              <CloudOff className="size-4" /> {t("language.flashcards.offline")}
             </p>
           )}
           {waiting > 0 && <p className="text-sm text-muted">{waiting} review result{waiting === 1 ? "" : "s"} waiting to sync.</p>}
           <Button onClick={begin} disabled={!preview.length}>
-            {preview.length ? "Start session" : "Nothing due. Come back later"}
+            {preview.length ? t("language.flashcards.startSession") : t("language.flashcards.nothingDue")}
           </Button>
           <p className="text-xs text-muted">
             <Kbd>Space</Kbd> flip · <Kbd>1</Kbd>–<Kbd>4</Kbd> Again / Hard / Good / Easy
@@ -217,7 +219,7 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
       </>
     ) : (
       <Button variant="soft" size="lg" onClick={() => speaker.speak(phrase.local_text)}>
-        <Ear /> Play again
+        <Ear /> {t("language.flashcards.playAgain")}
       </Button>
     );
   const back = (
@@ -235,7 +237,7 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
       <div className="mt-2 flex items-center gap-2">
         <VerificationLabel phrase={phrase} />
         {speaker.available && (
-          <Button variant="ghost" size="icon-sm" aria-label="Speak" onClick={() => speaker.speak(phrase.local_text)}>
+          <Button variant="ghost" size="icon-sm" aria-label={t("language.phraseBits.speak")} onClick={() => speaker.speak(phrase.local_text)}>
             <Volume2 />
           </Button>
         )}
@@ -248,7 +250,7 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
     <div className="mx-auto flex max-w-xl flex-col gap-4">
       <div className="flex items-center gap-3 text-sm text-muted">
         <Progress value={(session.index / session.queue.length) * 100} className="flex-1" />
-        <span className="tabular-nums">{remaining} left</span>
+        <span className="tabular-nums">{t("language.flashcards.left", { count: remaining })}</span>
       </div>
       <div className="card flex min-h-[280px] flex-col items-center justify-center gap-4 p-8 text-center">
         <p className="eyebrow">{DIRECTION_LABEL[dir]}</p>
@@ -262,23 +264,23 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
               setFlipped(true);
             }}
           >
-            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Type the local text or transliteration" aria-label="Your answer" autoFocus />
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={t("language.flashcards.typePrompt")} aria-label={t("language.flashcards.yourAnswer")} autoFocus />
             <Button type="submit" variant="secondary">
-              Check
+              {t("language.flashcards.check")}
             </Button>
           </form>
         )}
         {flipped && (
           <>
             <hr className="w-full border-border" />
-            {checked !== null && <p className={cn("text-sm font-medium", checked ? "text-visited" : "text-danger")}>{checked ? "Correct" : `Not quite: you typed “${typed}”`}</p>}
+            {checked !== null && <p className={cn("text-sm font-medium", checked ? "text-visited" : "text-danger")}>{checked ? t("language.flashcards.correct") : t("language.flashcards.notQuite", { answer: typed })}</p>}
             {back}
           </>
         )}
       </div>
       {!flipped ? (
         <Button size="lg" onClick={() => setFlipped(true)}>
-          Show answer
+          {t("language.flashcards.showAnswer")}
         </Button>
       ) : (
         <div className="grid grid-cols-4 gap-2">
@@ -297,6 +299,7 @@ export function Flashcards({ language, phrases: serverPhrases, cards: serverCard
 }
 
 function DeckOptions({ directions, typing, newPerDay, onChange }: { directions: CardDirection[]; typing: boolean; newPerDay: number; onChange: (p: { directions?: CardDirection[]; typing?: boolean; new_per_day?: number }) => void }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
       {CARD_DIRECTIONS.map((d) => (
@@ -312,13 +315,13 @@ function DeckOptions({ directions, typing, newPerDay, onChange }: { directions: 
         </label>
       ))}
       <label className="flex items-center gap-2">
-        <Switch checked={typing} onCheckedChange={(v) => onChange({ typing: v })} aria-label="Typing mode" /> Typing mode
+        <Switch checked={typing} onCheckedChange={(v) => onChange({ typing: v })} aria-label={t("language.flashcards.typingMode")} /> {t("language.flashcards.typingMode")}
       </label>
       <label className="flex items-center gap-2">
-        New cards/day
+        {t("language.flashcards.newPerDay")}
         <Input type="number" min={0} max={200} defaultValue={newPerDay} onBlur={(e) => onChange({ new_per_day: Math.max(0, Math.min(200, Number(e.target.value) || 0)) })} className="h-8 w-20" />
       </label>
-      <p className="w-full text-xs text-muted">Turning a direction on adds it for every phrase in the deck; turning it off hides those cards from sessions.</p>
+      <p className="w-full text-xs text-muted">{t("language.flashcards.directionHint")}</p>
     </div>
   );
 }

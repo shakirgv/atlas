@@ -1,4 +1,7 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { fmtNumber } from "@/lib/format";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,7 +18,8 @@ import { placeOnDate, stayDays } from "@/lib/stay";
 import { recentCombos, SCOPE_NAMES, type BudgetRow, type Combo } from "@/lib/budget";
 import { receiptFields } from "@/lib/receipt-parse";
 import { scanReceipt } from "@/lib/receipt-image";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { useRates } from "@/hooks/use-rates";
 import { Button } from "@/components/ui/button";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
@@ -67,6 +71,7 @@ export function ExpenseSheet({
   receiptCount?: number;
   preset?: ExpensePreset;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const confirm = useConfirm();
   const defaultTrip = useDefaultTripId();
@@ -246,14 +251,14 @@ export function ExpenseSheet({
       setScanning(true);
       void scanReceipt(file).then((res) => {
         setScanning(false);
-        if (!res.ok) return void toast.error(res.error, { description: file.type.startsWith("image/") ? "The photo is still attached as the receipt." : undefined });
+        if (!res.ok) return void toast.error(res.error, { description: file.type.startsWith("image/") ? tx("budget.receiptScan.stillAttached") : undefined });
         const { values, filled } = receiptFields(res.receipt);
-        if (!filled.length) return void toast.info("Nothing readable on that receipt. Fill in the form by hand.");
+        if (!filled.length) return void toast.info(tx("budget.receiptScan.nothing"));
         for (const [k, v] of Object.entries(values)) setValue(k as keyof In, v as never, { shouldValidate: true });
         if (values.currency) setManualRate(false);
         setValue("kind", "actual");
         setScanned(new Set(filled));
-        toast.success("Receipt read", { description: "Check the highlighted fields, then save." });
+        toast.success(tx("budget.receiptScan.read"), { description: tx("budget.receiptScan.check") });
       });
     };
     input.click();
@@ -264,13 +269,13 @@ export function ExpenseSheet({
 
   const onSubmit = handleSubmit((values) =>
     start(async () => {
-      if (values.currency !== base && needsManual && !manualRate) return void toast.error(`Enter a rate for ${values.currency} → ${base}`);
+      if (values.currency !== base && needsManual && !manualRate) return void toast.error(tx("budget.expenseForm.rateRequired", { from: values.currency, to: base }));
       if (cashPaid && afterSpend !== null && afterSpend < 0) {
-        const go = await confirm({ title: `Take your ${values.currency} wallet below zero?`, description: `This leaves ${formatMoney(afterSpend, values.currency)} in ${wallet?.label ?? `${values.currency} cash`}. Save it anyway, or exchange money first.`, confirmLabel: "Save anyway", destructive: false });
+        const go = await confirm({ title: tx("budget.expenseForm.negativeTitle", { currency: values.currency }), description: tx("budget.expenseForm.negativeBody", { amount: formatMoney(afterSpend, values.currency), wallet: wallet?.label ?? `${values.currency} cash` }), confirmLabel: tx("budget.expenseForm.saveAnyway"), destructive: false });
         if (!go) return;
       }
       const daily = perDay && values.kind === "planned";
-      if (daily && !days) return void toast.error("Pick a city with dates, or enter the number of days");
+      if (daily && !days) return void toast.error(tx("budget.perDay.needDays"));
       const payload: In = {
         ...values,
         notes: "",
@@ -290,7 +295,7 @@ export function ExpenseSheet({
       const attach = (files: File[]) => {
         if (!savedId || !files.length) return;
         void addReceipts(ws.userId, savedId, files).then((n) => {
-          if (n) toast.success(`${n} receipt${n === 1 ? "" : "s"} attached`);
+          if (n) toast.success(tr("budget.expenseForm.receiptsAttached", { count: n }));
         });
       };
       attach(pendingReceipts);
@@ -298,18 +303,18 @@ export function ExpenseSheet({
       setPendingReceipts([]);
       setScanned(new Set());
       // A second chance right after saving; the picker stays usable once the form is closed.
-      const receiptAction = !hadReceipts && savedId ? { label: "Add receipt", onClick: () => pickReceiptFiles(attach) } : undefined;
+      const receiptAction = !hadReceipts && savedId ? { label: tx("common.addReceipt"), onClick: () => pickReceiptFiles(attach) } : undefined;
       if (expense) {
-        toast.success("Expense updated", { action: receiptCount ? undefined : receiptAction });
+        toast.success(tx("budget.expenseForm.updated"), { action: receiptCount ? undefined : receiptAction });
         onOpenChange(false);
         return;
       }
       if (cashFrom) {
-        toast.success(`Spent ${formatMoney(values.amount, values.currency)} in cash`, { action: receiptAction });
+        toast.success(tx("budget.expenseForm.spentCash", { amount: formatMoney(values.amount, values.currency) }), { action: receiptAction });
         onOpenChange(false);
         return;
       }
-      toast.success(`Saved ${formatMoney(payload.amount as number, values.currency)}`, { description: "Ready for the next one.", action: receiptAction });
+      toast.success(tx("budget.expenseForm.savedAmount", { amount: formatMoney(payload.amount as number, values.currency) }), { description: tx("budget.expenseForm.readyNext"), action: receiptAction });
       setCount((n) => n + 1);
       // Stay open for the next entry; keep trip/country/currency/kind/date.
       setValue("amount", "");
@@ -326,26 +331,26 @@ export function ExpenseSheet({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={expense ? (expense.kind === "planned" ? "Edit estimate" : "Edit expense") : estimating ? "Add estimate" : "Add expense"}
-      description={count ? `${count} saved this session · press Enter to add another` : "Press Enter to save and add another."}
+      title={expense ? (expense.kind === "planned" ? tx("budget.expenseForm.editEstimate") : tx("budget.expenseForm.editExpense")) : estimating ? tx("budget.expenseForm.addEstimate") : tx("common.addExpense")}
+      description={count ? tx("budget.expenseForm.savedSession", { count }) : tx("budget.expenseForm.enterHint")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            {count ? "Done" : "Cancel"}
+            {count ? tx("common.done") : tx("common.cancel")}
           </Button>
           <SubmitButton form="expense-form" pending={pending}>
-            {expense ? "Save changes" : kind === "planned" ? "Save estimate" : "Save expense"}
+            {expense ? tx("common.saveChanges") : kind === "planned" ? tx("countries.budgetTab.saveEstimate") : tx("budget.expenseForm.saveExpense")}
           </SubmitButton>
         </>
       }
     >
       {!ws.trips.length ? (
-        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">Create a trip first to start tracking expenses.</p>
+        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{tx("budget.expenseForm.createTripFirst")}</p>
       ) : (
         <form id="expense-form" onSubmit={onSubmit} className="flex flex-col gap-4 pb-2">
           {combos.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5" aria-label="Recent">
-              <span className="text-xs text-muted">Recent:</span>
+              <span className="text-xs text-muted">{tx("budget.expenseForm.recent")}</span>
               {combos.map((c) => (
                 <button key={`${c.category}-${c.cityId}-${c.walletId}-${c.payment}`} type="button" onClick={() => applyCombo(c)} className="h-8 rounded-full border border-border px-3 text-xs font-medium text-ink/80 hover:border-ink/30">
                   {comboLabel(c)}
@@ -357,20 +362,20 @@ export function ExpenseSheet({
             control={control}
             name="kind"
             render={({ field }) => (
-              <div role="radiogroup" aria-label="Kind" className="grid grid-cols-2 rounded-xl border border-border bg-surface-2 p-1">
+              <div role="radiogroup" aria-label={tx("budget.table.kind")} className="grid grid-cols-2 rounded-xl border border-border bg-surface-2 p-1">
                 {(["actual", "planned"] as const).map((k) => (
                   <button key={k} type="button" role="radio" aria-checked={field.value === k} onClick={() => field.onChange(k)} className={cn("h-9 rounded-lg text-sm font-medium text-muted transition-colors", field.value === k && "bg-surface text-ink shadow-sm ring-1 ring-border")}>
-                    {k === "actual" ? "Spent" : "Estimated"}
+                    {k === "actual" ? tx("enums.expenseKind.spent") : tx("enums.expenseKind.estimated")}
                   </button>
                 ))}
               </div>
             )}
           />
           {kind === "planned" && (
-            <div role="radiogroup" aria-label="Amount is" className="-mt-2 flex gap-1 text-xs">
+            <div role="radiogroup" aria-label={tx("budget.expenseForm.totalOrPerDay")} className="-mt-2 flex gap-1 text-xs">
               {[
-                { v: false, label: "Total" },
-                { v: true, label: "Per day" },
+                { v: false, label: tx("countries.budgetTab.total") },
+                { v: true, label: tx("dashboard.budget.perDay") },
               ].map((o) => (
                 <button key={o.label} type="button" role="radio" aria-checked={perDay === o.v} onClick={() => setPerDay(o.v)} className={cn("h-7 rounded-full px-3 font-medium ring-1 ring-border", perDay === o.v ? "bg-ink text-bg ring-ink" : "text-muted")}>
                   {o.label}
@@ -389,12 +394,12 @@ export function ExpenseSheet({
                 autoFocus
                 inputMode="decimal"
                 placeholder="0.00"
-                aria-label={perDay && kind === "planned" ? "Amount per day" : "Amount"}
+                aria-label={perDay && kind === "planned" ? tx("budget.perDay.amountPerDay") : tx("common.amount")}
                 className="num h-14 text-[28px] font-semibold max-md:h-14 max-md:text-[28px]"
               />
-              {perDay && kind === "planned" && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">/ day</span>}
+              {perDay && kind === "planned" && <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted">{tx("budget.perDay.suffix")}</span>}
             </div>
-            <NativeSelect {...register("currency")} aria-label="Currency" className={cn("w-28 [&_[data-slot=select-trigger]]:h-14 [&_[data-slot=select-trigger]]:text-base [&_[data-slot=select-trigger]]:font-medium", hl("currency"))}>
+            <NativeSelect {...register("currency")} aria-label={tx("common.currency")} className={cn("w-28 [&_[data-slot=select-trigger]]:h-14 [&_[data-slot=select-trigger]]:text-base [&_[data-slot=select-trigger]]:font-medium", hl("currency"))}>
               {[base, ...CURRENCIES.filter((c) => c !== base)].map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -407,38 +412,37 @@ export function ExpenseSheet({
             <div className="-mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span>×</span>
               {stay ? (
-                <span className="num">{pluralize(stay, "day")} in {city?.name}</span>
+                <span className="num">{tr("units.days", { count: stay })} {tx("places.duplicates.inCity", { city: city?.name ?? "" })}</span>
               ) : (
-                <Input aria-label="Days" inputMode="numeric" className="h-8 w-20" placeholder="days" {...register("per_day_days")} />
+                <Input aria-label={tx("dateShift.days")} inputMode="numeric" className="h-8 w-20" placeholder="days" {...register("per_day_days")} />
               )}
               <span className="num">= {formatMoney(round2(amount * (days || 0)), currency)}</span>
-              {!city && <span className="text-xs">Pick a city to use its stay.</span>}
+              {!city && <span className="text-xs">{tx("budget.perDay.pickCity")}</span>}
             </div>
           )}
           <div className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="num text-muted">
               {currency === base ? (
-                "In your base currency"
+                tx("budget.expenseForm.inBase")
               ) : needsManual && !manualRate ? (
-                "No live rate — enter one below"
+                tx("budget.expenseForm.noLiveRate")
               ) : (
                 <>
                   ≈ <span className="font-medium text-ink">{formatMoney(round2(amount * (perDay && kind === "planned" ? days || 1 : 1) * fxRate), base)}</span>
                   <span className="ml-1.5 text-xs">
-                    (1 {currency} = {fxRate ? fxRate.toFixed(fxRate < 0.01 ? 6 : 4) : "?"} {base}
-                    {rates?.approximate ? ", approximate — override if needed" : rates?.stale ? ", last known" : ""})
+                    {tx(rates?.approximate ? "budget.expenseForm.rateLineApprox" : rates?.stale ? "budget.expenseForm.rateLineStale" : "budget.expenseForm.rateLine", { currency, base, rate: fxRate ? fmtNumber(fxRate, fxRate < 0.01 ? 6 : 4, fxRate < 0.01 ? 6 : 4) : "?" })}
                   </span>
                 </>
               )}
             </span>
             {currency !== base && (
               <button type="button" onClick={() => setManualRate((m) => !m)} className="text-xs font-medium text-accent">
-                {manualRate ? "Use live rate" : "Override rate"}
+                {manualRate ? tx("budget.expenseForm.useLiveRate") : tx("budget.expenseForm.overrideRate")}
               </button>
             )}
           </div>
           {currency !== base && (manualRate || needsManual) && (
-            <Field label={`Rate: 1 ${currency} in ${base}`} htmlFor="fx" error={formState.errors.fx_rate?.message ?? (needsManual && !manualRate ? (ratesError ?? undefined) : undefined)}>
+            <Field label={tx("budget.expenseForm.rateLabel", { from: currency, to: base })} htmlFor="fx" error={formState.errors.fx_rate?.message ?? (needsManual && !manualRate ? (ratesError ?? undefined) : undefined)}>
               <Input id="fx" inputMode="decimal" {...register("fx_rate")} onFocus={() => setManualRate(true)} />
             </Field>
           )}
@@ -456,18 +460,18 @@ export function ExpenseSheet({
             )}
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Date" htmlFor="exp-date" error={formState.errors.date?.message}>
+            <Field label={tx("common.date")} htmlFor="exp-date" error={formState.errors.date?.message}>
               <Controller control={control} name="date" render={({ field }) => <DatePicker id="exp-date" value={field.value} onChange={field.onChange} note={dayNote} className={hl("date")} />} />
             </Field>
-            <Field label="Note" htmlFor="exp-title">
-              <textarea id="exp-title" rows={1} placeholder="e.g. Dinner" {...register("title")} className={cn("field-sizing-content min-h-10 w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-ink/40", hl("title"))} />
+            <Field label={tx("common.note")} htmlFor="exp-title">
+              <textarea id="exp-title" rows={1} placeholder={tx("budget.expenseForm.notePlaceholder")} {...register("title")} className={cn("field-sizing-content min-h-10 w-full resize-none rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-ink/40", hl("title"))} />
             </Field>
           </div>
           <Controller
             control={control}
             name="payment_method"
             render={({ field }) => (
-              <div role="radiogroup" aria-label="Payment" className={cn("grid grid-cols-3 rounded-xl border border-border bg-surface-2 p-1", hl("payment_method"))}>
+              <div role="radiogroup" aria-label={tx("bookings.form.payment")} className={cn("grid grid-cols-3 rounded-xl border border-border bg-surface-2 p-1", hl("payment_method"))}>
                 {PAYMENT_METHODS.map((m) => (
                   <button key={m} type="button" role="radio" aria-checked={field.value === m} onClick={() => field.onChange(m)} className={cn("h-9 rounded-lg text-sm font-medium capitalize text-muted transition-colors", field.value === m && "bg-surface text-ink shadow-sm ring-1 ring-border")}>
                     {m}
@@ -477,59 +481,59 @@ export function ExpenseSheet({
             )}
           />
           {payment === "card" && kind === "actual" && (
-            <Field label="Card" htmlFor="exp-card" hint="Remembered for next time">
-              <Input id="exp-card" placeholder="e.g. Visa ·· 4821" {...register("card_label")} />
+            <Field label={tx("budget.expenseForm.card")} htmlFor="exp-card" hint={tx("budget.expenseForm.cardHint")}>
+              <Input id="exp-card" placeholder={tx("budget.expenseForm.cardPlaceholder")} {...register("card_label")} />
             </Field>
           )}
           {payment === "cash" && (
             <div className="-mt-1 flex flex-col gap-1.5">
               {walletChoices.length > 0 && (
-                <div role="radiogroup" aria-label="Wallet" className="flex flex-wrap gap-1.5">
+                <div role="radiogroup" aria-label={tx("budget.expenseForm.wallet")} className="flex flex-wrap gap-1.5">
                   {walletChoices.map((w) => (
                     <button key={w.id} type="button" role="radio" aria-checked={wallet?.id === w.id} onClick={() => setValue("wallet_id", w.id)} className={cn("num h-9 rounded-full border px-3 text-[13px] font-medium", wallet?.id === w.id ? "border-ink bg-ink text-bg" : "border-border text-ink/80", w.balance < 0 && wallet?.id !== w.id && "text-danger")}>
-                      {w.label ?? `${w.currency} cash`} · {formatMoney(w.balance, w.currency)}
+                      {w.label ?? tx("budget.expenseForm.currencyCash", { currency: w.currency })} · {formatMoney(w.balance, w.currency)}
                     </button>
                   ))}
                 </div>
               )}
               {kind === "planned" ? (
-                <p className="text-xs text-muted">An estimate, so it stays in your wallet until you mark it as paid.</p>
+                <p className="text-xs text-muted">{tx("budget.expenseForm.estimateKeepsCash")}</p>
               ) : !wallet ? (
-                <p className="text-xs text-muted">A {currency} wallet will be created for this.</p>
+                <p className="text-xs text-muted">{tx("budget.expenseForm.walletWillBeCreated", { currency })}</p>
               ) : afterSpend !== null && afterSpend < 0 ? (
                 <p className="text-xs font-medium text-danger" role="alert">
-                  This takes your {currency} wallet to {formatMoney(afterSpend, currency)}. You&apos;ll be asked before it saves.
+                  {tx("budget.expenseForm.walletNegative", { currency, amount: formatMoney(afterSpend, currency) })}
                 </p>
               ) : (
                 <p className="num text-xs text-muted">
-                  From {wallet.label ?? `${currency} cash`}: {formatMoney(afterSpend ?? 0, currency)} left after this.
+                  {tx("budget.expenseForm.walletAfter", { wallet: wallet.label ?? tx("budget.expenseForm.currencyCash", { currency }), amount: formatMoney(afterSpend ?? 0, currency) })}
                 </p>
               )}
             </div>
           )}
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <Button type="button" variant="secondary" size="sm" onClick={onScan} disabled={scanning}>
-              {scanning ? <Loader2 className="animate-spin" /> : <ScanLine />} {scanning ? "Reading…" : "Scan receipt"}
+              {scanning ? <Loader2 className="animate-spin" /> : <ScanLine />} {scanning ? tx("budget.receiptScan.reading") : tx("budget.receiptScan.scan")}
             </Button>
             <Button type="button" variant="secondary" size="sm" className="md:hidden" onClick={() => pickReceiptFiles((f) => setPendingReceipts((p) => [...p, ...f]), true)}>
-              <Camera /> Snap receipt
+              <Camera /> {tx("budget.expenseForm.snapReceipt")}
             </Button>
             <Button type="button" variant="secondary" size="sm" onClick={() => pickReceiptFiles((f) => setPendingReceipts((p) => [...p, ...f]))}>
-              <Paperclip /> Add receipt
+              <Paperclip /> {tx("common.addReceipt")}
             </Button>
-            {receiptCount > 0 && <span className="text-xs text-muted">{receiptCount} attached</span>}
+            {receiptCount > 0 && <span className="text-xs text-muted">{tx("budget.expenseForm.attached", { count: receiptCount })}</span>}
             {pendingReceipts.length > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 pl-2.5 pr-1 text-xs ring-1 ring-border">
-                {pendingReceipts.length} to attach on save
-                <button type="button" onClick={() => setPendingReceipts([])} className="grid size-6 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label="Remove receipts to attach">
+                {tx("budget.expenseForm.toAttach", { count: pendingReceipts.length })}
+                <button type="button" onClick={() => setPendingReceipts([])} className="grid size-6 place-items-center rounded-full text-muted hover:bg-ink/5" aria-label={tx("budget.expenseForm.removeToAttach")}>
                   <X className="size-3" />
                 </button>
               </span>
             )}
           </div>
-          <MoreDetails label="Where" defaultOpen={Boolean(expense?.trip_country_id) || Boolean(preset) || ws.trips.length > 1 || autoPlace}>
+          <MoreDetails label={tx("budget.expenseForm.where")} defaultOpen={Boolean(expense?.trip_country_id) || Boolean(preset) || ws.trips.length > 1 || autoPlace}>
             {ws.trips.length > 1 && (
-              <Field label="Trip" htmlFor="exp-trip" error={formState.errors.trip_id?.message}>
+              <Field label={tx("common.trip")} htmlFor="exp-trip" error={formState.errors.trip_id?.message}>
                 <NativeSelect
                   id="exp-trip"
                   {...register("trip_id")}
@@ -551,7 +555,7 @@ export function ExpenseSheet({
             )}
             {place.options.length > 1 && scope !== "transit" && scope !== "trip" && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs text-muted">Travel day:</span>
+                <span className="text-xs text-muted">{tx("budget.expenseForm.travelDay")}</span>
                 {place.options.map((o) => {
                   const name = ws.cities.find((c) => c.id === o.cityId)?.name ?? ws.countries.find((c) => c.id === o.countryId)?.name;
                   const active = o.countryId === countryId && (o.cityId ?? "") === (cityId ?? "");
@@ -567,14 +571,14 @@ export function ExpenseSheet({
               <Field
                 label={
                   <span className="inline-flex items-center gap-1.5">
-                    Country
-                    {autoPlace && place.best && <span className="rounded-full bg-accent-soft px-1.5 py-px text-[10px] font-semibold uppercase text-accent">auto</span>}
+                    {tx("common.country")}
+                    {autoPlace && place.best && <span className="rounded-full bg-accent-soft px-1.5 py-px text-[10px] font-semibold uppercase text-accent">{tx("budget.expenseForm.autoBadge")}</span>}
                   </span>
                 }
                 htmlFor="exp-country"
               >
                 <NativeSelect id="exp-country" value={where} onChange={(e) => onWhereChange(e.target.value)}>
-                  <option value="">Whole trip (from the note)</option>
+                  <option value="">{tx("budget.expenseForm.wholeTrip")}</option>
                   {countryOptions.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.flag} {c.name}
@@ -584,7 +588,7 @@ export function ExpenseSheet({
                   <option value="trip">{SCOPE_NAMES.trip}</option>
                 </NativeSelect>
               </Field>
-              <Field label="City" htmlFor="exp-city">
+              <Field label={tx("common.city")} htmlFor="exp-city">
                 <NativeSelect
                   id="exp-city"
                   {...register("city_id")}

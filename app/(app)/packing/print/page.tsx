@@ -1,10 +1,11 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
 import { loadPackingData } from "@/lib/server/packing-data";
 import { PrintPacking } from "@/components/packing/print-packing";
 
-export const metadata: Metadata = { title: "Printable packing list" };
+export const metadata: Metadata = { get title() { return tr("packing.print.pageTitle"); } };
 
 const flag = (v: string | string[] | undefined, fallback: boolean) => (v === "1" ? true : v === "0" ? false : fallback);
 

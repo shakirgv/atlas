@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { BookmarkPlus, Flag, Loader2, Mic, MicOff, Send, Sparkles, Volume2 } from "lucide-react";
@@ -25,6 +26,7 @@ function recognitionCtor(): (new () => Recognition) | null {
 }
 
 export function Practice({ language, speaker }: { language: Language; speaker: Speaker }) {
+  const tx = useTranslations();
   const router = useRouter();
   const code = language.code;
   const [scenario, setScenario] = useState<string>(SCENARIOS[0]);
@@ -88,7 +90,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
 
   const finish = () => {
     const vocab = lastAi?.turn.vocabulary ?? [];
-    if (!vocab.length) return void toast("No new words to save from this conversation.");
+    if (!vocab.length) return void toast(tx("language.practice.noNewWords"));
     setSummary({ drafts: vocab.map((v) => ({ ...v, source: "ai" as const })), selected: vocab.map(() => true) });
   };
 
@@ -96,11 +98,11 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
     return (
       <div className="card mx-auto flex max-w-xl flex-col gap-4 p-6">
         <h2 className="flex items-center gap-2 text-xl font-semibold">
-          <Sparkles className="size-5 text-accent" /> Practice a conversation
+          <Sparkles className="size-5 text-accent" /> {tx("language.practice.title")}
         </h2>
-        <p className="text-sm text-muted">AI plays a local person and speaks {language.name}. After each reply you get a short, gentle correction.</p>
+        <p className="text-sm text-muted">{tx("language.practice.description", { language: language.name })}</p>
         <label className="flex flex-col gap-1 text-sm">
-          Scenario
+          {tx("language.practice.scenario")}
           <NativeSelect value={scenario} onChange={(e) => setScenario(e.target.value)}>
             {SCENARIOS.map((s) => (
               <option key={s}>{s}</option>
@@ -108,10 +110,10 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
             <option value="custom">Custom…</option>
           </NativeSelect>
         </label>
-        {scenario === "custom" && <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Buying a SIM card at a phone shop" maxLength={200} aria-label="Custom scenario" />}
-        <Segmented value={level} onChange={setLevel} options={[{ value: "beginner", label: "Beginner" }, { value: "intermediate", label: "Intermediate" }]} />
+        {scenario === "custom" && <Input value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={tx("language.scenarios.sim")} maxLength={200} aria-label={tx("language.practice.customScenario")} />}
+        <Segmented value={level} onChange={setLevel} options={[{ value: "beginner", label: tx("language.practice.beginner") }, { value: "intermediate", label: tx("language.practice.intermediate") }]} />
         <Button onClick={() => send(null)} disabled={theScenario.length < 3}>
-          Start
+          {tx("common.start")}
         </Button>
       </div>
     );
@@ -122,15 +124,15 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
       <div className="flex flex-wrap items-center gap-4 text-sm">
         <span className="font-medium">{theScenario}</span>
         <label className="flex items-center gap-2 text-muted">
-          <Switch checked={helpers} onCheckedChange={setHelpers} aria-label="Show transliteration and translation" /> Transliteration + translation
+          <Switch checked={helpers} onCheckedChange={setHelpers} aria-label={tx("language.practice.showTranslitAndTranslation")} /> {tx("language.practice.translitAndTranslation")}
         </label>
         {speaker.available && (
           <label className="flex items-center gap-2 text-muted">
-            <Switch checked={autoSpeak} onCheckedChange={setAutoSpeak} aria-label="Speak AI lines" /> Speak AI lines
+            <Switch checked={autoSpeak} onCheckedChange={setAutoSpeak} aria-label={tx("language.practice.speakAiLines")} /> {tx("language.practice.speakAiLines")}
           </label>
         )}
         <Button variant="secondary" size="sm" className="ml-auto" onClick={finish} disabled={busy}>
-          <Flag /> Finish
+          <Flag /> {tx("common.finish")}
         </Button>
       </div>
 
@@ -143,7 +145,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
                   {l.turn.reply.local}
                 </p>
                 {speaker.available && (
-                  <Button variant="ghost" size="icon-sm" aria-label="Speak" onClick={() => speaker.speak(l.turn.reply.local)}>
+                  <Button variant="ghost" size="icon-sm" aria-label={tx("language.phraseBits.speak")} onClick={() => speaker.speak(l.turn.reply.local)}>
                     <Volume2 />
                   </Button>
                 )}
@@ -168,7 +170,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
                       <span className="text-muted line-through">{l.correction.original}</span> → <span lang={code} className="font-medium">{l.correction.better}</span>
                     </p>
                   ) : (
-                    <p className="font-medium">Looks good.</p>
+                    <p className="font-medium">{tx("language.practice.looksGood")}</p>
                   )}
                   <p className="text-muted">{l.correction.explanation}</p>
                   <Button
@@ -176,7 +178,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
                     size="sm"
                     onClick={() => setSaving({ english: "", local_text: l.correction!.better, transliteration: null, category: "Custom", notes: l.correction!.explanation, source: "ai" })}
                   >
-                    <BookmarkPlus className="size-3.5" /> Save as phrase
+                    <BookmarkPlus className="size-3.5" /> {tx("language.practice.saveAsPhrase")}
                   </Button>
                 </div>
               )}
@@ -185,11 +187,11 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
         )}
         {busy && (
           <li className="flex items-center gap-2 self-start text-sm text-muted">
-            <Loader2 className="size-4 animate-spin" /> Thinking…
+            <Loader2 className="size-4 animate-spin" /> {tx("assistant.thinking")}
           </li>
         )}
       </ol>
-      {lastAi?.turn.done && <p className="text-center text-sm text-muted">The scenario has ended. Finish to save new words, or keep talking.</p>}
+      {lastAi?.turn.done && <p className="text-center text-sm text-muted">{tx("language.practice.ended")}</p>}
       <div ref={endRef} />
       {lastAi && (
         <Button
@@ -198,7 +200,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
           className="self-start"
           onClick={() => setSaving({ english: lastAi.turn.reply.english, local_text: lastAi.turn.reply.local, transliteration: lastAi.turn.reply.transliteration, category: "Custom", notes: null, source: "ai" })}
         >
-          <BookmarkPlus className="size-3.5" /> Save the last AI line as a phrase
+          <BookmarkPlus className="size-3.5" /> {tx("language.practice.saveLastLine")}
         </Button>
       )}
 
@@ -209,13 +211,13 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
           submit();
         }}
       >
-        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Reply in ${language.name}`} lang={code} aria-label="Your reply" disabled={busy} />
+        <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("language.practice.replyIn", { language: language.name })} lang={code} aria-label={tx("language.practice.yourReply")} disabled={busy} />
         {Rec && (
-          <Button type="button" variant="secondary" size="icon" onClick={listen} aria-label={listening ? "Stop listening" : "Speak your reply"} className={cn(listening && "text-danger")}>
+          <Button type="button" variant="secondary" size="icon" onClick={listen} aria-label={listening ? tx("language.practice.stopListening") : tx("language.practice.speakReply")} className={cn(listening && "text-danger")}>
             {listening ? <MicOff /> : <Mic />}
           </Button>
         )}
-        <Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label="Send">
+        <Button type="submit" size="icon" disabled={busy || !text.trim()} aria-label={tx("common.send")}>
           <Send />
         </Button>
       </form>
@@ -224,14 +226,14 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
         <PhraseDialog
           open
           onOpenChange={(o) => !o && setSaving(null)}
-          title="Save as phrase"
+          title={tx("language.practice.saveAsPhrase")}
           initial={saving}
           lang={code}
           saving={busy}
           onSave={async (d) => {
             const r = await savePhrases(code, [d]);
             if (!r.ok) return void toast.error(r.error);
-            toast.success(r.data.ids.length ? "Saved to the phrasebook" : "Already in the phrasebook");
+            toast.success(r.data.ids.length ? tx("language.practice.savedToBook") : tx("language.practice.alreadyInBook"));
             setSaving(null);
             router.refresh();
           }}
@@ -241,13 +243,13 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && setSummary(null)}
-          title="New words and phrases"
-          description="Written by AI and not verified. Untick what you don't want, then confirm to save them and add them to your flashcards."
+          title={tx("language.practice.newWords")}
+          description={tx("language.practice.newWordsDescription")}
           className="max-w-2xl"
           footer={
             <>
               <Button variant="secondary" onClick={() => setSummary(null)}>
-                Not now
+                {tx("common.notNow")}
               </Button>
               <Button
                 disabled={!summary.selected.some(Boolean)}
@@ -259,7 +261,7 @@ export function Practice({ language, speaker }: { language: Language; speaker: S
                   router.refresh();
                 }}
               >
-                Add {summary.selected.filter(Boolean).length} to deck
+                {tx("language.practice.addToDeck", { count: summary.selected.filter(Boolean).length })}
               </Button>
             </>
           }

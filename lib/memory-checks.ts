@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { distanceKm } from "@/lib/geo";
 import { fmtDate } from "@/lib/dates";
 
@@ -28,16 +29,16 @@ export function memoryTypeOf(m: { date: string; memory_type?: string | null }, s
 // Moods: the stored value stays the emoji; each one gets a name.
 // ---------------------------------------------------------------------------
 export const MOODS = [
-  { emoji: "😊", label: "Happy" },
-  { emoji: "🤩", label: "Amazed" },
-  { emoji: "😌", label: "Calm" },
-  { emoji: "😋", label: "Delicious" },
-  { emoji: "🥹", label: "Moved" },
-  { emoji: "😴", label: "Tired" },
-  { emoji: "🌅", label: "Scenic" },
-  { emoji: "✨", label: "Magical" },
-  { emoji: "🥾", label: "Adventurous" },
-  { emoji: "😅", label: "Grateful" },
+  { emoji: "😊", get label() { return tr("memories.moods.happy"); } },
+  { emoji: "🤩", get label() { return tr("memories.moods.amazed"); } },
+  { emoji: "😌", get label() { return tr("memories.moods.calm"); } },
+  { emoji: "😋", get label() { return tr("memories.moods.delicious"); } },
+  { emoji: "🥹", get label() { return tr("memories.moods.moved"); } },
+  { emoji: "😴", get label() { return tr("memories.moods.tired"); } },
+  { emoji: "🌅", get label() { return tr("memories.moods.scenic"); } },
+  { emoji: "✨", get label() { return tr("memories.moods.magical"); } },
+  { emoji: "🥾", get label() { return tr("memories.moods.adventurous"); } },
+  { emoji: "😅", get label() { return tr("memories.moods.grateful"); } },
 ] as const;
 export const moodLabel = (emoji: string | null | undefined) => MOODS.find((m) => m.emoji === emoji)?.label ?? null;
 
@@ -78,8 +79,8 @@ export function memoryConflicts(m: CheckMemory, ctx: CheckContext): MemoryConfli
       const better = dayFor(ctx, city.id, m.date);
       out.push({
         kind: "day-city",
-        message: `Day ${day.day_number} is in ${dayCity.name}, but the city is ${city.name}`,
-        fixes: [{ label: `Use ${dayCity.name}`, patch: cityPatch(dayCity) }, better ? { label: `Change to Day ${better.day_number}`, patch: { itinerary_day_id: better.id } } : { label: "Change day", edit: true }],
+        message: tr("memories.checks.dayCity", { day: day.day_number, dayCity: dayCity.name, city: city.name }),
+        fixes: [{ label: tr("entry.useDate", { date: dayCity.name }), patch: cityPatch(dayCity) }, better ? { label: tr("memories.checks.changeToDay", { day: better.day_number }), patch: { itinerary_day_id: better.id } } : { label: tr("memories.checks.changeDay"), edit: true }],
       });
     }
   }
@@ -88,10 +89,10 @@ export function memoryConflicts(m: CheckMemory, ctx: CheckContext): MemoryConfli
     if (placeCity) {
       out.push({
         kind: "place-city",
-        message: `${place.name} is in ${placeCity.name}, but the city is ${city.name}`,
+        message: tr("memories.checks.placeCity", { place: place.name, placeCity: placeCity.name, city: city.name }),
         fixes: [
-          { label: `Use ${placeCity.name}`, patch: cityPatch(placeCity) },
-          { label: "Remove place", patch: { place_id: null } },
+          { label: tr("entry.useDate", { date: placeCity.name }), patch: cityPatch(placeCity) },
+          { label: tr("memories.checks.removePlace"), patch: { place_id: null } },
         ],
       });
     }
@@ -100,8 +101,8 @@ export function memoryConflicts(m: CheckMemory, ctx: CheckContext): MemoryConfli
     const better = dayFor(ctx, m.city_id ?? day.city_id, m.date);
     out.push({
       kind: "day-date",
-      message: `Day ${day.day_number} is ${fmtDate(day.date, "d MMM")}, but the memory is dated ${fmtDate(m.date, "d MMM")}`,
-      fixes: [{ label: `Use ${fmtDate(day.date, "d MMM")}`, patch: { date: day.date } }, better ? { label: `Change to Day ${better.day_number}`, patch: { itinerary_day_id: better.id } } : { label: "Change day", edit: true }],
+      message: tr("memories.checks.dayDate", { day: day.day_number, dayDate: fmtDate(day.date, "d MMM"), date: fmtDate(m.date, "d MMM") }),
+      fixes: [{ label: tr("entry.useDate", { date: fmtDate(day.date, "d MMM") }), patch: { date: day.date } }, better ? { label: tr("memories.checks.changeToDay", { day: better.day_number }), patch: { itinerary_day_id: better.id } } : { label: tr("memories.checks.changeDay"), edit: true }],
     });
   }
   return out;

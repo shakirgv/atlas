@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { fmtDateTime } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { ChevronDown, ScrollText } from "lucide-react";
@@ -26,6 +27,7 @@ export function EventLine({ e, withTitle }: { e: DocumentEvent; withTitle?: bool
 
 /** The viewer's History: loaded on demand, under the same PIN rule as the document. */
 export function DocumentHistory({ docId }: { docId: string }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const [events, setEvents] = useState<DocumentEvent[] | null>(null);
   const [missing, setMissing] = useState(false);
@@ -46,17 +48,17 @@ export function DocumentHistory({ docId }: { docId: string }) {
   }, [open, events, docId]);
 
   return (
-    <section aria-label="History" className="mt-4">
+    <section aria-label={t("documents.history.title")} className="mt-4">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-2 text-sm font-semibold">
-        <ScrollText className="size-4 text-accent" /> History
+        <ScrollText className="size-4 text-accent" /> {t("documents.history.title")}
         <ChevronDown className={`ml-auto size-4 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
         <div className="mt-2">
           {events === null ? (
-            <p className="text-xs text-muted">Loading…</p>
+            <p className="text-xs text-muted">{t("documents.history.loading")}</p>
           ) : missing ? (
-            <p className="text-xs text-muted">History starts once migration 027 has been run.</p>
+            <p className="text-xs text-muted">{t("documents.history.migration")}</p>
           ) : events.length ? (
             <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
               {events.map((e) => (
@@ -64,7 +66,7 @@ export function DocumentHistory({ docId }: { docId: string }) {
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-muted">Nothing recorded yet. Views, downloads, shares and changes show here for 12 months.</p>
+            <p className="text-xs text-muted">{t("documents.history.empty")}</p>
           )}
         </div>
       )}

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 import type { ItineraryDay } from "@/lib/types";
@@ -46,6 +47,7 @@ export function CalendarView({
   onMove: (entry: PlanEntry, fromDayId: string, toDayId: string, start: string, end: string | null) => void;
   renderEditor: (entry: PlanEntry, close: () => void) => React.ReactNode;
 }) {
+  const t = useTranslations();
   const small = !useMediaQuery("(min-width: 768px)", true);
   const perPage = small ? 3 : 7;
   const startIndex = Math.max(0, days.findIndex((d) => d.id === selected));
@@ -124,13 +126,13 @@ export function CalendarView({
   return (
     <div className="card overflow-hidden" data-testid="calendar-view">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-        <Button variant="ghost" size="icon" aria-label="Previous days" disabled={first === 0} onClick={() => setPage({ per: perPage, first: Math.max(0, first - perPage) })}>
+        <Button variant="ghost" size="icon" aria-label={t("itinerary.calendarView.previous")} disabled={first === 0} onClick={() => setPage({ per: perPage, first: Math.max(0, first - perPage) })}>
           <ChevronLeft />
         </Button>
         <p className="text-sm font-medium tabular-nums">
-          {shown[0]?.date ? fmtDate(shown[0].date, "dd MMM") : `Day ${shown[0]?.day_number ?? ""}`} – {shown.at(-1)?.date ? fmtDate(shown.at(-1)!.date!, "dd MMM") : `Day ${shown.at(-1)?.day_number ?? ""}`}
+          {shown[0]?.date ? fmtDate(shown[0].date, "dd MMM") : t("itinerary.day.number", { number: shown[0]?.day_number ?? "" })} – {shown.at(-1)?.date ? fmtDate(shown.at(-1)!.date!, "dd MMM") : t("itinerary.day.number", { number: shown.at(-1)?.day_number ?? "" })}
         </p>
-        <Button variant="ghost" size="icon" aria-label="Next days" disabled={first + perPage >= days.length} onClick={() => setPage({ per: perPage, first: first + perPage })}>
+        <Button variant="ghost" size="icon" aria-label={t("itinerary.calendarView.next")} disabled={first + perPage >= days.length} onClick={() => setPage({ per: perPage, first: first + perPage })}>
           <ChevronRight />
         </Button>
       </div>
@@ -142,10 +144,10 @@ export function CalendarView({
           return (
             <button key={d.id} type="button" onClick={() => onSelect(d.id)} className={cn("min-w-0 border-b border-l border-border px-1.5 py-2 text-left", selected === d.id && "bg-accent-soft")}>
               <span className={cn("block text-[11px] font-semibold uppercase tabular-nums", d.date === today ? "text-accent" : "text-muted")}>
-                {d.date ? fmtDate(d.date, small ? "EEE dd" : "EEE dd MMM") : `Day ${d.day_number}`}
+                {d.date ? fmtDate(d.date, small ? "EEE dd" : "EEE dd MMM") : t("itinerary.day.number", { number: d.day_number })}
               </span>
               <span className="block truncate text-xs font-medium">
-                Day {d.day_number}
+                {t("itinerary.day.number", { number: d.day_number })}
                 {dayLabel(d) ? ` · ${dayLabel(d)}` : ""}
               </span>
               {untimed.length > 0 && <span className="mt-1 block truncate text-[10px] text-muted">{untimed.length} without a time</span>}
@@ -204,7 +206,7 @@ export function CalendarView({
                     data-testid="calendar-block"
                   >
                     <span className="flex items-center gap-1 font-semibold tabular-nums">
-                      {locked && <Lock className="size-2.5 shrink-0" aria-label="Booking: locked" />}
+                      {locked && <Lock className="size-2.5 shrink-0" aria-label={t("itinerary.calendarView.locked")} />}
                       {fromMinutes(g ? g.start : s)}
                     </span>
                     <span className="line-clamp-2 wrap-break-word">{e.title}</span>
@@ -212,7 +214,7 @@ export function CalendarView({
                       <span
                         onPointerDown={(ev) => down(ev, e, dayIndex, "resize")}
                         className="absolute inset-x-0 bottom-0 h-2 cursor-ns-resize"
-                        aria-label="Drag to change how long it lasts"
+                        aria-label={t("itinerary.calendarView.resize")}
                       />
                     )}
                   </div>

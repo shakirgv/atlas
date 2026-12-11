@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { BookOpen, Info, Layers, MessagesSquare, Type } from "lucide-react";
 import { updateLanguage } from "@/actions/language";
@@ -26,11 +27,12 @@ export type LanguageDetailProps = {
 
 /** Voice picker + speed for this language. Saved per device (voices differ between devices) and the voice also on the language. */
 function SpeechControls({ code, voices, voiceUri, onVoice, rate, onRate }: { code: string; voices: SpeechSynthesisVoice[]; voiceUri: string | null; onVoice: (uri: string) => void; rate: number; onRate: (r: number) => void }) {
+  const t = useTranslations();
   return (
     <div className="flex flex-wrap items-center gap-3 text-sm">
       <label className="flex items-center gap-2">
-        <span className="text-muted">Voice</span>
-        <NativeSelect value={voiceUri ?? ""} onChange={(e) => onVoice(e.target.value)} className="h-8 w-auto max-w-[260px] text-sm" aria-label={`Voice for ${code}`}>
+        <span className="text-muted">{t("language.voice")}</span>
+        <NativeSelect value={voiceUri ?? ""} onChange={(e) => onVoice(e.target.value)} className="h-8 w-auto max-w-[260px] text-sm" aria-label={t("language.voiceFor", { code })}>
           {voices.map((v) => (
             <option key={v.voiceURI} value={v.voiceURI}>
               {v.name}
@@ -40,8 +42,8 @@ function SpeechControls({ code, voices, voiceUri, onVoice, rate, onRate }: { cod
         </NativeSelect>
       </label>
       <label className="flex items-center gap-2">
-        <span className="text-muted">Speed</span>
-        <input type="range" min={0.6} max={1.2} step={0.05} value={rate} onChange={(e) => onRate(Number(e.target.value))} aria-label="Speech speed" className="accent-[var(--accent)]" />
+        <span className="text-muted">{t("language.speed")}</span>
+        <input type="range" min={0.6} max={1.2} step={0.05} value={rate} onChange={(e) => onRate(Number(e.target.value))} aria-label={t("language.speechSpeed")} className="accent-[var(--accent)]" />
         <span className="w-10 tabular-nums">{rate.toFixed(2)}×</span>
       </label>
     </div>
@@ -49,6 +51,7 @@ function SpeechControls({ code, voices, voiceUri, onVoice, rate, onRate }: { cod
 }
 
 export function LanguageDetail({ language, phrases, cards, settings, newStartedToday, aiOn, tab }: LanguageDetailProps) {
+  const t = useTranslations();
   const storedRate = Number(useStoredValue(RATE_KEY));
   const rate = storedRate >= 0.6 && storedRate <= 1.2 ? storedRate : settings.tts_rate;
   const voiceUri = useStoredValue(VOICE_KEY(language.code)) ?? language.voice_uri;
@@ -76,25 +79,25 @@ export function LanguageDetail({ language, phrases, cards, settings, newStartedT
         />
       ) : null}
       <label className="flex w-fit items-center gap-2 text-sm text-muted">
-        <Checkbox checked={showTranslit} onCheckedChange={(v) => setShowTranslit(v === true)} /> Show transliteration
+        <Checkbox checked={showTranslit} onCheckedChange={(v) => setShowTranslit(v === true)} /> {t("language.showTransliteration")}
       </label>
 
       <Tabs defaultValue={tab}>
         <TabsList>
           <TabsTrigger value="phrases">
-            <BookOpen /> Phrasebook
+            <BookOpen /> {t("language.tabs.phrasebook")}
           </TabsTrigger>
           <TabsTrigger value="cards">
-            <Layers /> Flashcards
+            <Layers /> {t("language.tabs.flashcards")}
           </TabsTrigger>
           {hasAlphabet(language.code) && (
             <TabsTrigger value="alphabet">
-              <Type /> Alphabet
+              <Type /> {t("language.tabs.alphabet")}
             </TabsTrigger>
           )}
           {aiOn && (
             <TabsTrigger value="practice">
-              <MessagesSquare /> Practice
+              <MessagesSquare /> {t("language.tabs.practice")}
             </TabsTrigger>
           )}
         </TabsList>

@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Loader2, Trash2, TriangleAlert } from "lucide-react";
@@ -28,7 +30,7 @@ function describe(c: DataCounts) {
   )
     .filter(([n]) => n)
     .map(([n, one, many]) => `${n.toLocaleString()} ${n === 1 ? one : many}`);
-  return parts.length ? parts.join(", ") : "nothing yet";
+  return parts.length ? parts.join(", ") : tr("settings.danger.nothingYet");
 }
 
 /**
@@ -37,6 +39,7 @@ function describe(c: DataCounts) {
  * type DELETE and signs out every device.
  */
 export function DangerSection({ mfaEnabled }: { mfaEnabled: boolean }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [target, setTarget] = useState<Target | null>(null);
   const [step, setStep] = useState<1 | 2>(1);
@@ -86,25 +89,25 @@ export function DangerSection({ mfaEnabled }: { mfaEnabled: boolean }) {
   const ready = password.length > 0 && (!mfaEnabled || code.trim().length >= 6) && (target !== "all" || typed === "DELETE");
 
   return (
-    <SettingsSection id="danger" icon={TriangleAlert} title="Danger zone" description="Deletes that can't be undone. Make a backup first." danger>
-      <DangerRow label="Delete all memories" hint="Every memory with its photos and share links.">
+    <SettingsSection id="danger" icon={TriangleAlert} title={tx("settings.danger.title")} description={tx("settings.danger.description")} danger>
+      <DangerRow label={tx("settings.danger.memories")} hint={tx("settings.danger.memoriesHint")}>
         <Button size="sm" variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void open("memories")}>
-          <Trash2 /> Delete memories
+          <Trash2 /> {tx("settings.danger.memoriesButton")}
         </Button>
       </DangerRow>
-      <DangerRow label="Delete all expenses" hint="Every expense with its receipts. Budgets stay.">
+      <DangerRow label={tx("settings.danger.expenses")} hint={tx("settings.danger.expensesHint")}>
         <Button size="sm" variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void open("expenses")}>
-          <Trash2 /> Delete expenses
+          <Trash2 /> {tx("settings.danger.expensesButton")}
         </Button>
       </DangerRow>
-      <DangerRow label="Delete all documents" hint="Every document with its files and versions.">
+      <DangerRow label={tx("settings.danger.documents")} hint={tx("settings.danger.documentsHint")}>
         <Button size="sm" variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => void open("documents")}>
-          <Trash2 /> Delete documents
+          <Trash2 /> {tx("settings.danger.documentsButton")}
         </Button>
       </DangerRow>
-      <DangerRow id="s-delete-all" label="Delete all my data" hint="Everything in Atlas: trips, places, expenses, memories, documents, files, settings and logs. Your sign-in (email, password and authenticator) stays, so you can start over empty.">
+      <DangerRow id="s-delete-all" label={tx("settings.danger.all")} hint={tx("settings.danger.allHint")}>
         <Button size="sm" variant="danger" onClick={() => void open("all")}>
-          <Trash2 /> Delete all my data
+          <Trash2 /> {tx("settings.danger.all")}
         </Button>
       </DangerRow>
 
@@ -113,20 +116,20 @@ export function DangerSection({ mfaEnabled }: { mfaEnabled: boolean }) {
           open
           onOpenChange={(o) => !o && close()}
           dismissible={!busy}
-          title={target === "all" ? (step === 1 ? "Delete all your data?" : "Last check") : `Delete ${KIND_TITLE[target]}?`}
-          description={target === "all" ? (step === 1 ? "This can't be undone." : "After this, every device is signed out.") : "This can't be undone."}
+          title={target === "all" ? (step === 1 ? tx("settings.danger.allTitle") : tx("settings.danger.lastCheck")) : tx("cities.detail.deleteTitle", { city: KIND_TITLE[target] })}
+          description={target === "all" ? (step === 1 ? tx("settings.danger.cantUndo") : tx("settings.danger.signsOutAll")) : tx("settings.danger.cantUndo")}
           footer={
             <>
               <Button variant="secondary" onClick={close} disabled={busy}>
-                Cancel
+                {tx("common.cancel")}
               </Button>
               {target === "all" && step === 1 ? (
                 <Button variant="danger" onClick={() => setStep(2)}>
-                  Continue
+                  {tx("settings.danger.continue")}
                 </Button>
               ) : (
                 <Button variant="danger" onClick={() => void run()} disabled={!ready || busy}>
-                  {busy ? <Loader2 className="animate-spin" /> : null} {target === "all" ? "Delete everything" : "Delete"}
+                  {busy ? <Loader2 className="animate-spin" /> : null} {target === "all" ? tx("settings.danger.deleteEverything") : tx("common.delete")}
                 </Button>
               )}
             </>
@@ -135,11 +138,11 @@ export function DangerSection({ mfaEnabled }: { mfaEnabled: boolean }) {
           <div className="flex flex-col gap-3 pb-2 text-sm">
             {target === "all" && step === 1 ? (
               <>
-                <p>{counts ? `You have ${describe(counts)}. All of it, with every file, setting and log, will be deleted.` : <Loader2 className="size-4 animate-spin text-muted" />}</p>
-                <p className="text-muted">Make a backup first if you might want any of it back.</p>
+                <p>{counts ? tx("settings.danger.youHave", { list: describe(counts) }) : <Loader2 className="size-4 animate-spin text-muted" />}</p>
+                <p className="text-muted">{tx("settings.danger.backupFirst")}</p>
                 <Button variant="secondary" size="sm" className="self-start" asChild>
                   <a href="/settings/data#backup" onClick={() => setTarget(null)}>
-                    <Archive /> Make a backup first
+                    <Archive /> {tx("settings.danger.makeBackup")}
                   </a>
                 </Button>
               </>
@@ -148,22 +151,22 @@ export function DangerSection({ mfaEnabled }: { mfaEnabled: boolean }) {
                 {target !== "all" ? <p>{n === null ? <Loader2 className="size-4 animate-spin text-muted" /> : n ? `${n.toLocaleString()} ${target} will be deleted.` : `You have no ${target}.`}</p> : null}
                 <div className="flex flex-col gap-1">
                   <label htmlFor="danger-password" className="font-medium">
-                    Password
+                    {tx("settings.danger.password")}
                   </label>
                   <Input id="danger-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
                 </div>
                 {mfaEnabled ? (
                   <div className="flex flex-col gap-1">
                     <label htmlFor="danger-code" className="font-medium">
-                      Authenticator code or recovery code
+                      {tx("settings.danger.code")}
                     </label>
-                    <Input id="danger-code" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456 or XXXX-XXXX-XXXX" />
+                    <Input id="danger-code" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder={tx("settings.danger.codePlaceholder")} />
                   </div>
                 ) : null}
                 {target === "all" ? (
                   <div className="flex flex-col gap-1">
                     <label htmlFor="danger-typed" className="font-medium">
-                      Type DELETE to confirm
+                      {tx("settings.danger.typeDelete")}
                     </label>
                     <Input id="danger-typed" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
                   </div>

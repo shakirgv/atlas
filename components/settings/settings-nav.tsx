@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -48,6 +49,7 @@ function useActiveSection(group: SettingsGroup) {
 }
 
 export function SettingsSearch() {
+  const t = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
   const [query, setQuery] = useState("");
@@ -90,8 +92,8 @@ export function SettingsSearch() {
           }
           if (e.key === "Escape") setOpen(false);
         }}
-        placeholder="Search settings (PIN, currency, voice, backup…)"
-        aria-label="Search settings"
+        placeholder={t("settings.nav.searchPlaceholder")}
+        aria-label={t("settings.nav.search")}
         role="combobox"
         aria-expanded={open && results.length > 0}
         aria-controls="settings-search-results"
@@ -122,6 +124,7 @@ export function SettingsSearch() {
 
 /** Desktop: a sticky list of groups with their sections. Mobile: one select. */
 export function SettingsNav() {
+  const tx = useTranslations();
   const pathname = usePathname();
   const router = useRouter();
   const group = currentGroup(pathname);
@@ -144,7 +147,7 @@ export function SettingsNav() {
     <>
       <div className="md:hidden">
         <label htmlFor="settings-jump" className="sr-only">
-          Settings section
+          {tx("settings.nav.section")}
         </label>
         <NativeSelect
           id="settings-jump"
@@ -156,7 +159,7 @@ export function SettingsNav() {
               flash(s);
             } else router.push(`/settings/${g}#${s}`);
           }}
-          aria-label="Settings section"
+          aria-label={tx("settings.nav.section")}
         >
           {SETTINGS_GROUPS.map((g) => (
             <optgroup key={g} label={GROUP_META[g].title}>
@@ -169,7 +172,7 @@ export function SettingsNav() {
           ))}
         </NativeSelect>
       </div>
-      <nav aria-label="Settings" className="sticky top-6 hidden max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-soft md:block">
+      <nav aria-label={tx("settings.nav.label")} className="sticky top-6 hidden max-h-[calc(100vh-3rem)] overflow-y-auto scrollbar-soft md:block">
         <ul className="flex flex-col gap-4">
           {SETTINGS_GROUPS.map((g) => (
             <li key={g}>

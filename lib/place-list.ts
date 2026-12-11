@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { todayIso } from "@/lib/dates";
 import { matchesName } from "@/lib/normalize-name";
 import { PLACE_CATEGORIES, PLACE_STATUSES, type PlaceCategory, type PlaceStatus, type StopType } from "@/lib/types";
@@ -170,7 +171,7 @@ export function stopTimeLabel(start: string | null, end: string | null) {
   const s = start?.slice(0, 5);
   const e = end?.slice(0, 5);
   if (s && e) return `${s}–${e}`;
-  return s ?? (e ? `until ${e}` : "");
+  return s ?? (e ? tr("places.until", { time: e }) : "");
 }
 
 /** Directions to a pinned place, in whatever maps app the device hands the link to. */

@@ -1,4 +1,6 @@
 "use client";
+import { tr } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -65,8 +67,9 @@ function useLinkOptions(tripId: string) {
 
 /** A Combobox whose empty value is "—", so a link can be cleared. */
 function Pick({ id, value, onChange, options, placeholder, label, disabled, allowNone = true }: { id: string; value: string; onChange: (v: string) => void; options: ComboOption[]; placeholder: string; label: string; disabled?: boolean; allowNone?: boolean }) {
+  const t = useTranslations();
   const all = allowNone ? [{ value: NONE, label: "—" }, ...options] : options;
-  return <Combobox id={id} value={value} onChange={(v) => onChange(v === NONE ? "" : v)} options={all} placeholder={placeholder} searchPlaceholder={`Search ${label.toLowerCase()}`} emptyText="Nothing found" aria-label={label} disabled={disabled} searchAbove={6} />;
+  return <Combobox id={id} value={value} onChange={(v) => onChange(v === NONE ? "" : v)} options={all} placeholder={placeholder} searchPlaceholder={t("memories.filter.searchNamed", { field: label.toLowerCase() })} emptyText={t("packing.details.nothingFound")} aria-label={label} disabled={disabled} searchAbove={6} />;
 }
 
 /** The trip's first and last day: its own dates, else its countries'. */
@@ -79,6 +82,7 @@ function tripRange(tripId: string, ws: ReturnType<typeof useWorkspace>) {
 }
 
 function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: MemoryVM; preset?: MemoryPreset; onDone?: () => void; onCancel?: () => void; autoFocus?: boolean }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const confirm = useConfirm();
   const formId = useId();
@@ -309,7 +313,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
 
   const cancel = async () => {
     const dirty = formState.isDirty || files.length > 0 || tagInput.trim() !== "" || picked !== null;
-    if (dirty && !(await confirm({ title: memory ? "Discard your changes?" : "Discard this memory?", confirmLabel: "Discard" }))) return;
+    if (dirty && !(await confirm({ title: memory ? tx("memories.composer.discardChanges") : tx("memories.composer.discardMemory"), confirmLabel: tx("common.discard") }))) return;
     clear();
     onCancel?.();
   };
@@ -321,7 +325,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
     start(async () => {
       const draft = asDraft.current;
       asDraft.current = false;
-      if (!input.title && !input.body && !files.length && !savedPhotos.length && !selected.length) return void toast.error("Write something or add a photo");
+      if (!input.title && !input.body && !files.length && !savedPhotos.length && !selected.length) return void toast.error(tx("memories.composer.writeSomething"));
       // A published memory isn't sent the flag at all, so it saves before migration 026 too.
       const values = draft || wasDraft ? { ...input, is_draft: draft } : input;
       const res = memory ? await updateMemory(memory.id, values) : await createMemory(values);
@@ -344,13 +348,13 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
             );
           }
         }
-        if (done.length < files.length) toast.error(`${files.length - done.length} photo(s) failed to upload`);
+        if (done.length < files.length) toast.error(tr("memories.composer.photosFailed", { count: files.length - done.length }));
       }
       if (library.ready && selectionChanged) {
         const linked = await setMemoryPhotos(id, selected);
         if (!linked.ok) toast.error(linked.error);
       }
-      toast.success(draft ? "Draft saved. Find it under Drafts." : wasDraft ? "Memory published" : memory ? "Memory updated" : "Memory saved");
+      toast.success(draft ? tx("memories.composer.draftSaved") : wasDraft ? tx("memories.composer.published") : memory ? tx("memories.composer.updated") : tx("memories.composer.saved"));
       if (!memory) reset({ ...initial, trip_id: values.trip_id });
       setFiles([]);
       setProgress({});
@@ -370,12 +374,12 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   return (
     <div className="flex flex-col gap-3">
       <form id={formId} onSubmit={onSubmit} className="contents">
-        <Input placeholder="Title (optional)" aria-label="Title" autoFocus={autoFocus} {...register("title")} className="border-transparent bg-transparent px-0 font-display text-xl font-semibold shadow-none focus-visible:ring-0 max-md:text-xl" />
+        <Input placeholder={tx("common.titleOptional")} aria-label={tx("common.title")} autoFocus={autoFocus} {...register("title")} className="border-transparent bg-transparent px-0 font-display text-xl font-semibold shadow-none focus-visible:ring-0 max-md:text-xl" />
         <Controller
           control={control}
           name="body"
           render={({ field }) => (
-            <RichTextEditor value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} ariaLabel="Text" placeholder="What happened today?" contentClassName={memory || body ? "min-h-36" : "min-h-20"} />
+            <RichTextEditor value={field.value ?? ""} onChange={field.onChange} onBlur={field.onBlur} ariaLabel={tx("memories.composer.text")} placeholder={tx("memories.composer.textPlaceholder")} contentClassName={memory || body ? "min-h-36" : "min-h-20"} />
           )}
         />
       </form>
@@ -415,16 +419,16 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
           ))}
         </div>
       )}
-      <FormSection title="Date, place and tags" summary={summary} icon={CalendarDays} forceOpen={Boolean(formState.errors.date) || sectionOpen}>
+      <FormSection title={tx("memories.composer.datePlaceTags")} summary={summary} icon={CalendarDays} forceOpen={Boolean(formState.errors.date) || sectionOpen}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {ws.trips.length > 1 && (
-            <Field label="Trip" htmlFor="mem-trip">
+            <Field label={tx("common.trip")} htmlFor="mem-trip">
               <Pick
                 id="mem-trip"
-                label="Trip"
+                label={tx("common.trip")}
                 allowNone={false}
                 value={tripId}
-                placeholder="Pick a trip"
+                placeholder={tx("common.pickTrip")}
                 options={ws.trips.map((t) => ({ value: t.id, label: t.title }))}
                 onChange={(v) => {
                   setValue("trip_id", v, { shouldDirty: true });
@@ -434,13 +438,13 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
               />
             </Field>
           )}
-          <Field label="Date" htmlFor="mem-date" error={formState.errors.date?.message}>
-            <DatePicker id="mem-date" value={date} onChange={pickDate} note={dayNote} aria-label="Date" />
+          <Field label={tx("common.date")} htmlFor="mem-date" error={formState.errors.date?.message}>
+            <DatePicker id="mem-date" value={date} onChange={pickDate} note={dayNote} aria-label={tx("common.date")} />
           </Field>
-          <Field label="Itinerary day (optional)" htmlFor="mem-day" hint={dayChoices.length ? undefined : "No itinerary days here yet."}>
+          <Field label={tx("memories.composer.dayOptional")} htmlFor="mem-day" hint={dayChoices.length ? undefined : tx("memories.composer.noDays")}>
             <Pick
               id="mem-day"
-              label="Itinerary day"
+              label={tx("assistant.suggestions.dayLabel")}
               value={dayId}
               onChange={pickDay}
               placeholder="—"
@@ -448,11 +452,11 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
               options={dayChoices.map((d) => ({ value: d.id, label: `${countryId ? "" : `${flagOf(d.trip_country_id)} `}${dayLabel(d, cityName(d.city_id))}` }))}
             />
           </Field>
-          <Field label="City" htmlFor="mem-city">
-            <Pick id="mem-city" label="City" value={cityId} onChange={(v) => (v ? setCity(v) : (set("city_id", ""), set("place_id", "")))} placeholder="—" options={cities.map((c) => ({ value: c.id, label: c.name, prefix: countryId ? undefined : flagOf(c.trip_country_id) }))} />
+          <Field label={tx("common.city")} htmlFor="mem-city">
+            <Pick id="mem-city" label={tx("common.city")} value={cityId} onChange={(v) => (v ? setCity(v) : (set("city_id", ""), set("place_id", "")))} placeholder="—" options={cities.map((c) => ({ value: c.id, label: c.name, prefix: countryId ? undefined : flagOf(c.trip_country_id) }))} />
             {travelOptions.length > 1 && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5" aria-label="Travel day">
-                <span className="text-xs text-muted">Travel day:</span>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5" aria-label={tx("cities.detail.travelDay")}>
+                <span className="text-xs text-muted">{tx("budget.expenseForm.travelDay")}</span>
                 {travelOptions.map((o) => (
                   <button
                     key={o.cityId}
@@ -467,26 +471,26 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
               </div>
             )}
           </Field>
-          <Field label="Country" htmlFor="mem-country">
-            <Pick id="mem-country" label="Country" value={countryId} onChange={pickCountry} placeholder="—" options={countries.map((c) => ({ value: c.id, label: c.name, prefix: c.flag }))} />
+          <Field label={tx("common.country")} htmlFor="mem-country">
+            <Pick id="mem-country" label={tx("common.country")} value={countryId} onChange={pickCountry} placeholder="—" options={countries.map((c) => ({ value: c.id, label: c.name, prefix: c.flag }))} />
           </Field>
-          <Field label="Place (optional)" htmlFor="mem-place" hint={placeChoices.length || allPlaces ? undefined : cityId ? "No saved places in this city." : "No saved places here yet."}>
+          <Field label={tx("memories.composer.placeOptional")} htmlFor="mem-place" hint={placeChoices.length || allPlaces ? undefined : cityId ? tx("memories.composer.noPlacesInCity") : tx("memories.composer.noPlaces")}>
             <Pick
               id="mem-place"
-              label="Place"
+              label={tx("common.place")}
               value={placeId}
               onChange={pickPlace}
               placeholder="—"
               options={[
                 ...placeChoices.map((p) => ({ value: p.id, label: cityId && !allPlaces ? p.name : `${p.name} · ${cityName(p.city_id) ?? ""}` })),
-                ...(cityId && !allPlaces && places.length > placeChoices.length ? [{ value: OTHER, label: "Other place…" }] : []),
+                ...(cityId && !allPlaces && places.length > placeChoices.length ? [{ value: OTHER, label: tx("memories.composer.otherPlace") }] : []),
               ]}
             />
           </Field>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Field label="Type">
-            <div role="radiogroup" aria-label="Memory type" className="inline-flex w-full rounded-[10px] border border-border bg-surface p-0.5">
+          <Field label={tx("common.type")}>
+            <div role="radiogroup" aria-label={tx("memories.composer.memoryType")} className="inline-flex w-full rounded-[10px] border border-border bg-surface p-0.5">
               {(["before", "during", "after"] as const).map((t) => {
                 const on = (memoryType || autoType) === t;
                 return (
@@ -505,14 +509,14 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
               })}
             </div>
           </Field>
-          <Field label="Sharing">
+          <Field label={tx("memories.composer.sharing")}>
             <Controller
               control={control}
               name="is_private"
               render={({ field }) => (
                 <label className="flex h-10 items-center gap-2.5 text-sm">
-                  <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label="Private" />
-                  <Lock className="size-3.5 text-muted" /> Private <span className="text-xs text-muted">· never in shared links</span>
+                  <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label={tx("memories.card.private")} />
+                  <Lock className="size-3.5 text-muted" /> {tx("memories.card.private")} <span className="text-xs text-muted">{tx("memories.composer.privateHint")}</span>
                 </label>
               )}
             />
@@ -521,19 +525,19 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
               name="exclude_from_recap"
               render={({ field }) => (
                 <label className="flex h-10 items-center gap-2.5 text-sm">
-                  <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label="Leave out of the year recap" />
-                  <Sparkles className="size-3.5 text-muted" /> Leave out of the year recap
+                  <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label={tx("memories.composer.excludeFromRecap")} />
+                  <Sparkles className="size-3.5 text-muted" /> {tx("memories.composer.excludeFromRecap")}
                 </label>
               )}
             />
           </Field>
         </div>
-        <Field label="Tags">
+        <Field label={tx("common.tags")}>
           <div className="flex flex-wrap items-center gap-1.5 rounded-[10px] border border-border bg-surface p-1.5">
             {tags.map((t) => (
               <span key={t} className="inline-flex h-7 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-xs font-medium">
                 #{t}
-                <button type="button" aria-label={`Remove ${t}`} onClick={() => setValue("tags", tags.filter((x) => x !== t), { shouldDirty: true })}>
+                <button type="button" aria-label={tx("common.removeNamed", { name: t })} onClick={() => setValue("tags", tags.filter((x) => x !== t), { shouldDirty: true })}>
                   <X className="size-3 text-muted" />
                 </button>
               </span>
@@ -548,19 +552,19 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
                 }
               }}
               onBlur={addTag}
-              placeholder="Add tag + Enter"
+              placeholder={tx("memories.composer.addTagPlaceholder")}
               className="h-7 min-w-24 flex-1 bg-transparent px-1.5 text-sm outline-none"
-              aria-label="Add tag"
+              aria-label={tx("memories.composer.addTag")}
             />
           </div>
         </Field>
       </FormSection>
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={() => setDishOpen(true)} disabled={pending} className="mr-auto">
-          <UtensilsCrossed /> Add a dish you tried
+          <UtensilsCrossed /> {tx("food.tried.titleNew")}
         </Button>
         <Button variant="secondary" onClick={cancel} disabled={pending}>
-          Cancel
+          {tx("common.cancel")}
         </Button>
         {!memory || wasDraft ? (
           <Button
@@ -571,17 +575,17 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
               void onSubmit();
             }}
           >
-            <FilePen /> {wasDraft ? "Save draft" : "Save as draft"}
+            <FilePen /> {wasDraft ? tx("memories.composer.saveDraft") : tx("memories.composer.saveAsDraft")}
           </Button>
         ) : null}
         <SubmitButton form={formId} pending={pending}>
           {wasDraft ? (
             <>
-              <Send /> Publish
+              <Send /> {tx("memories.composer.publish")}
             </>
           ) : (
             <>
-              <PenLine /> {memory ? "Save changes" : "Save memory"}
+              <PenLine /> {memory ? tx("common.saveChanges") : tx("memories.composer.save")}
             </>
           )}
         </SubmitButton>
@@ -593,18 +597,19 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
 
 /** "From your photos: 28 Jul 2017 · Moscow · Red Square. [Apply] [Ignore]" */
 function AutofillNote({ autofill, onApply, onIgnore }: { autofill: NonNullable<ReturnType<typeof autofillFromPhotos>>; onApply: () => void; onIgnore: () => void }) {
+  const t = useTranslations();
   const parts = [autofill.date ? fmtDate(autofill.date, "d MMM yyyy") : null, autofill.city?.name, autofill.place?.name].filter(Boolean).join(" · ");
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl bg-visited-soft px-3 py-2 text-sm" role="note">
       <Sparkles className="size-4 shrink-0 text-visited" />
       <span className="min-w-0 flex-1">
-        From your photos: <b>{parts}</b>
+        {t.rich("memories.composer.fromPhotos", { values: parts, b: (c) => <b>{c}</b> })}
       </span>
       <Button size="sm" variant="secondary" className="h-7 px-2.5" onClick={onApply}>
-        Apply
+        {t("common.apply")}
       </Button>
       <Button size="sm" variant="ghost" className="h-7 px-2.5" onClick={onIgnore}>
-        Ignore
+        {t("memories.exif.ignore")}
       </Button>
     </div>
   );
@@ -612,9 +617,10 @@ function AutofillNote({ autofill, onApply, onIgnore }: { autofill: NonNullable<R
 
 /** Inline composer card used at the top of the Memories page. */
 export function MemoryComposerCard() {
+  const t = useTranslations();
   const ws = useWorkspace();
   const [expanded, setExpanded] = useState(false);
-  const hint = useMemo(() => `Write a memory, ${ws.displayName.split(" ")[0] || "traveller"}…`, [ws.displayName]);
+  const hint = useMemo(() => t("memories.composer.promptNamed", { name: ws.displayName.split(" ")[0] || "traveller" }), [ws.displayName]);
   if (!ws.trips.length) return null;
   return (
     <div className="card p-4 sm:p-5">
@@ -626,7 +632,7 @@ export function MemoryComposerCard() {
             <PenLine className="size-4" />
           </span>
           <span className="flex-1 text-[15px]">{hint}</span>
-          <span className="hidden text-xs sm:block">Photos · mood · tags</span>
+          <span className="hidden text-xs sm:block">{t("memories.composer.promptHint")}</span>
         </button>
       )}
     </div>
@@ -634,23 +640,25 @@ export function MemoryComposerCard() {
 }
 
 export function MemoryDialog({ open, onOpenChange, preset }: { open: boolean; onOpenChange: (o: boolean) => void; preset?: MemoryPreset }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   return (
-    <ResponsiveDialog open={open} onOpenChange={onOpenChange} title="New memory" className="max-w-xl">
+    <ResponsiveDialog open={open} onOpenChange={onOpenChange} title={t("common.newMemory")} className="max-w-xl">
       {ws.trips.length ? (
         <div className="pb-2">
           <MemoryForm preset={preset} onDone={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} autoFocus />
         </div>
       ) : (
-        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">Create a trip first to start keeping memories.</p>
+        <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">{t("memories.composer.createTripFirst")}</p>
       )}
     </ResponsiveDialog>
   );
 }
 
 export function MemoryEditDialog({ memory, onOpenChange }: { memory: MemoryVM; onOpenChange: (o: boolean) => void }) {
+  const t = useTranslations();
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} title="Edit memory" className="max-w-xl">
+    <ResponsiveDialog open onOpenChange={onOpenChange} title={t("memories.composer.editTitle")} className="max-w-xl">
       <div className="pb-2">
         <MemoryForm memory={memory} onDone={() => onOpenChange(false)} onCancel={() => onOpenChange(false)} />
       </div>

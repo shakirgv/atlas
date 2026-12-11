@@ -1,9 +1,11 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { BarChart3, Library } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Overview | Collections: links, so each tab loads only its own data. */
 export function StatsTabs({ active }: { active: "overview" | "collections" }) {
+  const t = useTranslations();
   const tab = (key: "overview" | "collections", href: string, label: string, Icon: typeof Library) => (
     <Link
       href={href}
@@ -17,7 +19,7 @@ export function StatsTabs({ active }: { active: "overview" | "collections" }) {
     </Link>
   );
   return (
-    <nav aria-label="Stats sections" className="-mx-1 flex items-center gap-1 border-b border-border px-1">
+    <nav aria-label={t("stats.tabs.label")} className="-mx-1 flex items-center gap-1 border-b border-border px-1">
       {tab("overview", "/stats", "Overview", BarChart3)}
       {tab("collections", "/stats?tab=collections", "Collections", Library)}
     </nav>

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Every Settings group, its sections and the settings the search box can find. Shared by the left nav,
  * the mobile select and the search. Pure data: no React, so tests can check it.
@@ -10,55 +11,55 @@ export type SettingsEntry = { label: string; group: SettingsGroup; anchor: strin
 
 export const GROUP_META: Record<SettingsGroup, { title: string; sections: SettingsSectionMeta[] }> = {
   account: {
-    title: "Account",
+    get title() { return tr("settings.account"); },
     sections: [
-      { id: "profile", title: "Profile" },
-      { id: "appearance", title: "Appearance" },
-      { id: "units", title: "Units & formats" },
-      { id: "home", title: "Home & passport" },
+      { id: "profile", get title() { return tr("settings.profile"); } },
+      { id: "appearance", get title() { return tr("settings.appearance"); } },
+      { id: "units", get title() { return tr("settings.units.title"); } },
+      { id: "home", get title() { return tr("settings.homeTitle"); } },
     ],
   },
   travel: {
-    title: "Travel",
+    get title() { return tr("settings.nav.groups.travel"); },
     sections: [
-      { id: "planning", title: "Planning defaults" },
-      { id: "notifications", title: "Notifications" },
-      { id: "language", title: "Language" },
-      { id: "safety", title: "Safety & health" },
+      { id: "planning", get title() { return tr("settings.planning.title"); } },
+      { id: "notifications", get title() { return tr("settings.notificationsTitle"); } },
+      { id: "language", get title() { return tr("settings.languageTitle"); } },
+      { id: "safety", get title() { return tr("settings.safety.title"); } },
     ],
   },
   security: {
-    title: "Security & privacy",
+    get title() { return tr("settings.nav.groups.security"); },
     sections: [
-      { id: "security", title: "Security" },
-      { id: "sessions", title: "Sessions" },
-      { id: "documents", title: "Documents & offline" },
-      { id: "sharing", title: "Share links" },
-      { id: "activity", title: "Activity" },
+      { id: "security", get title() { return tr("settings.securityTitle"); } },
+      { id: "sessions", get title() { return tr("settings.sessions.title"); } },
+      { id: "documents", get title() { return tr("settings.documents.title"); } },
+      { id: "sharing", get title() { return tr("settings.shareLinksTitle"); } },
+      { id: "activity", get title() { return tr("settings.documents.activity"); } },
     ],
   },
   services: {
-    title: "Services",
+    get title() { return tr("settings.nav.groups.services"); },
     sections: [
-      { id: "ai", title: "AI" },
-      { id: "integrations", title: "Integrations" },
-      { id: "enrichment", title: "Background enrichment" },
-      { id: "storage", title: "Storage" },
+      { id: "ai", get title() { return tr("settings.aiTitle"); } },
+      { id: "integrations", get title() { return tr("settings.integrations.title"); } },
+      { id: "enrichment", get title() { return tr("settings.enrichmentTitle"); } },
+      { id: "storage", get title() { return tr("settings.storage.title"); } },
     ],
   },
   data: {
-    title: "Data",
+    get title() { return tr("settings.nav.groups.data"); },
     sections: [
-      { id: "cleanup", title: "Data cleanup" },
-      { id: "backup", title: "Export & backup" },
-      { id: "recap", title: "Year recap" },
-      { id: "sample", title: "Sample data" },
-      { id: "danger", title: "Danger zone" },
+      { id: "cleanup", get title() { return tr("settings.cleanup.title"); } },
+      { id: "backup", get title() { return tr("settings.data.title"); } },
+      { id: "recap", get title() { return tr("settings.recapTitle"); } },
+      { id: "sample", get title() { return tr("settings.sample.title"); } },
+      { id: "danger", get title() { return tr("settings.danger.title"); } },
     ],
   },
   about: {
-    title: "About",
-    sections: [{ id: "data-sources", title: "Data sources" }],
+    get title() { return tr("settings.about.title"); },
+    sections: [{ id: "data-sources", get title() { return tr("settings.about.dataSources"); } }],
   },
 };
 

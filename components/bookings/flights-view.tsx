@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Building2, Clock, DatabaseZap, Download, Flag, Globe2, MoreHorizontal, Plane, PlaneTakeoff, Plus, Ruler, Search, Upload, X } from "lucide-react";
 import { airMinutes, countedFlights, flightsCsvRows, flightTotals, flightYears, routeLabel, SEAT_POSITION_LABEL, CABIN_LABEL, FLIGHT_STATUS_LABEL, viewFlight, type FlightRow, type FlightView, type SeatPosition, type Cabin } from "@/lib/flights";
@@ -22,15 +24,15 @@ import { FlightDetail, ImportFlightsDialog, ManualFlightDialog } from "./flight-
 type SortKey = "date" | "route" | "airline" | "number" | "aircraft" | "duration" | "km" | "seat" | "cabin";
 
 const COLUMNS: { key: SortKey; label: string; className?: string }[] = [
-  { key: "date", label: "Date" },
-  { key: "route", label: "Route" },
-  { key: "airline", label: "Airline" },
-  { key: "number", label: "Flight" },
-  { key: "aircraft", label: "Aircraft", className: "max-lg:hidden" },
-  { key: "duration", label: "Duration", className: "text-right" },
-  { key: "km", label: "Distance", className: "text-right" },
-  { key: "seat", label: "Seat", className: "max-md:hidden" },
-  { key: "cabin", label: "Cabin", className: "max-lg:hidden" },
+  { key: "date", get label() { return tr("bookings.flights.colDate"); } },
+  { key: "route", get label() { return tr("bookings.flights.colRoute"); } },
+  { key: "airline", get label() { return tr("bookings.fields.airline"); } },
+  { key: "number", get label() { return tr("bookings.flights.colFlight"); } },
+  { key: "aircraft", get label() { return tr("bookings.flights.colAircraft"); }, className: "max-lg:hidden" },
+  { key: "duration", get label() { return tr("bookings.flights.colDuration"); }, className: "text-right" },
+  { key: "km", get label() { return tr("bookings.flights.statDistance"); }, className: "text-right" },
+  { key: "seat", get label() { return tr("bookings.fields.seat"); }, className: "max-md:hidden" },
+  { key: "cabin", get label() { return tr("bookings.flights.colCabin"); }, className: "max-lg:hidden" },
 ];
 
 const sortValue = (f: FlightView, k: SortKey): string | number => {
@@ -60,6 +62,7 @@ const searchText = (f: FlightView) =>
   [f.date, f.flight_number, f.airline_name, f.airline_code, f.from_code, f.from_city, f.from_name, f.to_code, f.to_city, f.to_name, f.aircraft, f.seat, f.notes].filter(Boolean).join(" ").toLowerCase();
 
 export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs }: { rows: FlightRow[]; now: string; simulated: boolean; trips: { id: string; title: string }[]; missing: boolean; tabs: React.ReactNode }) {
+  const t = useTranslations();
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const flights = useMemo(() => rows.map((r) => viewFlight(r, now)), [rows, now]);
   const years = useMemo(() => flightYears(flights), [flights]);
@@ -95,27 +98,27 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
   const detail = open ? (flights.find((f) => f.id === open) ?? null) : null;
   const header = (
     <PageHeader
-      eyebrow="Plan"
-      title="Bookings"
-      description="Every flight: booked flights come in on their own; add the ones without a booking by hand or from a CSV."
+      eyebrow={t("nav.groupPlan")}
+      title={t("common.bookings")}
+      description={t("bookings.flights.description")}
       actions={
         missing ? undefined : (
           <div className="flex items-center gap-2">
             <Button onClick={() => setEditing("new")}>
-              <Plus /> Add flight
+              <Plus /> {t("bookings.flights.addFlight")}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="secondary" size="icon" aria-label="More flight actions">
+                <Button variant="secondary" size="icon" aria-label={t("bookings.flights.moreActions")}>
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem onSelect={() => setImporting(true)}>
-                  <Upload /> Import CSV
+                  <Upload /> {t("bookings.flights.importCsv")}
                 </DropdownMenuItem>
                 <DropdownMenuItem disabled={!flights.length} onSelect={() => downloadText(toCsv(flightsCsvRows(shown)), `flights-${nowIso.slice(0, 10)}.csv`)}>
-                  <Download /> Export CSV
+                  <Download /> {t("bookings.flights.exportCsv")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -130,7 +133,7 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
       <PageTransition className="flex flex-col gap-6">
         {header}
         {tabs}
-        <EmptyState icon={DatabaseZap} title="One more SQL step" description="The flight log needs supabase/migrations/032_flights.sql. Open the Supabase SQL editor, paste the file, run it, then reload. Your bookings are not affected." />
+        <EmptyState icon={DatabaseZap} title={t("errors.sqlStepTitle")} description={t("bookings.flights.migrationDescription")} />
       </PageTransition>
     );
 
@@ -147,15 +150,15 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
       {!flights.length ? (
         <EmptyState
           icon={Plane}
-          title="No flights yet"
-          description="Flight bookings appear here on their own. Add older flights by hand or import a CSV."
+          title={t("bookings.flights.emptyTitle")}
+          description={t("bookings.flights.emptyDescription")}
           action={
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={() => setEditing("new")}>
-                <Plus /> Add a flight
+                <Plus /> {t("bookings.flights.addAFlight")}
               </Button>
               <Button variant="secondary" onClick={() => setImporting(true)}>
-                <Upload /> Import CSV
+                <Upload /> {t("bookings.flights.importCsv")}
               </Button>
             </div>
           }
@@ -163,9 +166,9 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Year">
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t("bookings.flights.yearFilter")}>
               <FilterChip active={year === "all"} onClick={() => setYear("all")}>
-                All years
+                {t("bookings.flights.allYears")}
               </FilterChip>
               {years.map((y) => (
                 <FilterChip key={y} active={year === y} onClick={() => setYear(y)}>
@@ -174,35 +177,35 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
               ))}
             </div>
             <label className="ml-auto flex items-center gap-2 text-sm text-muted">
-              <Switch checked={includeUpcoming} onCheckedChange={setIncludeUpcoming} aria-label="Include upcoming flights" />
-              Include upcoming
+              <Switch checked={includeUpcoming} onCheckedChange={setIncludeUpcoming} aria-label={t("bookings.flights.includeUpcomingLabel")} />
+              {t("bookings.flights.includeUpcoming")}
             </label>
           </div>
 
-          <section aria-label="Flight totals" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <StatTile icon={Plane} label="Flights" value={totals.flights} sub={cancelled ? `${cancelled} cancelled, not counted` : includeUpcoming ? "Completed and upcoming" : "Completed"} />
-            <StatTile icon={Ruler} label="Distance" value={totals.km} format={(n) => fmtDistance(n, { digits: 0 })} sub={`${fmtNumber(totals.laps, 2)} × around the Earth`} />
-            <StatTile icon={Clock} label="In the air" value={Math.round(totals.minutes / 6) / 10} format={(n) => `${fmtNumber(n, 1)} h`} sub={totals.flights ? `about ${fmtMinutes(totals.minutes / Math.max(1, totals.flights))} a flight` : " "} />
-            <StatTile icon={PlaneTakeoff} label="Airports" value={totals.airports} sub=" " />
-            <StatTile icon={Building2} label="Airlines" value={totals.airlines} sub=" " />
-            <StatTile icon={Flag} label="Countries" value={totals.countries} sub="Flown from or to" />
+          <section aria-label={t("bookings.flights.totalsLabel")} className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <StatTile icon={Plane} label={t("bookings.tabs.flights")} value={totals.flights} sub={cancelled ? `${cancelled} cancelled, not counted` : includeUpcoming ? t("bookings.flights.completedAndUpcoming") : t("bookings.flights.completedOnly")} />
+            <StatTile icon={Ruler} label={t("bookings.flights.statDistance")} value={totals.km} format={(n) => fmtDistance(n, { digits: 0 })} sub={t("bookings.flights.aroundEarth", { laps: fmtNumber(totals.laps, 2) })} />
+            <StatTile icon={Clock} label={t("bookings.flights.statInAir")} value={Math.round(totals.minutes / 6) / 10} format={(n) => `${fmtNumber(n, 1)} h`} sub={totals.flights ? t("bookings.flights.perFlight", { duration: fmtMinutes(totals.minutes / Math.max(1, totals.flights)) }) : " "} />
+            <StatTile icon={PlaneTakeoff} label={t("bookings.flights.statAirports")} value={totals.airports} sub=" " />
+            <StatTile icon={Building2} label={t("bookings.flights.statAirlines")} value={totals.airlines} sub=" " />
+            <StatTile icon={Flag} label={t("bookings.flights.statCountries")} value={totals.countries} sub={t("bookings.flights.flownFromOrTo")} />
           </section>
-          <section aria-label="Flight records" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Fact label="Longest flight" value={totals.longest ? `${routeLabel(totals.longest)} · ${fmtDistance(totals.longest.km, { digits: 0 })}` : "—"} sub={totals.longest ? `${fmtDate(totals.longest.date)}${totals.longest.minutes ? ` · ${fmtMinutes(totals.longest.minutes)}` : ""}` : null} onClick={totals.longest ? () => setOpen(totals.longest!.id) : undefined} />
-            <Fact label="Most flown route" value={totals.topRoute ? totals.topRoute.label : "—"} sub={totals.topRoute ? `${totals.topRoute.count} ${totals.topRoute.count === 1 ? "time" : "times"}, both ways` : null} />
-            <Fact label="Top airline" value={totals.topAirline ? totals.topAirline.name : "—"} sub={totals.topAirline ? `${totals.topAirline.count} ${totals.topAirline.count === 1 ? "flight" : "flights"}` : null} />
-            <Fact label="Seat preference" value={seat ? `${seat.window}% window · ${seat.aisle}% aisle` : "—"} sub={seat ? `From ${seat.known} ${seat.known === 1 ? "flight" : "flights"} with a seat position${seat.middle ? ` · ${seat.middle}% middle` : ""}` : "Set the seat position on a flight to see it"} />
+          <section aria-label={t("bookings.flights.recordsLabel")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Fact label={t("bookings.flights.longest")} value={totals.longest ? `${routeLabel(totals.longest)} · ${fmtDistance(totals.longest.km, { digits: 0 })}` : "—"} sub={totals.longest ? `${fmtDate(totals.longest.date)}${totals.longest.minutes ? ` · ${fmtMinutes(totals.longest.minutes)}` : ""}` : null} onClick={totals.longest ? () => setOpen(totals.longest!.id) : undefined} />
+            <Fact label={t("bookings.flights.mostFlownRoute")} value={totals.topRoute ? totals.topRoute.label : "—"} sub={totals.topRoute ? `${totals.topRoute.count} ${totals.topRoute.count === 1 ? "time" : "times"}, both ways` : null} />
+            <Fact label={t("bookings.flights.topAirline")} value={totals.topAirline ? totals.topAirline.name : "—"} sub={totals.topAirline ? `${totals.topAirline.count} ${totals.topAirline.count === 1 ? "flight" : "flights"}` : null} />
+            <Fact label={t("bookings.flights.seatPreference")} value={seat ? `${seat.window}% window · ${seat.aisle}% aisle` : "—"} sub={seat ? `From ${seat.known} ${seat.known === 1 ? "flight" : "flights"} with a seat position${seat.middle ? ` · ${seat.middle}% middle` : ""}` : t("bookings.flights.seatNone")} />
           </section>
 
           <section aria-label="Flight map" className="card overflow-hidden p-0">
             <div className="relative h-[360px] max-md:h-[280px]">
-              <FlightsMap flights={counted.length ? counted : flights.filter((f) => f.shown !== "cancelled")} selected={picked?.key ?? null} onPick={setPicked} label="Map of flight routes and airports. Select a route or an airport to list its flights." />
+              <FlightsMap flights={counted.length ? counted : flights.filter((f) => f.shown !== "cancelled")} selected={picked?.key ?? null} onPick={setPicked} label={t("bookings.flights.mapLabel")} />
               {picked ? (
                 <div className="absolute left-12 top-2 flex items-center gap-2 rounded-full border border-border bg-surface/95 py-1 pl-3 pr-1 text-sm shadow-sm">
                   <span>
-                    {picked.kind === "route" ? "Route" : "Airport"} <strong>{picked.label}</strong> · {picked.ids.length} {picked.ids.length === 1 ? "flight" : "flights"}
+                    {picked.kind === "route" ? t("bookings.flights.colRoute") : t("language.alphabet.signs.kk.Әуежай")} <strong>{picked.label}</strong> · {picked.ids.length} {picked.ids.length === 1 ? "flight" : "flights"}
                   </span>
-                  <button type="button" onClick={() => setPicked(null)} aria-label="Show all flights" className="grid size-6 place-items-center rounded-full hover:bg-ink/5 [&_svg]:size-3.5">
+                  <button type="button" onClick={() => setPicked(null)} aria-label={t("bookings.flights.showAll")} className="grid size-6 place-items-center rounded-full hover:bg-ink/5 [&_svg]:size-3.5">
                     <X />
                   </button>
                 </div>
@@ -210,13 +213,13 @@ export function FlightsView({ rows, now: nowIso, simulated, trips, missing, tabs
             </div>
           </section>
 
-          <section aria-label="Flights" className="flex flex-col gap-3">
+          <section aria-label={t("bookings.tabs.flights")} className="flex flex-col gap-3">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-              <Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setQuery("")} placeholder="Search by airport, city, airline, flight number or aircraft" aria-label="Search flights" className="pl-9" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setQuery("")} placeholder={t("bookings.flights.searchPlaceholder")} aria-label={t("bookings.flights.searchLabel")} className="pl-9" />
             </div>
             {!shown.length ? (
-              <EmptyState compact icon={Search} title="No flights match" description={includeUpcoming ? "Try another year or search." : "Upcoming flights are hidden: turn on “Include upcoming”."} />
+              <EmptyState compact icon={Search} title={t("bookings.flights.noMatchTitle")} description={includeUpcoming ? t("bookings.flights.noMatchTryAnother") : t("bookings.flights.noMatchUpcomingHidden")} />
             ) : (
               <div className="card overflow-x-auto p-0">
                 <table className="w-full min-w-[640px] text-sm">

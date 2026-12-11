@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ImageOff, Loader2, Search } from "lucide-react";
@@ -14,6 +15,7 @@ type Candidate = { url: string; thumb: string; title: string; attribution: strin
 
 /** Phase 2: choose among up to 12 candidates from Unsplash, Foursquare (places) and Wikimedia. */
 export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; onOpenChange: (o: boolean) => void; kind: CoverKind; id: string }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [submitted, setSubmitted] = useState<string | null>(null);
@@ -35,11 +37,11 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
       .then(async (r) => {
         const json = (await r.json()) as { candidates?: Candidate[]; query?: string; error?: string };
         if (!alive) return;
-        if (!r.ok) throw new Error(json.error ?? "Search failed");
+        if (!r.ok) throw new Error(json.error ?? tx("common.searchFailed"));
         setItems(json.candidates ?? []);
         if (json.query && !submitted) setQuery(json.query);
       })
-      .catch(() => alive && (setItems([]), setError("Photo search is unavailable right now. Try again later or upload your own photo.")));
+      .catch(() => alive && (setItems([]), setError(tx("covers.picker.unavailable"))));
     return () => {
       alive = false;
       clearTimeout(t);
@@ -55,8 +57,8 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
         body: JSON.stringify({ kind, id, candidate: selected }),
       });
       const json = (await res.json().catch(() => ({}))) as { found?: boolean; error?: string };
-      if (!res.ok || !json.found) return void toast.error(json.error ?? "Could not use that photo");
-      toast.success("Cover updated");
+      if (!res.ok || !json.found) return void toast.error(json.error ?? tx("covers.picker.useFailed"));
+      toast.success(tx("covers.updated"));
       onOpenChange(false);
       router.refresh();
     });
@@ -65,16 +67,16 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Choose a cover"
-      description="Photos from Unsplash, Foursquare and Wikimedia Commons. The photographer's credit is saved with the photo."
+      title={tx("covers.picker.title")}
+      description={tx("covers.picker.description")}
       className="max-w-2xl"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <Button onClick={save} disabled={!selected || saving}>
-            {saving && <Loader2 className="animate-spin" />} Use this photo
+            {saving && <Loader2 className="animate-spin" />} {tx("covers.picker.use")}
           </Button>
         </>
       }
@@ -87,7 +89,7 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
         }}
       >
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" placeholder="Search photos" aria-label="Search photos" />
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} className="pl-9" placeholder={tx("covers.picker.search")} aria-label={tx("covers.picker.search")} />
       </form>
       {!items ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -98,7 +100,7 @@ export function CoverPicker({ open, onOpenChange, kind, id }: { open: boolean; o
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-10 text-center text-sm text-muted">
           <ImageOff className="size-6 text-accent" />
-          {error ?? "No photos found. Try another search."}
+          {error ?? tx("covers.picker.none")}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2 pb-2 sm:grid-cols-4">

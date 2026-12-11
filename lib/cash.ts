@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { rateToBase, round2, type FxRates } from "@/lib/money";
 import type { CashTransaction, CashTxType, CashWallet } from "@/lib/types";
 
@@ -5,12 +6,12 @@ import type { CashTransaction, CashTxType, CashWallet } from "@/lib/types";
 const round8 = (n: number) => Math.round(n * 1e8) / 1e8;
 
 export const CASH_TX_META: Record<CashTxType, { label: string }> = {
-  withdrawal: { label: "ATM withdrawal" },
-  exchange_in: { label: "Exchange in" },
-  exchange_out: { label: "Exchange out" },
-  spend: { label: "Spend" },
-  received: { label: "Received" },
-  adjustment: { label: "Adjustment" },
+  withdrawal: { get label() { return tr("cash.txType.withdrawal"); } },
+  exchange_in: { get label() { return tr("cash.txType.exchangeIn"); } },
+  exchange_out: { get label() { return tr("cash.txType.exchangeOut"); } },
+  spend: { get label() { return tr("cash.txType.spend"); } },
+  received: { get label() { return tr("cash.txType.received"); } },
+  adjustment: { get label() { return tr("cash.txType.adjustment"); } },
 };
 
 /** Balance = sum of signed transaction amounts, in the wallet's currency. */
@@ -40,8 +41,8 @@ export function totalPaid(i: { paid: number; paidCurrency: string; receivedCurre
 /** "You paid 2.8% over the mid-market rate." */
 export function costSentence(pct: number | null) {
   if (pct === null) return null;
-  if (Math.abs(pct) < 0.05) return "You paid about the mid-market rate.";
-  return pct > 0 ? `You paid ${pct}% over the mid-market rate.` : `You paid ${Math.abs(pct)}% under the mid-market rate.`;
+  if (Math.abs(pct) < 0.05) return tr("cash.rate.same");
+  return pct > 0 ? tr("cash.rate.over", { percent: pct }) : tr("cash.rate.under", { percent: Math.abs(pct) });
 }
 
 type FeeInput = { fee?: number | null; feeCurrency?: string | null; date: string; tripId?: string | null; tripCountryId?: string | null; title: string };
@@ -49,8 +50,8 @@ export type FeeExpensePlan = { title: string; category: "fees"; kind: "actual"; 
 
 function planFee(i: FeeInput): FeeExpensePlan | null {
   if (!i.fee || i.fee <= 0) return null;
-  if (!i.feeCurrency) throw new Error("Pick a currency for the fee.");
-  if (!i.tripId) throw new Error("Pick a trip so the fee can be recorded as an expense.");
+  if (!i.feeCurrency) throw new Error(tr("cash.pickFeeCurrency"));
+  if (!i.tripId) throw new Error(tr("cash.pickFeeTrip"));
   return { title: i.title, category: "fees", kind: "actual", payment_method: "card", amount: round2(i.fee), currency: i.feeCurrency, date: i.date, trip_id: i.tripId, trip_country_id: i.tripCountryId ?? null };
 }
 
@@ -88,7 +89,7 @@ export function planWithdrawal(i: WithdrawalInput, mid: number | null) {
       mid_market_rate: mid ? round8(mid) : null,
       note: i.note ?? null,
     },
-    feeExpense: planFee({ ...i, title: "ATM fee" }),
+    feeExpense: planFee({ ...i, title: tr("cash.atmFee") }),
   };
 }
 
@@ -109,7 +110,7 @@ export type ExchangeInput = {
 
 /** A linked pair (money moves between wallets, no expense). `mid` prices one "to" unit in the "from" currency. */
 export function planExchange(i: ExchangeInput, mid: number | null) {
-  if (i.fromWalletId === i.toWalletId) throw new Error("Pick two different wallets.");
+  if (i.fromWalletId === i.toWalletId) throw new Error(tr("cash.pickTwoWallets"));
   const paid = totalPaid({ paid: i.fromAmount, paidCurrency: i.fromCurrency, receivedCurrency: i.toCurrency, fee: i.fee, feeCurrency: i.feeCurrency, mid });
   const shared = { date: i.date, effective_rate: effectiveRate(paid, i.toAmount), mid_market_rate: mid ? round8(mid) : null, note: i.note ?? null };
   return {
@@ -124,7 +125,7 @@ export function planExchange(i: ExchangeInput, mid: number | null) {
       fee_currency: i.fee ? (i.feeCurrency ?? null) : null,
     },
     in: { ...shared, wallet_id: i.toWalletId, type: "exchange_in" as const, amount: round2(i.toAmount), counter_amount: round2(i.fromAmount), counter_currency: i.fromCurrency },
-    feeExpense: planFee({ ...i, title: "Exchange fee" }),
+    feeExpense: planFee({ ...i, title: tr("cash.exchangeFee") }),
   };
 }
 

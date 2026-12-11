@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 /**
  * Renders "Play route" as a video, frame by frame: a hidden MapLibre map (TomTom tiles) is moved to the camera of
  * the same pure timeline the live player uses (lib/route-playback.ts), the frame waits until every tile is loaded
@@ -20,9 +21,9 @@ import { iconRotation } from "./route-player";
 
 export type VideoShape = "9:16" | "1:1" | "16:9";
 export const VIDEO_SHAPES: Record<VideoShape, { label: string; width: number; height: number }> = {
-  "9:16": { label: "Story", width: 1080, height: 1920 },
-  "1:1": { label: "Square", width: 1080, height: 1080 },
-  "16:9": { label: "Landscape", width: 1920, height: 1080 },
+  "9:16": { get label() { return tr("map.export.sizes.story"); }, width: 1080, height: 1920 },
+  "1:1": { get label() { return tr("map.export.sizes.square"); }, width: 1080, height: 1080 },
+  "16:9": { get label() { return tr("map.export.sizes.landscape"); }, width: 1920, height: 1080 },
 };
 export const VIDEO_LENGTHS = [10, 15, 30] as const;
 export type VideoResolution = 720 | 1080;
@@ -209,7 +210,7 @@ const TAIL_SECONDS = 1;
 
 export async function recordRouteVideo(o: RecordOptions): Promise<EncodedVideo & { slowFrames: number }> {
   const p = buildPlayback(o.legs);
-  if (p.legs.length === 0) throw new Error("This trip has no route to play yet.");
+  if (p.legs.length === 0) throw new Error(tr("map.export.noRouteToPlay"));
   ensureWorker();
   const host = document.createElement("div");
   // Sized in output pixels at pixel ratio 1, so the map renders at the chosen resolution whatever the window size.

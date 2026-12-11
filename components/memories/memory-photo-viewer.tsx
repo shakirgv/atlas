@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import { useMemo, useState, useTransition } from "react";
@@ -48,6 +49,7 @@ export function MemoryPhotoViewer({
   onClose: () => void;
   onOpenMemory?: (id: string) => void;
 }) {
+  const t = useTranslations();
   const [current, setCurrent] = useState(index);
   const [favs, setFavs] = useState<Record<string, boolean>>({});
   const [, start] = useTransition();
@@ -135,7 +137,7 @@ export function MemoryPhotoViewer({
               type="button"
               onClick={toggleFav}
               aria-pressed={fav}
-              aria-label={fav ? "Remove from favourites" : "Add to favourites"}
+              aria-label={fav ? t("memories.card.removeFavourite") : t("memories.card.addFavourite")}
               className={toolbarButton}
             >
               <Heart
@@ -153,7 +155,7 @@ export function MemoryPhotoViewer({
               }}
               className={toolbarButton}
             >
-              Open memory <ArrowUpRight className="size-4" />
+              {t("memories.viewer.openMemory")} <ArrowUpRight className="size-4" />
             </button>
           ) : null,
           "download",

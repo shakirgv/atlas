@@ -1,5 +1,6 @@
+import { tr } from "@/lib/i18n";
 import { daysUntil, fmtDate, toDate } from "@/lib/dates";
-import { pluralize } from "@/lib/plural";
+
 
 /** Browser notifications before a document expires: at these many days left, once each. */
 export const EXPIRY_NOTICE_DAYS = [90, 30, 7] as const;
@@ -18,7 +19,7 @@ export function expiryNotice(d: ExpiryWatch, today: string, steps: readonly numb
   if (step === undefined) return null;
   return {
     key: `${d.id}:${d.expiry}:${step}`,
-    title: left === 0 ? `${d.name} expires today` : `${d.name} expires in ${pluralize(left, "day")}`,
-    body: `Expiry date ${fmtDate(d.expiry)}. Open Atlas to renew or replace it.`,
+    title: left === 0 ? tr("dashboard.alerts.documentExpiresToday", { document: d.name }) : `${d.name} expires in ${tr("units.days", { count: left })}`,
+    body: tr("documents.notify.body", { date: fmtDate(d.expiry) }),
   };
 }

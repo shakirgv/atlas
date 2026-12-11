@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Turns the rows of one or many trips into what the Trips screens show. Pure, so the pages, the preview
  * and the tests build the same numbers.
@@ -92,7 +93,7 @@ export type PrepSummary = { percent: number; open: { label: string; detail: stri
 export function prepSummary(progress: TripProgress): PrepSummary {
   return {
     percent: progress.percent,
-    open: progress.open.map((s) => ({ label: s.label, detail: s.count && s.state === "partial" ? `${s.count.done} of ${s.count.total}` : "" })),
+    open: progress.open.map((s) => ({ label: s.label, detail: s.count && s.state === "partial" ? tr("common.countOfTotal", { done: s.count.done, total: s.count.total }) : "" })),
   };
 }
 

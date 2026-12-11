@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { Moon, PenLine } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import { useWorkspace } from "@/components/shell/workspace";
  * For testing, `?now=2027-01-20T19:30` fixes the time.
  */
 export function DailyPrompt({ days, className, at = "19:00" }: { days: PromptDay[]; className?: string; /** Settings → Planning defaults; null turns the prompt off. */ at?: string | null }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const [day, setDay] = useState<PromptDay | null>(null);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -42,7 +44,7 @@ export function DailyPrompt({ days, className, at = "19:00" }: { days: PromptDay
     });
 
   return (
-    <section className={className} aria-label="Today's memory" data-testid="daily-prompt">
+    <section className={className} aria-label={tx("memories.prompt.label")} data-testid="daily-prompt">
       <div className="card flex flex-wrap items-center gap-3 p-4 sm:p-5">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
           <Moon className="size-4" />
@@ -53,10 +55,10 @@ export function DailyPrompt({ days, className, at = "19:00" }: { days: PromptDay
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" onClick={skip} disabled={pending}>
-            Skip today
+            {tx("memories.prompt.skip")}
           </Button>
           <Button onClick={write}>
-            <PenLine /> Write
+            <PenLine /> {tx("memories.prompt.write")}
           </Button>
         </div>
       </div>

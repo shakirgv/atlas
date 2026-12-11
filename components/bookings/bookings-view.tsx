@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { ChevronDown, ChevronsDownUp, ChevronsUpDown, LayoutGrid, Plus, Rows3, Search, Ticket, X } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +15,8 @@ import { flightLegs, jetLagBadges } from "@/lib/jetlag-legs";
 import { bookingSearchText, matchesBookingQuery } from "@/lib/booking-search";
 import { fmtDate, todayIso } from "@/lib/dates";
 import { formatMoney } from "@/lib/money";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { EmptyState } from "@/components/common/empty-state";
 import { MigrationNotice } from "@/components/common/migration-notice";
 import { PageHeader } from "@/components/common/page-header";
@@ -60,6 +63,7 @@ export function BookingsView({
   baseCurrency: string;
   missingTable: boolean;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   // "+5h east · plan ready" on the first flight of each journey with 2 h or more of time shift.
   const jetlagBadges = useMemo(() => {
@@ -157,7 +161,7 @@ export function BookingsView({
   if (missingTable) {
     return (
       <PageTransition>
-        <PageHeader eyebrow="Plan" title="Bookings" />
+        <PageHeader eyebrow={tx("nav.groupPlan")} title={tx("common.bookings")} />
         {tabs}
         <MigrationNotice />
       </PageTransition>
@@ -171,12 +175,12 @@ export function BookingsView({
   return (
     <PageTransition className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Plan"
-        title="Bookings"
-        description={views.length ? `${pluralize(live, "booking")}${total > 0 ? ` · ${formatMoney(total, baseCurrency)} in total` : ""} · shown in the itinerary on their dates` : "Flights, trains and stays — with confirmation numbers at hand."}
+        eyebrow={tx("nav.groupPlan")}
+        title={tx("common.bookings")}
+        description={views.length ? `${tr("units.bookings", { count: live })}${total > 0 ? ` · ${formatMoney(total, baseCurrency)} in total` : ""} · shown in the itinerary on their dates` : tx("bookings.subtitle")}
         actions={
           <Button onClick={() => setDialog({ booking: null })}>
-            <Plus /> Add booking
+            <Plus /> {tx("common.addBooking")}
           </Button>
         }
       />
@@ -189,7 +193,7 @@ export function BookingsView({
         </div>
       ) : null}
       {!views.length ? (
-        <EmptyState icon={Ticket} title="No bookings yet" description="Add flights, trains and hotels. They appear on the right day in your itinerary, and can be added as expenses in one tap." action={<Button onClick={() => setDialog({ booking: null })}><Plus /> Add your first booking</Button>} />
+        <EmptyState icon={Ticket} title={tx("bookings.emptyTitle")} description={tx("bookings.emptyDescription")} action={<Button onClick={() => setDialog({ booking: null })}><Plus /> {tx("bookings.emptyAction")}</Button>} />
       ) : (
         <>
           <div className="flex flex-col gap-2">
@@ -199,20 +203,20 @@ export function BookingsView({
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-                placeholder="Search by title, reference, city, airport or date"
-                aria-label="Search bookings"
+                placeholder={tx("bookings.search.placeholder")}
+                aria-label={tx("bookings.search.label")}
                 className="pl-9 pr-9"
               />
               {query ? (
-                <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink [&_svg]:size-4">
+                <button type="button" onClick={() => setQuery("")} aria-label={tx("bookings.search.clear")} className="absolute right-2 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md text-muted hover:bg-ink/5 hover:text-ink [&_svg]:size-4">
                   <X />
                 </button>
               ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Booking type">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tx("bookings.form.bookingType")}>
               {(["all", ...BOOKING_GROUPS] as const).map((g) => (
                 <FilterChip key={g} active={group === g} onClick={() => setGroup(g)}>
-                  {g === "all" ? "All" : BOOKING_GROUP_LABEL[g]}
+                  {g === "all" ? tx("common.all") : BOOKING_GROUP_LABEL[g]}
                   <span className={cn("num text-xs", group === g ? "text-bg/70" : "text-muted")}>{counts[g]}</span>
                 </FilterChip>
               ))}
@@ -227,7 +231,7 @@ export function BookingsView({
               </div>
               {cancelledCount ? (
                 <label className="flex items-center gap-2 text-sm text-muted">
-                  <Switch checked={showCancelled} onCheckedChange={setShowCancelled} aria-label="Show cancelled bookings" />
+                  <Switch checked={showCancelled} onCheckedChange={setShowCancelled} aria-label={tx("bookings.showCancelled")} />
                   Show cancelled ({cancelledCount})
                 </label>
               ) : null}
@@ -236,15 +240,15 @@ export function BookingsView({
                 value={mode}
                 onChange={setMode}
                 options={[
-                  { value: "cards", label: "Cards", icon: <LayoutGrid /> },
-                  { value: "table", label: "Table", icon: <Rows3 /> },
+                  { value: "cards", label: tx("common.viewCards"), icon: <LayoutGrid /> },
+                  { value: "table", label: tx("common.viewTable"), icon: <Rows3 /> },
                 ]}
               />
             </div>
           </div>
           {!filtered.length ? (
             searching ? (
-              <EmptyState compact icon={Search} title={`No bookings match “${query.trim()}”`} description="Try a reference, a city, an airport code or a date like 11 Feb." />
+              <EmptyState compact icon={Search} title={tx("bookings.search.noMatch", { query: query.trim() })} description={tx("bookings.search.noMatchHint")} />
             ) : (
               <EmptyState compact icon={Ticket} title={`No ${filter === "all" ? "" : `${filter} `}bookings`} />
             )
@@ -256,11 +260,11 @@ export function BookingsView({
                 <div className="flex justify-end">
                   {groups.every(([day]) => opened.has(day)) ? (
                     <Button variant="ghost" size="sm" onClick={() => setOpened(new Set())}>
-                      <ChevronsDownUp /> Collapse all
+                      <ChevronsDownUp /> {tx("common.collapseAll")}
                     </Button>
                   ) : (
                     <Button variant="ghost" size="sm" onClick={() => setOpened(new Set(groups.map(([day]) => day)))}>
-                      <ChevronsUpDown /> Expand all
+                      <ChevronsUpDown /> {tx("common.expandAll")}
                     </Button>
                   )}
                 </div>
@@ -281,8 +285,8 @@ export function BookingsView({
                     >
                       <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", !open && "-rotate-90")} aria-hidden />
                       <span className="shrink-0 text-lg font-semibold">{day === "No date" ? day : fmtDate(day, "EEEE, dd MMM yyyy")}</span>
-                      {day === today && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">TODAY</span>}
-                      <span className="num shrink-0 font-sans text-sm font-normal text-muted">{pluralize(list.length, "booking")}</span>
+                      {day === today && <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-white">{tx("common.todayBadge")}</span>}
+                      <span className="num shrink-0 font-sans text-sm font-normal text-muted">{tr("units.bookings", { count: list.length })}</span>
                       {!open ? <span className="hidden min-w-0 truncate font-sans text-sm font-normal text-muted sm:block">{list.map((v) => v.booking.title).join(" · ")}</span> : null}
                     </button>
                   </h2>
@@ -300,11 +304,11 @@ export function BookingsView({
                           onDuplicate={() => setDialog({ booking: null, draft: duplicateDraft(v.booking) })}
                           onAttachments={() => openAttachments(v)}
                           onDelete={async () => {
-                            if (!(await confirm({ title: `Delete “${v.booking.title}”?`, confirmLabel: "Delete booking" }))) return;
+                            if (!(await confirm({ title: tx("bookings.deleteTitle", { title: v.booking.title }), confirmLabel: tx("bookings.deleteAction") }))) return;
                             start(async () => {
                               const res = await deleteBooking(v.booking.id);
                               if (!res.ok) toast.error(res.error);
-                              else toast.success("Booking deleted");
+                              else toast.success(tx("bookings.deleted"));
                             });
                           }}
                         />
@@ -331,8 +335,9 @@ export function BookingsView({
 
 /** Several attachments: pick which one to open. */
 function AttachmentPicker({ view, onPick, onClose }: { view: BookingView; onPick: (id: string) => void; onClose: () => void }) {
+  const t = useTranslations();
   return (
-    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title="Attachments" description={view.booking.title}>
+    <ResponsiveDialog open onOpenChange={(o) => !o && onClose()} title={t("bookings.form.attachments")} description={view.booking.title}>
       <ul className="flex flex-col gap-1 pb-2">
         {view.attachments.map((a) => {
           const Icon = (DOCUMENT_TYPE_META[a.type as DocumentType] ?? DOCUMENT_TYPE_META.other).icon;
@@ -341,7 +346,7 @@ function AttachmentPicker({ view, onPick, onClose }: { view: BookingView; onPick
               <button type="button" onClick={() => onPick(a.id)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-surface-2">
                 <Icon className="size-4 shrink-0 text-accent" />
                 <span className="min-w-0 flex-1 truncate font-medium">{a.title}</span>
-                {!a.hasFile ? <span className="text-xs text-muted">No file</span> : null}
+                {!a.hasFile ? <span className="text-xs text-muted">{t("bookings.noFile")}</span> : null}
               </button>
             </li>
           );

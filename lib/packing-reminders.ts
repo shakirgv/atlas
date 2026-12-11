@@ -1,10 +1,11 @@
+import { tr } from "@/lib/i18n";
 /**
  * Packing reminders for Heads-up and browser notifications: from 3 days before departure "Start packing",
  * the day before "X items not packed", and in the last week "N things to buy".
  * Pure: server, browser and tests.
  */
 import { packingStats } from "@/lib/packing";
-import { pluralize } from "@/lib/plural";
+
 import { planningPrefs } from "@/lib/format";
 
 export type PackingReminder = {
@@ -26,15 +27,15 @@ export function packingReminders({ tripId, left, items }: { tripId: string; left
   const s = packingStats(items);
   const notPacked = s.total - s.packed;
   const href = `/packing?trip=${tripId}`;
-  const when = left === 0 ? "You leave today." : left === 1 ? "You leave tomorrow." : `You leave in ${pluralize(left, "day")}.`;
+  const when = left === 0 ? "You leave today." : left === 1 ? "You leave tomorrow." : `You leave in ${tr("units.days", { count: left })}.`;
   const out: PackingReminder[] = [];
   if (notPacked > 0 && left <= 1) {
-    out.push({ id: `${tripId}:day-before:${left}`, kind: "day_before", level: "warning", title: `${pluralize(notPacked, "item")} not packed`, detail: when, href });
+    out.push({ id: `${tripId}:day-before:${left}`, kind: "day_before", level: "warning", title: `${tr("units.items", { count: notPacked })} not packed`, detail: when, href });
   } else if (notPacked > 0 && left <= startDays) {
-    out.push({ id: `${tripId}:start:${left}`, kind: "start", level: "warning", title: `Start packing: ${pluralize(notPacked, "item")} left`, detail: when, href });
+    out.push({ id: `${tripId}:start:${left}`, kind: "start", level: "warning", title: `Start packing: ${tr("units.items", { count: notPacked })} left`, detail: when, href });
   }
   if (s.toBuy > 0) {
-    out.push({ id: `${tripId}:buy:${left}`, kind: "buy", level: left <= 2 ? "warning" : "info", title: `${pluralize(s.toBuy, "thing")} to buy`, detail: `${when} See the shopping list.`, href: `${href}&view=shopping` });
+    out.push({ id: `${tripId}:buy:${left}`, kind: "buy", level: left <= 2 ? "warning" : "info", title: tr("packing.progress.toBuy", { count: tr("units.things", { count: s.toBuy }) }), detail: tr("packing.reminders.leaveInShopping", { when }), href: `${href}&view=shopping` });
   }
   return out;
 }

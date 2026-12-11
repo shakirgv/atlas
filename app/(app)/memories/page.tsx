@@ -1,8 +1,9 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { MemoriesSection } from "@/components/sections/memories-section";
 
-export const metadata: Metadata = { title: "Memories" };
+export const metadata: Metadata = { get title() { return tr("common.memories"); } };
 
 export default async function MemoriesPage({ searchParams }: PageProps<"/memories">) {
   const sp = await searchParams;

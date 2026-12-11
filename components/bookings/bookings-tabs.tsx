@@ -1,9 +1,11 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { Plane, Ticket } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Bookings | Flights: links, so each tab loads only its own data. */
 export function BookingsTabs({ active }: { active: "bookings" | "flights" }) {
+  const t = useTranslations();
   const tab = (key: "bookings" | "flights", href: string, label: string, Icon: typeof Ticket) => (
     <Link
       href={href}
@@ -17,7 +19,7 @@ export function BookingsTabs({ active }: { active: "bookings" | "flights" }) {
     </Link>
   );
   return (
-    <nav aria-label="Bookings sections" className="-mx-1 flex items-center gap-1 border-b border-border px-1">
+    <nav aria-label={t("bookings.tabs.label")} className="-mx-1 flex items-center gap-1 border-b border-border px-1">
       {tab("bookings", "/bookings", "All bookings", Ticket)}
       {tab("flights", "/bookings?tab=flights", "Flights", Plane)}
     </nav>

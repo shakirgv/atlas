@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 
 import { Star, Wallet } from "lucide-react";
@@ -25,8 +26,9 @@ export function CostText({ parts, className, icon }: { parts: CostParts | null; 
 
 /** Five stars that set the rating; the same star again clears it. Only offered once a place is Visited. */
 export function RatingStars({ value, onChange, size = "md", disabled }: { value: number | null; onChange: (n: number | null) => void; size?: "sm" | "md"; disabled?: boolean }) {
+  const t = useTranslations();
   return (
-    <div className="flex items-center gap-0.5" role="radiogroup" aria-label="Rating">
+    <div className="flex items-center gap-0.5" role="radiogroup" aria-label={t("places.table.rating")}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button
           key={n}
@@ -47,6 +49,7 @@ export function RatingStars({ value, onChange, size = "md", disabled }: { value:
 
 /** The card's rating: stars once visited, and a popover to rate in one tap. Nothing at all before a visit. */
 export function QuickRate({ place }: { place: { id: string; status: string; rating: number | null } }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
   if (place.status !== "visited") return null;
@@ -57,11 +60,11 @@ export function QuickRate({ place }: { place: { id: string; status: string; rati
           type="button"
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
-          aria-label={place.rating ? `Rated ${place.rating} of 5. Change rating` : "Rate it"}
+          aria-label={place.rating ? t("places.ratedChange", { rating: place.rating }) : t("places.rateIt")}
           className="inline-flex h-8 items-center gap-1 rounded-full px-2 text-sm text-muted hover:bg-ink/5 hover:text-ink"
         >
           <Star className={cn("size-3.5", place.rating ? "fill-planned text-planned" : "")} />
-          {place.rating ? <span className="num">{place.rating}</span> : <span>Rate it</span>}
+          {place.rating ? <span className="num">{place.rating}</span> : <span>{t("places.rateIt")}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-2" onClick={(e) => e.stopPropagation()}>
@@ -94,6 +97,7 @@ export const isVisitSkipped = (placeId: string, dayId: string) => typeof window 
 
 /** "Did you visit Red Square? Yes / No / Skip", for a planned day that has passed. */
 export function VisitPrompt({ place, day, className, onDone }: { place: { id: string; name: string }; day: Pick<PlaceDayRef, "dayId" | "dayNumber" | "date">; className?: string; onDone?: () => void }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [hidden, setHidden] = useState(() => isVisitSkipped(place.id, day.dayId));
   if (hidden) return null;
@@ -101,7 +105,7 @@ export function VisitPrompt({ place, day, className, onDone }: { place: { id: st
     start(async () => {
       const res = await confirmVisit(place.id, visited);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(visited ? `${place.name} marked as visited` : `${place.name} is back to Want to go`);
+      toast.success(visited ? t("places.markedVisited", { name: place.name }) : t("places.visitPrompt.backToWant", { name: place.name }));
       setHidden(true);
       onDone?.();
     });
@@ -114,23 +118,23 @@ export function VisitPrompt({ place, day, className, onDone }: { place: { id: st
     setHidden(true);
   };
   return (
-    <div className={cn("flex flex-col gap-2 rounded-xl border border-planned/40 bg-planned-soft p-3", className)} role="group" aria-label={`Did you visit ${place.name}?`} data-testid="visit-prompt">
+    <div className={cn("flex flex-col gap-2 rounded-xl border border-planned/40 bg-planned-soft p-3", className)} role="group" aria-label={t("places.visitPrompt.question", { name: place.name })} data-testid="visit-prompt">
       <p className="text-sm font-medium">
-        Did you visit {place.name}?
+        {t("places.visitPrompt.question", { name: place.name })}
         <span className="block text-xs font-normal text-muted">
-          Planned for Day {day.dayNumber}
+          {t("places.visitPrompt.plannedFor", { day: day.dayNumber })}
           {day.date ? ` · ${fmtDate(day.date, "EEE d MMM")}` : ""}
         </span>
       </p>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={pending} onClick={() => answer(true)}>
-          Yes
+          {t("places.visitPrompt.yes")}
         </Button>
         <Button size="sm" variant="secondary" disabled={pending} onClick={() => answer(false)}>
-          No
+          {t("places.visitPrompt.no")}
         </Button>
         <Button size="sm" variant="ghost" disabled={pending} onClick={skip}>
-          Skip
+          {t("places.visitPrompt.skip")}
         </Button>
       </div>
     </div>

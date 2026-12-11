@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,6 +22,7 @@ import { DraftReviewList, PhraseDialog, PhraseFields, emptyDraft } from "./phras
 type Filter = { q: string; category: string; favorites: boolean; verification: "" | "verified" | "unverified"; source: "" | "manual" | "ai" | "migrated" };
 
 export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTranslit, aiOn }: { language: Language; phrases: Phrase[]; deckPhraseIds: Set<string>; speaker: Speaker; showTranslit: boolean; aiOn: boolean }) {
+  const t = useTranslations();
   const router = useRouter();
   const confirm = useConfirm();
   const [pending, start] = useTransition();
@@ -78,7 +80,7 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
 
   const row = (p: Phrase) => (
     <li key={p.id} className="flex items-start gap-2 py-3">
-      <Button variant="ghost" size="icon-sm" aria-label={p.favorite ? "Remove from favorites" : "Add to favorites"} aria-pressed={p.favorite} onClick={() => run(() => setPhraseFlags(p.id, { favorite: !p.favorite }))}>
+      <Button variant="ghost" size="icon-sm" aria-label={p.favorite ? t("language.phrasebook.removeFavorite") : t("language.phrasebook.addFavorite")} aria-pressed={p.favorite} onClick={() => run(() => setPhraseFlags(p.id, { favorite: !p.favorite }))}>
         <Star className={cn(p.favorite && "fill-planned text-planned")} />
       </Button>
       <div className="min-w-0 flex-1">
@@ -90,44 +92,44 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
         {p.notes && <p className="mt-0.5 text-xs text-muted">{p.notes}</p>}
         <div className="mt-1 flex flex-wrap items-center gap-1.5">
           <VerificationLabel phrase={p} />
-          {deckPhraseIds.has(p.id) && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px]">In deck</span>}
+          {deckPhraseIds.has(p.id) && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px]">{t("language.phrasebook.inDeck")}</span>}
         </div>
       </div>
       <SpeakButton speaker={speaker} text={p.local_text} />
       <RecordButton phraseId={p.id} />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label="More">
+          <Button variant="ghost" size="icon-sm" aria-label={t("common.more")}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem onSelect={() => setEditing({ phrase: p, draft: { english: p.english, local_text: p.local_text, transliteration: p.transliteration, category: p.category, notes: p.notes, source: p.source } })}>
-            <Pencil /> Edit
+            <Pencil /> {t("common.edit")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => run(() => setPhraseFlags(p.id, { verified: !p.verified }), p.verified ? "Marked not verified" : "Marked verified")}>
-            <BadgeCheck /> {p.verified ? "Mark not verified" : "Mark verified"}
+            <BadgeCheck /> {p.verified ? t("language.phrasebook.markUnverified") : t("language.phrasebook.markVerified")}
           </DropdownMenuItem>
           {deckPhraseIds.has(p.id) ? (
             <DropdownMenuItem onSelect={() => run(() => removeFromDeck(p.id), "Removed from flashcards")}>
-              <BookPlus /> Remove from flashcards
+              <BookPlus /> {t("language.phrasebook.removeFromCards")}
             </DropdownMenuItem>
           ) : (
             <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { phraseIds: [p.id] }), "Added to flashcards")}>
-              <BookPlus /> Add to flashcards
+              <BookPlus /> {t("language.phrasebook.addToCards")}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onSelect={() => setFull(p)}>
-            <Maximize2 /> Show full-screen
+            <Maximize2 /> {t("language.phraseBits.fullScreen")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             destructive
             onSelect={async () => {
-              if (await confirm({ title: "Delete this phrase?", description: `“${p.english}” and its flashcards will be removed.`, confirmLabel: "Delete", destructive: true })) run(() => deletePhrase(p.id));
+              if (await confirm({ title: t("language.phrasebook.deleteTitle"), description: t("language.phrasebook.deleteBody", { phrase: p.english }), confirmLabel: t("common.delete"), destructive: true })) run(() => deletePhrase(p.id));
             }}
           >
-            <Trash2 /> Delete
+            <Trash2 /> {t("common.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -138,7 +140,7 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => setEditing({ phrase: null, draft: emptyDraft() })}>
-          <Plus /> Add phrase
+          <Plus /> {t("language.phrasebook.addPhrase")}
         </Button>
         {aiOn && (
           <Button variant="secondary" onClick={() => setTranslateOpen(true)}>
@@ -147,73 +149,73 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
         )}
         {aiOn && phrases.length < 20 && (
           <Button variant="secondary" onClick={loadStarter} disabled={starterLoading}>
-            {starterLoading ? <Loader2 className="animate-spin" /> : <Sparkles />} Starter pack
+            {starterLoading ? <Loader2 className="animate-spin" /> : <Sparkles />} {t("language.phrasebook.starterPack")}
           </Button>
         )}
         <Button variant="secondary" asChild>
           <Link href={`/language/${lang}/print`}>
-            <Printer /> Print
+            <Printer /> {t("common.print")}
           </Link>
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary">
-              <BookPlus /> Add to deck
+              <BookPlus /> {t("language.phrasebook.addToDeck")}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { favorites: true }), "Favorites added to flashcards")}>Add favorites</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { all: true }), "All phrases added to flashcards")}>Add all phrases</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { favorites: true }), "Favorites added to flashcards")}>{t("language.phrasebook.addFavorites")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => run(() => addToDeck(lang, { all: true }), "All phrases added to flashcards")}>{t("language.phrasebook.addAll")}</DropdownMenuItem>
             <DropdownMenuSeparator />
             {PHRASE_CATEGORIES.filter((c) => phrases.some((p) => p.category === c)).map((c) => (
               <DropdownMenuItem key={c} onSelect={() => run(() => addToDeck(lang, { category: c }), `${c} added to flashcards`)}>
-                Add category: {c}
+                {t("language.phrasebook.addCategory", { category: c })}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        {pending && <Loader2 className="size-4 animate-spin text-muted" aria-label="Saving" />}
+        {pending && <Loader2 className="size-4 animate-spin text-muted" aria-label={t("language.phrasebook.saving")} />}
       </div>
 
       <div className="flex flex-col gap-3">
         <div className="relative max-w-md">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder="Search phrases" className="pl-9" aria-label="Search phrases" />
+          <Input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} placeholder={t("language.phrasebook.search")} className="pl-9" aria-label={t("language.phrasebook.search")} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <FilterChip active={f.favorites} onClick={() => setF({ ...f, favorites: !f.favorites })}>
-            <Star className="size-3.5" /> Favorites
+            <Star className="size-3.5" /> {t("language.phrasebook.favorites")}
           </FilterChip>
-          <NativeSelect value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label="Category" className="h-8 w-auto text-sm">
-            <option value="">All categories</option>
+          <NativeSelect value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label={t("common.category")} className="h-8 w-auto text-sm">
+            <option value="">{t("common.allCategories")}</option>
             {PHRASE_CATEGORIES.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </NativeSelect>
-          <NativeSelect value={f.verification} onChange={(e) => setF({ ...f, verification: e.target.value as Filter["verification"] })} aria-label="Verification" className="h-8 w-auto text-sm">
-            <option value="">Verified or not</option>
-            <option value="verified">Verified</option>
-            <option value="unverified">Not verified</option>
+          <NativeSelect value={f.verification} onChange={(e) => setF({ ...f, verification: e.target.value as Filter["verification"] })} aria-label={t("language.phrasebook.verification")} className="h-8 w-auto text-sm">
+            <option value="">{t("language.phrasebook.verifiedOrNot")}</option>
+            <option value="verified">{t("language.sources.verified")}</option>
+            <option value="unverified">{t("language.phrasebook.notVerified")}</option>
           </NativeSelect>
-          <NativeSelect value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as Filter["source"] })} aria-label="Source" className="h-8 w-auto text-sm">
-            <option value="">Any source</option>
-            <option value="manual">Manual</option>
-            <option value="ai">AI</option>
-            <option value="migrated">Migrated</option>
+          <NativeSelect value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as Filter["source"] })} aria-label={t("language.phrasebook.source")} className="h-8 w-auto text-sm">
+            <option value="">{t("language.phrasebook.anySource")}</option>
+            <option value="manual">{t("language.sources.manual")}</option>
+            <option value="ai">{t("language.sources.ai")}</option>
+            <option value="migrated">{t("language.sources.migrated")}</option>
           </NativeSelect>
         </div>
       </div>
 
       {phrases.length === 0 ? (
-        <EmptyState icon={Languages} title={`No ${language.name} phrases yet`} description={aiOn ? "Add your own, translate one with AI, or review a starter pack." : "Add your first phrase."} />
+        <EmptyState icon={Languages} title={t("language.phrasebook.emptyTitle", { language: language.name })} description={aiOn ? t("language.phrasebook.emptyDescriptionAi") : t("language.phrasebook.emptyDescription")} />
       ) : shown.length === 0 ? (
-        <p className="text-sm text-muted">No phrases match these filters.</p>
+        <p className="text-sm text-muted">{t("language.phrasebook.noMatch")}</p>
       ) : (
         <div className="flex flex-col gap-5">
           {favorites.length > 0 && (
-            <section className="card p-4" aria-label="Favorites">
+            <section className="card p-4" aria-label={t("language.phrasebook.favorites")}>
               <h2 className="flex items-center gap-2 text-lg font-semibold">
-                <Star className="size-4 fill-planned text-planned" /> Favorites
+                <Star className="size-4 fill-planned text-planned" /> {t("language.phrasebook.favorites")}
               </h2>
               <ul className="divide-y divide-border">{favorites.map(row)}</ul>
             </section>
@@ -230,7 +232,7 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
       )}
 
       {editing && (
-        <PhraseDialog key={editing.phrase?.id ?? "new"} open onOpenChange={(o) => !o && setEditing(null)} title={editing.phrase ? "Edit phrase" : "Add phrase"} initial={editing.draft} lang={lang} onSave={save} saving={pending} />
+        <PhraseDialog key={editing.phrase?.id ?? "new"} open onOpenChange={(o) => !o && setEditing(null)} title={editing.phrase ? t("language.phrasebook.editPhrase") : t("language.phrasebook.addPhrase")} initial={editing.draft} lang={lang} onSave={save} saving={pending} />
       )}
       <FullscreenPhrase phrase={full} speaker={speaker} showTranslit={showTranslit} onClose={() => setFull(null)} />
       {translateOpen && <TranslateDialog lang={lang} name={language.name} onClose={() => setTranslateOpen(false)} />}
@@ -238,13 +240,13 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && setStarter(null)}
-          title={`${language.name} starter pack`}
-          description="Written by AI and not verified. Untick or edit anything, then save. Nothing is saved until you confirm."
+          title={t("language.phrasebook.starterTitle", { language: language.name })}
+          description={t("language.phrasebook.starterDescription")}
           className="max-w-2xl"
           footer={
             <>
               <Button variant="secondary" onClick={() => setStarter(null)}>
-                Discard
+                {t("common.discard")}
               </Button>
               <Button
                 disabled={pending || !starter.selected.some(Boolean)}
@@ -277,6 +279,7 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
 }
 
 function TranslateDialog({ lang, name, onClose }: { lang: string; name: string; onClose: () => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [text, setText] = useState("");
   const [result, setResult] = useState<Translation | null>(null);
@@ -295,7 +298,7 @@ function TranslateDialog({ lang, name, onClose }: { lang: string; name: string; 
     const r = await savePhrases(lang, [draft]);
     setBusy(false);
     if (!r.ok) return void toast.error(r.error);
-    toast.success(r.data.ids.length ? "Phrase saved" : "That phrase is already in the phrasebook");
+    toast.success(r.data.ids.length ? t("language.phrasebook.phraseSaved") : t("language.phrasebook.alreadyInBook"));
     router.refresh();
     onClose();
   };
@@ -303,22 +306,22 @@ function TranslateDialog({ lang, name, onClose }: { lang: string; name: string; 
     <ResponsiveDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={`Translate & add · ${name}`}
-      description="English, Azerbaijani, or paste text in the foreign language."
+      title={t("language.phrasebook.translateTitle", { language: name })}
+      description={t("language.phrasebook.translateDescription")}
       className="max-w-xl"
       footer={
         result ? (
           <>
             <Button variant="secondary" onClick={() => setResult(null)}>
-              Back
+              {t("common.back")}
             </Button>
             <Button onClick={save} disabled={busy || !result.english.trim() || !result.local_text.trim()}>
-              Save phrase
+              {t("language.phrasebook.savePhrase")}
             </Button>
           </>
         ) : (
           <Button onClick={go} disabled={busy || !text.trim()}>
-            {busy ? <Loader2 className="animate-spin" /> : <Wand2 />} Translate
+            {busy ? <Loader2 className="animate-spin" /> : <Wand2 />} {t("language.phrasebook.translate")}
           </Button>
         )
       }
@@ -334,7 +337,7 @@ function TranslateDialog({ lang, name, onClose }: { lang: string; name: string; 
           <PhraseFields value={result} onChange={(d) => setResult({ ...result, ...d })} lang={lang} />
         </div>
       ) : (
-        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={500} placeholder="Where is the nearest metro station?" aria-label="Text to translate" autoFocus />
+        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={500} placeholder={t("language.phrasebook.translatePlaceholder")} aria-label={t("language.phrasebook.textToTranslate")} autoFocus />
       )}
     </ResponsiveDialog>
   );

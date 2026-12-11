@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, ImagePlus, Loader2, Paperclip, Trash2 } from "lucide-react";
@@ -46,6 +47,7 @@ export function pickReceiptFiles(onFiles: (files: File[]) => void, camera = fals
 
 /** Add, view and delete the receipts of one expense. Desktop also takes a drag and drop. */
 export function ReceiptsDialog({ expense, receipts, userId, onOpenChange }: { expense: Expense; receipts: PhotoView[]; userId: string; onOpenChange: (open: boolean) => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const confirm = useConfirm();
   const camera = useRef<HTMLInputElement>(null);
@@ -69,7 +71,7 @@ export function ReceiptsDialog({ expense, receipts, userId, onOpenChange }: { ex
   };
 
   return (
-    <ResponsiveDialog open onOpenChange={onOpenChange} title="Receipts" description={`${expense.title || "Expense"} · ${formatMoney(Number(expense.amount), expense.currency)}`}>
+    <ResponsiveDialog open onOpenChange={onOpenChange} title={t("budget.table.receipts")} description={`${expense.title || "Expense"} · ${formatMoney(Number(expense.amount), expense.currency)}`}>
       <div
         className={cn("flex flex-col gap-3 rounded-xl pb-2", over && "ring-2 ring-accent ring-offset-2 ring-offset-surface")}
         onDragOver={(e) => {
@@ -85,28 +87,28 @@ export function ReceiptsDialog({ expense, receipts, userId, onOpenChange }: { ex
       >
         <div className="grid grid-cols-2 gap-2">
           <Button variant="secondary" onClick={() => camera.current?.click()} disabled={uploading} className="md:hidden">
-            <Camera /> Take photo
+            <Camera /> {t("budget.receipts.takePhoto")}
           </Button>
           <Button variant="secondary" onClick={() => files.current?.click()} disabled={uploading} className="max-md:col-span-1 md:col-span-2">
-            {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />} {uploading ? "Uploading…" : "Choose files"}
+            {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />} {uploading ? t("common.uploading") : t("budget.receipts.chooseFiles")}
           </Button>
         </div>
-        <p className="hidden text-center text-xs text-muted md:block">Or drop images here.</p>
-        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onPick} aria-label="Take a photo of a receipt" />
-        <input ref={files} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={onPick} aria-label="Choose receipt files" />
+        <p className="hidden text-center text-xs text-muted md:block">{t("budget.receipts.dropHere")}</p>
+        <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={onPick} aria-label={t("budget.receipts.takePhotoLabel")} />
+        <input ref={files} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={onPick} aria-label={t("budget.receipts.chooseLabel")} />
         {receipts.length ? (
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
             {receipts.map((r, i) => (
               <li key={r.id} className="relative aspect-[3/4] overflow-hidden rounded-xl bg-surface-2 ring-1 ring-border">
-                <button type="button" onClick={() => setIndex(i)} className="block size-full" aria-label={`Open receipt ${i + 1}`}>
+                <button type="button" onClick={() => setIndex(i)} className="block size-full" aria-label={t("budget.receipts.open", { number: i + 1 })}>
                   {r.thumb_url && <img src={r.thumb_url} alt="" className="size-full object-cover" loading="lazy" />}
                 </button>
                 <button
                   type="button"
                   className="absolute right-1 top-1 grid size-9 place-items-center rounded-full bg-black/55 text-white"
-                  aria-label={`Delete receipt ${i + 1}`}
+                  aria-label={t("budget.receipts.deleteNumbered", { number: i + 1 })}
                   onClick={async () => {
-                    if (!(await confirm({ title: "Delete this receipt?", confirmLabel: "Delete receipt" }))) return;
+                    if (!(await confirm({ title: t("budget.receipts.deleteTitle"), confirmLabel: t("budget.receipts.deleteAction") }))) return;
                     start(async () => {
                       const res = await deletePhoto(r.id);
                       if (!res.ok) return void toast.error(res.error);
@@ -120,7 +122,7 @@ export function ReceiptsDialog({ expense, receipts, userId, onOpenChange }: { ex
             ))}
           </ul>
         ) : (
-          <p className="rounded-xl bg-surface-2 px-4 py-8 text-center text-sm text-muted">No receipts yet.</p>
+          <p className="rounded-xl bg-surface-2 px-4 py-8 text-center text-sm text-muted">{t("budget.receipts.none")}</p>
         )}
       </div>
       <PhotoLightbox photos={receipts} index={index} onClose={() => setIndex(-1)} />
@@ -130,10 +132,11 @@ export function ReceiptsDialog({ expense, receipts, userId, onOpenChange }: { ex
 
 /** Table cell: the count opens the lightbox; with no receipts yet it opens the add dialog. */
 export function ReceiptCell({ receipts, onManage }: { receipts: PhotoView[]; onManage: () => void }) {
+  const t = useTranslations();
   const [index, setIndex] = useState(-1);
   if (!receipts.length) {
     return (
-      <button type="button" onClick={onManage} className="grid size-8 place-items-center rounded-lg text-muted/60 hover:bg-ink/5 hover:text-ink" aria-label="Add receipt" title="Add receipt">
+      <button type="button" onClick={onManage} className="grid size-8 place-items-center rounded-lg text-muted/60 hover:bg-ink/5 hover:text-ink" aria-label={t("common.addReceipt")} title={t("common.addReceipt")}>
         <Paperclip className="size-4" />
       </button>
     );

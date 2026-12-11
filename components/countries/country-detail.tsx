@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,7 +50,7 @@ import type { CityVM, CountryVM, MemoryVM, PlaceVM } from "@/lib/data";
 import type { DocumentRow, Expense, ItineraryDay, ItineraryItem } from "@/lib/types";
 import { entryWarnings, passportProblem } from "@/lib/entry";
 import type { PlaceLinks } from "@/lib/place-duplicates";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useStuck } from "@/hooks/use-stuck";
 import { CitySortGrid } from "@/components/countries/city-sort-grid";
 import { CoverActions } from "@/components/cover/cover-actions";
@@ -92,22 +94,22 @@ import { DateShiftDialog } from "@/components/route/date-shift-dialog";
 import { ClosingNotesCard, ClosingNotesDialog } from "./closing-notes";
 
 const GROUP_TABS: { value: CountryGroup; label: string; icon: typeof Info }[] = [
-  { value: "overview", label: "Overview", icon: Info },
-  { value: "plan", label: "Plan", icon: Route },
-  { value: "prepare", label: "Prepare", icon: ShieldCheck },
-  { value: "budget", label: "Budget", icon: Wallet },
-  { value: "journal", label: "Journal", icon: BookOpen },
+  { value: "overview", get label() { return tr("countries.tabs.overview"); }, icon: Info },
+  { value: "plan", get label() { return tr("countries.tabs.plan"); }, icon: Route },
+  { value: "prepare", get label() { return tr("countries.tabs.prepare"); }, icon: ShieldCheck },
+  { value: "budget", get label() { return tr("countries.tabs.budget"); }, icon: Wallet },
+  { value: "journal", get label() { return tr("countries.tabs.journal"); }, icon: BookOpen },
 ];
 
 const SUB_TABS: Record<CountrySub, { label: string; icon: typeof Info }> = {
-  cities: { label: "Cities", icon: Building2 },
-  itinerary: { label: "Itinerary", icon: CalendarDays },
-  places: { label: "Places", icon: MapPin },
-  entry: { label: "Entry", icon: ShieldCheck },
-  essentials: { label: "Essentials", icon: LifeBuoy },
-  documents: { label: "Documents", icon: FileText },
-  memories: { label: "Memories", icon: Camera },
-  notes: { label: "Notes", icon: NotebookPen },
+  cities: { get label() { return tr("countries.tabs.cities"); }, icon: Building2 },
+  itinerary: { get label() { return tr("countries.tabs.itinerary"); }, icon: CalendarDays },
+  places: { get label() { return tr("countries.tabs.places"); }, icon: MapPin },
+  entry: { get label() { return tr("countries.tabs.entry"); }, icon: ShieldCheck },
+  essentials: { get label() { return tr("countries.tabs.essentials"); }, icon: LifeBuoy },
+  documents: { get label() { return tr("countries.tabs.documents"); }, icon: FileText },
+  memories: { get label() { return tr("countries.tabs.memories"); }, icon: Camera },
+  notes: { get label() { return tr("countries.tabs.notes"); }, icon: NotebookPen },
 };
 
 /** One tab's content. Only the open one is rendered. */
@@ -122,9 +124,10 @@ function Panel({ value, open, children }: { value: string; open: string; childre
 
 /** A small dot that says a tab needs attention; the label says it for screen readers. */
 function AttentionDot() {
+  const t = useTranslations();
   return (
-    <span className="size-2 shrink-0 rounded-full bg-danger" title="Needs attention">
-      <span className="sr-only">Needs attention</span>
+    <span className="size-2 shrink-0 rounded-full bg-danger" title={t("countries.tabs.needsAttention")}>
+      <span className="sr-only">{t("countries.tabs.needsAttention")}</span>
     </span>
   );
 }
@@ -192,6 +195,7 @@ export function CountryDetail({
   zones: ZoneInfo;
   slots: DocSlot[];
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   usePageTitle(country.name);
   const router = useRouter();
@@ -217,7 +221,7 @@ export function CountryDetail({
   for (const l of mapLegs) {
     for (const end of [l.from, l.to]) {
       if (cityMarkers.some((m) => m.label === end.name)) continue;
-      legEnds.set(end.name, { id: `end:${end.name}`, lat: end.lat, lng: end.lng, label: end.home ? `Home: ${end.name}` : end.name, icon: end.home ? <Home /> : <MapPin /> });
+      legEnds.set(end.name, { id: `end:${end.name}`, lat: end.lat, lng: end.lng, label: end.home ? tx("countries.detail.homeNamed", { name: end.name }) : end.name, icon: end.home ? <Home /> : <MapPin /> });
     }
   }
   const legIcons: MapMarker[] = mapLegs.map((l) => {
@@ -280,11 +284,11 @@ export function CountryDetail({
   };
 
   const onDelete = async () => {
-    if (!(await confirm({ title: `Remove ${country.name} from the trip?`, description: "Its cities, places and itinerary days will be deleted too.", confirmLabel: "Remove country" }))) return;
+    if (!(await confirm({ title: tx("countries.detail.removeTitle", { country: country.name }), description: tx("countries.detail.removeBody"), confirmLabel: tx("countries.detail.removeAction") }))) return;
     start(async () => {
       const res = await deleteTripCountry(country.id);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`${country.name} removed`);
+      toast.success(tx("countries.detail.removed", { country: country.name }));
       router.push("/countries");
     });
   };
@@ -293,23 +297,23 @@ export function CountryDetail({
     start(async () => {
       const res = await setCountryStatus(country.id, "visited");
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`${country.name} marked as visited`);
+      toast.success(tx("countries.detail.markedVisited", { country: country.name }));
       // Marking it visited is the moment of leaving, so that's when the notes get asked for.
       if (closing.available && !closing.review?.completed_at) setClosingOpen(true);
     });
 
   const facts = [
-    { icon: Landmark, label: "Capital", value: info?.capital.join(", ") || "—" },
-    { icon: Coins, label: "Currency", value: info?.currencies.map((c) => `${c.name} (${c.code}${c.symbol ? ` · ${c.symbol}` : ""})`).join(", ") || "—" },
-    { icon: Languages, label: "Languages", value: info?.languages.join(", ") || "—" },
-    { icon: Globe2, label: "Region", value: [info?.subregion, info?.region].filter(Boolean).join(", ") || "—" },
-    { icon: Phone, label: "Calling code", value: info?.idd ?? "—" },
-    { icon: MapPin, label: "Area", value: info?.area ? `${Math.round(info.area).toLocaleString("en-US")} km²` : "—" },
+    { icon: Landmark, label: tx("countries.detail.capital"), value: info?.capital.join(", ") || "—" },
+    { icon: Coins, label: tx("common.currency"), value: info?.currencies.map((c) => `${c.name} (${c.code}${c.symbol ? ` · ${c.symbol}` : ""})`).join(", ") || "—" },
+    { icon: Languages, label: tx("countries.detail.languages"), value: info?.languages.join(", ") || "—" },
+    { icon: Globe2, label: tx("common.region"), value: [info?.subregion, info?.region].filter(Boolean).join(", ") || "—" },
+    { icon: Phone, label: tx("countries.detail.callingCode"), value: info?.idd ?? "—" },
+    { icon: MapPin, label: tx("countries.detail.area"), value: info?.area ? `${Math.round(info.area).toLocaleString("en-US")} km²` : "—" },
   ];
 
   return (
     <PageTransition className="flex flex-col gap-4 sm:gap-6">
-      <nav aria-label="Breadcrumb" className="-mb-1 sm:-mb-2">
+      <nav aria-label={tx("countries.detail.breadcrumb")} className="-mb-1 sm:-mb-2">
         <ol className="flex min-w-0 items-center gap-1.5 text-sm">
           <li className="shrink-0">
             <Link
@@ -322,7 +326,7 @@ export function CountryDetail({
               }}
               className="inline-flex min-h-9 items-center font-medium text-muted hover:text-ink"
             >
-              Countries
+              {tx("common.countries")}
             </Link>
           </li>
           <li aria-hidden className="shrink-0 text-muted">
@@ -348,28 +352,28 @@ export function CountryDetail({
             <CoverActions kind="country" id={country.id} attribution={attribution} />
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <HeroButton aria-label="Country actions" className="w-9 justify-center px-0">
+                <HeroButton aria-label={tx("countries.detail.actions")} className="w-9 justify-center px-0">
                   <MoreHorizontal />
                 </HeroButton>
               </DropdownMenuTrigger>
               <DropdownMenuContent>
                 <DropdownMenuItem onSelect={() => setEditOpen(true)}>
-                  <Pencil /> Edit dates, status, budget
+                  <Pencil /> {tx("countries.detail.editFields")}
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setShifting(true)}>
-                  <CalendarClock /> Shift dates from here
+                  <CalendarClock /> {tx("countries.detail.shiftFromHere")}
                 </DropdownMenuItem>
                 {!(country.arrive_date && country.depart_date) && country.status !== "visited" && (
                   <DropdownMenuItem onSelect={markVisited}>
-                    <CircleCheck /> Mark as visited without dates
+                    <CircleCheck /> {tx("countries.detail.markVisitedNoDates")}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem onSelect={() => setClosingOpen(true)}>
-                  <BookOpenCheck /> Closing notes
+                  <BookOpenCheck /> {tx("countries.detail.closingNotes")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem destructive onSelect={onDelete}>
-                  <Trash2 /> Remove from trip
+                  <Trash2 /> {tx("countries.detail.removeFromTrip")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -387,7 +391,7 @@ export function CountryDetail({
         </p>
         <div className="mt-4">
           <Button size="sm" variant="secondary" onClick={() => setEditOpen(true)} className="border-white/20 bg-white/15 text-white backdrop-blur hover:bg-white/25">
-            <Pencil /> {country.arrive_date ? "Edit details" : "Set dates"}
+            <Pencil /> {country.arrive_date ? tx("common.editDetails") : tx("common.setDates")}
           </Button>
         </div>
       </Hero>
@@ -396,7 +400,7 @@ export function CountryDetail({
         {/* Just under the top bar, which is 56px tall and 64px from md up. */}
         <div ref={tabsBar} className={cn("sticky top-14 z-20 -mx-4 bg-bg px-4 pb-2 pt-1 transition-shadow md:top-16 md:-mx-8 md:px-8", tabsStuck && "border-b border-border shadow-[0_6px_12px_-10px_rgb(0_0_0/.3)]")}>
           <div className="relative">
-            <div ref={tabsList} role="tablist" aria-label="Country sections" className="scrollbar-none -mx-1 flex items-center gap-1 overflow-x-auto border-b border-border px-1">
+            <div ref={tabsList} role="tablist" aria-label={tx("countries.tabs.label")} className="scrollbar-none -mx-1 flex items-center gap-1 overflow-x-auto border-b border-border px-1">
               {GROUP_TABS.map((t) => {
                 const active = loc.tab === t.value;
                 return (
@@ -422,7 +426,7 @@ export function CountryDetail({
           </div>
           {subs.length > 0 && loc.sub && (
             <>
-              <div role="tablist" aria-label={`${groupLabel} sections`} className="mt-2 hidden rounded-[10px] border border-border bg-surface p-0.5 md:inline-flex">
+              <div role="tablist" aria-label={tx("countries.tabs.groupSections", { group: groupLabel })} className="mt-2 hidden rounded-[10px] border border-border bg-surface p-0.5 md:inline-flex">
                 {subs.map((v) => {
                   const meta = SUB_TABS[v];
                   return (
@@ -442,7 +446,7 @@ export function CountryDetail({
                   );
                 })}
               </div>
-              <NativeSelect value={loc.sub} onChange={(e) => changeTab(e.target.value)} aria-label={`${groupLabel} sections`} className="mt-2 md:hidden">
+              <NativeSelect value={loc.sub} onChange={(e) => changeTab(e.target.value)} aria-label={tx("countries.tabs.groupSections", { group: groupLabel })} className="mt-2 md:hidden">
                 {subs.map((v) => (
                   <option key={v} value={v}>
                     {SUB_TABS[v].label}
@@ -464,28 +468,28 @@ export function CountryDetail({
                   polyline
                   lines={mapLines}
                   hideLabels={cities.map((c) => c.name)}
-                  zoomTo={mapLines.length ? { label: "Zoom to country", ids: cityMarkers.map((m) => m.id) } : undefined}
-                  emptyLabel="Add cities to pin them here"
+                  zoomTo={mapLines.length ? { label: tx("countries.detail.zoomToCountry"), ids: cityMarkers.map((m) => m.id) } : undefined}
+                  emptyLabel={tx("countries.detail.mapEmpty")}
                   onMarkerClick={(id) => cityMarkers.some((m) => m.id === id) && router.push(`/cities/${id}`)}
                 />
                 <div className="flex flex-col gap-2 p-5">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-medium">Planning progress</span>
+                    <span className="font-medium">{tx("countries.detail.progress")}</span>
                     <span className="num text-muted">
-                      {citiesWithDays} of {pluralize(cities.length, "city", "cities")} have days planned
+                      {citiesWithDays} of {tr("units.cities", { count: cities.length })} have days planned
                     </span>
                   </div>
                   <Progress value={cities.length ? (citiesWithDays / cities.length) * 100 : 0} color="var(--visited)" />
                 </div>
               </section>
               {legs.length > 0 && (
-                <section className="card p-5" aria-label="Getting here and around">
-                  <SectionTitle>Getting here</SectionTitle>
+                <section className="card p-5" aria-label={tx("countries.detail.gettingHere")}>
+                  <SectionTitle>{tx("countries.detail.gettingHereShort")}</SectionTitle>
                   <ol className="flex flex-col gap-3">
                     {legs.map((l) => (
                       <li key={l.key} className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
                         <span className="min-w-0 text-sm">
-                          <span className="text-muted">{l.fromHome ? "Home" : l.fromName}</span> → <span className="font-medium">{l.toName}</span>
+                          <span className="text-muted">{l.fromHome ? tx("nav.home") : l.fromName}</span> → <span className="font-medium">{l.toName}</span>
                           {l.toTz && <span className="ml-1.5 text-xs text-muted">{zoneCity(l.toTz)} time</span>}
                         </span>
                         <span className="flex flex-wrap items-center gap-1.5">
@@ -500,24 +504,24 @@ export function CountryDetail({
               {(hasLeft(country) || country.status === "visited" || closing.review?.completed_at) && <ClosingNotesCard review={closing.review} stayed={nights} available={closing.available} onEdit={() => setClosingOpen(true)} />}
               <CityVerdicts stops={climateStops} />
               {(totals.cap > 0 || totals.estimated > 0 || totals.spent > 0) && (
-                <section className="card p-5" aria-label="Budget">
-                  <SectionTitle action={<Button size="sm" variant="ghost" onClick={() => changeTab("budget")}>Open budget</Button>}>Budget</SectionTitle>
+                <section className="card p-5" aria-label={tx("countries.tabs.budget")}>
+                  <SectionTitle action={<Button size="sm" variant="ghost" onClick={() => changeTab("budget")}>{tx("countries.detail.openBudget")}</Button>}>{tx("countries.tabs.budget")}</SectionTitle>
                   <div className="relative">
                     <div className="flex h-3 w-full overflow-hidden rounded-full bg-surface-2" role="img" aria-label={`Spent ${money(totals.spent)}, estimated ${money(totals.estimated)}${totals.cap ? `, cap ${money(totals.cap)}` : ""}`}>
                       <span className={cn(bar.over ? "bg-danger" : "bg-visited")} style={{ width: `${bar.spent}%` }} />
                       <span className={cn(bar.over ? "bg-danger/45" : "bg-visited/40")} style={{ width: `${bar.estimated}%` }} />
                     </div>
-                    {bar.cap !== null && <span className="absolute -top-1 h-5 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${bar.cap}%` }} title="Budget cap" aria-hidden />}
+                    {bar.cap !== null && <span className="absolute -top-1 h-5 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${bar.cap}%` }} title={tx("countries.detail.budgetCap")} aria-hidden />}
                   </div>
                   <dl className="mt-3 grid grid-cols-3 gap-2 text-sm">
                     {[
-                      { label: "Spent", value: totals.spent },
-                      { label: "Estimated", value: totals.estimated, danger: bar.over },
-                      { label: "Cap", value: totals.cap },
+                      { label: tx("countries.detail.spent"), value: totals.spent },
+                      { label: tx("countries.detail.estimated"), value: totals.estimated, danger: bar.over },
+                      { label: tx("countries.detail.cap"), value: totals.cap },
                     ].map((n) => (
                       <div key={n.label}>
                         <dt className="text-xs text-muted">{n.label}</dt>
-                        <dd className={cn("num font-semibold", n.danger && "text-danger")}>{n.label === "Cap" && !n.value ? "Not set" : money(n.value)}</dd>
+                        <dd className={cn("num font-semibold", n.danger && "text-danger")}>{n.label === "Cap" && !n.value ? tx("countries.detail.capNotSet") : money(n.value)}</dd>
                       </div>
                     ))}
                   </dl>
@@ -527,28 +531,28 @@ export function CountryDetail({
               {food}
             </div>
             <section className="card min-w-0 p-5 lg:col-span-5">
-              <SectionTitle>Quick facts</SectionTitle>
+              <SectionTitle>{tx("countries.detail.quickFacts")}</SectionTitle>
               <dl className="flex flex-col divide-y divide-border">
                 {hourDiff !== null && (
                   <div className="flex items-start gap-3 py-3">
                     <Clock className="mt-0.5 size-4 shrink-0 text-accent" />
-                    <dt className="w-28 shrink-0 text-sm text-muted">Time</dt>
-                    <dd className="num text-sm">{hourDiff === 0 ? `Same as ${zones.homeName}` : `${formatHourDiff(hourDiff)} from ${zones.homeName}`}</dd>
+                    <dt className="w-28 shrink-0 text-sm text-muted">{tx("countries.detail.time")}</dt>
+                    <dd className="num text-sm">{hourDiff === 0 ? tx("countries.detail.sameAsHome", { home: zones.homeName }) : tx("countries.detail.diffFromHome", { diff: formatHourDiff(hourDiff), home: zones.homeName })}</dd>
                   </div>
                 )}
                 {fx && (
                   <div className="flex items-start gap-3 py-3">
                     <Coins className="mt-0.5 size-4 shrink-0 text-accent" />
-                    <dt className="w-28 shrink-0 text-sm text-muted">Exchange rate</dt>
+                    <dt className="w-28 shrink-0 text-sm text-muted">{tx("countries.detail.exchangeRate")}</dt>
                     <dd className="num text-sm">
                       1 {baseCurrency} {localAmount(1, fx.rate, fx.code)}
-                      {fx.approximate && <span className="ml-1 text-xs text-muted">(approximate)</span>}
+                      {fx.approximate && <span className="ml-1 text-xs text-muted">{tx("countries.detail.approximate")}</span>}
                     </dd>
                   </div>
                 )}
                 <div className="flex items-start gap-3 py-3">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" />
-                  <dt className="w-28 shrink-0 text-sm text-muted">Entry</dt>
+                  <dt className="w-28 shrink-0 text-sm text-muted">{tx("countries.tabs.entry")}</dt>
                   <dd className="flex flex-wrap gap-1.5 text-sm">
                     <button
                       type="button"
@@ -559,7 +563,7 @@ export function CountryDetail({
                     </button>
                     {reverify && (
                       <button type="button" onClick={() => changeTab("entry")} className="inline-flex h-6 items-center rounded-full bg-planned-soft px-2 text-xs font-medium">
-                        Re-verify entry rules
+                        {tx("countries.detail.reverify")}
                       </button>
                     )}
                   </dd>
@@ -567,7 +571,7 @@ export function CountryDetail({
                 {facts1.bestSeason && (
                   <div className="flex items-start gap-3 py-3">
                     <Leaf className="mt-0.5 size-4 shrink-0 text-accent" />
-                    <dt className="w-28 shrink-0 text-sm text-muted">Best season</dt>
+                    <dt className="w-28 shrink-0 text-sm text-muted">{tx("countries.detail.bestSeason")}</dt>
                     <dd className="text-sm">{facts1.bestSeason}</dd>
                   </div>
                 )}
@@ -581,7 +585,7 @@ export function CountryDetail({
               </dl>
               <div className="mt-2 border-t border-border pt-3">
                 <h3 className="mb-1 flex items-center gap-2 text-sm font-medium">
-                  <NotebookPen className="size-4 text-accent" /> Notes
+                  <NotebookPen className="size-4 text-accent" /> {tx("countries.tabs.notes")}
                 </h3>
                 <NotesPreview notes={notes} lines={3} onEdit={() => changeTab("notes")} />
               </div>
@@ -598,13 +602,13 @@ export function CountryDetail({
         </Panel>
 
         <Panel value="cities" open={open}>
-          <SectionTitle action={<Button size="sm" onClick={() => ws.openQuickAdd({ kind: "city", tripCountryId: country.id })}><Plus /> Add cities</Button>}>
-            {pluralize(cities.length, "city", "cities")}
+          <SectionTitle action={<Button size="sm" onClick={() => ws.openQuickAdd({ kind: "city", tripCountryId: country.id })}><Plus /> {tx("common.addCities")}</Button>}>
+            {tr("units.cities", { count: cities.length })}
           </SectionTitle>
           {cities.length ? (
             <CitySortGrid cities={cities} places={places} days={days} />
           ) : (
-            <EmptyState icon={Building2} title="No cities yet" description="Search as you type — each city is pinned and gets a photo." action={<Button onClick={() => ws.openQuickAdd({ kind: "city", tripCountryId: country.id })}><Plus /> Add cities</Button>} />
+            <EmptyState icon={Building2} title={tx("countries.detail.noCities")} description={tx("countries.detail.noCitiesHint")} action={<Button onClick={() => ws.openQuickAdd({ kind: "city", tripCountryId: country.id })}><Plus /> {tx("common.addCities")}</Button>} />
           )}
         </Panel>
 

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import {
   Bus,
   Coffee,
@@ -28,25 +29,25 @@ export const DERIVED_ONLY_KINDS: readonly ItemKind[] = ["wellbeing"];
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 export const ITEM_KIND_META: Record<ItemKind, { label: string; icon: LucideIcon; color: string }> = {
-  flight: { label: "Flight", icon: Plane, color: "#4B7BA8" },
-  train: { label: "Train", icon: TrainFront, color: "#4B7BA8" },
-  bus: { label: "Bus", icon: Bus, color: "#4B7BA8" },
-  ferry: { label: "Ferry", icon: Sailboat, color: "#4B7BA8" },
-  car: { label: "Car", icon: CarFront, color: "#4B7BA8" },
-  walk: { label: "Walk", icon: Footprints, color: "var(--accent)" },
-  checkin: { label: "Hotel check-in", icon: Hotel, color: "#5A6B8C" },
-  checkout: { label: "Hotel check-out", icon: DoorOpen, color: "#5A6B8C" },
-  sight: { label: "Sight", icon: Landmark, color: "#E8532F" },
-  museum: { label: "Museum", icon: Library, color: "#7C8DB5" },
-  food: { label: "Food", icon: UtensilsCrossed, color: "#D9822B" },
-  cafe: { label: "Café", icon: Coffee, color: "#8A6E4B" },
-  nightlife: { label: "Nightlife", icon: Martini, color: "#9B5DE5" },
-  activity: { label: "Activity", icon: Sparkles, color: "#F2A93B" },
-  shopping: { label: "Shopping", icon: ShoppingBag, color: "#C46A9A" },
-  nature: { label: "Nature", icon: Mountain, color: "#0E7C7B" },
-  free: { label: "Free time", icon: Sun, color: "var(--visited)" },
-  wellbeing: { label: "Wellbeing", icon: MoonStar, color: "#6B5CA5" },
-  other: { label: "Other", icon: Circle, color: "#9AA0A8" },
+  flight: { get label() { return tr("enums.bookingType.flight"); }, icon: Plane, color: "#4B7BA8" },
+  train: { get label() { return tr("enums.bookingType.train"); }, icon: TrainFront, color: "#4B7BA8" },
+  bus: { get label() { return tr("enums.bookingType.bus"); }, icon: Bus, color: "#4B7BA8" },
+  ferry: { get label() { return tr("enums.bookingType.ferry"); }, icon: Sailboat, color: "#4B7BA8" },
+  car: { get label() { return tr("enums.bookingType.car"); }, icon: CarFront, color: "#4B7BA8" },
+  walk: { get label() { return tr("enums.transport.walk"); }, icon: Footprints, color: "var(--accent)" },
+  checkin: { get label() { return tr("itinerary.itemKinds.checkin"); }, icon: Hotel, color: "#5A6B8C" },
+  checkout: { get label() { return tr("itinerary.itemKinds.checkout"); }, icon: DoorOpen, color: "#5A6B8C" },
+  sight: { get label() { return tr("enums.placeCategory.sight"); }, icon: Landmark, color: "#E8532F" },
+  museum: { get label() { return tr("enums.placeCategory.museum"); }, icon: Library, color: "#7C8DB5" },
+  food: { get label() { return tr("enums.placeCategory.food"); }, icon: UtensilsCrossed, color: "#D9822B" },
+  cafe: { get label() { return tr("enums.placeCategory.cafe"); }, icon: Coffee, color: "#8A6E4B" },
+  nightlife: { get label() { return tr("enums.placeCategory.nightlife"); }, icon: Martini, color: "#9B5DE5" },
+  activity: { get label() { return tr("enums.placeCategory.activity"); }, icon: Sparkles, color: "#F2A93B" },
+  shopping: { get label() { return tr("enums.placeCategory.shopping"); }, icon: ShoppingBag, color: "#C46A9A" },
+  nature: { get label() { return tr("enums.placeCategory.nature"); }, icon: Mountain, color: "#0E7C7B" },
+  free: { get label() { return tr("enums.stopType.free"); }, icon: Sun, color: "var(--visited)" },
+  wellbeing: { get label() { return tr("itinerary.itemKinds.wellbeing"); }, icon: MoonStar, color: "#6B5CA5" },
+  other: { get label() { return tr("common.other"); }, icon: Circle, color: "#9AA0A8" },
 };
 
 const TITLE_RULES: [RegExp, ItemKind][] = [

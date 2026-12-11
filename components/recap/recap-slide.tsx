@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 /**
  * One recap slide as an SVG at 1080 × 1920, drawn as it looks `t` seconds after it appears. The story on screen,
  * the PNG, the ZIP and every video frame are this same component, so they always match. `t = Infinity` is the
@@ -131,19 +133,19 @@ const FIRST_ICON: Record<FirstItem["kind"], LucideIcon> = { country: Flag, conti
 export function firstText(i: FirstItem) {
   switch (i.kind) {
     case "country":
-      return `First time in ${i.label}`;
+      return tr("recap.firstCountry", { name: i.label });
     case "continent":
-      return `First time in ${i.label}`;
+      return tr("recap.firstCountry", { name: i.label });
     case "winter":
-      return "First winter trip";
+      return tr("recap.firstWinter");
     case "train":
-      return "First train journey";
+      return tr("recap.firstTrain");
     case "flight":
-      return "First flight";
+      return tr("recap.firstFlight");
     case "solo":
-      return "First solo trip";
+      return tr("recap.firstSolo");
     case "firstTrip":
-      return "Your first trip in Atlas";
+      return tr("recap.firstTrip");
   }
 }
 
@@ -156,6 +158,7 @@ const monthYear = (iso: string) => fmtDate(iso, "MMMM yyyy");
 type BodyProps = { slide: RecapSlide; story: RecapStory; t: number; duration: number; f: SlideFonts; accent: string; assets: SlideAssets; uid: string };
 
 function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) {
+  const tx = useTranslations();
   const year = story.year;
   const eyebrow = (text: string, y = 230) => (
     <T y={y} size={38} family={f.body} fill={RECAP_MUTED} weight={500} opacity={ease(t, 0, 0.5)}>
@@ -188,7 +191,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {n > 0 && <Scrim id={`${uid}s`} from={0.25} to={0.95} />}
           <g {...reveal(t, 0, 0.3)}>
             <T y={1270} size={92} family={f.display} weight={500}>
-              Your
+              {tx("recap.your")}
             </T>
           </g>
           <g {...reveal(t, 1, 0.3)}>
@@ -198,7 +201,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           </g>
           <g {...reveal(t, 2, 0.3)}>
             <T y={1690} size={92} family={f.display} weight={500}>
-              in travel
+              {tx("recap.inTravel")}
             </T>
           </g>
         </>
@@ -209,7 +212,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       const rows = [
         { value: slide.countries, label: slide.countries === 1 ? "country" : "countries" },
         { value: slide.cities, label: slide.cities === 1 ? "city" : "cities" },
-        { value: slide.days, label: slide.days === 1 ? "day on the road" : "days on the road" },
+        { value: slide.days, label: slide.days === 1 ? "day on the road" : tx("stats.share.daysWord") },
       ];
       return (
         <>
@@ -318,7 +321,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
                   {c.flag}
                 </text>
                 <text x={0} y={size * 0.35 + 52} fontSize={per > 4 ? 24 : 32} fontFamily={f.body} fill={c.isNew ? accent : RECAP_MUTED} textAnchor="middle" fontWeight={c.isNew ? 600 : 400}>
-                  {c.isNew ? "New" : c.name.length > 14 ? `${c.name.slice(0, 13)}…` : c.name}
+                  {c.isNew ? tx("recap.newFlag") : c.name.length > 14 ? `${c.name.slice(0, 13)}…` : c.name}
                 </text>
               </g>
             );
@@ -344,7 +347,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {int(countUp(v, t, 0.2, 1.4))}
             </T>
             <T y={720} size={64} family={f.display}>
-              {`${distanceUnit()} travelled`}
+              {tx("recap.kmTravelled", { unit: distanceUnit() })}
             </T>
           </g>
           <g {...reveal(t, 1, 0.6)}>
@@ -352,7 +355,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
             <circle cx={SLIDE_W / 2} cy={1020} r={170} fill="none" stroke={accent} strokeWidth={18} strokeLinecap="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={ring.toFixed(4)} transform={`rotate(-90 ${SLIDE_W / 2} 1020)`} />
             <Icon icon={Globe2} x={SLIDE_W / 2 - 60} y={960} size={120} color={RECAP_INK} />
             <T x={SLIDE_W / 2} anchor="middle" y={1270} size={52} family={f.display}>
-              {`${laps >= 0.1 ? laps.toFixed(1) : "<0.1"}× around the Earth`}
+              {tx("recap.laps", { laps: laps >= 0.1 ? laps.toFixed(1) : "<0.1" })}
             </T>
           </g>
           {rows.map(([icon, text], i) => (
@@ -431,7 +434,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           })}
           <g {...reveal(t, 4, 0.8)}>
             <T y={1720} size={36} family={f.body} fill={RECAP_MUTED} weight={400}>
-              Each square is a day on the road
+              {tx("recap.daysPerMonth")}
             </T>
           </g>
         </>
@@ -509,7 +512,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {slide.favorites.length > 0 && (
             <g {...reveal(t, 5, 0.4)}>
               <T x={SLIDE_W / 2} anchor="middle" y={slide.photos.length ? 1580 : 1320} size={38} family={f.body} fill={RECAP_MUTED} weight={500}>
-                Five stars
+                {tx("recap.fiveStars")}
               </T>
               {slide.favorites.map((name, i) => (
                 <T key={name} x={SLIDE_W / 2} anchor="middle" y={(slide.photos.length ? 1660 : 1410) + i * 80} size={52} family={f.display}>
@@ -554,7 +557,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {slide.favorites.length > 0 && (
             <g {...reveal(t, 6, 0.4)}>
               <T y={1200} size={38} family={f.body} fill={RECAP_MUTED} weight={500}>
-                Your favourites
+                {tx("recap.favourites")}
               </T>
             </g>
           )}
@@ -564,7 +567,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
                 {wrapText(p.name, 22, 1)[0]}
               </T>
               <T x={SLIDE_W - M} anchor="end" y={1300 + i * 110} size={44} family={f.body} fill={STATUS_PALETTE.dark.planned}>
-                {p.rating ? `${p.rating} ★` : "Must-see"}
+                {p.rating ? `${p.rating} ★` : tx("recap.mustSee")}
               </T>
             </g>
           ))}
@@ -601,15 +604,15 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
 
     case "extremes": {
       const rows: { icon: LucideIcon; label: string; value: string; note: string | null }[] = [];
-      if (slide.coldest) rows.push({ icon: Thermometer, label: "Coldest day", value: fmtTemp(slide.coldest.tmin), note: [slide.coldest.city, slide.coldest.date ? fmtDate(slide.coldest.date, "dd MMM") : null, slide.coldest.measured ? null : "typical"].filter(Boolean).join(" · ") });
-      if (slide.north) rows.push({ icon: Navigation, label: "Northernmost", value: slide.north.city, note: `${Math.abs(slide.north.lat).toFixed(1)}° ${slide.north.lat >= 0 ? "N" : "S"}` });
-      if (slide.farthest) rows.push({ icon: Compass, label: "Farthest from home", value: slide.farthest.city, note: `${int(distValue(slide.farthest.km))} ${distanceUnit()} away` });
+      if (slide.coldest) rows.push({ icon: Thermometer, label: tx("recap.coldestDay"), value: fmtTemp(slide.coldest.tmin), note: [slide.coldest.city, slide.coldest.date ? fmtDate(slide.coldest.date, "dd MMM") : null, slide.coldest.measured ? null : "typical"].filter(Boolean).join(" · ") });
+      if (slide.north) rows.push({ icon: Navigation, label: tx("recap.northernmost"), value: slide.north.city, note: `${Math.abs(slide.north.lat).toFixed(1)}° ${slide.north.lat >= 0 ? "N" : "S"}` });
+      if (slide.farthest) rows.push({ icon: Compass, label: tx("recap.farthestFromHome"), value: slide.farthest.city, note: `${int(distValue(slide.farthest.km))} ${distanceUnit()} away` });
       return (
         <>
           {eyebrow(String(year))}
           <g {...reveal(t, 0)}>
             <T y={400} size={110} family={f.display} weight={600}>
-              Extremes
+              {tx("recap.extremes")}
             </T>
           </g>
           {rows.map((r, i) => {
@@ -675,7 +678,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {eyebrow(String(year))}
           <g {...reveal(t, 0)}>
             <T y={400} size={110} family={f.display} weight={600}>
-              How it felt
+              {tx("recap.howItFelt")}
             </T>
             <T y={480} size={42} family={f.body} fill={RECAP_MUTED} weight={400}>
               {`From ${slide.total} moods in your memories`}
@@ -752,7 +755,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {eyebrow(String(year))}
           <g {...reveal(t, 0)}>
             <T y={420} size={56} family={f.body} fill={RECAP_MUTED} weight={400}>
-              You spent
+              {tx("recap.youSpent")}
             </T>
             <T y={620} size={finalLen > 10 ? 120 : finalLen > 7 ? 160 : 200} family={f.display} weight={600} fill={accent}>
               {total}
@@ -867,10 +870,10 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
         <>
           <g {...reveal(t, 0)}>
             <T y={330} size={100} family={f.display} weight={600}>
-              {`Your ${year}`}
+              {tx("recap.yourYear", { year })}
             </T>
             <T y={420} size={46} family={f.body} fill={RECAP_MUTED} weight={400}>
-              Thanks for the journey.
+              {tx("recap.thanksFor")}
             </T>
           </g>
           {shown.map(([label, value], i) => {
@@ -890,7 +893,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           })}
           <g {...reveal(t, 5, 0.4)}>
             <T y={1760} size={72} family={f.display} weight={600}>
-              {`Atlas · ${year}`}
+              {tx("recap.footer", { year })}
             </T>
           </g>
         </>
@@ -959,7 +962,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
                   {wrapText(trip.title, 20, 1)[0]}
                 </T>
                 <T x={M + Math.min(3, Math.max(1, trip.flags.length)) * 84 + 16} y={y + 56} size={36} family={f.body} fill={RECAP_MUTED} weight={400}>
-                  {trip.start ? `${fmtDate(trip.start, "dd MMM yyyy")}${trip.end ? ` – ${fmtDate(trip.end, "dd MMM yyyy")}` : ""}` : "Dates to be set"}
+                  {trip.start ? `${fmtDate(trip.start, "dd MMM yyyy")}${trip.end ? ` – ${fmtDate(trip.end, "dd MMM yyyy")}` : ""}` : tx("recap.datesToBeSet")}
                 </T>
               </g>
             );
@@ -979,7 +982,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {eyebrow("Planned")}
           <g {...reveal(t, 0)}>
             <T y={360} size={90} family={f.display} weight={600}>
-              {`What ${year + 1} holds`}
+              {tx("recap.whatNextYearHolds", { year: year + 1 })}
             </T>
           </g>
           {rows.map(([label, value], i) => (
@@ -988,7 +991,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
                 {int(countUp(value, t, 0.4 + i * 0.2))}
               </T>
               <T y={760 + i * 300} size={52} family={f.display}>
-                {`${label} planned`}
+                {tx("places.day.planned", { hours: label })}
               </T>
             </g>
           ))}
@@ -1000,13 +1003,13 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       const rows: { value: string; label: string }[] = [];
       if (slide.bookings) rows.push({ value: int(countUp(slide.bookings, t, 0.4)), label: slide.bookings === 1 ? "booking made" : "bookings made" });
       if (slide.packingPct !== null) rows.push({ value: `${int(countUp(slide.packingPct, t, 0.5))}%`, label: "packed" });
-      if (slide.docs) rows.push({ value: `${slide.docsReady}/${slide.docs}`, label: "entry documents ready" });
+      if (slide.docs) rows.push({ value: `${slide.docsReady}/${slide.docs}`, label: tx("recap.documentsReady") });
       return (
         <>
           {eyebrow("Preparation")}
           <g {...reveal(t, 0)}>
             <T y={400} size={110} family={f.display} weight={600}>
-              Getting ready
+              {tx("recap.gettingReady")}
             </T>
           </g>
           {rows.map((r, i) => (
@@ -1046,7 +1049,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           </g>
           <g {...reveal(t, 3, 0.4)}>
             <T y={1760} size={72} family={f.display} weight={600}>
-              {`Atlas · ${year}`}
+              {tx("recap.footer", { year })}
             </T>
           </g>
         </>
@@ -1079,6 +1082,7 @@ export const RecapSlideSvg = forwardRef<SVGSVGElement, { slide: RecapSlide; stor
   { slide, story, t, duration, fonts, accent, assets, label, className },
   ref,
 ) {
+  const tx = useTranslations();
   const uid = `r${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <svg ref={ref} viewBox={`0 0 ${SLIDE_W} ${SLIDE_H}`} xmlns="http://www.w3.org/2000/svg" className={className} role="img" aria-label={label}>
@@ -1086,7 +1090,7 @@ export const RecapSlideSvg = forwardRef<SVGSVGElement, { slide: RecapSlide; stor
       <Body slide={slide} story={story} t={t} duration={duration} f={fonts} accent={accent} assets={assets} uid={uid} />
       {slide.key !== "outro" && slide.key !== "planOutro" && (
         <T x={SLIDE_W - M} anchor="end" y={SLIDE_H - 72} size={30} family={fonts.body} fill={RECAP_MUTED} weight={500}>
-          {`Atlas · ${story.year}`}
+          {tx("recap.footer", { year: story.year })}
         </T>
       )}
     </svg>
@@ -1103,9 +1107,9 @@ export function slideSummary(slide: RecapSlide, story: RecapStory): string {
     case "numbers":
       return `${y} in numbers: ${n(slide.countries, "country", "countries")}, ${n(slide.cities, "city", "cities")}, ${n(slide.days, "day", "days")} on the road.`;
     case "map":
-      return slide.dashed ? `Your planned routes: ${slide.route.map((r) => r.name).join(", ")}.` : `Your ${y} on the map: ${slide.route.map((r) => r.name).join(", ")}.`;
+      return slide.dashed ? tr("recap.summaryMapPlanned", { places: slide.route.map((r) => r.name).join(", ") }) : tr("recap.summaryMap", { year: y, places: slide.route.map((r) => r.name).join(", ") });
     case "someday":
-      return `Someday: dream trips to ${slide.route.map((r) => r.name).join(", ")}.`;
+      return tr("recap.summarySomeday", { places: slide.route.map((r) => r.name).join(", ") });
     case "flags":
       return `${n(slide.countries.length, "country", "countries")}, ${slide.newCount} new: ${slide.countries.map((c) => c.name).join(", ")}.`;
     case "distance":
@@ -1121,7 +1125,7 @@ export function slideSummary(slide: RecapSlide, story: RecapStory): string {
     case "places":
       return `${n(slide.count, "place", "places")} visited: ${slide.categories.map((c) => `${c.count} ${categoryLabel(c.category).toLowerCase()}`).join(", ")}.${slide.favorites.length ? ` Favourites: ${slide.favorites.map((p) => p.name).join(", ")}.` : ""}`;
     case "firsts":
-      return `Firsts: ${slide.items.map(firstText).join(", ")}.`;
+      return tr("recap.summaryFirsts", { items: slide.items.map(firstText).join(", ") });
     case "extremes":
       return [
         slide.coldest ? `Coldest day: ${fmtTemp(slide.coldest.tmin)} in ${slide.coldest.city}${slide.coldest.measured ? "" : " (typical)"}.` : "",
@@ -1131,13 +1135,13 @@ export function slideSummary(slide: RecapSlide, story: RecapStory): string {
     case "memory":
       return `A memory${slide.city ? ` from ${slide.city}` : ""}, ${fmtDate(slide.date, "dd MMM yyyy")}: “${slide.excerpt}”${slide.photo?.caption ? ` Photo: ${slide.photo.caption}.` : ""}`;
     case "moods":
-      return `How it felt: ${slide.moods.map((m) => `${moodLabel(m.mood) ?? m.mood} ${m.pct}%`).join(", ")}.`;
+      return tr("recap.summaryMoods", { moods: slide.moods.map((m) => `${moodLabel(m.mood) ?? m.mood} ${m.pct}%`).join(", ") });
     case "photos":
       return `${n(slide.total, "photo", "photos")}: ${slide.photos.map((p) => p.caption).filter(Boolean).join(", ") || "your own photos"}.`;
     case "money":
-      return `You spent ${formatMoney(slide.total, slide.currency)}, ${formatMoney(slide.perDay, slide.currency)} per day on the road.`;
+      return tr("recap.summaryMoney", { total: formatMoney(slide.total, slide.currency), perDay: formatMoney(slide.perDay, slide.currency) });
     case "badges":
-      return `Badges unlocked: ${slide.badges.map((b) => (b.tierName ? `${b.title} (${b.tierName})` : b.title)).join(", ")}.`;
+      return tr("recap.summaryBadges", { badges: slide.badges.map((b) => (b.tierName ? `${b.title} (${b.tierName})` : b.title)).join(", ") });
     case "next":
       return `Next up: ${slide.title}, ${monthYear(slide.start)}, ${n(slide.daysToGo, "day", "days")} to go.`;
     case "countdown":
@@ -1145,7 +1149,7 @@ export function slideSummary(slide: RecapSlide, story: RecapStory): string {
     case "outro":
       return `Your ${y}: ${n(slide.countries, "country", "countries")}, ${n(slide.cities, "city", "cities")}, ${n(slide.days, "day", "days")}, ${fmtDistance(slide.km, { digits: 0 })}, ${n(slide.places, "place", "places")}, ${n(slide.photos, "photo", "photos")}. Atlas · ${y}.`;
     case "planCover":
-      return `${y}: the year you planned.`;
+      return tr("recap.summaryPlanCover", { year: y });
     case "tripsPlanned":
       return `${n(slide.trips.length, "trip", "trips")} planned: ${slide.trips.map((t) => t.title).join(", ")}.`;
     case "plannedNumbers":
@@ -1153,6 +1157,6 @@ export function slideSummary(slide: RecapSlide, story: RecapStory): string {
     case "prep":
       return `Getting ready: ${n(slide.bookings, "booking", "bookings")}${slide.packingPct !== null ? `, ${slide.packingPct}% packed` : ""}${slide.docs ? `, ${slide.docsReady} of ${slide.docs} entry documents ready` : ""}.`;
     case "planOutro":
-      return `See you on the road in ${slide.nextYear}.`;
+      return tr("recap.summaryPlanOutro", { year: slide.nextYear });
   }
 }

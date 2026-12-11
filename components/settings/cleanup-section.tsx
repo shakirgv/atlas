@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,6 +37,7 @@ const pairId = (p: DupPair) => `${p.kind}:${p.a.id}:${p.b.id}`;
  * cancels; leaving the page commits what's waiting. "Not a duplicate" hides the pair for good.
  */
 export function CleanupSection() {
+  const t = useTranslations();
   const router = useRouter();
   const [pairs, setPairs] = useState<DupPair[] | null>(null);
   const [migration, setMigration] = useState(false);
@@ -91,9 +93,9 @@ export function CleanupSection() {
     waiting.current.set(id, { run: exec, timer: setTimeout(() => void exec(), UNDO_MS) });
     toast.success(label, {
       duration: UNDO_MS,
-      description: "Applied in 30 seconds.",
+      description: t("settings.cleanup.appliedIn30"),
       action: {
-        label: "Undo",
+        label: t("settings.ui.undo"),
         onClick: () => {
           const w = waiting.current.get(id);
           if (w) clearTimeout(w.timer);
@@ -120,9 +122,9 @@ export function CleanupSection() {
       });
       return void toast.error(r.error);
     }
-    toast.success("Marked as not a duplicate", {
+    toast.success(t("settings.cleanup.markedNot"), {
       action: {
-        label: "Undo",
+        label: t("settings.ui.undo"),
         onClick: () =>
           void dismissDuplicate(p.kind, p.a.id, p.b.id, true).then(() =>
             setHidden((h) => {
@@ -157,25 +159,25 @@ export function CleanupSection() {
       </div>
       <div className="flex shrink-0 flex-wrap gap-1">
         <Button size="sm" variant="secondary" onClick={() => setCompare(p)}>
-          Compare
+          {t("settings.cleanup.compare")}
         </Button>
         <Button size="sm" variant="ghost" onClick={() => void notDuplicate(p)}>
-          Not a duplicate
+          {t("settings.cleanup.notDuplicate")}
         </Button>
       </div>
     </li>
   );
 
   return (
-    <SettingsSection id="cleanup" icon={CopyCheck} title="Data cleanup" description="Trips, countries, cities, places, bookings and expenses that look entered twice. Sample trips are left out." status={pairs ? <StatusChip tone={visible.length ? "warn" : "ok"}>{visible.length ? `${visible.length} to review` : "No duplicates ✓"}</StatusChip> : null}>
+    <SettingsSection id="cleanup" icon={CopyCheck} title={t("settings.cleanup.title")} description={t("settings.cleanup.description")} status={pairs ? <StatusChip tone={visible.length ? "warn" : "ok"}>{visible.length ? t("settings.cleanup.toReview", { count: visible.length }) : t("settings.cleanup.noDuplicates")}</StatusChip> : null}>
       {error ? (
         <EmptyState>{error}</EmptyState>
       ) : !pairs ? (
         <Loader2 className="size-4 animate-spin text-muted" />
       ) : (
         <>
-          {migration ? <EmptyState>“Not a duplicate” needs one SQL step: run supabase/migrations/028_settings.sql in the Supabase SQL editor.</EmptyState> : null}
-          <SettingRow full label="Possible duplicates" hint="Places match on a similar name, or a fairly similar name within 100 m. Nothing changes until you choose, and Merge or Delete can be undone for 30 seconds.">
+          {migration ? <EmptyState>{t("settings.cleanup.migration")}</EmptyState> : null}
+          <SettingRow full label={t("settings.cleanup.possible")} hint={t("settings.cleanup.possibleHint")}>
             {visible.length ? (
               <div className="flex flex-col gap-2">
                 {kinds.map((k) => {
@@ -192,12 +194,12 @@ export function CleanupSection() {
                 })}
               </div>
             ) : (
-              <EmptyState>Nothing looks duplicated.</EmptyState>
+              <EmptyState>{t("settings.cleanup.nothing")}</EmptyState>
             )}
           </SettingRow>
-          <SettingRow label="Check again">
+          <SettingRow label={t("settings.cleanup.checkAgain")}>
             <Button size="sm" variant="ghost" onClick={load}>
-              <RefreshCw /> Refresh
+              <RefreshCw /> {t("common.refresh")}
             </Button>
           </SettingRow>
         </>
@@ -208,10 +210,10 @@ export function CleanupSection() {
           open
           onOpenChange={(o) => !o && setCompare(null)}
           title={`Compare ${KIND_LABEL[compare.kind][0].toLowerCase()}s`}
-          description="Keep one and merge the other into it, delete one, or keep both."
+          description={t("settings.cleanup.compareBody")}
           footer={
             <Button variant="secondary" onClick={() => setCompare(null)}>
-              Close
+              {t("common.close")}
             </Button>
           }
         >
@@ -226,10 +228,10 @@ export function CleanupSection() {
                   <p className="text-xs text-muted">{item.detail}</p>
                   <div className="mt-auto flex flex-wrap gap-1">
                     <Button size="sm" onClick={() => setPlan({ op: "merge", pair: compare, keep: item, drop: other })}>
-                      Keep this, merge
+                      {t("settings.cleanup.keepMerge")}
                     </Button>
                     <Button size="sm" variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => setPlan({ op: "delete", pair: compare, drop: item })}>
-                      Delete this
+                      {t("settings.cleanup.deleteThis")}
                     </Button>
                   </div>
                 </div>
@@ -237,7 +239,7 @@ export function CleanupSection() {
             })}
           </div>
           <Button size="sm" variant="ghost" onClick={() => (void notDuplicate(compare), setCompare(null))}>
-            Not a duplicate
+            {t("settings.cleanup.notDuplicate")}
           </Button>
         </ResponsiveDialog>
       ) : null}
@@ -246,14 +248,14 @@ export function CleanupSection() {
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && setPlan(null)}
-          title={plan.op === "merge" ? "Merge these?" : `Delete “${plan.drop.label}”?`}
+          title={plan.op === "merge" ? t("settings.cleanup.mergeTitle") : t("settings.cleanup.deleteTitle", { name: plan.drop.label })}
           footer={
             <>
               <Button variant="secondary" onClick={() => setPlan(null)}>
-                Back
+                {t("common.back")}
               </Button>
               <Button variant={plan.op === "merge" ? "primary" : "danger"} onClick={commitPlan}>
-                {plan.op === "merge" ? "Merge" : "Delete"}
+                {plan.op === "merge" ? t("settings.cleanup.merge") : t("common.delete")}
               </Button>
             </>
           }
@@ -262,12 +264,12 @@ export function CleanupSection() {
             {plan.op === "merge" ? (
               <>
                 <p>
-                  <span className="font-medium">Stays:</span> {plan.keep.label} <span className="text-muted">({plan.keep.detail})</span>
+                  <span className="font-medium">{t("settings.cleanup.stays")}</span> {plan.keep.label} <span className="text-muted">({plan.keep.detail})</span>
                 </p>
                 <p>
-                  <span className="font-medium">Goes:</span> {plan.drop.label} <span className="text-muted">({plan.drop.detail})</span>
+                  <span className="font-medium">{t("settings.cleanup.goes")}</span> {plan.drop.label} <span className="text-muted">({plan.drop.detail})</span>
                 </p>
-                <p className="text-muted">Everything in the one that goes ({WHAT_MOVES[plan.pair.kind]}) moves to the one that stays. You have 30 seconds to undo.</p>
+                <p className="text-muted">{t("settings.cleanup.mergeBody", { what: WHAT_MOVES[plan.pair.kind] })}</p>
               </>
             ) : (
               <>

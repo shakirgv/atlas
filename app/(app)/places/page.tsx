@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { coverAttribution, loadEntityPhotos, loadGraph } from "@/lib/data";
@@ -8,7 +9,7 @@ import type { ItineraryDay, ItineraryItem } from "@/lib/types";
 import { PlacesView } from "@/components/places/places-view";
 import type { PlaceDayOption, PlaceStop } from "@/components/places/place-drawer";
 
-export const metadata: Metadata = { title: "Places" };
+export const metadata: Metadata = { get title() { return tr("common.places"); } };
 
 export default async function PlacesPage({ searchParams }: PageProps<"/places">) {
   const sp = await searchParams;

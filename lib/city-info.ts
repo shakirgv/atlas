@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * "Local info" for a city: getting around, neighbourhoods, safety and etiquette, useful links. It starts
  * empty and only holds what I typed. Stored as JSON in `cities.local_info`. Pure: server, browser, tests.
@@ -112,7 +113,7 @@ export function cityInfoLines(info: CityInfo): { label: string; value: string }[
   add("Card or ticket", info.payment);
   add("Taxi app", info.taxi);
   add("Walking", info.walking);
-  if (info.neighbourhoods?.length) rows.push({ label: "Neighbourhoods", value: info.neighbourhoods.map((n) => (n.note ? `${n.name}: ${n.note}` : n.name)).join("; ") });
+  if (info.neighbourhoods?.length) rows.push({ label: tr("cities.localInfo.neighbourhoods"), value: info.neighbourhoods.map((n) => (n.note ? `${n.name}: ${n.note}` : n.name)).join("; ") });
   add("Safety and etiquette", info.safety);
   add("Tourism site", info.tourism_url);
   add("Transit map", info.transit_map_url);

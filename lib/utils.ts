@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -79,5 +80,5 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
 export function errorMessage(e: unknown) {
   if (e instanceof Error) return e.message;
   if (typeof e === "string") return e;
-  return "Something went wrong";
+  return tr("common.somethingWrong");
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { HardDrive, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ const KIND_LABEL: Record<StorageKind, string> = { photos: "Photos", receipts: "R
 
 /** Settings → Storage: what takes space in your photo and document storage, and one safe clean-up. */
 export function StorageSection() {
+  const tx = useTranslations();
   const confirm = useConfirm();
   const [data, setData] = useState<StorageReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,9 +24,9 @@ export function StorageSection() {
   const clean = async () => {
     if (!data) return;
     const ok = await confirm({
-      title: `Replace ${data.originals.count} originals with their 1024 px copies?`,
-      description: `Frees about ${fmtBytes(data.originals.bytes)}. Photos stay sharp on screen, but full-size downloads are gone. Documents are never touched. This can't be undone.`,
-      confirmLabel: "Clean up originals",
+      title: tx("settings.storage.cleanUpTitle", { count: data.originals.count }),
+      description: tx("settings.storage.cleanUpBody", { size: fmtBytes(data.originals.bytes) }),
+      confirmLabel: tx("settings.storage.cleanUpOriginals"),
     });
     if (!ok) return;
     start(async () => {
@@ -36,14 +38,14 @@ export function StorageSection() {
   };
 
   return (
-    <SettingsSection id="storage" icon={HardDrive} title="Storage" description="Photos, receipts and documents in your Supabase storage. Offline copies on this device are under Documents & offline." status={data ? <StatusChip>{fmtBytes(data.total)}</StatusChip> : null}>
+    <SettingsSection id="storage" icon={HardDrive} title={tx("settings.storage.title")} description={tx("settings.storage.description")} status={data ? <StatusChip>{fmtBytes(data.total)}</StatusChip> : null}>
       {error ? (
         <EmptyState>{error}</EmptyState>
       ) : !data ? (
         <Loader2 className="size-4 animate-spin text-muted" />
       ) : (
         <>
-          <SettingRow full label="By type">
+          <SettingRow full label={tx("settings.storage.byType")}>
             {data.byKind.length ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {data.byKind.map((k) => (
@@ -56,12 +58,12 @@ export function StorageSection() {
                 ))}
               </div>
             ) : (
-              <EmptyState>No files yet.</EmptyState>
+              <EmptyState>{tx("settings.storage.noFiles")}</EmptyState>
             )}
           </SettingRow>
           {data.largest.length ? (
-            <SettingRow full label="Largest files">
-              <Collapsible id="storage-largest" title="10 largest files" summary={fmtBytes(data.largest.reduce((n, f) => n + f.bytes, 0))}>
+            <SettingRow full label={tx("settings.storage.largest")}>
+              <Collapsible id="storage-largest" title={tx("settings.storage.largest10")} summary={fmtBytes(data.largest.reduce((n, f) => n + f.bytes, 0))}>
                 <ol className="divide-y divide-border text-sm">
                   {data.largest.map((f) => (
                     <li key={f.name} className="flex items-center justify-between gap-3 py-1.5">
@@ -76,8 +78,8 @@ export function StorageSection() {
             </SettingRow>
           ) : null}
           {data.byTrip.length ? (
-            <SettingRow full label="By trip">
-              <Collapsible id="storage-trips" title={`${data.byTrip.length} ${data.byTrip.length === 1 ? "group" : "groups"}`} summary={data.byTrip[0] ? `${data.byTrip[0].title} uses the most` : undefined}>
+            <SettingRow full label={tx("settings.storage.byTrip")}>
+              <Collapsible id="storage-trips" title={`${data.byTrip.length} ${data.byTrip.length === 1 ? "group" : "groups"}`} summary={data.byTrip[0] ? tx("settings.storage.usesMost", { title: data.byTrip[0].title }) : undefined}>
                 <ul className="divide-y divide-border text-sm">
                   {data.byTrip.map((t) => (
                     <li key={t.tripId ?? "none"} className="flex items-center justify-between gap-3 py-1.5">
@@ -91,9 +93,9 @@ export function StorageSection() {
               </Collapsible>
             </SettingRow>
           ) : null}
-          <SettingRow label="Clean up originals" hint={data.originals.count ? `${data.originals.count} photos have a 1024 px copy; removing their originals frees about ${fmtBytes(data.originals.bytes)}. Documents are never touched.` : "Every photo already uses its smaller copy, or has none."}>
+          <SettingRow label={tx("settings.storage.cleanUpOriginals")} hint={data.originals.count ? tx("settings.storage.cleanUpHint", { count: data.originals.count, size: fmtBytes(data.originals.bytes) }) : tx("settings.storage.cleanUpNone")}>
             <Button size="sm" variant="secondary" disabled={!data.originals.count || busy} onClick={() => void clean()}>
-              {busy ? <Loader2 className="animate-spin" /> : null} Clean up
+              {busy ? <Loader2 className="animate-spin" /> : null} {tx("settings.storage.cleanUp")}
             </Button>
           </SettingRow>
         </>

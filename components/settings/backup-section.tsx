@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Archive, Download, FileJson, KeyRound, Loader2, Upload } from "lucide-react";
@@ -32,6 +33,7 @@ function save(name: string, data: BlobPart, type: string) {
 
 /** Settings → Export & backup: JSON / CSV / full ZIP (optionally encrypted), import with duplicate handling, reminder. */
 export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBackupAt: string | null; prefs: unknown; now: number }) {
+  const t = useTranslations();
   const router = useRouter();
   const [reminder, setReminder] = useState<Prefs["backupReminder"]>(readPrefs(prefs).backupReminder);
   const [last, setLastAt] = useState(lastBackupAt);
@@ -60,13 +62,13 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
   const stamp = () => new Date().toISOString().slice(0, 10);
 
   const buildZip = async () => {
-    if (zipPass && zipPass.length < 8) return void toast.error("Use at least 8 characters, or leave it empty for no encryption.");
+    if (zipPass && zipPass.length < 8) return void toast.error(t("settings.backup.passphraseShort"));
     setZipProgress("Collecting your data…");
     try {
       const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
       const json = await fetch("/api/export?format=json&part=zip");
-      if (!json.ok) throw new Error("The data export failed.");
+      if (!json.ok) throw new Error(t("settings.backup.exportFailed"));
       zip.file("atlas-data.json", await json.text());
       const csv = await fetch("/api/export?format=csv&part=zip");
       if (csv.ok) zip.file("expenses.csv", await csv.text());
@@ -103,7 +105,7 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
       setZipPass("");
       toast.success(`Backup saved: ${files.length - failed} files${encrypted ? ", encrypted" : ""}`, failed ? { description: `${failed} files couldn't be downloaded and are missing.` } : undefined);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "The backup failed.");
+      toast.error(e instanceof Error ? e.message : t("settings.backup.backupFailed"));
     } finally {
       setZipProgress(null);
     }
@@ -115,7 +117,7 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
     const json = (await res.json()) as { ok?: boolean; error?: string; summary?: ImportSummary; text?: { added: string; matched: string } };
     if (!res.ok || !json.ok) {
       setImportText(null);
-      return void toast.error(json.error ?? "That file can't be imported.");
+      return void toast.error(json.error ?? t("settings.backup.cantImport"));
     }
     setPreview({ added: json.text?.added ?? "", matched: json.text?.matched ?? "", summary: json.summary! });
   };
@@ -132,13 +134,13 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
     try {
       const res = await fetch(`/api/import?mode=${mode}`, { method: "POST", body: importText, headers: { "Content-Type": "application/json" } });
       const json = (await res.json()) as { ok?: boolean; error?: string; text?: { added: string } };
-      if (!res.ok || !json.ok) throw new Error(json.error ?? "Import failed");
-      toast.success("Import complete", { description: `Added ${json.text?.added || "nothing new"}. It's listed under Activity.` });
+      if (!res.ok || !json.ok) throw new Error(json.error ?? t("settings.data.importFailed"));
+      toast.success(t("settings.data.importComplete"), { description: t("settings.backup.importAdded", { summary: json.text?.added || t("settings.backup.nothingNew") }) });
       setImportText(null);
       setPreview(null);
       router.refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Import failed");
+      toast.error(e instanceof Error ? e.message : t("settings.data.importFailed"));
     } finally {
       setImporting(false);
     }
@@ -148,13 +150,13 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
     if (!encFile) return;
     try {
       const data = new Uint8Array(await encFile.arrayBuffer());
-      if (!isEncryptedBackup(data)) throw new Error("This isn't an encrypted Atlas backup.");
+      if (!isEncryptedBackup(data)) throw new Error(t("settings.backup.notEncrypted"));
       save(encFile.name.replace(/\.atlasbackup$/, "") + ".zip", await decryptBackup(data, encPass), "application/zip");
       setEncFile(null);
       setEncPass("");
-      toast.success("Backup decrypted and saved as a ZIP");
+      toast.success(t("settings.backup.decrypted"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Couldn't open the backup.");
+      toast.error(e instanceof Error ? e.message : t("settings.backup.cantOpen"));
     }
   };
 
@@ -163,28 +165,28 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
     <SettingsSection
       id="backup"
       icon={Archive}
-      title="Export & backup"
-      description="Your data, portable. The full backup is built in this browser; nothing is stored anywhere else."
-      status={last ? <StatusChip tone={overdue ? "warn" : "ok"}>{days === 0 ? "Backed up today" : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`}</StatusChip> : <StatusChip tone="warn">No backup yet</StatusChip>}
+      title={t("settings.data.title")}
+      description={t("settings.data.description")}
+      status={last ? <StatusChip tone={overdue ? "warn" : "ok"}>{days === 0 ? "Backed up today" : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`}</StatusChip> : <StatusChip tone="warn">{t("settings.backup.noBackup")}</StatusChip>}
     >
-      <SettingRow label="Full backup (ZIP)" hint="All data as JSON, plus photos, receipts and document files. PIN-protected files are included only while the PIN is unlocked.">
+      <SettingRow label={t("settings.backup.fullBackup")} hint={t("settings.backup.fullBackupHint")}>
         <Button size="sm" onClick={() => setZipOpen(true)}>
-          <Archive /> Create backup
+          <Archive /> {t("settings.backup.createBackup")}
         </Button>
       </SettingRow>
-      <SettingRow label="Data only" hint={last ? `Last backup ${fmtDateTime(last)}.` : "JSON has everything except files. CSV has your expenses."}>
+      <SettingRow label={t("settings.backup.dataOnly")} hint={last ? t("settings.backup.lastBackupAt", { date: fmtDateTime(last) }) : t("settings.backup.dataOnlyHint")}>
         <Button size="sm" variant="secondary" asChild>
           <a href="/api/export?format=json" onClick={() => setTimeout(() => setLast(new Date().toISOString()), 1500)}>
-            <FileJson /> JSON
+            <FileJson /> {t("settings.data.exportJson")}
           </a>
         </Button>
         <Button size="sm" variant="secondary" asChild>
           <a href="/api/export?format=csv">
-            <Download /> Expenses CSV
+            <Download /> {t("settings.data.exportCsv")}
           </a>
         </Button>
       </SettingRow>
-      <SettingRow id="s-backup-reminder" label="Backup reminder" htmlFor="s-backup-reminder-select" hint="Adds “Last backup N days ago” to Heads-up when one is due.">
+      <SettingRow id="s-backup-reminder" label={t("settings.backup.reminder")} htmlFor="s-backup-reminder-select" hint={t("settings.backup.reminderHint")}>
         <NativeSelect
           id="s-backup-reminder-select"
           className={SELECT_W}
@@ -202,14 +204,14 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
             );
           }}
         >
-          <option value="off">Off</option>
-          <option value="weekly">Every week</option>
-          <option value="monthly">Every month</option>
+          <option value="off">{t("common.off")}</option>
+          <option value="weekly">{t("settings.backup.weekly")}</option>
+          <option value="monthly">{t("settings.backup.monthly")}</option>
         </NativeSelect>
       </SettingRow>
-      <SettingRow label="Import" hint="A JSON export from Atlas. You see what would change before anything is added.">
+      <SettingRow label={t("settings.backup.import")} hint={t("settings.data.importHint")}>
         <Button size="sm" variant="secondary" onClick={() => fileRef.current?.click()}>
-          <Upload /> Choose file
+          <Upload /> {t("settings.backup.chooseFile")}
         </Button>
         <input
           ref={fileRef}
@@ -223,9 +225,9 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
           }}
         />
       </SettingRow>
-      <SettingRow label="Open an encrypted backup" hint="Turns an .atlasbackup file back into a ZIP, here in the browser.">
+      <SettingRow label={t("settings.backup.openEncrypted")} hint={t("settings.backup.openEncryptedHint")}>
         <Button size="sm" variant="secondary" onClick={() => encRef.current?.click()}>
-          <KeyRound /> Choose file
+          <KeyRound /> {t("settings.backup.chooseFile")}
         </Button>
         <input
           ref={encRef}
@@ -243,25 +245,25 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && !zipProgress && setZipOpen(false)}
-          title="Create a full backup"
-          description="Data, photos, receipts and document files in one ZIP, saved to this device."
+          title={t("settings.backup.dialogTitle")}
+          description={t("settings.backup.dialogBody")}
           footer={
             <>
               <Button variant="secondary" onClick={() => setZipOpen(false)} disabled={Boolean(zipProgress)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button onClick={() => void buildZip()} disabled={Boolean(zipProgress)}>
-                {zipProgress ? <Loader2 className="animate-spin" /> : null} {zipPass ? "Create encrypted backup" : "Create backup"}
+                {zipProgress ? <Loader2 className="animate-spin" /> : null} {zipPass ? t("settings.backup.createEncrypted") : t("settings.backup.createBackup")}
               </Button>
             </>
           }
         >
           <div className="flex flex-col gap-2 pb-2">
             <label htmlFor="zip-pass" className="text-sm font-medium">
-              Passphrase (optional)
+              {t("settings.backup.passphraseOptional")}
             </label>
-            <Input id="zip-pass" type="password" autoComplete="new-password" value={zipPass} onChange={(e) => setZipPass(e.target.value)} placeholder="Leave empty for a plain ZIP" />
-            <p className="text-xs text-muted">With a passphrase the file is encrypted (AES-256). Without the passphrase nobody can open it, Atlas included.</p>
+            <Input id="zip-pass" type="password" autoComplete="new-password" value={zipPass} onChange={(e) => setZipPass(e.target.value)} placeholder={t("settings.backup.passphrasePlaceholder")} />
+            <p className="text-xs text-muted">{t("settings.backup.passphraseHint")}</p>
             {zipProgress ? (
               <p role="status" className="text-sm text-muted">
                 {zipProgress}
@@ -275,20 +277,20 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && !importing && (setImportText(null), setPreview(null))}
-          title="Import a backup"
-          description="Nothing is overwritten. Choose what happens to things you already have."
+          title={t("settings.backup.importTitle")}
+          description={t("settings.backup.importBody")}
           footer={
             <>
               <Button variant="secondary" onClick={() => (setImportText(null), setPreview(null))} disabled={importing}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button onClick={() => void doImport()} disabled={importing || !preview}>
-                {importing ? <Loader2 className="animate-spin" /> : null} Import
+                {importing ? <Loader2 className="animate-spin" /> : null} {t("settings.backup.import")}
               </Button>
             </>
           }
         >
-          <div className="flex flex-col gap-3 pb-2" role="radiogroup" aria-label="If something already exists">
+          <div className="flex flex-col gap-3 pb-2" role="radiogroup" aria-label={t("settings.backup.ifExists")}>
             {(["skip", "merge", "copy"] as const).map((m) => (
               <label key={m} className="flex cursor-pointer gap-2 text-sm">
                 <input
@@ -312,11 +314,11 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
               ) : (
                 <>
                   <p>
-                    <span className="font-medium">Will add:</span> {preview.added || "nothing new"}
+                    <span className="font-medium">{t("settings.backup.willAdd")}</span> {preview.added || t("settings.backup.nothingNew")}
                   </p>
                   {preview.matched ? (
                     <p className="text-muted">
-                      Already here: {preview.matched}
+                      {t("settings.backup.alreadyHere", { list: preview.matched })}
                       {preview.summary.matchedTrips.length ? ` (${preview.summary.matchedTrips.slice(0, 3).join(", ")}${preview.summary.matchedTrips.length > 3 ? "…" : ""})` : ""}
                     </p>
                   ) : null}
@@ -331,22 +333,22 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && setEncFile(null)}
-          title="Open an encrypted backup"
+          title={t("settings.backup.openEncrypted")}
           description={encFile.name}
           footer={
             <>
               <Button variant="secondary" onClick={() => setEncFile(null)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button onClick={() => void openEncrypted()} disabled={!encPass}>
-                Decrypt
+                {t("settings.backup.decrypt")}
               </Button>
             </>
           }
         >
           <div className="flex flex-col gap-2 pb-2">
             <label htmlFor="enc-pass" className="text-sm font-medium">
-              Passphrase
+              {t("settings.backup.passphrase")}
             </label>
             <Input id="enc-pass" type="password" value={encPass} onChange={(e) => setEncPass(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void openEncrypted()} />
           </div>

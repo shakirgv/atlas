@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Every number on the Travel Stats page, in one pure, typed module: no database, no DOM, no clock.
  * The server prepares a `StatsInput` (app/(app)/stats/page.tsx), and the page computes the view for the
@@ -370,12 +371,12 @@ export function extremePoints(cities: { name: string; code: string; lat: number 
   const dist = (c: { lat: number; lng: number }) => haversineKm(home, c);
   const far = pts.reduce((a, b) => (dist(b) > dist(a) ? b : a));
   const out: ExtremePoint[] = [
-    { kind: "north", label: "Northernmost", city: north.name, code: north.code, lat: north.lat, lng: north.lng, value: fmtLat(north.lat) },
-    { kind: "south", label: "Southernmost", city: south.name, code: south.code, lat: south.lat, lng: south.lng, value: fmtLat(south.lat) },
-    { kind: "farthest", label: `Farthest from ${home.name}`, city: far.name, code: far.code, lat: far.lat, lng: far.lng, value: fmtDistance(dist(far), { digits: 0 }) },
+    { kind: "north", label: tr("stats.northernmost"), city: north.name, code: north.code, lat: north.lat, lng: north.lng, value: fmtLat(north.lat) },
+    { kind: "south", label: tr("stats.southernmost"), city: south.name, code: south.code, lat: south.lat, lng: south.lng, value: fmtLat(south.lat) },
+    { kind: "farthest", label: tr("stats.farthestFrom", { place: home.name }), city: far.name, code: far.code, lat: far.lat, lng: far.lng, value: fmtDistance(dist(far), { digits: 0 }) },
   ];
   const high = pts.filter((c) => c.elevation != null).sort((a, b) => b.elevation! - a.elevation!)[0];
-  if (high) out.push({ kind: "highest", label: "Highest", city: high.name, code: high.code, lat: high.lat, lng: high.lng, value: `${fmtNumber(Math.round(high.elevation!), 0)} m` });
+  if (high) out.push({ kind: "highest", label: tr("stats.highest"), city: high.name, code: high.code, lat: high.lat, lng: high.lng, value: `${fmtNumber(Math.round(high.elevation!), 0)} m` });
   return out;
 }
 

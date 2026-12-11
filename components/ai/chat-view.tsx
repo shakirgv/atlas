@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, ChevronDown, Copy, KeyRound, Loader2, RefreshCw, Sparkles, Wrench } from "lucide-react";
@@ -33,6 +34,7 @@ export function ChatView({
   className?: string;
   header?: React.ReactNode;
 }) {
+  const t = useTranslations();
   const chat = useChat({ conversationId, source, page, onConversation });
   const [status, setStatus] = useState<AiStatus | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -55,13 +57,13 @@ export function ChatView({
     <div className={cn("flex min-h-0 flex-col", className)}>
       {header}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        {chat.loading && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> Loading…</p>}
+        {chat.loading && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" /> {t("common.loading")}</p>}
         {!chat.loading && !chat.items.length && (
           <div className="flex flex-col items-start gap-3 py-6">
             <span className="grid size-10 place-items-center rounded-xl bg-accent-soft text-accent"><Sparkles className="size-5" /></span>
             <div>
-              <p className="font-display text-lg font-semibold">Atlas AI</p>
-              <p className="text-sm text-muted">Ask about your trips, itinerary, budget or packing. Changes come as cards you confirm.</p>
+              <p className="font-display text-lg font-semibold">{t("assistant.name")}</p>
+              <p className="text-sm text-muted">{t("assistant.intro")}</p>
             </div>
             <div className="flex flex-wrap gap-2">
               {[...quickActions, ...suggestions].map((s) => (
@@ -105,6 +107,7 @@ export function ChatView({
 }
 
 function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { item: AssistantItem; isLast: boolean; busy: boolean; onRegenerate: () => void; onProposal: Parameters<typeof ActionCard>[0]["onChange"] }) {
+  const tx = useTranslations();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const tools = item.tools.map((t) => TOOL_LABELS[t] ?? t);
@@ -117,7 +120,7 @@ function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { ite
           <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />
         </button>
       )}
-      {item.streaming && !item.text && !item.proposals.length && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="size-3.5 animate-spin" /> Thinking…</p>}
+      {item.streaming && !item.text && !item.proposals.length && <p className="flex items-center gap-2 text-sm text-muted"><Loader2 className="size-3.5 animate-spin" /> {tx("assistant.thinking")}</p>}
       {item.text && <AiMarkdown>{item.text}</AiMarkdown>}
       {item.proposals.map((p) => (
         <ActionCard key={p.id} proposal={p} onChange={onProposal} />
@@ -128,7 +131,7 @@ function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { ite
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label="Copy"
+            aria-label={tx("common.copy")}
             onClick={() => {
               void navigator.clipboard.writeText(item.text);
               setCopied(true);
@@ -138,7 +141,7 @@ function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { ite
             {copied ? <Check /> : <Copy />}
           </Button>
           {isLast && (
-            <Button size="icon-sm" variant="ghost" aria-label="Regenerate" onClick={onRegenerate} disabled={busy}>
+            <Button size="icon-sm" variant="ghost" aria-label={tx("assistant.regenerate")} onClick={onRegenerate} disabled={busy}>
               <RefreshCw />
             </Button>
           )}
@@ -149,9 +152,10 @@ function AssistantBubble({ item, isLast, busy, onRegenerate, onProposal }: { ite
 }
 
 function StatusBanner({ status, error, budgetState, ratio }: { status: AiStatus | null; error: { code: string; message: string } | null; budgetState?: string; ratio: number | null }) {
+  const t = useTranslations();
   const settingsLink = (
     <Link href="/settings/services#ai" className="font-medium text-accent">
-      Settings → AI
+      {t("assistant.settingsLink")}
     </Link>
   );
   if (status && !status.keyConfigured)

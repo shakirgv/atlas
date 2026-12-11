@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { countryName } from "@/lib/countries";
 import { fmtDate } from "@/lib/dates";
@@ -6,6 +7,7 @@ import { SectionTitle } from "@/components/common/page-header";
 
 /** "Public holidays" on a trip's overview: the holidays during the trip, each with its date and country. */
 export function HolidayStrip({ tripId, holidays, unsupported }: { tripId: string; holidays: EventView[]; unsupported: string[] }) {
+  const t = useTranslations();
   const shown = holidays.filter((h) => h.category === "holiday" && h.status !== "dismissed");
   if (!shown.length && !unsupported.length) return null;
   return (
@@ -13,11 +15,11 @@ export function HolidayStrip({ tripId, holidays, unsupported }: { tripId: string
       <SectionTitle
         action={
           <Link href={`/trips/${tripId}?tab=events`} className="text-sm font-medium text-accent hover:underline">
-            All events
+            {t("events.allEvents")}
           </Link>
         }
       >
-        <span id="holidays-title">Public holidays ({shown.length})</span>
+        <span id="holidays-title">{t("events.holidaysTitle", { count: shown.length })}</span>
       </SectionTitle>
       {shown.length ? (
         <>

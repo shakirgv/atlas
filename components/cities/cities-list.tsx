@@ -1,7 +1,8 @@
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import type { CityVM } from "@/lib/data";
 import { fmtRange } from "@/lib/dates";
-import { pluralize } from "@/lib/plural";
 import { daysNightsText } from "@/lib/stay";
 import { FlagChip } from "@/components/common/flag";
 
@@ -9,14 +10,15 @@ const COLUMNS = "md:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_5
 
 /** The compact view: one line per city, for scanning a long route. */
 export function CitiesList({ cities, placeCounts, dayCounts }: { cities: CityVM[]; placeCounts: Record<string, number>; dayCounts: Record<string, number> }) {
+  const t = useTranslations();
   return (
     <div className="card overflow-hidden" data-testid="cities-list">
       <div aria-hidden className={`hidden gap-x-4 border-b border-border px-4 py-2.5 text-xs uppercase tracking-wider text-muted md:grid ${COLUMNS}`}>
-        <span>City</span>
-        <span>Country</span>
-        <span>Dates</span>
-        <span>Places</span>
-        <span>Itinerary</span>
+        <span>{t("common.city")}</span>
+        <span>{t("common.country")}</span>
+        <span>{t("cities.editDialog.dates")}</span>
+        <span>{t("cities.detail.places")}</span>
+        <span>{t("common.itinerary")}</span>
       </div>
       <ul className="divide-y divide-border">
         {cities.map((c) => (
@@ -32,8 +34,8 @@ export function CitiesList({ cities, placeCounts, dayCounts }: { cities: CityVM[
                   {fmtRange(c.arrive_date, c.depart_date)}
                   {c.arrive_date && c.depart_date ? " · " + daysNightsText(c.arrive_date, c.depart_date) : ""}
                 </span>
-                <span>{pluralize(placeCounts[c.id] ?? 0, "place")}</span>
-                <span>{pluralize(dayCounts[c.id] ?? 0, "itinerary day")}</span>
+                <span>{tr("units.places", { count: placeCounts[c.id] ?? 0 })}</span>
+                <span>{tr("units.itineraryDays", { count: dayCounts[c.id] ?? 0 })}</span>
               </span>
             </Link>
           </li>

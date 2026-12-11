@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
@@ -8,7 +9,7 @@ import { slotCounts, tripDocumentSlots } from "@/lib/document-slots";
 import { latestPassport } from "@/lib/entry";
 import { homeOf, tripLegs } from "@/lib/trip-route";
 
-export const metadata: Metadata = { title: "Countries" };
+export const metadata: Metadata = { get title() { return tr("common.countries"); } };
 
 export default async function CountriesPage() {
   const { supabase, scope } = await getScope();

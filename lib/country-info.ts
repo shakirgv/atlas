@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { countryExtras } from "@/lib/country-extras";
 import { countryFacts } from "@/lib/country-facts";
 import type { CountryInfoOverride } from "@/lib/types";
@@ -85,9 +86,9 @@ export function isEmail(v: string) {
 export function contactProblem(kind: "phone" | "email" | "url", v: string): string | null {
   const t = v.trim();
   if (!t) return null;
-  if (kind === "phone") return PHONE_RE.test(t) ? null : "Use digits, +, spaces and dashes only";
-  if (kind === "email") return EMAIL_RE.test(t) ? null : "Enter an email address like name@example.com";
-  return safeUrl(t) ? null : "Enter a web address like https://example.com";
+  if (kind === "phone") return PHONE_RE.test(t) ? null : tr("countries.essentials.invalidPhone");
+  if (kind === "email") return EMAIL_RE.test(t) ? null : tr("countries.essentials.invalidEmail");
+  return safeUrl(t) ? null : tr("countries.essentials.invalidUrl");
 }
 
 /** `mailto:` link, or null when the value is not an email address. */

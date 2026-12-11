@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { TripPrint } from "@/components/trips/trip-print";
@@ -7,7 +8,7 @@ import { loadTripExport } from "@/lib/server/trip-export-data";
 import { signPhotoPaths } from "@/lib/storage";
 import { tripBudget, tripCoverPath } from "@/lib/trip-view";
 
-export const metadata: Metadata = { title: "Printable plan" };
+export const metadata: Metadata = { get title() { return tr("pageTitles.printablePlan"); } };
 
 export default async function TripPrintPage({ params, searchParams }: PageProps<"/trips/[id]/print">) {
   const [{ id }, query] = await Promise.all([params, searchParams]);

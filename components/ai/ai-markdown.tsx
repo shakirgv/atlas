@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -64,11 +65,12 @@ export function AiMarkdown({ children, className }: { children: string; classNam
 }
 
 export function SourceLinks({ sources }: { sources: { url: string; title: string }[] }) {
+  const t = useTranslations();
   const unique = [...new Map(sources.map((s) => [s.url, s])).values()].slice(0, 8);
   if (!unique.length) return null;
   return (
     <div className="mt-2 flex flex-col gap-1 border-t border-border pt-2">
-      <p className="text-xs font-medium text-muted">Sources</p>
+      <p className="text-xs font-medium text-muted">{t("assistant.sources")}</p>
       {unique.map((s) => (
         <a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-1.5 truncate text-xs text-accent">
           <ExternalLink className="size-3 shrink-0" /> <span className="truncate">{s.title}</span>

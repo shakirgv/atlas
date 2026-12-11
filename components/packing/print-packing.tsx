@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -22,9 +24,9 @@ export function printGroups(data: Pick<PackingPageData, "trip" | "bags">, items:
   if (o.group === "bag" && data.bags && o.list === "all") {
     const things = list.filter((i) => !isBeforeYouGo(i.category));
     return [
-      { heading: "Before you go", items: list.filter((i) => isBeforeYouGo(i.category)) },
+      { heading: tr("packing.templates.beforeYouGo"), items: list.filter((i) => isBeforeYouGo(i.category)) },
       ...data.bags.map((b) => ({ heading: b.name, items: things.filter((i) => i.bag_id === b.id) })),
-      { heading: "Not in a bag", items: things.filter((i) => !data.bags!.some((b) => b.id === i.bag_id)) },
+      { heading: tr("packing.list.notInBag"), items: things.filter((i) => !data.bags!.some((b) => b.id === i.bag_id)) },
     ].filter((g) => g.items.length);
   }
   return orderCategories(data.trip.prefs, list.map((i) => i.category))
@@ -34,6 +36,7 @@ export function printGroups(data: Pick<PackingPageData, "trip" | "bags">, items:
 
 /** A clean A4 checklist: empty boxes, two columns, a category never split across a page where it fits. */
 export function PrintPacking({ data, initial }: { data: PackingPageData; initial: PrintOptions }) {
+  const t = useTranslations();
   const [o, setO] = useState(initial);
   const groups = printGroups(data, data.items, o);
   const dates = data.trip.start || data.trip.end ? fmtRange(data.trip.start, data.trip.end) : null;
@@ -42,24 +45,24 @@ export function PrintPacking({ data, initial }: { data: PackingPageData; initial
       <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2">
         <Button variant="ghost" asChild>
           <Link href={`/packing?trip=${data.trip.id}`}>
-            <ArrowLeft /> Back to packing
+            <ArrowLeft /> {t("packing.print.back")}
           </Link>
         </Button>
         <Button onClick={() => window.print()} disabled={!groups.length}>
-          <Printer /> Print / Save as PDF
+          <Printer /> {t("packing.print.printButton")}
         </Button>
       </div>
 
-      <section aria-label="What to print" className="no-print card mb-6 flex flex-col gap-4 p-4 sm:p-5">
+      <section aria-label={t("packing.print.what")} className="no-print card mb-6 flex flex-col gap-4 p-4 sm:p-5">
         <div className="flex flex-wrap gap-4">
           <div className="flex flex-col gap-1.5">
-            <span className="eyebrow">Print</span>
-            <Segmented value={o.list} onChange={(list) => setO({ ...o, list })} options={[{ value: "all", label: "Whole list" }, { value: "shopping", label: "Shopping list" }]} />
+            <span className="eyebrow">{t("packing.toolbar.print")}</span>
+            <Segmented value={o.list} onChange={(list) => setO({ ...o, list })} options={[{ value: "all", label: t("packing.print.whole") }, { value: "shopping", label: t("packing.views.shopping") }]} />
           </div>
           {data.bags && o.list === "all" && (
             <div className="flex flex-col gap-1.5">
-              <span className="eyebrow">Group by</span>
-              <Segmented value={o.group} onChange={(group) => setO({ ...o, group })} options={[{ value: "category", label: "Category" }, { value: "bag", label: "Bag" }]} />
+              <span className="eyebrow">{t("packing.toolbar.groupBy")}</span>
+              <Segmented value={o.group} onChange={(group) => setO({ ...o, group })} options={[{ value: "category", label: t("packing.category") }, { value: "bag", label: t("packing.details.bag") }]} />
             </div>
           )}
         </div>
@@ -76,7 +79,7 @@ export function PrintPacking({ data, initial }: { data: PackingPageData; initial
       <article className="bg-white text-[#15181E] print:p-0 sm:rounded-xl sm:p-8 sm:shadow-card">
         <header className="mb-5 flex items-end justify-between gap-4 border-b-2 border-[#15181E] pb-3">
           <div>
-            <p className="text-xs font-medium tracking-wide text-[#5b6170] uppercase">{o.list === "shopping" ? "Shopping list" : "Packing list"}</p>
+            <p className="text-xs font-medium tracking-wide text-[#5b6170] uppercase">{o.list === "shopping" ? t("packing.views.shopping") : t("settings.shareLinks.types.packing")}</p>
             <h1 className="text-2xl font-semibold">{data.trip.title}</h1>
           </div>
           <p className="num text-sm text-[#5b6170]">{dates}</p>

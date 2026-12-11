@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Encrypted backups: AES-GCM 256 with a key from the passphrase (PBKDF2-SHA-256, 310 000 rounds), all in
  * the browser with WebCrypto. File layout: "ATLASBK1" (8 bytes), salt (16), IV (12), ciphertext.
@@ -27,12 +28,12 @@ export const isEncryptedBackup = (data: Uint8Array) => data.length > MAGIC.lengt
 
 /** Throws "Wrong passphrase…" when the passphrase doesn't open it. */
 export async function decryptBackup(data: Uint8Array<ArrayBuffer>, passphrase: string): Promise<Uint8Array<ArrayBuffer>> {
-  if (!isEncryptedBackup(data)) throw new Error("This isn't an encrypted Atlas backup.");
+  if (!isEncryptedBackup(data)) throw new Error(tr("settings.backup.notEncrypted"));
   const salt = data.slice(MAGIC.length, MAGIC.length + 16);
   const iv = data.slice(MAGIC.length + 16, MAGIC.length + 28);
   try {
     return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, await keyFrom(passphrase, salt), data.slice(MAGIC.length + 28)));
   } catch {
-    throw new Error("Wrong passphrase, or the file is damaged.");
+    throw new Error(tr("settings.backup.wrongPassphrase"));
   }
 }

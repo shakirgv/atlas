@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -48,6 +49,7 @@ export function CityEditDialog({
   isFirstStop: boolean;
   context: CityEditContext;
 }) {
+  const tx = useTranslations();
   const [pending, start] = useTransition();
   const [booking, setBooking] = useState<"open" | null>(null);
   const form = useForm<In, unknown, Out>({
@@ -91,10 +93,10 @@ export function CityEditDialog({
       const perDay = res.data?.perDay;
       if (perDay) {
         const delta = perDay.deltaBase;
-        toast.success("Saved", {
+        toast.success(tx("cities.editDialog.saved"), {
           description: `${perDay.count === 1 ? "1 per-day estimate" : `${perDay.count} per-day estimates`} updated for the new dates (${delta >= 0 ? "+" : "−"}${formatMoney(Math.abs(delta), ws.baseCurrency)}).`,
         });
-      } else toast.success("Saved");
+      } else toast.success(tx("cities.editDialog.saved"));
       onOpenChange(false);
     });
   });
@@ -102,7 +104,7 @@ export function CityEditDialog({
     start(async () => {
       const res = await createCityLegBooking(city.id, v);
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Booking created and linked");
+      toast.success(tx("cities.editDialog.bookingCreated"));
       onOpenChange(false);
     }),
   );
@@ -111,28 +113,30 @@ export function CityEditDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Edit ${city.name}`}
-      description="The status follows the dates: Planned before the stay, Ongoing during it, Visited after it. Without dates you choose Wishlist or Planned."
+      title={tx("cities.editDialog.title", { city: city.name })}
+      description={tx("cities.editDialog.statusHint")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <SubmitButton form="city-form" pending={pending} disabled={pending || Boolean(issues.outside)}>
-            Save
+            {tx("common.save")}
           </SubmitButton>
         </>
       }
     >
       <FormProvider {...form}>
         <form id="city-form" onSubmit={onSubmit} className="flex flex-col gap-4 pb-2">
-          <Field label="Name" htmlFor="city-name" error={formState.errors.name?.message}>
+          <Field label={tx("cities.editDialog.name")} htmlFor="city-name" error={formState.errors.name?.message}>
             <Input id="city-name" {...register("name")} />
           </Field>
-          <Field label="Dates" htmlFor="city-dates" error={outside ?? formState.errors.depart_date?.message ?? formState.errors.arrive_date?.message} hint={length || undefined}>
+          <Field label={tx("cities.editDialog.dates")} htmlFor="city-dates" error={outside ?? formState.errors.depart_date?.message ?? formState.errors.arrive_date?.message} hint={length || undefined}>
             <DateRangePicker
               id="city-dates"
               value={{ start: arrive, end: depart }}
+              min={context.parent.arrive ?? undefined}
+              max={context.parent.depart ?? undefined}
               onChange={(r) => {
                 setValue("arrive_date", r.start, { shouldDirty: true });
                 setValue("depart_date", r.end, { shouldDirty: true });
@@ -141,7 +145,7 @@ export function CityEditDialog({
           </Field>
           {context.parent.arrive && context.parent.depart && (
             <p className="-mt-2 flex items-center gap-1.5 text-xs text-muted">
-              <CalendarRange className="size-3.5 shrink-0" /> Allowed: {fmtRange(context.parent.arrive, context.parent.depart)} (the country stop).
+              <CalendarRange className="size-3.5 shrink-0" /> {tx("cities.editDialog.allowedRange", { range: fmtRange(context.parent.arrive, context.parent.depart) })}
             </p>
           )}
           {(issues.overlaps.length > 0 || issues.travelDays.length > 0) && (
@@ -161,23 +165,23 @@ export function CityEditDialog({
             </ul>
           )}
           {dated ? (
-            <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">The status is set from these dates.</p>
+            <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">{tx("cities.editDialog.statusAuto")}</p>
           ) : (
-            <Field label="Status" hint={city.status === "visited" ? "Marked as visited without dates. Choose a status to undo it." : undefined}>
+            <Field label={tx("cities.editDialog.status")} hint={city.status === "visited" ? tx("cities.editDialog.statusVisitedNoDates") : undefined}>
               <Controller control={control} name="status" render={({ field }) => <ChoiceChips name="Status" value={field.value} onChange={field.onChange} options={CHOOSABLE_GEO_STATUS_OPTIONS} />} />
             </Field>
           )}
           <LegSection baseCurrency={context.baseCurrency} isFirst={isFirstStop} previousStop={previousStop} linked={linked} pending={pending} onCreateBooking={() => onCreateBooking()} onOpenBooking={() => setBooking("open")} />
-          <MoreDetails label="Coordinates & time zone">
+          <MoreDetails label={tx("cities.editDialog.coordinates")}>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Latitude" htmlFor="city-lat" error={formState.errors.lat?.message}>
+              <Field label={tx("cities.editDialog.latitude")} htmlFor="city-lat" error={formState.errors.lat?.message}>
                 <Input id="city-lat" inputMode="decimal" {...register("lat")} />
               </Field>
-              <Field label="Longitude" htmlFor="city-lng" error={formState.errors.lng?.message}>
+              <Field label={tx("cities.editDialog.longitude")} htmlFor="city-lng" error={formState.errors.lng?.message}>
                 <Input id="city-lng" inputMode="decimal" {...register("lng")} />
               </Field>
             </div>
-            <Field label="Time zone (IANA)" htmlFor="city-tz" error={formState.errors.timezone?.message} hint="Filled automatically from the coordinates. Clear it to look it up again.">
+            <Field label={tx("cities.editDialog.timeZone")} htmlFor="city-tz" error={formState.errors.timezone?.message} hint={tx("cities.editDialog.timeZoneHint")}>
               <Input id="city-tz" placeholder="Asia/Tokyo" {...register("timezone")} />
             </Field>
           </MoreDetails>

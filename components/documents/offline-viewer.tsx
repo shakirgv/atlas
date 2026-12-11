@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { ArrowLeft, Download, FileText, Loader2, Lock, LockOpen, WifiOff } from "lucide-react";
 import { DOCUMENT_TYPE_META } from "@/lib/icons";
@@ -15,6 +16,7 @@ type Opened = { id: string; title: string; mime: string | null; name: string | n
  * the network off (the page is kept by the service worker); the key lives in memory only while it's open.
  */
 export function OfflineViewer() {
+  const t = useTranslations();
   const [copies, setCopies] = useState<OfflineCopy[] | null>(null);
   const [key, setKey] = useState<CryptoKey | null>(null);
   const [titles, setTitles] = useState<Record<string, string>>({});
@@ -46,7 +48,7 @@ export function OfflineViewer() {
         setKey(k);
         setPass("");
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not unlock.");
+        setError(e instanceof Error ? e.message : t("documents.offline.viewer.unlockFailed"));
       }
     });
 
@@ -57,7 +59,7 @@ export function OfflineViewer() {
         const c = await openOfflineCopy(key, id);
         setOpened({ id, title: c.title, mime: c.mime, name: c.name, url: URL.createObjectURL(new Blob([c.bytes], { type: c.mime ?? "application/octet-stream" })) });
       } catch {
-        setError("This copy can't be opened.");
+        setError(t("documents.offline.viewer.cantOpen"));
       }
     });
 
@@ -72,20 +74,20 @@ export function OfflineViewer() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted">
-            <WifiOff className="size-3.5" /> Works offline
+            <WifiOff className="size-3.5" /> {t("documents.offline.viewer.worksOffline")}
           </p>
-          <h1 className="font-display text-3xl font-semibold">Offline documents</h1>
-          <p className="text-sm text-muted">Encrypted copies kept on this device only.</p>
+          <h1 className="font-display text-3xl font-semibold">{t("documents.offline.viewer.pageTitle")}</h1>
+          <p className="text-sm text-muted">{t("documents.offline.viewer.subtitle")}</p>
         </div>
         <div className="flex gap-2">
           {key && (
             <Button variant="secondary" size="sm" onClick={lock}>
-              <Lock /> Lock
+              <Lock /> {t("documents.offline.viewer.lock")}
             </Button>
           )}
           <Button variant="ghost" size="sm" asChild>
             <a href="/documents">
-              <ArrowLeft /> Documents
+              <ArrowLeft /> {t("documents.emergency.documents")}
             </a>
           </Button>
         </div>
@@ -94,7 +96,7 @@ export function OfflineViewer() {
       {copies === null ? (
         <Loader2 className="mx-auto size-6 animate-spin text-muted" />
       ) : !copies.length ? (
-        <p className="card p-6 text-center text-sm text-muted">No offline copies on this device. Open a document and choose Save offline.</p>
+        <p className="card p-6 text-center text-sm text-muted">{t("documents.offline.viewer.empty")}</p>
       ) : !key ? (
         <form
           className="card flex flex-col gap-4 p-5"
@@ -103,11 +105,11 @@ export function OfflineViewer() {
             unlock();
           }}
         >
-          <Field label="Offline passphrase" htmlFor="offline-unlock" error={error ?? undefined}>
+          <Field label={t("documents.offline.passphrase")} htmlFor="offline-unlock" error={error ?? undefined}>
             <Input id="offline-unlock" type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} autoFocus />
           </Field>
           <Button type="submit" disabled={pending || !pass} className="self-start">
-            {pending ? <Loader2 className="animate-spin" /> : <LockOpen />} Unlock {copies.length === 1 ? "1 copy" : `${copies.length} copies`}
+            {pending ? <Loader2 className="animate-spin" /> : <LockOpen />} {t("sos.private.unlock")} {copies.length === 1 ? "1 copy" : `${copies.length} copies`}
           </Button>
         </form>
       ) : (
@@ -138,7 +140,7 @@ export function OfflineViewer() {
             <h2 className="truncate text-lg font-semibold">{opened.title}</h2>
             <Button variant="secondary" size="sm" asChild>
               <a href={opened.url} download={opened.name ?? opened.title}>
-                <Download /> Save
+                <Download /> {t("documents.offline.viewer.saveFile")}
               </a>
             </Button>
           </div>
@@ -147,7 +149,7 @@ export function OfflineViewer() {
           ) : opened.mime === "application/pdf" ? (
             <iframe src={opened.url} title={opened.title} className="h-[75vh] w-full rounded-xl border border-border bg-white" />
           ) : (
-            <p className="text-sm text-muted">{"This file can't be shown here. Use Save to open it."}</p>
+            <p className="text-sm text-muted">{t("documents.offline.viewer.cantShow")}</p>
           )}
         </section>
       )}

@@ -1,9 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Check, CloudOff, EyeOff, ShoppingCart, X } from "lucide-react";
 import { packingStats } from "@/lib/packing";
 import type { PackingItem } from "@/lib/types";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { FilterChip, Progress } from "@/components/ui/misc";
 import { ItemRow } from "./item-row";
@@ -14,6 +17,7 @@ const SWIPE = 72;
 
 /** Swipe right: packed. Swipe left: to buy. Vertical scrolling is left alone. */
 function SwipeRow({ item, children }: { item: PackingItem; children: React.ReactNode }) {
+  const tx = useTranslations();
   const { data, setState } = usePacking();
   const [dx, setDx] = useState(0);
   const [touching, setTouching] = useState(false);
@@ -23,11 +27,11 @@ function SwipeRow({ item, children }: { item: PackingItem; children: React.React
       <div className={cn("absolute inset-0 flex items-center px-4 text-sm font-medium", dx > 0 ? "justify-start bg-visited-soft" : "justify-end bg-planned-soft")} aria-hidden>
         {dx > 0 ? (
           <>
-            <Check className="mr-1.5 size-4" /> Packed
+            <Check className="mr-1.5 size-4" /> {tx("packing.states.packed")}
           </>
         ) : dx < 0 ? (
           <>
-            To buy <ShoppingCart className="ml-1.5 size-4" />
+            {tx("packing.states.toBuy")} <ShoppingCart className="ml-1.5 size-4" />
           </>
         ) : null}
       </div>
@@ -96,6 +100,7 @@ function useWakeLock() {
 
 /** A focused, full-screen list for packing with a phone in one hand. */
 export function PackingMode({ onClose, onDetails, onMove }: { onClose: () => void; onDetails: (i: PackingItem) => void; onMove: (i: PackingItem) => void }) {
+  const t = useTranslations();
   const { data, items, online, queued } = usePacking();
   const [hidePacked, setHidePacked] = useState(true);
   const { groups } = useGroups({ groupBy: "category", hidePacked, search: "" });
@@ -113,7 +118,7 @@ export function PackingMode({ onClose, onDetails, onMove }: { onClose: () => voi
   }, [onClose]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Packing mode" className="fixed inset-0 z-50 overflow-y-auto bg-bg">
+    <div role="dialog" aria-modal="true" aria-label={t("packing.toolbar.packingMode")} className="fixed inset-0 z-50 overflow-y-auto bg-bg">
       <div className="sticky top-0 z-10 border-b border-border bg-bg/95 px-4 pt-[max(env(safe-area-inset-top),12px)] pb-3 backdrop-blur">
         <div className="mx-auto flex max-w-xl items-center gap-2">
           <div className="min-w-0 flex-1">
@@ -125,7 +130,7 @@ export function PackingMode({ onClose, onDetails, onMove }: { onClose: () => voi
               </span>
             </p>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close packing mode">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label={t("packing.mode.close")}>
             <X />
           </Button>
         </div>
@@ -133,13 +138,13 @@ export function PackingMode({ onClose, onDetails, onMove }: { onClose: () => voi
           <Progress value={stats.share * 100} color="var(--visited)" />
           <div className="mt-2 flex items-center gap-2">
             <FilterChip active={hidePacked} onClick={() => setHidePacked(!hidePacked)}>
-              <EyeOff /> Hide packed
+              <EyeOff /> {t("packing.toolbar.hidePacked")}
             </FilterChip>
-            <span className="text-xs text-muted">Swipe right: packed. Left: to buy.</span>
+            <span className="text-xs text-muted">{t("packing.mode.swipeHint")}</span>
           </div>
           {(!online || queued > 0) && (
             <p role="status" className="mt-2 flex items-center gap-1.5 rounded-lg bg-planned-soft px-2 py-1 text-xs">
-              <CloudOff className="size-3.5" aria-hidden /> {online ? `Syncing ${pluralize(queued, "change")}…` : "Offline: changes will sync"}
+              <CloudOff className="size-3.5" aria-hidden /> {online ? `Syncing ${tr("units.changes", { count: queued })}…` : t("packing.offlineBanner")}
             </p>
           )}
         </div>

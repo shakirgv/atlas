@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { fmtNumber } from "@/lib/format";
 import { z } from "zod";
 import { fmtDate, fmtRange } from "@/lib/dates";
@@ -124,7 +125,7 @@ export function buildMemoryView(row: { memory: MemoryRow; city: NamedGeo | null;
   const at = anchor ? point(anchor.lat, anchor.lng, exact) : null;
   return {
     kind: "memory",
-    title: memory.title || (city ? `A memory from ${city.name}` : "A memory"),
+    title: memory.title || (city ? tr("share.memoryFrom", { city: city.name }) : tr("share.aMemory")),
     dateLine: config.show_dates ? fmtDate(memory.date, "dd MMMM yyyy") : null,
     placeLine,
     intro: null,
@@ -168,14 +169,14 @@ export function buildTripView(row: { trip: TripRow; countries: TripCountryRow[];
       ? days
           .filter((d) => d.trip_country_id === c.id)
           .map((d) => ({
-            title: d.title ?? `Day ${d.day_number}`,
+            title: d.title ?? tr("trips.countdown.day", { day: d.day_number }),
             date: dated && d.date ? fmtDate(d.date, "EEE, dd MMM") : null,
             stops: items.filter((i) => i.day_id === d.id).map((i) => ({ time: i.start_time ? i.start_time.slice(0, 5) : null, title: i.title })),
           }))
       : [],
   }));
   const loose = memories.filter((m) => !m.trip_country_id || !known.has(m.trip_country_id));
-  if (loose.length) sections.push({ heading: "Along the way", flag: null, subheading: null, days: [], items: loose.map(itemFor) });
+  if (loose.length) sections.push({ heading: tr("itinerary.print.alongTheWay"), flag: null, subheading: null, days: [], items: loose.map(itemFor) });
   return {
     kind: "trip",
     title: trip.title,
@@ -224,7 +225,7 @@ export function buildRecapView(story: RecapStory, photos: PhotoRow[], config: Sh
   const trips = find("tripsPlanned");
   return {
     kind: "recap",
-    title: planned ? `${story.year}: the year I planned` : `My ${story.year} in travel`,
+    title: planned ? tr("share.yearPlanned", { year: story.year }) : tr("share.myPeriod", { year: story.year }),
     dateLine: null,
     placeLine: codes.map(countryName).slice(0, 8).join(" · ") || null,
     intro: planned && trips ? trips.trips.map((t) => t.title).join(" · ") : null,
@@ -240,7 +241,7 @@ export function buildRecapView(story: RecapStory, photos: PhotoRow[], config: Sh
       ...(facts.money ? [{ label: "spent", value: formatMoney(facts.money.total, facts.money.currency) }, { label: "per day", value: formatMoney(facts.money.perDay, facts.money.currency) }] : []),
     ],
     sections: memory
-      ? [{ heading: "A favourite memory", flag: null, subheading: null, days: [], items: [{ title: memory.title, date: config.show_dates ? fmtDate(memory.date, "dd MMM yyyy") : null, place: memory.city, body: memory.excerpt, photos: [] }] }]
+      ? [{ heading: tr("share.favouriteMemory"), flag: null, subheading: null, days: [], items: [{ title: memory.title, date: config.show_dates ? fmtDate(memory.date, "dd MMM yyyy") : null, place: memory.city, body: memory.excerpt, photos: [] }] }]
       : [],
     photos: gallery.map(publicPhoto),
   };

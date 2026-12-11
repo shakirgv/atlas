@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The flight log (Bookings → Flights): one row per flight in `flights` (032_flights.sql). A flight booking has
  * exactly one row, matched by booking id; the booking owns the route, times, airline, number and seat, and the
@@ -488,7 +489,7 @@ export const CSV_FIELD_LABEL: Record<CsvField, string> = {
   seat: "Seat",
   seat_position: "Seat position",
   cabin: "Cabin",
-  reason: "Reason",
+  get reason() { return tr("bookings.flights.detail.reason"); },
   notes: "Notes",
 };
 
@@ -563,12 +564,12 @@ export function flightsFromCsv(records: string[][], mapping: CsvMapping, lk: Fli
     const get = (f: CsvField) => (mapping[f] != null ? (rec[mapping[f]!] ?? "").trim() : "");
     if (rec.every((c) => !c.trim())) return;
     const date = parseCsvDate(get("date"));
-    if (!date) return void errors.push({ line, message: "No date that can be read (use 2027-02-14 or 14.02.2027)" });
+    if (!date) return void errors.push({ line, message: tr("bookings.flights.import.badDate") });
     const fromCode = get("from").toUpperCase().match(/\b[A-Z]{3}\b/)?.[0] ?? null;
     const toCode = get("to").toUpperCase().match(/\b[A-Z]{3}\b/)?.[0] ?? null;
     const from = fromCode ? lk.airport(fromCode) : null;
     const to = toCode ? lk.airport(toCode) : null;
-    if (!from || !to) return void errors.push({ line, message: `Unknown airport code: ${!from ? get("from") || "(empty)" : get("to") || "(empty)"}` });
+    if (!from || !to) return void errors.push({ line, message: tr("bookings.flights.import.unknownAirport", { code: !from ? get("from") || "(empty)" : get("to") || "(empty)" }) });
     const num = parseFlightNumber(get("flight_number"));
     const airline = (num ? lk.airline(num.code) : null) ?? lk.airlineByName?.(get("airline")) ?? null;
     const dep = parseCsvTime(get("departure"), date);

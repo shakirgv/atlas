@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState, useTransition } from "react";
 import { Drawer } from "vaul";
 import { toast } from "sonner";
@@ -25,6 +26,7 @@ const LAST_CURRENCY_KEY = "atlas:last-currency";
  * today, where the trip is today, by card unless cash is picked. "Save & add another" keeps it open.
  */
 export function QuickSpend({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const tripId = useDefaultTripId();
   const base = ws.baseCurrency;
@@ -59,9 +61,9 @@ export function QuickSpend({ open, onOpenChange }: { open: boolean; onOpenChange
   };
 
   const save = (category: ExpenseCategory) => {
-    if (!amount) return void toast.error("Type the amount first");
-    if (!tripId) return void toast.error("Create a trip first");
-    if (!rate) return void toast.error(`No ${cur} rate right now. Use the full form to enter one.`);
+    if (!amount) return void toast.error(t("budget.quickSpend.typeFirst"));
+    if (!tripId) return void toast.error(t("budget.quickSpend.createTrip"));
+    if (!rate) return void toast.error(t("budget.quickSpend.noRate", { currency: cur }));
     start(async () => {
       const res = await createExpense({
         trip_id: tripId,
@@ -91,14 +93,14 @@ export function QuickSpend({ open, onOpenChange }: { open: boolean; onOpenChange
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-overlay" />
         <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[94dvh] flex-col rounded-t-[22px] bg-surface pb-[calc(12px+env(safe-area-inset-bottom))] outline-none">
-          <Drawer.Title className="sr-only">Quick expense</Drawer.Title>
-          <Drawer.Description className="sr-only">Type an amount, then tap a category to save it.</Drawer.Description>
+          <Drawer.Title className="sr-only">{t("budget.quickSpend.title")}</Drawer.Title>
+          <Drawer.Description className="sr-only">{t("budget.quickSpend.description")}</Drawer.Description>
           <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-ink/15" />
           <div className="flex flex-col gap-3 px-4 pt-3">
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-xs text-muted">
-                  {place.day ? `Day ${place.day}` : "Today"}
+                  {place.day ? t("budget.quickSpend.day", { day: place.day }) : t("budget.timeline.today")}
                   {city ? ` · ${city.name}` : country ? ` · ${country.flag} ${country.name}` : ""}
                 </p>
                 <p className={cn("num font-display text-4xl font-semibold", !value && "text-muted")} aria-live="polite">
@@ -107,14 +109,14 @@ export function QuickSpend({ open, onOpenChange }: { open: boolean; onOpenChange
                 {cur !== base && amount > 0 && rate ? <p className="num text-xs text-muted">≈ {formatMoney(round2(amount * rate), base)}</p> : null}
               </div>
               <div className="flex flex-col items-end gap-2">
-                <div role="radiogroup" aria-label="Currency" className="flex gap-1">
+                <div role="radiogroup" aria-label={t("common.currency")} className="flex gap-1">
                   {choices.map((c) => (
                     <button key={c} type="button" role="radio" aria-checked={cur === c} onClick={() => setCurrency(c)} className={cn("h-8 rounded-full px-3 text-sm font-medium ring-1 ring-border", cur === c ? "bg-ink text-bg ring-ink" : "text-muted")}>
                       {c}
                     </button>
                   ))}
                 </div>
-                <div role="radiogroup" aria-label="Paid with" className="flex gap-1">
+                <div role="radiogroup" aria-label={t("budget.markPaid.paidWith")} className="flex gap-1">
                   {(["card", "cash"] as const).map((m) => (
                     <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} className={cn("h-8 rounded-full px-3 text-sm font-medium capitalize ring-1 ring-border", method === m ? "bg-accent-soft text-ink ring-accent" : "text-muted")}>
                       {m}
@@ -125,12 +127,12 @@ export function QuickSpend({ open, onOpenChange }: { open: boolean; onOpenChange
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {KEYS.map((k) => (
-                <button key={k} type="button" onClick={() => press(k)} className="num grid h-12 place-items-center rounded-xl bg-surface-2 text-xl font-medium active:bg-ink/10" aria-label={k === "back" ? "Delete" : k}>
+                <button key={k} type="button" onClick={() => press(k)} className="num grid h-12 place-items-center rounded-xl bg-surface-2 text-xl font-medium active:bg-ink/10" aria-label={k === "back" ? t("budget.quickSpend.delete") : k}>
                   {k === "back" ? <Delete className="size-5" /> : k}
                 </button>
               ))}
             </div>
-            <p className="text-xs text-muted">Tap a category to save</p>
+            <p className="text-xs text-muted">{t("budget.quickSpend.tapCategory")}</p>
             <div className="grid grid-cols-5 gap-1.5">
               {EXPENSE_CATEGORIES.map((c) => {
                 const Icon = EXPENSE_CATEGORY_ICON[c];

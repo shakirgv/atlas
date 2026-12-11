@@ -1,5 +1,5 @@
+import { tr } from "@/lib/i18n";
 import { offsetMinutesAt } from "@/lib/timezones";
-import { pluralize } from "@/lib/plural";
 
 /** Shifts below this many hours are not shown at all. */
 export const JETLAG_MIN_HOURS = 3;
@@ -62,13 +62,13 @@ export function jetLag(fromTz: string | null | undefined, fromDate: Date | strin
 export function jetLagLabel(j: JetLag) {
   const abs = Math.abs(j.shift);
   const h = Number.isInteger(abs) ? `${abs}h` : `${Math.floor(abs)}h ${Math.round((abs % 1) * 60)}m`;
-  return `${j.shift > 0 ? "+" : "−"}${h} ${j.direction} · ~${pluralize(j.days, "day")} to adjust`;
+  return `${j.shift > 0 ? "+" : "−"}${h} ${j.direction} · ~${tr("units.days", { count: j.days })} to adjust`;
 }
 
 export function jetLagTip(j: JetLag) {
   return j.direction === "east"
-    ? "Going east: seek morning light and go to bed a little earlier for a few days before you leave."
-    : "Going west: seek evening light and stay up a little later for a few days before you leave.";
+    ? tr("jetlag.east")
+    : tr("jetlag.west");
 }
 
 export const JETLAG_DISCLAIMER = "General guidance, not medical advice.";

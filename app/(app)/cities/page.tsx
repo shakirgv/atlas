@@ -1,10 +1,11 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
 import { cityCardInfo } from "@/lib/city-list";
 import { CitiesView } from "@/components/cities/cities-view";
 
-export const metadata: Metadata = { title: "Cities" };
+export const metadata: Metadata = { get title() { return tr("common.cities"); } };
 
 export default async function CitiesPage() {
   const { supabase, scope } = await getScope();

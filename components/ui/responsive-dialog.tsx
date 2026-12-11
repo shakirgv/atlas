@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Drawer } from "vaul";
 import { useIsDesktop } from "@/hooks/use-media-query";
@@ -20,6 +21,7 @@ type Props = {
 
 /** Centered dialog on desktop, bottom sheet on mobile. */
 export function ResponsiveDialog({ open, onOpenChange, title, description, footer, children, className, bodyClassName, dismissible }: Props) {
+  const t = useTranslations();
   const isDesktop = useIsDesktop();
   if (isDesktop) {
     return (
@@ -27,7 +29,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
         <DialogContent className={className} aria-describedby={description ? undefined : undefined}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            {description ? <DialogDescription>{description}</DialogDescription> : <DialogDescription className="sr-only">{typeof title === "string" ? title : "Dialog"}</DialogDescription>}
+            {description ? <DialogDescription>{description}</DialogDescription> : <DialogDescription className="sr-only">{typeof title === "string" ? title : t("common.dialog")}</DialogDescription>}
           </DialogHeader>
           <DialogBody className={bodyClassName}>{children}</DialogBody>
           {footer ? <DialogFooter>{footer}</DialogFooter> : null}
@@ -50,7 +52,7 @@ export function ResponsiveDialog({ open, onOpenChange, title, description, foote
             {description ? (
               <Drawer.Description className="text-sm text-muted">{description}</Drawer.Description>
             ) : (
-              <Drawer.Description className="sr-only">{typeof title === "string" ? title : "Sheet"}</Drawer.Description>
+              <Drawer.Description className="sr-only">{typeof title === "string" ? title : t("common.sheet")}</Drawer.Description>
             )}
           </div>
           <div className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-3", bodyClassName)}>{children}</div>

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, useSortable } from "@dnd-kit/sortable";
@@ -11,6 +12,7 @@ import { CityCard } from "@/components/cards/cards";
 import { cn } from "@/lib/utils";
 
 function Item({ c, index, showNumber, placeCount, dayCount }: { c: CityVM; index: number; showNumber: boolean; placeCount: number; dayCount: number }) {
+  const t = useTranslations();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: c.id });
   return (
     <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition }} className={cn("relative", isDragging && "z-10 opacity-90")}>
@@ -19,7 +21,7 @@ function Item({ c, index, showNumber, placeCount, dayCount }: { c: CityVM; index
         <button
           type="button"
           className="absolute right-3 top-3 grid size-8 cursor-grab touch-none place-items-center rounded-full bg-black/40 text-white opacity-80 backdrop-blur-md hover:opacity-100 active:cursor-grabbing"
-          aria-label={`Reorder ${c.name}`}
+          aria-label={t("trips.route.reorderNamed", { name: c.name })}
           {...attributes}
           {...listeners}
         >

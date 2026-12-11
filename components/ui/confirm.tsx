@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { AlertDialog as P } from "radix-ui";
 import { AlertTriangle } from "lucide-react";
@@ -15,6 +16,7 @@ type ConfirmOptions = {
 const ConfirmContext = React.createContext<((o: ConfirmOptions) => Promise<boolean>) | null>(null);
 
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
+  const t = useTranslations();
   const [state, setState] = React.useState<(ConfirmOptions & { resolve: (v: boolean) => void }) | null>(null);
   const confirm = React.useCallback(
     (o: ConfirmOptions) => new Promise<boolean>((resolve) => setState({ ...o, resolve })),
@@ -39,16 +41,16 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
               )}
               <div className="flex flex-col gap-1.5">
                 <P.Title className="font-display text-xl font-semibold">{state?.title}</P.Title>
-                <P.Description className="text-sm text-muted">{state?.description ?? "This cannot be undone."}</P.Description>
+                <P.Description className="text-sm text-muted">{state?.description ?? t("common.cannotUndo")}</P.Description>
               </div>
             </div>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <P.Cancel asChild>
-                <Button variant="secondary">Cancel</Button>
+                <Button variant="secondary">{t("common.cancel")}</Button>
               </P.Cancel>
               <P.Action asChild>
                 <Button variant={state?.destructive === false ? "primary" : "danger"} onClick={() => close(true)}>
-                  {state?.confirmLabel ?? "Delete"}
+                  {state?.confirmLabel ?? t("common.delete")}
                 </Button>
               </P.Action>
             </div>

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getScope } from "@/lib/scope";
@@ -6,7 +7,7 @@ import { combinedNotes } from "@/lib/country-notes";
 import { PrintCountryCard } from "@/components/countries/print-country-card";
 import { phrasesForCountry } from "@/actions/language";
 
-export const metadata: Metadata = { title: "Country card" };
+export const metadata: Metadata = { get title() { return tr("pageTitles.countryCard"); } };
 
 export default async function CountryCardPage({ params }: PageProps<"/countries/[id]/card">) {
   const { id } = await params;

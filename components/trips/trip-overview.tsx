@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Building2, CalendarDays, Flag, MapPin } from "lucide-react";
 import { StatTile } from "@/components/common/stat-tile";
@@ -43,6 +44,7 @@ export function TripOverview({
   /** Flight legs, the sleep profile and the dates that have itinerary days, for the jet lag plan. */
   jetlag?: { legs: FlightLeg[]; missing: string[]; sleep: SleepProfile; dayDates: string[] };
 }) {
+  const t = useTranslations();
   const [editing, setEditing] = useState(false);
   const { stats } = data;
   const widgets = [
@@ -57,10 +59,10 @@ export function TripOverview({
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile icon={Flag} label="Countries" value={route.stops.length} />
-        <StatTile icon={Building2} label="Cities" value={stats.cities} tone="var(--visited)" />
-        <StatTile icon={CalendarDays} label="Days planned" value={stats.days} tone="var(--planned)" />
-        <StatTile icon={MapPin} label="Places" value={stats.places} suffix={stats.places ? `${stats.placesVisited} visited` : undefined} tone="var(--wishlist)" />
+        <StatTile icon={Flag} label={t("common.countries")} value={route.stops.length} />
+        <StatTile icon={Building2} label={t("common.cities")} value={stats.cities} tone="var(--visited)" />
+        <StatTile icon={CalendarDays} label={t("trips.stats.daysPlanned")} value={stats.days} tone="var(--planned)" />
+        <StatTile icon={MapPin} label={t("common.places")} value={stats.places} suffix={stats.places ? t("trips.stats.visitedCount", { count: stats.placesVisited }) : undefined} tone="var(--wishlist)" />
       </div>
       <TripRouteSection
         trip={trip}

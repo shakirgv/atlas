@@ -1,11 +1,13 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { AlertTriangle, Banknote, ChartPie, DatabaseZap, Plus, Sparkles, Wallet } from "lucide-react";
 import { BEFORE_TRIP, categoryLimitRows, todayAllowance, type BudgetSummary, type CategoryLimits, type ScopeContext } from "@/lib/budget";
 import type { CashData, TripCurrencies } from "@/lib/cash";
 import { fmtShort } from "@/lib/dates";
 import type { FxRates } from "@/lib/money";
-import { pluralize } from "@/lib/plural";
+
 import type { Booking, Expense, PhotoView } from "@/lib/types";
 import { CashTab } from "@/components/cash/cash-tab";
 import { BudgetTimeline } from "@/components/charts/charts";
@@ -35,10 +37,10 @@ export type TidyOffer = { tripId: string; count: number; transit: number; links:
 function TidyBanner({ tidy, currency }: { tidy: TidyOffer; currency: string }) {
   const [open, setOpen] = useState(false);
   const parts = [
-    tidy.transit ? `move ${pluralize(tidy.transit, "cross-border cost")} to Getting there & back` : null,
-    tidy.links ? `link ${pluralize(tidy.links, "expense")} to ${tidy.links === 1 ? "its booking" : "their bookings"}` : null,
-    tidy.perDay ? `turn ${pluralize(tidy.perDay, "estimate")} into per-day ones` : null,
-    tidy.flags ? `flag ${pluralize(tidy.flags, "estimate")} to check` : null,
+    tidy.transit ? `move ${tr("units.crossBorderCosts", { count: tidy.transit })} to Getting there & back` : null,
+    tidy.links ? `link ${tr("units.expenses", { count: tidy.links })} to ${tidy.links === 1 ? "its booking" : "their bookings"}` : null,
+    tidy.perDay ? `turn ${tr("units.estimates", { count: tidy.perDay })} into per-day ones` : null,
+    tidy.flags ? `flag ${tr("units.estimates", { count: tidy.flags })} to check` : null,
   ].filter(Boolean);
   return (
     <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl bg-accent-soft px-3 py-2.5 text-sm">
@@ -101,6 +103,7 @@ export function BudgetView({
   legWarning?: string | null;
   unpricedLegs?: string[];
 }) {
+  const t = useTranslations();
   const ws = useWorkspace();
   const tabParam = useSectionParam();
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -114,27 +117,27 @@ export function BudgetView({
   const todayInfo = useMemo(() => (trip ? todayAllowance(expenses, s.totalBudget, s.span, today) : null), [trip, expenses, s.totalBudget, s.span, today]);
   const todayItems = useMemo(() => expenses.filter((e) => e.kind === "actual" && e.date === today && !(e as { cancelled_at?: string | null }).cancelled_at), [expenses, today]);
   const limits = useMemo(() => categoryLimitRows(s.byCategory, trip?.categoryLimits ?? {}), [s.byCategory, trip?.categoryLimits]);
-  const timeline = useMemo(() => s.timeline.map((p) => ({ ...p, label: p.date === BEFORE_TRIP ? "Before trip" : fmtShort(p.date) })), [s.timeline]);
+  const timeline = useMemo(() => s.timeline.map((p) => ({ ...p, label: p.date === BEFORE_TRIP ? t("budget.timeline.beforeTrip") : fmtShort(p.date) })), [s.timeline]);
 
   return (
     <PageTransition className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Track"
-        title="Budget"
-        description={`All amounts in ${baseCurrency}, converted at the rate of each expense.`}
+        eyebrow={t("nav.groupTrack")}
+        title={t("budget.timeline.budgetLine")}
+        description={t("budget.subtitle", { currency: baseCurrency })}
         actions={
           <Button onClick={() => ws.openQuickAdd("expense")}>
-            <Plus /> Add expense
+            <Plus /> {t("common.addExpense")}
           </Button>
         }
       />
       <Tabs defaultValue={initialTab} onValueChange={changeTab}>
-        <TabsList aria-label="Budget sections">
+        <TabsList aria-label={t("budget.sections")}>
           <TabsTrigger value="overview">
-            <ChartPie /> Overview
+            <ChartPie /> {t("common.overview")}
           </TabsTrigger>
           <TabsTrigger value="cash">
-            <Banknote /> Cash
+            <Banknote /> {t("budget.cash")}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="cash">
@@ -173,11 +176,11 @@ export function BudgetView({
           {!expenses.length && !s.totalBudget ? (
             <EmptyState
               icon={Wallet}
-              title="Start tracking your money"
-              description="Log planned costs before you go and spending on the road — in any currency."
+              title={t("budget.emptyTitle")}
+              description={t("budget.emptyDescription")}
               action={
                 <Button onClick={() => ws.openQuickAdd("expense")}>
-                  <Plus /> Add your first expense
+                  <Plus /> {t("budget.emptyAction")}
                 </Button>
               }
             />
@@ -189,16 +192,16 @@ export function BudgetView({
 
               <div className="grid gap-4 lg:grid-cols-12">
                 <CategoryCard totals={s.byCategory} phase={s.span.phase} currency={baseCurrency} />
-                <section className="card p-5 lg:col-span-8" aria-label="Planned vs spent per country">
-                  <h2 className="mb-3 text-xl font-semibold">Planned vs spent per country</h2>
+                <section className="card p-5 lg:col-span-8" aria-label={t("budget.plannedVsSpent")}>
+                  <h2 className="mb-3 text-xl font-semibold">{t("budget.plannedVsSpent")}</h2>
                   <CountryChart scopes={s.scopes} expenses={expenses} cities={cities} ctx={scopeCtx} currency={baseCurrency} />
                 </section>
-                <section className="card p-5 lg:col-span-8" aria-label="Spending over time">
-                  <h2 className="mb-3 text-xl font-semibold">Spending over time</h2>
+                <section className="card p-5 lg:col-span-8" aria-label={t("budget.overTime")}>
+                  <h2 className="mb-3 text-xl font-semibold">{t("budget.overTime")}</h2>
                   <BudgetTimeline data={timeline} currency={baseCurrency} budget={s.totalBudget || undefined} today={s.span.phase === "during" ? today : null} showPace={s.span.phase === "during"} height={320} />
                 </section>
-                <section className="card p-5 lg:col-span-4" aria-label="Country caps">
-                  <h2 className="mb-3 text-xl font-semibold">Country caps</h2>
+                <section className="card p-5 lg:col-span-4" aria-label={t("budget.totalCap")}>
+                  <h2 className="mb-3 text-xl font-semibold">{t("budget.totalCap")}</h2>
                   <CountryCaps scopes={s.scopes} caps={s.caps} totalBudget={s.totalBudget} currency={baseCurrency} tripId={migrated ? trip?.id : null} transitCap={trip?.transitCap ?? 0} />
                 </section>
                 <CategoryLimitsCard totals={s.byCategory} limits={trip?.categoryLimits ?? {}} currency={baseCurrency} tripId={migrated ? (trip?.id ?? null) : null} />

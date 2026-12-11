@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useRef, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -33,7 +35,7 @@ const NONE = "__none";
 type Out = z.output<typeof documentSchema>;
 
 function fmtSize(n: number) {
-  return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`;
+  return n > 1024 * 1024 ? tr("units.megabytes", { value: (n / 1024 / 1024).toFixed(1) }) : tr("units.kilobytes", { value: Math.ceil(n / 1024) });
 }
 
 /** How a new document starts when opened for one slot, such as "Travel insurance" for a trip. */
@@ -56,6 +58,7 @@ export function DocumentDialog({
   /** "Replace with new version": a new document, prefilled from this one, that archives it once saved. */
   replaces?: DocumentRow | null;
 }) {
+  const tx = useTranslations();
   const ws = useWorkspace();
   const [pendingCountry, setPendingCountry] = useState<string | null>(null);
   const [mrzKey, setMrzKey] = useState(0);
@@ -88,15 +91,15 @@ export function DocumentDialog({
 
   const pick = (f: File | undefined) => {
     if (!f) return;
-    if (f.size > MAX_UPLOAD_BYTES) return void toast.error("Files must be 25 MB or smaller");
-    if (!/\.(pdf|jpe?g|png|heic|heif|docx)$/i.test(f.name)) return void toast.error("Use PDF, JPG, PNG, HEIC or DOCX");
+    if (f.size > MAX_UPLOAD_BYTES) return void toast.error(tx("documents.form.tooLarge"));
+    if (!/\.(pdf|jpe?g|png|heic|heif|docx)$/i.test(f.name)) return void toast.error(tx("documents.form.wrongType"));
     setFile(f);
     if (!watch("title")) setValue("title", f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
   };
 
   const onSubmit = handleSubmit((values) =>
     start(async () => {
-      if (from && !file) return void toast.error("Choose the new version's file");
+      if (from && !file) return void toast.error(tx("documents.replace.chooseFile"));
       let id = document?.id;
       if (document) {
         const res = await updateDocument(document.id, values);
@@ -112,7 +115,7 @@ export function DocumentDialog({
           const res = await attachDocumentFile(id, { ...uploaded, pages });
           if (!res.ok) throw new Error(res.error);
         } catch (e) {
-          return void toast.error(e instanceof Error ? e.message : "Upload failed");
+          return void toast.error(e instanceof Error ? e.message : tx("common.uploadFailed"));
         }
       }
       if (from && id) {
@@ -124,7 +127,7 @@ export function DocumentDialog({
         if (!res.ok) toast.error(res.error);
         setPendingCountry(null);
       }
-      toast.success(from ? "New version saved. The old one is archived." : document ? "Document updated" : "Document saved");
+      toast.success(from ? tx("documents.replace.saved") : document ? tx("documents.form.updated") : tx("documents.form.saved"));
       setFile(null);
       if (id) onSaved?.(id);
       onOpenChange(false);
@@ -135,15 +138,15 @@ export function DocumentDialog({
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={from ? "Replace with new version" : document ? "Edit document" : "Upload a document"}
-      description={from ? `“${from.title}” will be archived, and its links to trips, bookings and entry requirements move to the new version.` : document ? undefined : "Files are private and open only through 5-minute links."}
+      title={from ? tx("documents.replace.action") : document ? tx("documents.form.editTitle") : tx("documents.form.uploadTitle")}
+      description={from ? tx("documents.form.archiveOld", { title: from.title }) : document ? undefined : tx("documents.form.description")}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <SubmitButton form="document-form" pending={pending}>
-            {from ? "Save new version" : document ? "Save changes" : "Save document"}
+            {from ? tx("documents.replace.save") : document ? tx("common.saveChanges") : tx("documents.form.save")}
           </SubmitButton>
         </>
       }
@@ -176,7 +179,7 @@ export function DocumentDialog({
                 <span className="block truncate font-medium">{file.name}</span>
                 <span className="text-xs text-muted">{fmtSize(file.size)}</span>
               </span>
-              <button type="button" aria-label="Remove file" onClick={(e) => (e.stopPropagation(), setFile(null))} className="text-muted">
+              <button type="button" aria-label={tx("documents.form.removeFile")} onClick={(e) => (e.stopPropagation(), setFile(null))} className="text-muted">
                 <X className="size-4" />
               </button>
             </>
@@ -184,8 +187,8 @@ export function DocumentDialog({
             <>
               <FileUp className="size-5 text-accent" />
               <span className="text-muted">
-                <span className="font-medium text-ink">{document?.file_name ? "Replace file" : "Drop a file"}</span> or tap to choose
-                <span className="block text-xs">PDF, JPG, PNG, HEIC, DOCX · up to 25 MB{document?.file_name ? ` · current: ${document.file_name}` : ""}</span>
+                <span className="font-medium text-ink">{document?.file_name ? tx("documents.form.replaceFile") : tx("documents.form.dropFile")}</span> {tx("documents.form.orTap")}
+                <span className="block text-xs">{tx("documents.form.formats")}{document?.file_name ? ` · ${tx("documents.form.currentFile", { name: document.file_name })}` : ""}</span>
               </span>
             </>
           )}
@@ -202,14 +205,14 @@ export function DocumentDialog({
               if (v.issue) setValue("issue_date", v.issue, { shouldDirty: true });
               setPendingCountry(v.setPassportCountry ? v.nationality : null);
               setMrzKey((k) => k + 1);
-              toast.success("Details filled in. Check them, then save.");
+              toast.success(tx("documents.form.mrzFilled"));
             }}
           />
         )}
-        <Field label="Title" htmlFor="doc-title" error={formState.errors.title?.message}>
-          <Input id="doc-title" placeholder="Passport" {...register("title")} />
+        <Field label={tx("common.title")} htmlFor="doc-title" error={formState.errors.title?.message}>
+          <Input id="doc-title" placeholder={tx("enums.documentType.passport")} {...register("title")} />
         </Field>
-        <Field label="Type" htmlFor="doc-type">
+        <Field label={tx("common.type")} htmlFor="doc-type">
           <Controller
             control={control}
             name="type"
@@ -225,19 +228,19 @@ export function DocumentDialog({
                   const Icon = DOCUMENT_TYPE_META[t].icon;
                   return { value: t, label: DOCUMENT_TYPE_META[t].label, prefix: <Icon className="size-4 text-accent" /> };
                 })}
-                placeholder="Pick a type"
-                searchPlaceholder="Search types"
-                emptyText="No such type"
+                placeholder={tx("documents.form.pickType")}
+                searchPlaceholder={tx("documents.form.searchTypes")}
+                emptyText={tx("documents.form.noSuchType")}
               />
             )}
           />
         </Field>
         {rule.expiry === "recency" ? (
-          <Field label="Issue date" htmlFor="doc-issue-main" hint={`Embassies often want one from the last ${rule.recentDays ?? 30} days. We'll show how old it is.`}>
+          <Field label={tx("documents.form.issueDate")} htmlFor="doc-issue-main" hint={tx("documents.form.recencyHint", { days: rule.recentDays ?? 30 })}>
             <Controller control={control} name="issue_date" render={({ field }) => <DatePicker id="doc-issue-main" clearable value={field.value ?? ""} onChange={field.onChange} />} />
           </Field>
         ) : rule.expiry === "expires" ? (
-          <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message} hint="We'll warn you 90 and 30 days before.">
+          <Field label={tx("documents.form.expiryDate")} htmlFor="doc-expiry" error={formState.errors.expiry_date?.message} hint={tx("documents.form.expiryHint")}>
             <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
           </Field>
         ) : null}
@@ -247,19 +250,19 @@ export function DocumentDialog({
           render={({ field }) => (
             <label className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-border px-3.5 py-2 text-sm">
               <span>
-                <span className="font-medium">Sensitive</span>
-                <span className="block text-xs text-muted">Needs your PIN to open, once you have set one.</span>
+                <span className="font-medium">{tx("documents.form.sensitive")}</span>
+                <span className="block text-xs text-muted">{tx("documents.form.sensitiveHint")}</span>
               </span>
-              <Switch checked={field.value ?? false} onCheckedChange={field.onChange} aria-label="Sensitive document" />
+              <Switch checked={field.value ?? false} onCheckedChange={field.onChange} aria-label={tx("documents.form.sensitiveLabel")} />
             </label>
           )}
         />
         {type === "insurance" && (
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Insurer" htmlFor="doc-insurer" error={formState.errors.insurer?.message}>
+            <Field label={tx("documents.form.insurer")} htmlFor="doc-insurer" error={formState.errors.insurer?.message}>
               <Input id="doc-insurer" {...register("insurer")} autoComplete="off" />
             </Field>
-            <Field label="24/7 hotline" htmlFor="doc-hotline" error={formState.errors.hotline?.message} hint="Shown on the SOS page, tap to call.">
+            <Field label={tx("documents.form.hotline")} htmlFor="doc-hotline" error={formState.errors.hotline?.message} hint={tx("documents.form.hotlineHint")}>
               <Input id="doc-hotline" type="tel" inputMode="tel" {...register("hotline")} autoComplete="off" />
             </Field>
           </div>
@@ -267,23 +270,23 @@ export function DocumentDialog({
         <MoreDetails defaultOpen={Boolean(document?.reference_no || document?.trip_id || from?.trip_id || watch("reference_no"))}>
           <div className="grid grid-cols-2 gap-3">
             {rule.expiry === "recency" ? (
-              <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message}>
+              <Field label={tx("documents.form.expiryDate")} htmlFor="doc-expiry" error={formState.errors.expiry_date?.message}>
                 <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
               </Field>
             ) : (
-              <Field label="Issue date" htmlFor="doc-issue">
+              <Field label={tx("documents.form.issueDate")} htmlFor="doc-issue">
                 <Controller control={control} name="issue_date" render={({ field }) => <DatePicker id="doc-issue" clearable value={field.value ?? ""} onChange={field.onChange} />} />
               </Field>
             )}
             {rule.expiry === "none" && (
-              <Field label="Expiry date" htmlFor="doc-expiry" error={formState.errors.expiry_date?.message}>
+              <Field label={tx("documents.form.expiryDate")} htmlFor="doc-expiry" error={formState.errors.expiry_date?.message}>
                 <Controller control={control} name="expiry_date" render={({ field }) => <DatePicker id="doc-expiry" clearable value={field.value ?? ""} onChange={field.onChange} />} />
               </Field>
             )}
-            <Field label={type === "insurance" ? "Policy number" : "Reference no."} htmlFor="doc-ref">
+            <Field label={type === "insurance" ? tx("documents.form.policyNumber") : tx("documents.form.reference")} htmlFor="doc-ref">
               <Input id="doc-ref" {...register("reference_no")} />
             </Field>
-            <Field label="Trip" htmlFor="doc-trip">
+            <Field label={tx("common.trip")} htmlFor="doc-trip">
               <Controller
                 control={control}
                 name="trip_id"
@@ -295,15 +298,15 @@ export function DocumentDialog({
                       field.onChange(v === NONE ? "" : v);
                       setValue("trip_country_id", "");
                     }}
-                    options={[{ value: NONE, label: "Not trip-specific" }, ...ws.trips.map((t) => ({ value: t.id, label: t.title }))]}
-                    placeholder="Not trip-specific"
-                    searchPlaceholder="Search trips"
-                    emptyText="No such trip"
+                    options={[{ value: NONE, label: tx("documents.form.notTripSpecific") }, ...ws.trips.map((t) => ({ value: t.id, label: t.title }))]}
+                    placeholder={tx("documents.form.notTripSpecific")}
+                    searchPlaceholder={tx("trips.toolbar.searchLabel")}
+                    emptyText={tx("documents.form.noSuchTrip")}
                   />
                 )}
               />
             </Field>
-            <Field label="Country" htmlFor="doc-country">
+            <Field label={tx("common.country")} htmlFor="doc-country">
               <Controller
                 control={control}
                 name="trip_country_id"
@@ -315,14 +318,14 @@ export function DocumentDialog({
                     disabled={!tripId}
                     options={[{ value: NONE, label: "—" }, ...ws.countries.filter((c) => c.trip_id === tripId).map((c) => ({ value: c.id, label: c.name, prefix: <span aria-hidden>{c.flag}</span> }))]}
                     placeholder="—"
-                    searchPlaceholder="Search countries"
-                    emptyText="No such country"
+                    searchPlaceholder={tx("common.searchCountries")}
+                    emptyText={tx("documents.form.noSuchCountry")}
                   />
                 )}
               />
             </Field>
           </div>
-          <Field label="Notes" htmlFor="doc-notes">
+          <Field label={tx("common.notes")} htmlFor="doc-notes">
             <Textarea id="doc-notes" {...register("notes")} />
           </Field>
         </MoreDetails>

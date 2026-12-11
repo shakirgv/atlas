@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { ITEM_KINDS } from "@/lib/item-icons";
 import { detailsSchema, PAYMENT_STATUSES } from "@/lib/booking-model";
@@ -47,7 +48,7 @@ const optNumber = z
     if (v === null || v === undefined || v === "") return null;
     const n = typeof v === "number" ? v : Number(String(v).replace(",", "."));
     if (!Number.isFinite(n)) {
-      ctx.addIssue({ code: "custom", message: "Enter a number" });
+      ctx.addIssue({ code: "custom", message: tr("validation.number") });
       return z.NEVER;
     }
     return n;
@@ -94,7 +95,7 @@ function endAfterStart<T extends Record<string, unknown>>(startKey: keyof T, end
   return (v: T, ctx: z.RefinementCtx) => {
     const s = v[startKey] as string | null;
     const e = v[endKey] as string | null;
-    if (s && e && e < s) ctx.addIssue({ code: "custom", path: [endKey as string], message: "End date must be after start date" });
+    if (s && e && e < s) ctx.addIssue({ code: "custom", path: [endKey as string], message: tr("validation.endAfterStart") });
   };
 }
 

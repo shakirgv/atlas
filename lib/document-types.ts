@@ -1,10 +1,10 @@
+import { tr } from "@/lib/i18n";
 /**
  * How each document type behaves: whether it expires or has to be recent, whether it is locked by default,
  * and whether its machine-readable zone can be read. Pure: server, browser and tests.
  */
 import { differenceInCalendarDays } from "date-fns";
 import { fmtDate, toDate } from "@/lib/dates";
-import { pluralize } from "@/lib/plural";
 import { spanText } from "@/lib/trip-status";
 import type { DocumentType } from "@/lib/types";
 
@@ -53,17 +53,17 @@ export function documentValidity(doc: { type: string; expiry_date: string | null
   const now = toDate(today)!;
   if (rule.expiry === "recency") {
     const issued = toDate(doc.issue_date);
-    if (!issued) return { level: "none", text: "No issue date" };
+    if (!issued) return { level: "none", text: tr("documents.validity.noIssueDate") };
     const age = differenceInCalendarDays(now, issued);
     const limit = rule.recentDays ?? 30;
-    const ago = age <= 0 ? "Issued today" : `Issued ${pluralize(age, "day")} ago`;
-    return age > limit ? { level: "warning", text: `${ago} · older than ${limit} days` } : { level: "good", text: ago };
+    const ago = age <= 0 ? "Issued today" : `Issued ${tr("units.days", { count: age })} ago`;
+    return age > limit ? { level: "warning", text: tr("documents.validity.olderThan", { issued: ago, days: limit }) } : { level: "good", text: ago };
   }
   const expiry = toDate(doc.expiry_date);
-  if (!expiry) return { level: "none", text: rule.expiry === "none" ? "" : "No expiry date" };
+  if (!expiry) return { level: "none", text: rule.expiry === "none" ? "" : tr("documents.noExpiry") };
   const left = differenceInCalendarDays(expiry, now);
-  if (left < 0) return { level: "danger", text: `Expired ${fmtDate(doc.expiry_date)}` };
-  if (left === 0) return { level: "danger", text: "Expires today" };
+  if (left < 0) return { level: "danger", text: tr("documents.expired", { date: fmtDate(doc.expiry_date) }) };
+  if (left === 0) return { level: "danger", text: tr("documents.expiresToday") };
   const level = left < VALIDITY_RED_DAYS ? "danger" : left <= VALIDITY_GREEN_DAYS ? "warning" : "good";
-  return { level, text: `Valid until ${fmtDate(doc.expiry_date)} · ${spanText(left)} left` };
+  return { level, text: tr("documents.validity.validUntil", { date: fmtDate(doc.expiry_date), span: spanText(left) }) };
 }

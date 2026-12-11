@@ -1,4 +1,5 @@
-import { pluralWord } from "@/lib/plural";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 import { Cover } from "@/components/common/cover";
@@ -6,12 +7,12 @@ import { FlagChip } from "@/components/common/flag";
 import { GeoStatusChip } from "@/components/common/status-chip";
 import { durationLabel, fmtRange, fmtRangeCompact } from "@/lib/dates";
 import type { CountryStop } from "@/lib/route-view";
-import { pluralize } from "@/lib/utils";
 
 const CITIES_SHOWN = 5;
 
 /** One country across the whole column, for a trip with only one or two: the photo, then its cities. */
 export function WideCountryCard({ s }: { s: CountryStop }) {
+  const t = useTranslations();
   const href = `/countries/${s.id}`;
   const more = s.cities.length - CITIES_SHOWN;
   return (
@@ -37,24 +38,24 @@ export function WideCountryCard({ s }: { s: CountryStop }) {
                 <Link href={`/cities/${c.id}`} className="-mx-2 flex items-baseline justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-ink/[0.04]">
                   <span className="truncate text-sm font-medium">{c.name}</span>
                   <span className="num shrink-0 text-xs text-muted">
-                    {[fmtRangeCompact(c.arrive, c.depart), c.nights ? pluralize(c.nights, "night") : null].filter(Boolean).join(" · ")}
+                    {[fmtRangeCompact(c.arrive, c.depart), c.nights ? tr("units.nights", { count: c.nights }) : null].filter(Boolean).join(" · ")}
                   </span>
                 </Link>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">No cities yet.</p>
+          <p className="text-sm text-muted">{t("trips.countriesSection.noCities")}</p>
         )}
         <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-3 text-sm text-muted">
           <span className="flex items-center gap-1.5">
             <CalendarDays className="size-3.5" /> {durationLabel(s.arrive, s.depart, s.itineraryDays)}
           </span>
           <span className="flex items-center gap-1.5">
-            <MapPin className="size-3.5" /> {pluralize(s.places, "place")}
+            <MapPin className="size-3.5" /> {tr("units.places", { count: s.places })}
           </span>
           <Link href={href} className="ml-auto flex items-center gap-1 font-medium text-accent">
-            {more > 0 ? `${more} more ${pluralWord(more, "city")}` : "Open"} <ArrowRight className="size-4" />
+            {more > 0 ? `${more} more ${tr("units.citiesWord", { count: more })}` : t("trips.toast.open")} <ArrowRight className="size-4" />
           </Link>
         </div>
       </div>

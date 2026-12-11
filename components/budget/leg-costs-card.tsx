@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { AlertTriangle, Check, Loader2, Route } from "lucide-react";
 import { toast } from "sonner";
@@ -10,12 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
 function AmountInput({ leg, tripId, tripCountryId, baseCurrency, fallbackDate }: { leg: LegCost; tripId: string; tripCountryId: string; baseCurrency: string; fallbackDate: string | null }) {
+  const t = useTranslations();
   const [value, setValue] = useState("");
   const [pending, start] = useTransition();
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const amount = Number(value.replace(",", "."));
-    if (!(amount > 0)) return void toast.error("Enter an amount");
+    if (!(amount > 0)) return void toast.error(t("validation.amountRequired"));
     start(async () => {
       const res = await createExpense({
         trip_id: tripId,
@@ -31,14 +33,14 @@ function AmountInput({ leg, tripId, tripCountryId, baseCurrency, fallbackDate }:
         payment_method: "card",
       });
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Estimate added");
+      toast.success(t("countries.budgetTab.estimateAdded"));
       setValue("");
     });
   };
   return (
     <form onSubmit={submit} className="flex items-center gap-1.5">
-      <Input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" placeholder={baseCurrency} aria-label={`Estimated cost of ${leg.label}`} className="h-9 w-24" />
-      <Button type="submit" size="sm" variant="secondary" disabled={pending} aria-label="Save estimate" className="w-9 px-0">
+      <Input value={value} onChange={(e) => setValue(e.target.value)} inputMode="decimal" placeholder={baseCurrency} aria-label={t("countries.budgetTab.legCostLabel", { leg: leg.label })} className="h-9 w-24" />
+      <Button type="submit" size="sm" variant="secondary" disabled={pending} aria-label={t("budget.expenseForm.saveEstimate")} className="w-9 px-0">
         {pending ? <Loader2 className="animate-spin" /> : <Check />}
       </Button>
     </form>
@@ -47,6 +49,7 @@ function AmountInput({ leg, tripId, tripCountryId, baseCurrency, fallbackDate }:
 
 /** "Getting here & back": the legs into and out of a country, with what each costs or a field to say so. */
 export function LegCostsCard({ legs, money, tripId, tripCountryId, baseCurrency, fallbackDate }: { legs: LegCost[]; money: (n: number) => string; tripId: string; tripCountryId: string; baseCurrency: string; fallbackDate: string | null }) {
+  const t = useTranslations();
   if (!legs.length) return null;
   const warning = unpricedWarning(unpricedLegs(legs));
   return (
@@ -70,7 +73,7 @@ export function LegCostsCard({ legs, money, tripId, tripCountryId, baseCurrency,
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-medium">{l.label}</span>
                   <span className="text-xs text-muted">
-                    {l.isReturn ? "Way home" : l.fromHome ? "Way out" : "Way in"}
+                    {l.isReturn ? t("countries.budgetTab.wayHome") : l.fromHome ? t("countries.budgetTab.wayOut") : t("countries.budgetTab.wayIn")}
                     {l.date ? ` · ${fmtDate(l.date)}` : ""}
                     {l.source === "booking" ? " · from the booking" : l.source === "leg" ? " · from How do I get here" : ""}
                   </span>
@@ -80,7 +83,7 @@ export function LegCostsCard({ legs, money, tripId, tripCountryId, baseCurrency,
                 <span className="num text-sm font-medium">{money(l.amount)}</span>
               ) : (
                 <span className="flex items-center gap-2">
-                  <span className="text-xs text-muted">No estimate yet</span>
+                  <span className="text-xs text-muted">{t("countries.budgetTab.noEstimateYet")}</span>
                   <AmountInput leg={l} tripId={tripId} tripCountryId={tripCountryId} baseCurrency={baseCurrency} fallbackDate={fallbackDate} />
                 </span>
               )}

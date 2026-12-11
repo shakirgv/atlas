@@ -1,9 +1,9 @@
+import { tr } from "@/lib/i18n";
 /**
  * How ready a trip is: the "Next steps" checklist and the "Prep %" on trip cards, the trip hero and the
  * Dashboard ring. Every step is checked against real data. Pure: server, browser and tests.
  */
 import { differenceInCalendarDays } from "date-fns";
-import { pluralize } from "@/lib/plural";
 import { packingStats, prepShare } from "@/lib/packing";
 import { datesInRange, daysBetween, fmtShort, shiftIso, toDate } from "@/lib/dates";
 import { isDreamTrip } from "@/lib/map-status";
@@ -89,7 +89,7 @@ export function dateProblems(countries: DateCountry[], start: string, end: strin
     const b = valid[i]!;
     const gap = gapDays(a.depart_date, b.arrive_date);
     if (gap < 0) {
-      issues.push({ text: `${a.name} and ${b.name} overlap (${fmtShort(b.arrive_date)} – ${fmtShort(a.depart_date)})`, countryId: b.id });
+      issues.push({ text: tr("trips.steps.dates.overlap", { first: a.name, second: b.name, from: fmtShort(b.arrive_date), to: fmtShort(a.depart_date) }), countryId: b.id });
       bad.add(b.id);
     } else if (gap > 1 && complete) {
       issues.push({ text: `${plural(gap - 1, "day")} with no country between ${a.name} and ${b.name}`, countryId: b.id });
@@ -148,9 +148,9 @@ export function tripProgress(input: ProgressInput): TripProgress {
   // 1. Countries
   add({
     key: "countries",
-    label: "Add countries",
+    label: tr("common.addCountries"),
     state: sorted.length ? "done" : "todo",
-    hint: sorted.length ? plural(sorted.length, "country", "countries") : "Pick every stop on the route",
+    hint: sorted.length ? plural(sorted.length, "country", "countries") : tr("trips.steps.countries.empty"),
     count: null,
     href: base,
     action: "add-countries",
@@ -162,24 +162,24 @@ export function tripProgress(input: ProgressInput): TripProgress {
   const bare = sorted.find((c) => !withCity.has(c.id));
   add({
     key: "cities",
-    label: "Add cities",
+    label: tr("common.addCities"),
     state: stateOf(covered, sorted.length),
-    hint: !sorted.length ? "Add a country first" : bare ? `${bare.flag} ${bare.name} has no city yet` : "Every country has a city",
+    hint: !sorted.length ? tr("trips.steps.cities.needCountry") : bare ? `${bare.flag} ${bare.name} has no city yet` : tr("trips.steps.cities.complete"),
     count: sorted.length ? { done: covered, total: sorted.length } : null,
     href: bare ? `/countries/${bare.id}` : base,
   });
 
   // 3. Dates
   if (!trip.start_date || !trip.end_date) {
-    add({ key: "dates", label: "Set dates", state: "todo", hint: "Set the trip's start and end dates", count: null, href: base, action: "edit-trip" });
+    add({ key: "dates", label: tr("common.setDates"), state: "todo", hint: tr("trips.steps.dates.needTripDates"), count: null, href: base, action: "edit-trip" });
   } else {
     const { issues, good } = dateProblems(sorted, trip.start_date, trip.end_date);
     const state: StepState = !sorted.length ? "todo" : !issues.length ? "done" : good ? "partial" : "todo";
     add({
       key: "dates",
-      label: "Set dates",
+      label: tr("common.setDates"),
       state,
-      hint: !sorted.length ? "Add a country first" : !issues.length ? "No gaps or overlaps" : issues.length === 1 ? issues[0]!.text : `${issues[0]!.text}, and ${issues.length - 1} more`,
+      hint: !sorted.length ? tr("trips.steps.cities.needCountry") : !issues.length ? tr("trips.steps.dates.ok") : issues.length === 1 ? issues[0]!.text : tr("trips.steps.dates.andMore", { issue: issues[0]!.text, count: issues.length - 1 }),
       count: sorted.length ? { done: good, total: sorted.length } : null,
       href: issues[0]?.countryId ? `/countries/${issues[0].countryId}?edit=1` : base,
       issues: issues.map((i) => i.text),
@@ -192,9 +192,9 @@ export function tripProgress(input: ProgressInput): TripProgress {
   const unplanned = sorted.find((c) => !days.some((d) => d.trip_country_id === c.id));
   add({
     key: "days",
-    label: "Plan days",
+    label: tr("trips.steps.days.label"),
     state: !tripDays ? "todo" : planned >= needed ? "done" : planned ? "partial" : "todo",
-    hint: !tripDays ? "Set the trip dates first" : planned >= needed ? `${planned} of ${pluralize(tripDays, "day")} planned` : `Plan at least ${needed} of ${pluralize(tripDays, "day")}`,
+    hint: !tripDays ? tr("trips.steps.days.needDates") : planned >= needed ? `${planned} of ${tr("units.days", { count: tripDays })} planned` : `Plan at least ${needed} of ${tr("units.days", { count: tripDays })}`,
     count: tripDays ? { done: planned, total: tripDays } : null,
     href: `${base}?tab=itinerary${unplanned ? `&country=${unplanned.id}` : ""}`,
   });
@@ -205,9 +205,9 @@ export function tripProgress(input: ProgressInput): TripProgress {
   const parts = Number(total > 0) + Number(estimates > 0);
   add({
     key: "budget",
-    label: "Set budget",
+    label: tr("trips.steps.budget.label"),
     state: stateOf(parts, 2),
-    hint: parts === 2 ? "Budget and estimates are in" : total > 0 ? "Add estimated costs" : estimates > 0 ? "Set a total budget" : "Set a total and add estimated costs",
+    hint: parts === 2 ? tr("trips.steps.budget.complete") : total > 0 ? tr("trips.steps.budget.addEstimates") : estimates > 0 ? tr("trips.steps.budget.setTotal") : tr("trips.steps.budget.both"),
     count: { done: parts, total: 2 },
     href: total > 0 ? `${base}?tab=budget` : base,
     action: total > 0 ? undefined : "edit-trip",
@@ -223,9 +223,9 @@ export function tripProgress(input: ProgressInput): TripProgress {
     const all = bookable.length + nights.total;
     add({
       key: "booking",
-      label: "Book transport & stays",
+      label: tr("trips.steps.booking.label"),
       state: stateOf(done, all),
-      hint: all ? `${done} of ${all} booked: ${legsBooked}/${bookable.length} legs, ${nights.covered}/${nights.total} nights` : "Add countries and dates first",
+      hint: all ? tr("trips.steps.booking.progress", { done, total: all, legs: legsBooked, legsTotal: bookable.length, nights: nights.covered, nightsTotal: nights.total }) : tr("trips.steps.booking.needDates"),
       count: all ? { done, total: all } : null,
       href: `${base}?tab=bookings`,
     });
@@ -240,13 +240,13 @@ export function tripProgress(input: ProgressInput): TripProgress {
     const due = left !== null && left <= PACKING_DUE_DAYS;
     add({
       key: "packing",
-      label: "Pack",
+      label: tr("trips.steps.packing.label"),
       state: !due ? "not_due" : ratio >= PACKED_SHARE ? "done" : packed ? "partial" : "todo",
       hint: !due
-        ? `Not yet due: counts from ${pluralize(PACKING_DUE_DAYS, "day")} before you leave`
+        ? `Not yet due: counts from ${tr("units.days", { count: PACKING_DUE_DAYS })} before you leave`
         : packing.length
           ? `${ps.packed} of ${ps.total} packed${ps.beforeYouGo.total ? `, ${ps.beforeYouGo.done} of ${ps.beforeYouGo.total} “Before you go” done` : ""}`
-          : "Start a packing list",
+          : tr("trips.steps.packing.start"),
       count: packing.length ? { done: packed, total: prep.total } : null,
       share: due ? Math.min(1, ratio / PACKED_SHARE) : 0,
       href: `${base}?tab=packing`,
@@ -261,9 +261,9 @@ export function tripProgress(input: ProgressInput): TripProgress {
       const missing = all.filter((x) => !x.done);
       add({
         key: "documents",
-        label: "Upload documents",
+        label: tr("trips.steps.documents.label"),
         state: stateOf(filled, total),
-        hint: !missing.length ? "Every required document is saved" : missing.length === 1 ? `Missing: ${missing[0]!.label}` : `${missing.length} required documents missing`,
+        hint: !missing.length ? tr("trips.progress.docsAllSaved") : missing.length === 1 ? tr("trips.progress.docsMissingOne", { document: missing[0]!.label }) : `${missing.length} required documents missing`,
         count: { done: filled, total },
         href: `${base}?tab=documents`,
         issues: missing.slice(0, 6).map((x) => x.label),
@@ -274,9 +274,9 @@ export function tripProgress(input: ProgressInput): TripProgress {
     const saved = Number(passport) + Number(insured);
     add({
       key: "documents",
-      label: "Upload documents",
+      label: tr("trips.steps.documents.label"),
       state: stateOf(saved, 2),
-      hint: saved === 2 ? "Passport and insurance saved" : passport ? "Add travel insurance" : insured ? "Add your passport with its expiry date" : "Passport with expiry date, and insurance",
+      hint: saved === 2 ? tr("trips.steps.documents.complete") : passport ? tr("trips.steps.documents.addInsurance") : insured ? tr("trips.steps.documents.addPassport") : tr("trips.steps.documents.both"),
       count: { done: saved, total: 2 },
       href: `${base}?tab=documents`,
     });

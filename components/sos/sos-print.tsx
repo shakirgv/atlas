@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Printer } from "lucide-react";
@@ -20,6 +21,7 @@ export type PrintChoices = { policyNumber: boolean; medical: boolean };
  * number and medical info only when ticked.
  */
 export function SosPrint({ data, trip, country, stays, privateOpen }: { data: SosData; trip: SosTrip; country: SosCountry | null; stays: SosStay[]; privateOpen: { insurance: SosInsurance | null; medical: MedicalCard } | null }) {
+  const t = useTranslations();
   const [open, setOpen] = useState(false);
   const mounted = useSyncExternalStore(
     () => () => undefined,
@@ -37,36 +39,36 @@ export function SosPrint({ data, trip, country, stays, privateOpen }: { data: So
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-ink/5">
-        <Printer className="size-4" /> Print SOS card
+        <Printer className="size-4" /> {t("sos.print.button")}
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Print SOS card</DialogTitle>
-            <DialogDescription>Wallet size (A6). Choose “Save as PDF” in the print dialog to keep a file.</DialogDescription>
+            <DialogTitle>{t("sos.print.button")}</DialogTitle>
+            <DialogDescription>{t("sos.print.description")}</DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3">
             <label className="flex items-start gap-3">
               <Checkbox checked={choices.policyNumber} disabled={!policy?.policyNo} onCheckedChange={(v) => setChoices({ ...choices, policyNumber: v === true })} className="mt-0.5" />
               <span className="text-sm">
-                <span className="font-medium">Include the insurance policy number</span>
-                {!policy && <span className="block text-muted">Unlock insurance on this page to add its hotline and number.</span>}
+                <span className="font-medium">{t("sos.print.includePolicy")}</span>
+                {!policy && <span className="block text-muted">{t("sos.print.unlockInsurance")}</span>}
               </span>
             </label>
             <label className="flex items-start gap-3">
               <Checkbox checked={choices.medical} disabled={!medical.length} onCheckedChange={(v) => setChoices({ ...choices, medical: v === true })} className="mt-0.5" />
               <span className="text-sm">
-                <span className="font-medium">Include medical info</span>
-                <span className="block text-muted">{medical.length ? "Anyone who finds the card can read it." : "Unlock the medical card on this page to add it."}</span>
+                <span className="font-medium">{t("sos.print.includeMedical")}</span>
+                <span className="block text-muted">{medical.length ? t("sos.print.medicalWarning") : t("sos.print.unlockMedical")}</span>
               </span>
             </label>
           </DialogBody>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button onClick={print}>
-              <Printer /> Print / Save as PDF
+              <Printer /> {t("sos.print.print")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -78,6 +80,7 @@ export function SosPrint({ data, trip, country, stays, privateOpen }: { data: So
 
 /** The printed card itself: hidden on screen, the only thing on the page when printing. */
 export function SosPrintCard({ data, trip, country, stays, policy, medical, choices }: { data: SosData; trip: SosTrip; country: SosCountry | null; stays: SosStay[]; policy: SosInsurance | null; medical: { id: string; label: string; value: string }[]; choices: PrintChoices }) {
+  const tx = useTranslations();
   const { tiles, fallback } = numberTiles(country?.numbers);
   const e = country?.embassy;
   const hotels = stays.filter((s, i) => stays.findIndex((x) => x.title === s.title && x.address === s.address) === i).slice(0, 4);
@@ -89,13 +92,13 @@ export function SosPrintCard({ data, trip, country, stays, policy, medical, choi
         <span className="text-[7pt]">{APP_NAME}</span>
       </header>
       <section className="mt-1.5">
-        <h2 className="text-[7pt] font-semibold uppercase tracking-wider">Emergency numbers</h2>
+        <h2 className="text-[7pt] font-semibold uppercase tracking-wider">{tx("sos.numbers.title")}</h2>
         <p className="text-[11pt] font-bold">{tiles.map((t) => `${NUMBER_LABEL[t.key]} ${t.number}`).join(" · ")}</p>
-        {fallback && <p className="text-[7pt]">International mobile emergency number. Check locally.</p>}
+        {fallback && <p className="text-[7pt]">{tx("sos.numbers.fallback")}</p>}
       </section>
       {e && (e.name || e.phone || e.emergencyPhone || e.address) && (
         <section className="mt-1.5">
-          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">Embassy</h2>
+          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">{tx("countries.essentials.embassy")}</h2>
           {e.name && <p className="font-semibold">{e.name}</p>}
           {(e.phone || e.emergencyPhone) && <p>{[e.phone, e.emergencyPhone && `Emergency ${e.emergencyPhone}`].filter(Boolean).join(" · ")}</p>}
           {e.address && <p>{e.address}</p>}
@@ -118,7 +121,7 @@ export function SosPrintCard({ data, trip, country, stays, policy, medical, choi
       )}
       {policy && (policy.hotline || (choices.policyNumber && policy.policyNo)) && (
         <section className="mt-1.5">
-          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">Insurance</h2>
+          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">{tx("sos.insurance.title")}</h2>
           <p>
             {[policy.insurer, policy.hotline && `24/7 ${policy.hotline}`].filter(Boolean).join(" · ")}
             {choices.policyNumber && policy.policyNo ? ` · Policy ${policy.policyNo}` : ""}
@@ -127,7 +130,7 @@ export function SosPrintCard({ data, trip, country, stays, policy, medical, choi
       )}
       {data.contacts.length > 0 && (
         <section className="mt-1.5">
-          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">Emergency contacts</h2>
+          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">{tx("sos.contacts.title")}</h2>
           <ul>
             {data.contacts.slice(0, 4).map((c) => (
               <li key={c.id}>
@@ -140,7 +143,7 @@ export function SosPrintCard({ data, trip, country, stays, policy, medical, choi
       )}
       {choices.medical && medical.length > 0 && (
         <section className="mt-1.5" data-testid="sos-print-medical">
-          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">Medical</h2>
+          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">{tx("sos.print.medical")}</h2>
           <ul>
             {medical.map((f) => (
               <li key={f.id}>

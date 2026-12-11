@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { datesInRange, fmtDate } from "@/lib/dates";
 
 type DayLike = { id: string; day_number: number; date: string | null };
@@ -80,7 +81,7 @@ export type DayGroup<T> = { cityId: string | null; name: string; days: T[] };
 export function groupDaysByCity<T extends { city_id: string | null }>(days: T[], cities: { id: string; name: string }[]): DayGroup<T>[] {
   const known = new Set(cities.map((c) => c.id));
   const groups: DayGroup<T>[] = cities.map((c) => ({ cityId: c.id, name: c.name, days: days.filter((d) => d.city_id === c.id) }));
-  groups.push({ cityId: null, name: "No city yet", days: days.filter((d) => !d.city_id || !known.has(d.city_id)) });
+  groups.push({ cityId: null, name: tr("itinerary.noCityYet"), days: days.filter((d) => !d.city_id || !known.has(d.city_id)) });
   return groups.filter((g) => g.days.length > 0);
 }
 

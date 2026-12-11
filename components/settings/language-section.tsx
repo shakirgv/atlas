@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Languages, Loader2, Trash2 } from "lucide-react";
@@ -16,6 +17,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { autosave, BlurField, Collapsible, DangerRow, EmptyState, SettingRow, SettingsSection, SettingsSubheading, StatusChip } from "./ui";
 
 function VoiceRow({ code, saved, voiceUri, voices }: { code: string; saved: boolean; voiceUri: string | null; voices: SpeechSynthesisVoice[] }) {
+  const t = useTranslations();
   const uri = useStoredValue(VOICE_KEY(code)) ?? voiceUri;
   const list = voicesFor(voices, code);
   const voice = pickVoice(voices, code, uri);
@@ -30,10 +32,10 @@ function VoiceRow({ code, saved, voiceUri, voices }: { code: string; saved: bool
             setStoredValue(VOICE_KEY(code), e.target.value);
             // Languages added on the Language page keep their voice on every device.
             if (saved) void autosave(() => updateLanguage(code, { voice_uri: e.target.value }));
-            else toast.success("Saved ✓", { duration: 1800 });
+            else toast.success(t("settings.saved"), { duration: 1800 });
           }}
           className="w-full max-w-[280px]"
-          aria-label={`${name} voice`}
+          aria-label={t("settings.language.voiceNamed", { language: name })}
         >
           {list.map((v) => (
             <option key={v.voiceURI} value={v.voiceURI}>
@@ -42,7 +44,7 @@ function VoiceRow({ code, saved, voiceUri, voices }: { code: string; saved: bool
           ))}
         </NativeSelect>
       ) : (
-        <span className="text-xs text-muted">No voice on this device</span>
+        <span className="text-xs text-muted">{t("settings.languageFields.noVoice")}</span>
       )}
     </li>
   );
@@ -50,6 +52,7 @@ function VoiceRow({ code, saved, voiceUri, voices }: { code: string; saved: bool
 
 /** Settings → Language. Every control saves on change; the practice reminder lives in Notifications. */
 export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) {
+  const t = useTranslations();
   const confirm = useConfirm();
   const voices = useVoices();
   const [state, setState] = useState<LanguageSettingsState | null>(null);
@@ -76,7 +79,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
   if (!state || !form) return <Loader2 className="size-5 animate-spin text-muted" aria-label="Loading" />;
   if (state.migrationNeeded)
     return (
-      <SettingsSection id="language" icon={Languages} title="Language" description="Flashcards, daily goal, speech voices, and your recordings (kept on this device only).">
+      <SettingsSection id="language" icon={Languages} title={t("settings.languageTitle")} description={t("settings.languageDescription")}>
         <EmptyState>Run supabase/migrations/010_language.sql in the Supabase SQL editor to turn on the Language section.</EmptyState>
       </SettingsSection>
     );
@@ -101,9 +104,9 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
   const aiStatus = state.languageAi === null ? "Set up AI first" : state.languageAi ? "On" : "Off";
 
   return (
-    <SettingsSection id="language" icon={Languages} title="Language" description="Flashcards, daily goal, speech voices, and your recordings (kept on this device only).">
-      <SettingsSubheading first>Flashcards</SettingsSubheading>
-      <SettingRow id="s-card-directions" label="Default card directions" hint="New cards are made in these directions.">
+    <SettingsSection id="language" icon={Languages} title={t("settings.languageTitle")} description={t("settings.languageDescription")}>
+      <SettingsSubheading first>{t("settings.languageFields.flashcards")}</SettingsSubheading>
+      <SettingRow id="s-card-directions" label={t("settings.language.defaultDirections")} hint={t("settings.languageFields.directionsHint")}>
         <div className="flex flex-wrap gap-3 text-sm">
           {CARD_DIRECTIONS.map((d) => (
             <label key={d} className="flex items-center gap-2">
@@ -111,7 +114,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
                 checked={form.directions.includes(d)}
                 onCheckedChange={(on) => {
                   const next = on ? [...form.directions, d] : form.directions.filter((x) => x !== d);
-                  if (!next.length) return void toast.error("Keep at least one direction");
+                  if (!next.length) return void toast.error(t("settings.languageFields.keepOneDirection"));
                   void set("directions", next);
                 }}
               />
@@ -120,23 +123,23 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
           ))}
         </div>
       </SettingRow>
-      <SettingRow label="Typing mode by default" hint="Type the answer instead of flipping the card.">
-        <Switch checked={form.typing} onCheckedChange={(v) => void set("typing", v)} aria-label="Typing mode by default" />
+      <SettingRow label={t("settings.language.typingByDefault")} hint={t("settings.languageFields.typingHint")}>
+        <Switch checked={form.typing} onCheckedChange={(v) => void set("typing", v)} aria-label={t("settings.language.typingByDefault")} />
       </SettingRow>
-      <SettingRow id="s-daily-goal" label="New cards per day" htmlFor="s-new-cards">
+      <SettingRow id="s-daily-goal" label={t("settings.language.newPerDay")} htmlFor="s-new-cards">
         <BlurField id="s-new-cards" inputMode="numeric" value={String(form.new_per_day)} className="w-[88px]" validate={(v) => (/^\d+$/.test(v) && Number(v) <= 200 ? null : "0–200")} onCommit={(v) => set("new_per_day", Number(v))} />
       </SettingRow>
-      <SettingRow label="Daily goal (minutes)" htmlFor="s-goal">
+      <SettingRow label={t("settings.language.dailyGoal")} htmlFor="s-goal">
         <BlurField id="s-goal" inputMode="numeric" value={String(form.goal_minutes)} className="w-[88px]" validate={(v) => (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 240 ? null : "1–240")} onCommit={(v) => set("goal_minutes", Number(v))} />
       </SettingRow>
-      <SettingRow label="Practice reminder" hint="Moved to Notifications, with the other reminders.">
+      <SettingRow label={t("settings.language.reminder")} hint={t("settings.languageFields.reminderMoved")}>
         <Link href="/settings/travel#s-notify-types" className="text-sm font-medium text-accent">
-          Open Notifications
+          {t("settings.languageFields.openNotifications")}
         </Link>
       </SettingRow>
 
-      <SettingsSubheading>Speech</SettingsSubheading>
-      <SettingRow id="s-speech" label="Speed" hint="How fast phrases are read aloud, on this device.">
+      <SettingsSubheading>{t("settings.language.speech")}</SettingsSubheading>
+      <SettingRow id="s-speech" label={t("language.speed")} hint={t("settings.languageFields.speechSpeedHint")}>
         <span className="flex items-center gap-3">
           <input
             type="range"
@@ -144,7 +147,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
             max={1.2}
             step={0.05}
             value={form.tts_rate}
-            aria-label="Speech speed"
+            aria-label={t("settings.languageFields.speechSpeed")}
             className="accent-[var(--accent)]"
             onChange={(e) => {
               const v = Number(e.target.value);
@@ -158,11 +161,11 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
           <span className="w-12 text-sm tabular-nums">{form.tts_rate.toFixed(2)}×</span>
         </span>
       </SettingRow>
-      <SettingRow label="Show transliteration by default">
-        <Switch checked={form.show_translit} onCheckedChange={(v) => void set("show_translit", v)} aria-label="Show transliteration by default" />
+      <SettingRow label={t("settings.language.translitByDefault")}>
+        <Switch checked={form.show_translit} onCheckedChange={(v) => void set("show_translit", v)} aria-label={t("settings.language.translitByDefault")} />
       </SettingRow>
-      <SettingRow full label="Voices" hint="Your languages: the ones on your trips and the ones you added on the Language page.">
-        <Collapsible id="language-voices" title="Voices on this device" summary={voices ? `${mine.length} ${mine.length === 1 ? "language" : "languages"}${missing.length ? ` · ${missing.length} without a voice` : ""}` : undefined}>
+      <SettingRow full label={t("settings.languageFields.voices")} hint={t("settings.languageFields.yourLanguages")}>
+        <Collapsible id="language-voices" title={t("settings.languageFields.voicesOnDevice")} summary={voices ? `${mine.length} ${mine.length === 1 ? "language" : "languages"}${missing.length ? ` · ${missing.length} without a voice` : ""}` : undefined}>
           {voices === null ? (
             <Loader2 className="size-4 animate-spin text-muted" />
           ) : (
@@ -171,7 +174,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
                 <p className="mb-2 text-xs text-muted">
                   {missing.length} {missing.length === 1 ? "language has" : "languages have"} no voice on this device ·{" "}
                   <button type="button" className="font-medium text-accent" onClick={() => setHelp((h) => !h)} aria-expanded={help}>
-                    How to add voices
+                    {t("settings.languageFields.howToAddVoices")}
                   </button>
                 </p>
               ) : null}
@@ -183,10 +186,10 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
                   ))}
                 </ul>
               ) : (
-                <EmptyState>No languages yet. Add one on the Language page, or add a trip.</EmptyState>
+                <EmptyState>{t("settings.languageFields.noLanguages")}</EmptyState>
               )}
               <Button variant="link" size="sm" className="mt-1 px-0" onClick={() => setShowAll((s) => !s)} aria-expanded={showAll}>
-                {showAll ? "Hide other languages" : `Show all languages (${others.length})`}
+                {showAll ? "Hide other languages" : t("settings.languageFields.showAllLanguages", { count: others.length })}
               </Button>
               {showAll ? (
                 <ul className="divide-y divide-border">
@@ -200,30 +203,30 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
         </Collapsible>
       </SettingRow>
 
-      <SettingsSubheading>AI</SettingsSubheading>
-      <SettingRow label="Language AI" hint="Translate & add, starter packs and conversation practice. Turned on and off in AI → Features.">
+      <SettingsSubheading>{t("settings.aiTitle")}</SettingsSubheading>
+      <SettingRow label={t("settings.language.ai")} hint={t("settings.language.aiDescription")}>
         <span className="flex items-center gap-3">
           <StatusChip tone={state.languageAi ? "ok" : "muted"}>{aiStatus}</StatusChip>
           <Link href="/settings/services#s-ai-features" className="text-sm font-medium text-accent">
-            Change
+            {t("common.change")}
           </Link>
         </span>
       </SettingRow>
 
-      <DangerRow id="s-recordings" label={recordings ? `Delete my recordings (${recordings})` : "Delete my recordings"} hint="Recordings of your voice, kept on this device only. They were never uploaded.">
+      <DangerRow id="s-recordings" label={recordings ? t("settings.language.deleteRecordingsCount", { count: recordings }) : t("settings.language.deleteRecordings")} hint={t("settings.languageFields.recordingsHint")}>
         <Button
           variant="ghost"
           size="sm"
           className="text-danger hover:bg-danger-soft"
           disabled={!recordings}
           onClick={async () => {
-            if (!(await confirm({ title: "Delete my recordings?", description: "Removes every recording of your voice from this device. They were never uploaded.", confirmLabel: "Delete", destructive: true }))) return;
+            if (!(await confirm({ title: t("settings.language.deleteRecordingsTitle"), description: t("settings.language.deleteRecordingsBody"), confirmLabel: t("common.delete"), destructive: true }))) return;
             await deleteAllRecordings();
             setRecordings(0);
-            toast.success("Recordings deleted from this device");
+            toast.success(t("settings.language.recordingsDeleted"));
           }}
         >
-          <Trash2 /> Delete
+          <Trash2 /> {t("common.delete")}
         </Button>
       </DangerRow>
     </SettingsSection>

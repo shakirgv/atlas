@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,11 +28,12 @@ type In = z.input<typeof tripSchema>;
 type Out = z.output<typeof tripSchema>;
 
 const KINDS = [
-  { value: "planning" as const, label: "Planning", icon: Compass, color: "var(--planned)" },
-  { value: "dreaming" as const, label: "Dreaming", icon: Sparkles, color: "var(--dream)" },
+  { value: "planning" as const, get label() { return tr("trips.status.planning"); }, icon: Compass, color: "var(--planned)" },
+  { value: "dreaming" as const, get label() { return tr("trips.sections.dreaming"); }, icon: Sparkles, color: "var(--dream)" },
 ];
 
 export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean; onOpenChange: (o: boolean) => void; trip?: Trip | null; draft?: { title?: string; description?: string | null; start_date?: string | null; end_date?: string | null; status?: string } }) {
+  const tx = useTranslations();
   const router = useRouter();
   const ws = useWorkspace();
   const autoCover = useAutoCover();
@@ -107,7 +110,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
       if (trip) {
         const res = await updateTrip(trip.id, values);
         if (!res.ok) return void toast.error(res.error);
-        toast.success("Trip updated");
+        toast.success(tx("trips.form.updated"));
         onOpenChange(false);
         return;
       }
@@ -117,7 +120,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
       });
       const res = await createTrip(values, { stops, copyFrom: template === "copy" && copyFrom ? copyFrom : undefined, defaultPacking: packing, budgetLines });
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Trip created");
+      toast.success(tx("trips.form.created"));
       onOpenChange(false);
       form.reset();
       clear();
@@ -135,16 +138,16 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
     <ResponsiveDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={trip ? "Edit trip" : "New trip"}
-      description={trip ? undefined : "Start from a template or from scratch. Everything can be changed later."}
+      title={trip ? tx("trips.hero.edit") : tx("common.newTrip")}
+      description={trip ? undefined : tx("trips.form.description")}
       className="max-w-xl"
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Cancel
+            {tx("common.cancel")}
           </Button>
           <SubmitButton form="trip-form" pending={pending} disabled={copying}>
-            {trip ? "Save changes" : "Create trip"}
+            {trip ? tx("common.saveChanges") : tx("trips.form.create")}
           </SubmitButton>
         </>
       }
@@ -152,7 +155,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
       <form id="trip-form" onSubmit={onSubmit} className="flex flex-col gap-4 pb-2">
         {!trip && (
           <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Start from a template">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx("trips.form.templateLabel")}>
               {TEMPLATES.filter((t) => t.key !== "copy" || ws.trips.length).map((t) => (
                 <FilterChip key={t.key} active={template === t.key} onClick={() => choose(t.key)}>
                   {t.label}
@@ -161,8 +164,8 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
             </div>
             {hint ? <p className="text-xs text-muted">{hint}</p> : null}
             {template === "copy" && (
-              <NativeSelect aria-label="Trip to copy" value={copyFrom} onChange={(e) => loadCopy(e.target.value)} disabled={copying}>
-                <option value="">Pick a trip to copy…</option>
+              <NativeSelect aria-label={tx("trips.form.copyLabel")} value={copyFrom} onChange={(e) => loadCopy(e.target.value)} disabled={copying}>
+                <option value="">{tx("trips.form.copyPlaceholder")}</option>
                 {ws.trips.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.title}
@@ -172,11 +175,11 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
             )}
           </div>
         )}
-        <Field label="Trip name" htmlFor="trip-title" error={formState.errors.title?.message}>
-          <Input id="trip-title" placeholder="World Tour 2027" autoFocus {...register("title")} />
+        <Field label={tx("trips.form.name")} htmlFor="trip-title" error={formState.errors.title?.message}>
+          <Input id="trip-title" placeholder={tx("trips.form.namePlaceholder")} autoFocus {...register("title")} />
         </Field>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="trip-dates">Dates</Label>
+          <Label htmlFor="trip-dates">{tx("common.dates")}</Label>
           {/* Remounted when a template or a copy moves the dates, so the calendar shows that month. */}
           <DateRangePicker key={`${template}-${copyFrom}-${copying}`} id="trip-dates" value={{ start: startDate, end: endDate }} onChange={(r) => setDates(r.start, r.end)} />
           {formState.errors.end_date?.message ? (
@@ -191,7 +194,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
           render={({ field }) => {
             const dream = field.value === "dreaming";
             return (
-              <Field label="Status" hint={dream ? "Someday, not really planned. Its countries stay off your map totals." : "Ongoing and Completed follow from the dates."}>
+              <Field label={tx("common.status")} hint={dream ? tx("trips.form.dreamHint") : tx("trips.form.statusHint")}>
                 <ChoiceChips name="Trip status" value={dream ? "dreaming" : "planning"} onChange={field.onChange} options={KINDS} />
               </Field>
             );
@@ -199,16 +202,16 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
         />
         {!trip && (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="trip-countries">Countries</Label>
+            <Label htmlFor="trip-countries">{tx("common.countries")}</Label>
             <StopPicker stops={stops} onChange={setStops} />
-            {stops.length > 0 && startDate && endDate ? <p className="text-xs text-muted">The trip dates are shared out between the countries.</p> : null}
+            {stops.length > 0 && startDate && endDate ? <p className="text-xs text-muted">{tx("trips.form.countriesHint")}</p> : null}
           </div>
         )}
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-3">
-            <Label htmlFor="trip-budget">Total budget ({ws.baseCurrency})</Label>
+            <Label htmlFor="trip-budget">{tx("trips.form.totalBudget", { currency: ws.baseCurrency })}</Label>
             <Link href="/settings/account#profile" onClick={() => onOpenChange(false)} className="text-xs font-medium text-accent">
-              Change in Settings
+              {tx("trips.form.changeInSettings")}
             </Link>
           </div>
           <Input id="trip-budget" inputMode="decimal" placeholder="3500" {...register("total_budget")} />
@@ -220,7 +223,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
         </div>
         {!trip && template === "twoweeks" && (
           <fieldset className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3">
-            <legend className="px-1 text-[13px] font-medium">Budget categories ({ws.baseCurrency})</legend>
+            <legend className="px-1 text-[13px] font-medium">{tx("trips.form.budgetCategories", { currency: ws.baseCurrency })}</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {BUDGET_CATEGORIES.map((c) => (
                 <label key={c} className="flex flex-col gap-1 text-xs capitalize text-muted">
@@ -230,7 +233,7 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
               ))}
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <Checkbox checked={packing} onCheckedChange={(v) => setPacking(v === true)} /> Add the default packing list
+              <Checkbox checked={packing} onCheckedChange={(v) => setPacking(v === true)} /> {tx("trips.form.addPackingList")}
             </label>
           </fieldset>
         )}
@@ -240,15 +243,15 @@ export function TripDialog({ open, onOpenChange, trip, draft }: { open: boolean;
           render={({ field }) => (
             <label className="flex items-center justify-between gap-4 text-sm">
               <span className="flex items-center gap-1.5">
-                <User className="size-4 text-muted" /> Travelling solo
+                <User className="size-4 text-muted" /> {tx("trips.form.solo")}
               </span>
-              <Switch checked={field.value === 1} onCheckedChange={(on) => field.onChange(on ? 1 : null)} aria-label="Travelling solo" />
+              <Switch checked={field.value === 1} onCheckedChange={(on) => field.onChange(on ? 1 : null)} aria-label={tx("trips.form.solo")} />
             </label>
           )}
         />
         <MoreDetails defaultOpen={Boolean(trip?.description || draft?.description)}>
-          <Field label="Description" htmlFor="trip-desc">
-            <Textarea id="trip-desc" placeholder="What is this trip about?" {...register("description")} />
+          <Field label={tx("common.description")} htmlFor="trip-desc">
+            <Textarea id="trip-desc" placeholder={tx("trips.form.descriptionPlaceholder")} {...register("description")} />
           </Field>
         </MoreDetails>
       </form>

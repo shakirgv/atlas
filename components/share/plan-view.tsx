@@ -1,11 +1,14 @@
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { ChevronDown } from "lucide-react";
 import { MiniRouteMap } from "@/components/trips/mini-route-map";
 import { APP_NAME } from "@/lib/config";
 import type { PlanView } from "@/lib/share-plan";
-import { gradientFor, pluralize } from "@/lib/utils";
+import { gradientFor } from "@/lib/utils";
 
 /** The public, read-only plan: hero, route, countries and itinerary. Server rendered; folds work without scripts. */
 export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView; coverSrc: string | null; attribution: string | null }) {
+  const t = useTranslations();
   const planned = view.countries.filter((c) => c.itinerary.length);
   const big = view.countries.length > 15;
   return (
@@ -18,7 +21,7 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
             {view.dates ? (
               <p className="num text-sm font-medium text-white/80">
                 {view.dates}
-                {view.days ? ` · ${pluralize(view.days, "day")}` : ""}
+                {view.days ? ` · ${tr("units.days", { count: view.days })}` : ""}
               </p>
             ) : null}
             <h1 className="mt-1 text-[32px] font-semibold leading-[1.05] [overflow-wrap:anywhere] sm:text-[46px]">{view.title}</h1>
@@ -36,7 +39,7 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
       {view.countries.length > 0 && (
         <section aria-labelledby="plan-route">
           <h2 id="plan-route" className="mb-3 text-xl font-semibold">
-            Route <span className="num text-sm font-normal text-muted">{pluralize(view.countries.length, "country", "countries")}</span>
+            {t("common.route")} <span className="num text-sm font-normal text-muted">{tr("units.countries", { count: view.countries.length })}</span>
           </h2>
           <ol className="grid gap-3 sm:grid-cols-2">
             {view.countries.map((c, i) => (
@@ -46,7 +49,7 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
                   <h3 className="font-medium">
                     <span aria-hidden>{c.flag}</span> {c.name}
                   </h3>
-                  <p className="num text-xs text-muted">{[c.dates, c.days ? pluralize(c.days, "day") : null].filter(Boolean).join(" · ")}</p>
+                  <p className="num text-xs text-muted">{[c.dates, c.days ? tr("units.days", { count: c.days }) : null].filter(Boolean).join(" · ")}</p>
                   {c.cities.length > 0 && (
                     <ul className="mt-2 flex flex-col gap-0.5 text-sm">
                       {c.cities.map((city, x) => (
@@ -67,7 +70,7 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
       {planned.length > 0 && (
         <section aria-labelledby="plan-days">
           <h2 id="plan-days" className="mb-3 text-xl font-semibold">
-            Itinerary
+            {t("common.itinerary")}
           </h2>
           <div className="flex flex-col gap-2">
             {planned.map((c, i) => (
@@ -75,7 +78,7 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
                 <summary className="flex cursor-pointer list-none items-center gap-2 font-medium">
                   <ChevronDown className="size-4 -rotate-90 text-muted transition-transform group-open:rotate-0" />
                   <span aria-hidden>{c.flag}</span> {c.name}
-                  <span className="num ml-auto text-xs font-normal text-muted">{pluralize(c.itinerary.length, "day")}</span>
+                  <span className="num ml-auto text-xs font-normal text-muted">{tr("units.days", { count: c.itinerary.length })}</span>
                 </summary>
                 <ol className="mt-3 flex flex-col gap-4">
                   {c.itinerary.map((d, x) => (
@@ -101,7 +104,7 @@ export function PublicPlanView({ view, coverSrc, attribution }: { view: PlanView
         </section>
       )}
 
-      <footer className="pb-6 text-center text-xs text-muted">Shared from {APP_NAME}</footer>
+      <footer className="pb-6 text-center text-xs text-muted">{t("share.sharedFrom", { app: APP_NAME })}</footer>
     </main>
   );
 }

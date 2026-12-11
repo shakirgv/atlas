@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { loadGraph } from "@/lib/data";
@@ -9,7 +10,7 @@ import { getScope } from "@/lib/scope";
 import { placeOnDate, spanDays } from "@/lib/stay";
 import { TripJournal } from "@/components/memories/trip-journal";
 
-export const metadata: Metadata = { title: "Trip journal" };
+export const metadata: Metadata = { get title() { return tr("memories.journal.pageTitle"); } };
 
 /** The trip's memories as a printable photo book. "Save as PDF" in the print dialog makes the file. */
 export default async function TripJournalPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {

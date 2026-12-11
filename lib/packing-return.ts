@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Return packing: the same list without what stays behind, plus a "Don't forget" group of things people
  * leave in hotel rooms. Its ticks (return_packed) are separate from "packed" for the way out.
@@ -26,13 +27,13 @@ const has = (items: PackingItem[], re: RegExp) => items.some((i) => re.test(i.la
 export function dontForget(input: { items: PackingItem[]; stays: number; entryLabels: string[]; shopping: boolean }): DontForget[] {
   const { items, stays, entryLabels, shopping } = input;
   const out: DontForget[] = [
-    { id: "chargers", label: "Chargers and cables", hint: "Check the sockets by the bed and desk" },
+    { id: "chargers", label: tr("packing.returnTrip.items.chargers"), hint: tr("packing.returnTrip.items.chargersHint") },
   ];
-  if (has(items, /adapt/i)) out.push({ id: "adapters", label: "Plug adapters", hint: "Still in the wall?" });
-  if (stays > 0) out.push({ id: "safe", label: "Everything in the hotel safe", hint: "Passport, cash, cards, jewellery" });
-  out.push({ id: "passport", label: "Passport", hint: "And any boarding passes" });
-  if ([...entryLabels, ...items.map((i) => i.label)].some((l) => /migration card/i.test(l))) out.push({ id: "migration-card", label: "Migration card", hint: "Shown at border control on the way out" });
-  out.push({ id: "laundry", label: "Laundry", hint: "Drying in the bathroom, or at the hotel laundry" });
-  if (shopping) out.push({ id: "souvenirs", label: "Souvenirs", hint: "From your shopping budget" });
+  if (has(items, /adapt/i)) out.push({ id: "adapters", label: tr("packing.returnTrip.items.adapters"), hint: tr("packing.returnTrip.items.adaptersHint") });
+  if (stays > 0) out.push({ id: "safe", label: tr("packing.returnTrip.items.safe"), hint: tr("packing.returnTrip.items.safeHint") });
+  out.push({ id: "passport", label: tr("packing.items.passport"), hint: tr("packing.returnTrip.items.passportHint") });
+  if ([...entryLabels, ...items.map((i) => i.label)].some((l) => /migration card/i.test(l))) out.push({ id: "migration-card", label: tr("packing.returnTrip.items.migrationCard"), hint: tr("packing.returnTrip.items.migrationCardHint") });
+  out.push({ id: "laundry", label: tr("packing.returnTrip.items.laundry"), hint: tr("packing.returnTrip.items.laundryHint") });
+  if (shopping) out.push({ id: "souvenirs", label: tr("packing.returnTrip.items.souvenirs"), hint: tr("packing.returnTrip.items.souvenirsHint") });
   return out;
 }

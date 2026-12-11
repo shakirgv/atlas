@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useMemo } from "react";
 import { ChevronDown, Plus, Sparkles, X } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +8,8 @@ import { dismissSuggestions } from "@/actions/packing";
 import { climateForStay, climateKey } from "@/lib/climate";
 import { buildSuggestions, SUGGESTION_GROUP_LABEL, SUGGESTION_GROUPS, type Suggestion, type SuggestionContext } from "@/lib/packing-suggestions";
 import { daysBetween } from "@/lib/dates";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+
 import { Button } from "@/components/ui/button";
 import { useClimate, useForecasts } from "@/hooks/use-climate";
 import { usePackingUi } from "@/hooks/use-packing-ui";
@@ -54,6 +57,7 @@ function addDays(iso: string, n: number) {
 }
 
 export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useTranslations();
   const { data, items, add, run } = usePacking();
   const { trip } = data;
   const [ui, setUi] = usePackingUi(trip.id);
@@ -82,7 +86,7 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
   const restore = () => {
     setUi({ dismissed: [] });
     if (data.ready && trip.prefs.dismissed.length) run(() => dismissSuggestions(trip.id, null), "Dismissed suggestions are back");
-    else toast.success("Dismissed suggestions are back");
+    else toast.success(t("packing.suggestions.restored"));
   };
   const addSome = (list: Suggestion[]) => add(list.map((s) => ({ label: s.label, category: s.category, quantity: s.quantity, bookingId: s.bookingId })));
 
@@ -90,26 +94,26 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
   const byGroup = SUGGESTION_GROUPS.map((g) => ({ g, list: suggestions.filter((s) => s.group === g) })).filter((x) => x.list.length);
 
   return (
-    <section className="card p-4" aria-label="Suggested for this trip">
+    <section className="card p-4" aria-label={t("packing.suggestions.title")}>
       <button type="button" className="flex w-full items-center gap-2 text-left" onClick={() => onOpenChange(!open)} aria-expanded={open}>
         <Sparkles className="size-4 text-accent" aria-hidden />
-        <h2 className="text-lg font-semibold">Suggested for this trip</h2>
+        <h2 className="text-lg font-semibold">{t("packing.suggestions.title")}</h2>
         <span className="num rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium">{suggestions.length}</span>
-        {weather.loading && <span className="text-xs text-muted">Checking the weather…</span>}
+        {weather.loading && <span className="text-xs text-muted">{t("packing.suggestions.loading")}</span>}
         <ChevronDown className={cn("ml-auto size-4 text-muted transition-transform", !open && "-rotate-90")} aria-hidden />
       </button>
       {open && (
         <div className="mt-3 flex flex-col gap-4">
-          {!suggestions.length && <p className="text-sm text-muted">Nothing more to suggest: the list covers what this trip calls for.</p>}
+          {!suggestions.length && <p className="text-sm text-muted">{t("packing.suggestions.none")}</p>}
           {byGroup.map(({ g, list }) => (
             <div key={g}>
               <div className="mb-1.5 flex items-center gap-2">
                 <h3 className="eyebrow">{SUGGESTION_GROUP_LABEL[g]}</h3>
                 <Button variant="ghost" size="sm" className="ml-auto h-7" onClick={() => addSome(list)}>
-                  <Plus /> Add all
+                  <Plus /> {t("packing.suggestions.addAll")}
                 </Button>
                 <Button variant="ghost" size="sm" className="h-7 text-muted" onClick={() => dismiss(list.map((s) => s.id))}>
-                  Dismiss
+                  {t("packing.suggestions.dismiss")}
                 </Button>
               </div>
               <ul className="flex flex-col gap-1">
@@ -123,10 +127,10 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
                       </p>
                       {list[i - 1]?.reason !== s.reason && <p className="text-xs text-muted">{s.reason}</p>}
                     </div>
-                    <Button variant="secondary" size="sm" className="h-8" onClick={() => addSome([s])} aria-label={`Add ${s.label}`}>
-                      <Plus /> Add
+                    <Button variant="secondary" size="sm" className="h-8" onClick={() => addSome([s])} aria-label={t("packing.suggestions.addNamed", { name: s.label })}>
+                      <Plus /> {t("packing.suggestions.add")}
                     </Button>
-                    <Button variant="ghost" size="icon-sm" onClick={() => dismiss([s.id])} aria-label={`Dismiss ${s.label}`}>
+                    <Button variant="ghost" size="icon-sm" onClick={() => dismiss([s.id])} aria-label={t("packing.suggestions.dismissNamed", { name: s.label })}>
                       <X />
                     </Button>
                   </li>
@@ -136,7 +140,7 @@ export function SuggestionsPanel({ open, onOpenChange }: { open: boolean; onOpen
           ))}
           {dismissed.length > 0 && (
             <button type="button" onClick={restore} className="self-start text-xs font-medium text-accent hover:underline">
-              Show {pluralize(dismissed.length, "dismissed suggestion")} again
+              {t("packing.share.show")} {tr("units.dismissedSuggestions", { count: dismissed.length })} again
             </button>
           )}
         </div>

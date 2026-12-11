@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Building2, CalendarDays, Camera, Flag, MapPin, Wallet, type LucideIcon } from "lucide-react";
 import type { Stats } from "@/lib/dashboard-stats";
 import { formatMoney } from "@/lib/money";
@@ -35,6 +36,7 @@ function StatCard({ icon: Icon, label, tone, value, subtitle, extra }: { icon: L
 
 /** The six numbers, for the active trip or for every trip together. */
 export function StatGrid({ trip, all, currency }: { trip: Stats | null; all: Stats; currency: string }) {
+  const t = useTranslations();
   // With "All trips" selected there is no single trip to show.
   const scope = useViewScope(KEY, Boolean(trip));
   const s = scope === "trip" ? trip! : all;
@@ -46,7 +48,7 @@ export function StatGrid({ trip, all, currency }: { trip: Stats | null; all: Sta
       <div className="grid flex-1 auto-rows-fr grid-cols-2 gap-3">
         <StatCard
           icon={Flag}
-          label="Countries"
+          label={t("common.countries")}
           tone="var(--visited)"
           value={
             <>
@@ -57,26 +59,26 @@ export function StatGrid({ trip, all, currency }: { trip: Stats | null; all: Sta
               </span>
             </>
           }
-          subtitle="visited / planned"
+          subtitle={t("dashboard.stats.visitedPlanned")}
         />
-        <StatCard icon={Building2} label="Cities" tone="var(--wishlist)" value={<Count value={s.cities} />} subtitle={scope === "trip" ? "planned" : "across all trips"} />
-        <StatCard icon={CalendarDays} label="Days on the road" tone="var(--planned)" value={<Count value={s.daysOnRoad} />} subtitle="so far" />
+        <StatCard icon={Building2} label={t("common.cities")} tone="var(--wishlist)" value={<Count value={s.cities} />} subtitle={scope === "trip" ? "planned" : t("dashboard.stats.acrossTrips")} />
+        <StatCard icon={CalendarDays} label={t("dashboard.stats.daysOnRoad")} tone="var(--planned)" value={<Count value={s.daysOnRoad} />} subtitle={t("dashboard.stats.soFar")} />
         <StatCard
           icon={MapPin}
-          label="Places visited"
+          label={t("dashboard.stats.placesVisited")}
           tone="var(--accent)"
           value={<Count value={s.placesVisited} />}
-          subtitle={`of ${s.places} saved`}
+          subtitle={t("dashboard.stats.ofSaved", { count: s.places })}
         />
         <StatCard
           icon={Wallet}
-          label="Budget used"
+          label={t("dashboard.stats.budgetUsed")}
           tone="var(--visited)"
           value={<Count value={Math.round(used * 100)} format={percent} />}
-          subtitle={s.budgeted ? `${money(s.spent)} of ${money(s.budgeted)}` : "no budget set"}
+          subtitle={s.budgeted ? t("dashboard.stats.spentOf", { spent: money(s.spent), budget: money(s.budgeted) }) : t("dashboard.stats.noBudget")}
           extra={<Ring value={used} size={32} stroke={4} />}
         />
-        <StatCard icon={Camera} label="Photos" tone="var(--wishlist)" value={<Count value={s.photos} />} subtitle={`${s.photosInMemories} in memories · ${s.photos - s.photosInMemories} unsorted`} />
+        <StatCard icon={Camera} label={t("common.photos")} tone="var(--wishlist)" value={<Count value={s.photos} />} subtitle={t("dashboard.stats.photosBreakdown", { inMemories: s.photosInMemories, unsorted: s.photos - s.photosInMemories })} />
       </div>
     </div>
   );

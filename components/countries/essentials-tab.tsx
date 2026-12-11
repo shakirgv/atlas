@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { Car, Clock, Coins, CreditCard, ExternalLink, Info, Landmark, Loader2, NotebookPen, Pencil, Phone, Plug, Plus, Printer, Siren, ChevronRight } from "lucide-react";
@@ -18,10 +20,11 @@ import { Markdown } from "@/components/common/markdown";
 import { notesPreview } from "@/lib/country-notes";
 
 export function EditedDot({ edited }: { edited: boolean }) {
+  const t = useTranslations();
   if (!edited) return null;
   return (
-    <span title="Edited by you" className="inline-flex size-1.5 shrink-0 rounded-full bg-accent">
-      <span className="sr-only">Edited by you</span>
+    <span title={t("countries.essentials.editedByYou")} className="inline-flex size-1.5 shrink-0 rounded-full bg-accent">
+      <span className="sr-only">{t("countries.essentials.editedByYou")}</span>
     </span>
   );
 }
@@ -60,6 +63,7 @@ export function EditableValue({
   /** Checked on save: a message keeps the field open and nothing is saved. */
   validate?: (draft: string) => string | null;
 }) {
+  const t = useTranslations();
   const current = Array.isArray(merged.value) ? merged.value.join(", ") : (merged.value ?? "");
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -100,7 +104,7 @@ export function EditableValue({
   if (!current) {
     return (
       <button type="button" onClick={() => setDraft("")} className="inline-flex min-h-9 items-center gap-1 self-start rounded-lg text-sm font-medium text-accent">
-        <Plus className="size-3.5" /> Add
+        <Plus className="size-3.5" /> {t("common.add")}
         <span className="sr-only">{label}</span>
       </button>
     );
@@ -109,7 +113,7 @@ export function EditableValue({
     <span className="flex min-w-0 items-start gap-1.5">
       <span className="min-w-0 whitespace-pre-wrap break-words text-sm">{render ? render(current) : current}</span>
       <EditedDot edited={merged.edited} />
-      <button type="button" onClick={() => setDraft(toDraft ? toDraft(current) : current)} className="-my-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={`Edit ${label.toLowerCase()}`}>
+      <button type="button" onClick={() => setDraft(toDraft ? toDraft(current) : current)} className="-my-1.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={t("countries.editDialog.title", { name: label.toLowerCase() })}>
         {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Pencil className="size-3.5" />}
       </button>
     </span>
@@ -118,6 +122,7 @@ export function EditableValue({
 
 /** Read-only start of the country notes. They are edited in one place, the Notes tab. */
 export function NotesPreview({ notes, onEdit, lines = 6 }: { notes: string | null; onEdit: () => void; lines?: number }) {
+  const t = useTranslations();
   const { text, more } = notesPreview(notes, lines);
   return (
     <div className="flex flex-col gap-2">
@@ -127,10 +132,10 @@ export function NotesPreview({ notes, onEdit, lines = 6 }: { notes: string | nul
           {more && <span className="text-sm text-muted">…</span>}
         </div>
       ) : (
-        <p className="text-sm text-muted">No notes yet.</p>
+        <p className="text-sm text-muted">{t("countries.essentials.noNotes")}</p>
       )}
       <button type="button" onClick={onEdit} className="inline-flex min-h-9 items-center gap-1 self-start text-sm font-medium text-accent">
-        <Pencil className="size-3.5" /> {text ? "Edit in Notes" : "Write in Notes"}
+        <Pencil className="size-3.5" /> {text ? t("countries.essentials.editInNotes") : t("countries.essentials.writeInNotes")}
       </button>
     </div>
   );
@@ -159,6 +164,7 @@ export type ZoneInfo = { cities: { name: string; tz: string | null }[]; countryT
 
 /** Each zone the stay's cities use, its difference from home and the time there now. */
 function TimeZoneCard({ zones }: { zones: ZoneInfo }) {
+  const t = useTranslations();
   // The clock starts after mount, so the server and the browser render the same first frame.
   const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
@@ -171,7 +177,7 @@ function TimeZoneCard({ zones }: { zones: ZoneInfo }) {
   for (const c of zones.cities) if (c.tz) byZone.set(c.tz, [...(byZone.get(c.tz) ?? []), c.name]);
   if (!byZone.size && zones.countryTz) byZone.set(zones.countryTz, []);
   return (
-    <SectionCard icon={Clock} title="Time zone">
+    <SectionCard icon={Clock} title={t("countries.essentials.timeZone")}>
       {byZone.size ? (
         [...byZone.entries()].map(([tz, names]) => {
           const diff = zones.homeTz ? (offsetMinutesAt(tz, now ?? undefined) - offsetMinutesAt(zones.homeTz, now ?? undefined)) / 60 : null;
@@ -179,9 +185,9 @@ function TimeZoneCard({ zones }: { zones: ZoneInfo }) {
             <Row key={tz} label={names.length ? names.join(", ") : zoneCity(tz)}>
               <span className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                 <span>
-                  {zoneCity(tz)} time{diff !== null && <span className="text-muted"> · {diff === 0 ? `same as ${zones.homeName}` : `${formatHourDiff(diff)} from ${zones.homeName}`}</span>}
+                  {zoneCity(tz)} time{diff !== null && <span className="text-muted"> · {diff === 0 ? t("countries.essentials.sameAsHome", { home: zones.homeName }) : t("countries.detail.diffFromHome", { diff: formatHourDiff(diff), home: zones.homeName })}</span>}
                 </span>
-                <span className="num font-display text-lg font-semibold" aria-label={`Local time in ${zoneCity(tz)}`}>
+                <span className="num font-display text-lg font-semibold" aria-label={t("countries.essentials.localTimeIn", { city: zoneCity(tz) })}>
                   {now ? formatLocalTime(tz, now) : "--:--"}
                 </span>
               </span>
@@ -189,21 +195,22 @@ function TimeZoneCard({ zones }: { zones: ZoneInfo }) {
           );
         })
       ) : (
-        <p className="text-sm text-muted">Add a city to see its time zone.</p>
+        <p className="text-sm text-muted">{t("countries.essentials.noZone")}</p>
       )}
     </SectionCard>
   );
 }
 
 const EMERGENCY: { field: InfoTextField; label: string }[] = [
-  { field: "emergency_general", label: "General" },
-  { field: "emergency_police", label: "Police" },
-  { field: "emergency_ambulance", label: "Ambulance" },
-  { field: "emergency_fire", label: "Fire" },
+  { field: "emergency_general", get label() { return tr("enums.emergency.general"); } },
+  { field: "emergency_police", get label() { return tr("enums.emergency.police"); } },
+  { field: "emergency_ambulance", get label() { return tr("enums.emergency.ambulance"); } },
+  { field: "emergency_fire", get label() { return tr("enums.emergency.fire"); } },
 ];
 
 /** Country tab "Essentials": bundled facts, world-countries data and my own edits on one screen. */
 export function EssentialsTab({ code, countryId, override, notes, onEditNotes, zones }: { code: string; countryId: string; override: InfoOverride; notes: string | null; onEditNotes: () => void; zones: ZoneInfo }) {
+  const t = useTranslations();
   const info = getCountry(code);
   const [own, setOwn] = useState<InfoOverride>(override);
   const [pending, start] = useTransition();
@@ -231,18 +238,18 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-start gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm text-ink">
           <Info className="mt-0.5 size-4 shrink-0 text-[#b57a14] dark:text-planned" />
-          <span>General information, verify before you travel. Baseline written in {reviewed}; a dot marks what you edited.</span>
+          <span>{t("countries.essentials.disclaimerDated", { date: reviewed })}</span>
         </p>
         <Button variant="secondary" asChild className="shrink-0">
           <Link href={`/countries/${countryId}/card`}>
-            <Printer /> Print / Save as PDF
+            <Printer /> {t("common.printOrPdf")}
           </Link>
         </Button>
       </div>
 
       {/* Masonry: short cards such as Power fill the gaps under long ones. */}
       <div className="columns-1 gap-5 md:columns-2 lg:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid">
-        <SectionCard icon={Siren} title="Emergency">
+        <SectionCard icon={Siren} title={t("countries.essentials.emergency")}>
           {emergency.length > 0 && (
             <ul className="grid grid-cols-2 gap-2">
               {emergency.map((e) => {
@@ -265,7 +272,7 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
           )}
           <details className="group text-sm">
             <summary className="flex w-fit cursor-pointer list-none items-center gap-1 text-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-              <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden /> {emergency.length ? "Edit numbers" : "Add numbers"}
+              <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden /> {emergency.length ? t("countries.essentials.editNumbers") : t("countries.essentials.addNumbers")}
             </summary>
             <div className="mt-2 flex flex-col gap-2.5">
               {EMERGENCY.map((e) => (
@@ -283,10 +290,10 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
 
         <CountryPhraseList cca2={code} kind="emergency" />
 
-        <SectionCard icon={Plug} title="Power">
-          <Row label="Plug types">
+        <SectionCard icon={Plug} title={t("countries.essentials.power")}>
+          <Row label={t("countries.essentials.plugTypes")}>
             <EditableValue
-              label="Plug types"
+              label={t("countries.essentials.plugTypes")}
               merged={merged.plugs}
               saving={pending}
               placeholder="e.g. A, B"
@@ -302,54 +309,54 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
               )}
             />
           </Row>
-          <Row label="Voltage">{field("voltage", "Voltage", { placeholder: "e.g. 230 V" })}</Row>
-          <Row label="Frequency">{field("frequency", "Frequency", { placeholder: "e.g. 50 Hz" })}</Row>
+          <Row label={t("countries.essentials.voltage")}>{field("voltage", "Voltage", { placeholder: "e.g. 230 V" })}</Row>
+          <Row label={t("countries.essentials.frequency")}>{field("frequency", "Frequency", { placeholder: t("countries.essentials.frequencyPlaceholder") })}</Row>
         </SectionCard>
 
-        <SectionCard icon={Coins} title="Money">
-          <Row label="Currency">
-            <span className="text-sm">{info?.currencies.map((c) => `${c.name} (${c.code}${c.symbol ? ` · ${c.symbol}` : ""})`).join(", ") || "Unknown"}</span>
+        <SectionCard icon={Coins} title={t("countries.essentials.money")}>
+          <Row label={t("common.currency")}>
+            <span className="text-sm">{info?.currencies.map((c) => `${c.name} (${c.code}${c.symbol ? ` · ${c.symbol}` : ""})`).join(", ") || t("common.unknown")}</span>
           </Row>
-          <Row label="Tipping">{field("tipping", "Tipping", { multiline: true })}</Row>
+          <Row label={t("countries.essentials.tipping")}>{field("tipping", "Tipping", { multiline: true })}</Row>
         </SectionCard>
 
-        <SectionCard icon={CreditCard} title="Payments">
-          <Row label="Cards accepted">{field("payments_cards", "Cards accepted", { placeholder: "yes, limited or no", render: (v) => cardsLabel(v) })}</Row>
-          <Row label="Card networks">{field("payments_networks", "Card networks", { multiline: true, placeholder: "Which cards work, e.g. Visa, Mastercard, Mir" })}</Row>
-          <Row label="Cash">{field("payments_cash", "Cash", { multiline: true, placeholder: "How much cash you need" })}</Row>
-          <Row label="ATMs">{field("payments_atm", "ATMs", { multiline: true, placeholder: "Fees, which banks work" })}</Row>
-          <Row label="Cash to bring">{field("payments_cash_currency", "Cash to bring", { placeholder: "e.g. USD or EUR" })}</Row>
+        <SectionCard icon={CreditCard} title={t("countries.essentials.payments")}>
+          <Row label={t("countries.essentials.cardsAccepted")}>{field("payments_cards", "Cards accepted", { placeholder: t("countries.essentials.cardsPlaceholder"), render: (v) => cardsLabel(v) })}</Row>
+          <Row label={t("countries.essentials.cardNetworks")}>{field("payments_networks", "Card networks", { multiline: true, placeholder: t("countries.essentials.cardNetworksPlaceholder") })}</Row>
+          <Row label={t("countries.essentials.cash")}>{field("payments_cash", "Cash", { multiline: true, placeholder: t("countries.essentials.cashPlaceholder") })}</Row>
+          <Row label={t("countries.essentials.atms")}>{field("payments_atm", "ATMs", { multiline: true, placeholder: t("countries.essentials.atmsPlaceholder") })}</Row>
+          <Row label={t("countries.essentials.cashToBring")}>{field("payments_cash_currency", "Cash to bring", { placeholder: t("countries.essentials.cashToBringPlaceholder") })}</Row>
         </SectionCard>
 
-        <SectionCard icon={Phone} title="Communication">
-          <Row label="Calling code">
-            <span className="num text-sm">{info?.idd ?? "Unknown"}</span>
+        <SectionCard icon={Phone} title={t("countries.essentials.communication")}>
+          <Row label={t("countries.detail.callingCode")}>
+            <span className="num text-sm">{info?.idd ?? t("common.unknown")}</span>
           </Row>
-          <Row label="Languages">
-            <span className="text-sm">{info?.languages.join(", ") || "Unknown"}</span>
+          <Row label={t("countries.detail.languages")}>
+            <span className="text-sm">{info?.languages.join(", ") || t("common.unknown")}</span>
           </Row>
-          <Row label="SIM tips">{field("sim_tips", "SIM tips", { multiline: true, placeholder: "Which carrier or eSIM worked for you?" })}</Row>
+          <Row label={t("countries.essentials.simTips")}>{field("sim_tips", "SIM tips", { multiline: true, placeholder: t("countries.essentials.simPlaceholder") })}</Row>
         </SectionCard>
 
-        <SectionCard icon={Car} title="Getting around">
-          <Row label="Driving side">
-            <span className="text-sm">{merged.driving ? `Drive on the ${merged.driving}` : "Unknown"}</span>
+        <SectionCard icon={Car} title={t("countries.essentials.gettingAround")}>
+          <Row label={t("countries.essentials.drivingSide")}>
+            <span className="text-sm">{merged.driving ? `Drive on the ${merged.driving}` : t("common.unknown")}</span>
           </Row>
-          <Row label="Tap water">{field("tap_water", "Tap water", { render: (v) => tapWaterLabel(v) })}</Row>
+          <Row label={t("countries.essentials.tapWater")}>{field("tap_water", "Tap water", { render: (v) => tapWaterLabel(v) })}</Row>
         </SectionCard>
 
-        <SectionCard icon={Landmark} title="Embassy">
+        <SectionCard icon={Landmark} title={t("countries.essentials.embassy")}>
           <p className="text-xs text-muted">Your home country&apos;s embassy, entered by you.</p>
-          <Row label="Name">{field("embassy_name", "Embassy name")}</Row>
-          <Row label="Phone">
+          <Row label={t("common.name")}>{field("embassy_name", "Embassy name")}</Row>
+          <Row label={t("countries.essentials.phone")}>
             {field("embassy_phone", "Embassy phone", { placeholder: "+7 495 000 00 00", validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
           </Row>
-          <Row label="Emergency phone">
-            {field("embassy_emergency_phone", "Embassy emergency phone", { placeholder: "Duty officer, 24 h", validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
+          <Row label={t("countries.essentials.emergencyPhone")}>
+            {field("embassy_emergency_phone", "Embassy emergency phone", { placeholder: t("countries.essentials.emergencyPhonePlaceholder"), validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}
           </Row>
-          <Row label="Email">
+          <Row label={t("countries.essentials.email")}>
             <EditableValue
-              label="Embassy email"
+              label={t("countries.essentials.embassyEmail")}
               merged={merged.embassy_email}
               saving={pending}
               placeholder="consul@example.com"
@@ -359,8 +366,8 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
               render={(v) => <ContactLink href={mailHref(v)} text={v} />}
             />
           </Row>
-          <Row label="Address">{field("embassy_address", "Embassy address", { multiline: true })}</Row>
-          <Row label="Website">
+          <Row label={t("common.address")}>{field("embassy_address", "Embassy address", { multiline: true })}</Row>
+          <Row label={t("common.website")}>
             {field("embassy_url", "Embassy website", {
               placeholder: "https://",
               validate: (v) => contactProblem("url", v),
@@ -368,7 +375,7 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
                 const href = safeUrl(v);
                 return href ? (
                   <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-accent">
-                    Open website <ExternalLink className="size-3.5" />
+                    {t("countries.essentials.openWebsite")} <ExternalLink className="size-3.5" />
                   </a>
                 ) : (
                   v
@@ -380,7 +387,7 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
 
       </div>
 
-      <SectionCard icon={NotebookPen} title="My notes">
+      <SectionCard icon={NotebookPen} title={t("countries.essentials.myNotes")}>
         <NotesPreview notes={notes} onEdit={onEditNotes} />
       </SectionCard>
     </div>

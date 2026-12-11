@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -9,7 +11,7 @@ import { nextVisitGroups, placesLeft, reviewHasContent } from "@/lib/closing-not
 import { matchesName } from "@/lib/normalize-name";
 import { daysBetween } from "@/lib/dates";
 import type { CountryReview, ReturnAgain } from "@/lib/types";
-import { pluralize } from "@/lib/utils";
+
 import { countryReviewSchema, type z } from "@/lib/validation";
 import { SectionTitle } from "@/components/common/page-header";
 import { ChoiceChips, SubmitButton } from "@/components/forms/form-bits";
@@ -27,14 +29,15 @@ export type ClosingCountry = { id: string; name: string; flag: string; arrive_da
 export type ClosingPlace = { name: string; status: string; city_name?: string | null };
 
 const RETURN_OPTIONS = [
-  { value: "yes" as const, label: "Yes", icon: CircleCheck, color: "var(--visited)" },
-  { value: "maybe" as const, label: "Maybe", icon: CircleDashed, color: "var(--planned)" },
-  { value: "no" as const, label: "No", icon: CircleX, color: "var(--danger)" },
+  { value: "yes" as const, get label() { return tr("common.yes"); }, icon: CircleCheck, color: "var(--visited)" },
+  { value: "maybe" as const, get label() { return tr("common.maybe"); }, icon: CircleDashed, color: "var(--planned)" },
+  { value: "no" as const, get label() { return tr("common.no"); }, icon: CircleX, color: "var(--danger)" },
 ];
 const RETURN_LABEL: Record<ReturnAgain, string> = { yes: "Yes, I'd come back", maybe: "Maybe", no: "Once was enough" };
 
 /** Long lists stay manageable: search narrows them, ticks show what's in, and a name nobody saved can be added from the same box. */
 function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v: string[]) => void; places: ClosingPlace[] }) {
+  const t = useTranslations();
   const [query, setQuery] = useState("");
   const typed = query.trim();
   const groups = nextVisitGroups(places, value);
@@ -54,8 +57,8 @@ function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v:
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
         <Input
           value={query}
-          aria-label="Search places, or add one for next time"
-          placeholder="Search or add a place"
+          aria-label={t("countries.closing.searchPlaces")}
+          placeholder={t("countries.closing.searchOrAdd")}
           className="pl-9"
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -68,7 +71,7 @@ function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v:
       </div>
       {typed && !known && (
         <Button variant="secondary" size="sm" className="self-start" onClick={add}>
-          <Plus /> <span className="max-w-56 truncate">Add {typed}</span>
+          <Plus /> <span className="max-w-56 truncate">{t("countries.closing.addNamed", { name: typed })}</span>
         </Button>
       )}
       {shown.length > 0 && (
@@ -78,7 +81,7 @@ function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v:
               <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-surface-2 px-3 py-1.5 text-xs font-medium text-muted">
                 <span className="truncate">{g.name}</span>
                 <span className="num shrink-0">
-                  {g.places.filter((name) => value.includes(name)).length} of {g.places.length}
+                  {t("countries.card.stepOf", { done: g.places.filter((name) => value.includes(name)).length, total: g.places.length })}
                 </span>
               </div>
               <ul>
@@ -95,8 +98,8 @@ function NextVisit({ value, onChange, places }: { value: string[]; onChange: (v:
           ))}
         </div>
       )}
-      {!shown.length && !typed && <p className="text-xs text-muted">Nothing saved here is left to see. Type a place above to add one.</p>}
-      {value.length > 0 && <p className="num text-xs text-muted">{pluralize(value.length, "place")} selected</p>}
+      {!shown.length && !typed && <p className="text-xs text-muted">{t("countries.closing.nothingLeft")}</p>}
+      {value.length > 0 && <p className="num text-xs text-muted">{tr("units.places", { count: value.length })} selected</p>}
     </div>
   );
 }
@@ -118,6 +121,7 @@ export function ClosingNotesDialog({
   /** Asked unprompted: closing the form can also mean "stop asking". */
   canDismiss?: boolean;
 }) {
+  const t = useTranslations();
   const [pending, start] = useTransition();
   const [dismissing, startDismiss] = useTransition();
   const offered = placesLeft(places);
@@ -139,7 +143,7 @@ export function ClosingNotesDialog({
     start(async () => {
       const res = await saveCountryReview(country.id, v);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Saved your notes on ${country.name}`);
+      toast.success(t("countries.closing.saved", { country: country.name }));
       onOpenChange(false);
     }),
   );
@@ -155,47 +159,47 @@ export function ClosingNotesDialog({
       open
       onOpenChange={onOpenChange}
       title={`Closing ${country.name} ${country.flag}`}
-      description="A minute now is worth more than any star rating when you look back in a few years. Skip what doesn't apply."
+      description={t("countries.closing.dialogDescription")}
       className="max-w-xl"
       footer={
         <>
           {canDismiss ? (
             <Button variant="ghost" onClick={notNow} disabled={dismissing} className="sm:mr-auto">
-              Not now
+              {t("common.notNow")}
             </Button>
           ) : (
             <Button variant="secondary" onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           )}
           <SubmitButton form="closing-form" pending={pending}>
-            Save notes
+            {t("countries.closing.saveNotes")}
           </SubmitButton>
         </>
       }
     >
       <form id="closing-form" noValidate onSubmit={onSubmit} className="flex flex-col gap-4 pb-2" data-testid="closing-form">
-        <Field label="Best experience" htmlFor="cn-best">
-          <Textarea id="cn-best" className="min-h-16" placeholder="What you'd tell a friend first" {...register("best_experience")} />
+        <Field label={t("countries.closing.bestExperience")} htmlFor="cn-best">
+          <Textarea id="cn-best" className="min-h-16" placeholder={t("countries.closing.bestExperiencePlaceholder")} {...register("best_experience")} />
         </Field>
-        <Field label="Best food" htmlFor="cn-food">
-          <Input id="cn-food" placeholder="The dish, and where" {...register("best_food")} />
+        <Field label={t("countries.closing.bestFood")} htmlFor="cn-food">
+          <Input id="cn-food" placeholder={t("countries.closing.bestFoodPlaceholder")} {...register("best_food")} />
         </Field>
-        <Field label="Not worth what you paid" htmlFor="cn-over">
-          <Input id="cn-over" placeholder="An activity you'd skip next time" {...register("overpriced")} />
+        <Field label={t("countries.closing.notWorth")} htmlFor="cn-over">
+          <Input id="cn-over" placeholder={t("countries.closing.notWorthPlaceholder")} {...register("overpriced")} />
         </Field>
-        <Field label="Hotel you'd recommend" htmlFor="cn-hotel">
-          <SuggestInput id="cn-hotel" suggestions={hotels} placeholder="Name and why" {...register("recommended_hotel")} />
+        <Field label={t("countries.closing.hotel")} htmlFor="cn-hotel">
+          <SuggestInput id="cn-hotel" suggestions={hotels} placeholder={t("countries.closing.hotelPlaceholder")} {...register("recommended_hotel")} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="How many days would have been enough?" htmlFor="cn-days" error={formState.errors.enough_days?.message} hint={stayed ? `You stayed ${pluralize(stayed, "day")}.` : undefined}>
+          <Field label={t("countries.closing.enoughDays")} htmlFor="cn-days" error={formState.errors.enough_days?.message} hint={stayed ? `You stayed ${tr("units.days", { count: stayed })}.` : undefined}>
             <Input id="cn-days" type="number" inputMode="numeric" min={1} className="num" {...register("enough_days")} />
           </Field>
-          <Field label="Would you come back?">
+          <Field label={t("countries.closing.comeBack")}>
             <Controller control={control} name="return_again" render={({ field }) => <ChoiceChips name="Would you come back?" value={(field.value ?? "") as ReturnAgain} onChange={(v) => field.onChange(field.value === v ? "" : v)} options={RETURN_OPTIONS} />} />
           </Field>
         </div>
-        <Field label="Places left for next time" hint={offered.length ? "Places you saved here and didn't get to. Untick any you won't need." : undefined}>
+        <Field label={t("countries.closing.leftForNextTime")} hint={offered.length ? t("countries.closing.leftHint") : undefined}>
           <Controller control={control} name="next_visit" render={({ field }) => <NextVisit value={field.value ?? []} onChange={field.onChange} places={places} />} />
         </Field>
       </form>
@@ -214,42 +218,43 @@ function Note({ label, children }: { label: string; children: React.ReactNode })
 
 /** What I wrote when I left, on the country's page. */
 export function ClosingNotesCard({ review, stayed, available, onEdit }: { review: CountryReview | null; stayed: number; available: boolean; onEdit: () => void }) {
+  const t = useTranslations();
   if (!available) {
     return (
-      <section className="card p-5" aria-label="Closing notes">
-        <SectionTitle>Closing notes</SectionTitle>
+      <section className="card p-5" aria-label={t("countries.detail.closingNotes")}>
+        <SectionTitle>{t("countries.detail.closingNotes")}</SectionTitle>
         <p className="text-sm text-muted">Closing notes need one more SQL step: run supabase/migrations/005_route_tools.sql in the Supabase SQL editor.</p>
       </section>
     );
   }
   const written = reviewHasContent(review);
   return (
-    <section className="card p-5" aria-label="Closing notes" data-testid="closing-card">
+    <section className="card p-5" aria-label={t("countries.detail.closingNotes")} data-testid="closing-card">
       <SectionTitle
         action={
           <Button size="sm" variant={written ? "ghost" : "secondary"} onClick={onEdit}>
-            {written ? <Pencil /> : <BookOpenCheck />} {written ? "Edit" : "Write"}
+            {written ? <Pencil /> : <BookOpenCheck />} {written ? t("common.edit") : t("countries.closing.write")}
           </Button>
         }
       >
-        Closing notes
+        {t("countries.detail.closingNotes")}
       </SectionTitle>
       {!written || !review ? (
         <p className="text-sm text-muted">The best of it, what wasn&apos;t worth it, and what&apos;s left for next time. Short notes now are what you&apos;ll want in a few years.</p>
       ) : (
         <dl className="flex flex-col divide-y divide-border">
-          {review.best_experience && <Note label="Best experience">{review.best_experience}</Note>}
-          {review.best_food && <Note label="Best food">{review.best_food}</Note>}
-          {review.overpriced && <Note label="Not worth what I paid">{review.overpriced}</Note>}
-          {review.recommended_hotel && <Note label="Hotel I'd recommend">{review.recommended_hotel}</Note>}
+          {review.best_experience && <Note label={t("countries.closing.bestExperience")}>{review.best_experience}</Note>}
+          {review.best_food && <Note label={t("countries.closing.bestFood")}>{review.best_food}</Note>}
+          {review.overpriced && <Note label={t("countries.closing.summaryNotWorth")}>{review.overpriced}</Note>}
+          {review.recommended_hotel && <Note label={t("countries.closing.summaryHotel")}>{review.recommended_hotel}</Note>}
           {review.enough_days && (
-            <Note label="Days that would have been enough">
-              {pluralize(review.enough_days, "day")}
-              {stayed ? <span className="text-muted"> (stayed {stayed})</span> : null}
+            <Note label={t("countries.closing.summaryDays")}>
+              {tr("units.days", { count: review.enough_days })}
+              {stayed ? <span className="text-muted"> {t("countries.closing.summaryStayed", { count: stayed })}</span> : null}
             </Note>
           )}
-          {review.return_again && <Note label="Come back?">{RETURN_LABEL[review.return_again as ReturnAgain] ?? review.return_again}</Note>}
-          {review.next_visit.length > 0 && <Note label="Left for next time">{review.next_visit.join(", ")}</Note>}
+          {review.return_again && <Note label={t("countries.closing.summaryComeBack")}>{RETURN_LABEL[review.return_again as ReturnAgain] ?? review.return_again}</Note>}
+          {review.next_visit.length > 0 && <Note label={t("countries.closing.summaryLeft")}>{review.next_visit.join(", ")}</Note>}
         </dl>
       )}
     </section>
@@ -260,6 +265,7 @@ const askedKey = (id: string) => `atlas:closing-asked:${id}`;
 
 /** On the dashboard after leaving a country. The form opens by itself once per country on this device, then this stays until answered. */
 export function ClosingPrompt({ country, places, hotels }: { country: ClosingCountry; places: ClosingPlace[]; hotels: string[] }) {
+  const tx = useTranslations();
   const [open, setOpen] = useState(false);
   const [, startDismiss] = useTransition();
   const [gone, setGone] = useState(false);
@@ -281,12 +287,12 @@ export function ClosingPrompt({ country, places, hotels }: { country: ClosingCou
         <p className="min-w-0 flex-1 basis-48">You left {country.name}. A minute of closing notes now, while it&apos;s fresh?</p>
         <div className="flex items-center gap-1.5">
           <Button size="sm" onClick={() => setOpen(true)}>
-            Write notes
+            {tx("countries.closing.promptAction")}
           </Button>
           <Button
             size="icon-sm"
             variant="ghost"
-            aria-label={`Don't ask about ${country.name} again`}
+            aria-label={tx("countries.closing.promptDismiss", { country: country.name })}
             onClick={() => {
               setGone(true);
               startDismiss(async () => {

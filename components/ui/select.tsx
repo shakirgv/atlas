@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Drawer } from "vaul";
 import { Check, ChevronDown } from "lucide-react";
@@ -164,6 +165,7 @@ export function NativeSelect({
   "aria-invalid": ariaInvalid,
   ...props
 }: React.ComponentProps<"select"> & { triggerClassName?: string; variant?: "field" | "ghost" }) {
+  const t = useTranslations();
   const sel = React.useRef<HTMLSelectElement | null>(null);
   const selRef = useMergedRef(sel, ref);
   const trigger = React.useRef<HTMLButtonElement>(null);
@@ -289,8 +291,8 @@ export function NativeSelect({
               <Drawer.Overlay className="fixed inset-0 z-50 bg-overlay" />
               <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-[22px] bg-surface pb-[env(safe-area-inset-bottom)] outline-none">
                 <div className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-border" aria-hidden />
-                <Drawer.Title className={cn("px-4 pb-2 pt-3 text-center text-sm font-semibold", !title_ && "sr-only")}>{title_ || "Choose"}</Drawer.Title>
-                <Drawer.Description className="sr-only">{title_ || "Choose"}</Drawer.Description>
+                <Drawer.Title className={cn("px-4 pb-2 pt-3 text-center text-sm font-semibold", !title_ && "sr-only")}>{title_ || t("datePicker.choose")}</Drawer.Title>
+                <Drawer.Description className="sr-only">{title_ || t("datePicker.choose")}</Drawer.Description>
                 {list}
               </Drawer.Content>
             </Drawer.Portal>

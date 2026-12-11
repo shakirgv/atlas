@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ type Hit = { collection: BuiltinCollection; key: string; name: string };
  * Nothing is marked until I answer; No isn't asked again.
  */
 export function CollectionPrompt({ place }: { place: { id: string; status: string; lat: number | null; lng: number | null } }) {
+  const tx = useTranslations();
   const router = useRouter();
   const [hits, setHits] = useState<Hit[]>([]);
   const [pending, start] = useTransition();
@@ -39,7 +41,7 @@ export function CollectionPrompt({ place }: { place: { id: string; status: strin
       const res = await answerSuggestion(hit.collection, hit.key, yes, yes ? { kind: "place", id: place.id, date: null, tripId: null } : null);
       if (!res.ok) return void toast.error(res.error);
       setHits((h) => h.slice(1));
-      if (yes) toast.success(`${hit.name}: visited`, { action: { label: "Collections", onClick: () => router.push("/stats?tab=collections") } });
+      if (yes) toast.success(tx("collections.review.markedVisited", { name: hit.name }), { action: { label: tx("stats.tabs.collections"), onClick: () => router.push("/stats?tab=collections") } });
     });
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-2 p-3" data-testid="collection-prompt">
@@ -47,15 +49,15 @@ export function CollectionPrompt({ place }: { place: { id: string; status: strin
       <p className="min-w-0 flex-1 text-sm">
         Did you visit <span className="font-medium">{hit.name}</span>?{" "}
         <Link href="/stats?tab=collections" className="text-xs text-muted hover:text-accent">
-          {hit.collection === "wonders" ? "Seven Wonders" : "UNESCO World Heritage"}
+          {hit.collection === "wonders" ? tx("collections.builtin.wonders.title") : tx("collections.builtin.unesco.title")}
         </Link>
       </p>
       <div className="flex gap-2">
         <Button size="sm" disabled={pending} onClick={() => answer(true)}>
-          <Check /> Yes
+          <Check /> {tx("places.visitPrompt.yes")}
         </Button>
         <Button size="sm" variant="secondary" disabled={pending} onClick={() => answer(false)}>
-          <X /> No
+          <X /> {tx("places.visitPrompt.no")}
         </Button>
       </div>
     </div>

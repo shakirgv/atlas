@@ -1,5 +1,6 @@
+import { tr } from "@/lib/i18n";
 import { addMonths, differenceInCalendarDays } from "date-fns";
-import { pluralize } from "@/lib/plural";
+
 import { Ban, CircleCheck, CircleHelp, FileWarning, type LucideIcon, Send } from "lucide-react";
 import { daysBetween, fmtDate, isoDate, shiftIso, toDate } from "@/lib/dates";
 import { ENTRY_STATUSES, REQUIREMENT_TYPES, type EntryRequirement, type EntryStatus, type RequirementType } from "@/lib/types";
@@ -9,21 +10,21 @@ import { planningPrefs } from "@/lib/format";
 export const IATA_TRAVEL_CENTRE = "https://www.iatatravelcentre.com/";
 
 export const REQUIREMENT_META: Record<RequirementType, { label: string }> = {
-  not_checked: { label: "Not checked" },
-  visa_free: { label: "Visa free" },
-  e_visa: { label: "e-Visa" },
-  visa_on_arrival: { label: "Visa on arrival" },
-  visa_required: { label: "Visa required" },
-  other: { label: "Other" },
+  not_checked: { get label() { return tr("entry.requirement.notChecked"); } },
+  visa_free: { get label() { return tr("entry.requirement.visaFree"); } },
+  e_visa: { get label() { return tr("entry.requirement.eVisa"); } },
+  visa_on_arrival: { get label() { return tr("entry.requirement.onArrival"); } },
+  visa_required: { get label() { return tr("entry.requirement.visaRequired"); } },
+  other: { get label() { return tr("entry.requirement.other"); } },
 };
 
 export const ENTRY_STATUS_META: Record<EntryStatus, { label: string; icon: LucideIcon; tone: "good" | "info" | "warning" | "danger" | "muted" }> = {
-  not_checked: { label: "Not checked", icon: CircleHelp, tone: "muted" },
-  not_needed: { label: "Not needed", icon: CircleCheck, tone: "good" },
-  to_apply: { label: "To apply", icon: FileWarning, tone: "warning" },
-  applied: { label: "Applied", icon: Send, tone: "info" },
-  approved: { label: "Approved", icon: CircleCheck, tone: "good" },
-  rejected: { label: "Rejected", icon: Ban, tone: "danger" },
+  not_checked: { get label() { return tr("entry.requirement.notChecked"); }, icon: CircleHelp, tone: "muted" },
+  not_needed: { get label() { return tr("entry.status.notNeeded"); }, icon: CircleCheck, tone: "good" },
+  to_apply: { get label() { return tr("entry.status.toApply"); }, icon: FileWarning, tone: "warning" },
+  applied: { get label() { return tr("entry.status.applied"); }, icon: Send, tone: "info" },
+  approved: { get label() { return tr("entry.status.approved"); }, icon: CircleCheck, tone: "good" },
+  rejected: { get label() { return tr("entry.status.rejected"); }, icon: Ban, tone: "danger" },
 };
 
 export function requirementType(v: string | null | undefined): RequirementType {
@@ -123,12 +124,12 @@ export function passportProblem(req: EntryFacts | null | undefined, ctx: { arriv
   const { arrive, depart, today, passportExpiry, passportCountry } = ctx;
   const end = depart ?? arrive;
   if (!passportExpiry || !arrive || !end || end < today) return null;
-  if (passportExpiry < arrive) return { level: "danger", label: "Expires before this trip" };
-  if (passportExpiry < end) return { level: "danger", label: "Expires during this trip" };
+  if (passportExpiry < arrive) return { level: "danger", label: tr("entry.warnings.expiresBefore") };
+  if (passportExpiry < end) return { level: "danger", label: tr("entry.warnings.expiresDuring") };
   if (validityRuleApplies(req, passportCountry)) {
     const months = req!.validity_rule_months!;
     const from = req!.validity_rule_from === "arrival" ? arrive : end;
-    if (passportExpiry < isoDate(addMonths(toDate(from)!, months))) return { level: "danger", label: `Under the recorded ${months}-month validity rule` };
+    if (passportExpiry < isoDate(addMonths(toDate(from)!, months))) return { level: "danger", label: tr("entry.warnings.validityRule", { months }) };
   }
   return null;
 }
@@ -163,31 +164,31 @@ export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive:
 
   const allowed = req?.allowed_stay_days;
   const planned = daysBetween(arrive, depart);
-  if (allowed && planned > allowed) out.push({ id: "stay", level: "danger", label: `Planned ${pluralize(planned, "day")}, allowed ${allowed}` });
+  if (allowed && planned > allowed) out.push({ id: "stay", level: "danger", label: `Planned ${tr("units.days", { count: planned })}, allowed ${allowed}` });
 
-  if (status === "rejected" && upcoming) out.push({ id: "rejected", level: "danger", label: "Application rejected" });
+  if (status === "rejected" && upcoming) out.push({ id: "rejected", level: "danger", label: tr("entry.warnings.rejected") });
 
   const applyBy = effectiveApplyBy(req, arrive);
   if (status === "to_apply" && applyBy && upcoming) {
     const left = days(today, applyBy);
-    if (left < 0) out.push({ id: "apply_by", level: "danger", label: `Apply-by date passed (${fmtDate(applyBy, "dd MMM")})` });
-    else if (left <= APPLY_REMIND_DAYS) out.push({ id: "apply_by", level: "warning", label: left === 0 ? "Apply today" : `Apply by ${fmtDate(applyBy, "dd MMM")}` });
+    if (left < 0) out.push({ id: "apply_by", level: "danger", label: tr("entry.warnings.applyByPassed", { date: fmtDate(applyBy, "dd MMM") }) });
+    else if (left <= APPLY_REMIND_DAYS) out.push({ id: "apply_by", level: "warning", label: left === 0 ? tr("entry.warnings.applyToday") : tr("entry.warnings.applyBy", { date: fmtDate(applyBy, "dd MMM") }) });
   }
 
   if (status === "not_checked" && upcoming && arriveIn <= 120) out.push({ id: "not_checked", level: "warning", label: `Not checked, arriving in ${arriveIn} day${arriveIn === 1 ? "" : "s"}` });
 
   // An approved visa is already in hand, so asking to re-check the rules is only noise.
   if (status !== "approved" && status !== "not_checked" && upcoming && needsReverify(req?.last_verified_on, arrive, today)) {
-    out.push({ id: "recheck", level: "warning", label: "Re-verify entry rules" });
+    out.push({ id: "recheck", level: "warning", label: tr("entry.warnings.recheck") });
   }
 
   // Visa-free entry has no visa window. Dates left from before the type changed are folded away, so they don't count.
   if (requirementType(req?.requirement_type) !== "visa_free" && arrive && end && ((req?.valid_from && req.valid_from > arrive) || (req?.valid_until && req.valid_until < end))) {
-    out.push({ id: "validity", level: "danger", label: "Visa does not cover your dates" });
+    out.push({ id: "validity", level: "danger", label: tr("entry.warnings.visaNotCover") });
   }
 
   const passport = passportProblem(req, ctx);
-  if (passport) out.push({ id: "passport", level: passport.level, label: `Passport: ${passport.label}` });
+  if (passport) out.push({ id: "passport", level: passport.level, label: tr("entry.warnings.passport", { problem: passport.label }) });
 
   return out.sort((a, b) => RANK[a.level] - RANK[b.level]);
 }
@@ -284,7 +285,7 @@ export const needsAttention = (r: Pick<EntryRow, "status" | "warnings" | "ready"
 export function requirementText(r: Pick<EntryRow, "type" | "allowedStay">) {
   if (r.type === "not_checked") return "—";
   const label = REQUIREMENT_META[r.type].label;
-  return r.allowedStay ? `${label} · ${pluralize(r.allowedStay, "day")}` : label;
+  return r.allowedStay ? `${label} · ${tr("units.days", { count: r.allowedStay })}` : label;
 }
 
 /** Statuses in the order an application moves through them. */

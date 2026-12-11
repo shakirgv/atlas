@@ -1,9 +1,10 @@
+import { tr } from "@/lib/i18n";
 /** Options for the printable trip journal, read from the page URL. */
 
 export const JOURNAL_PHOTOS = [
-  { value: "all", label: "All" },
-  { value: "covers", label: "Covers only" },
-  { value: "none", label: "None" },
+  { value: "all", get label() { return tr("common.all"); } },
+  { value: "covers", get label() { return tr("memories.journal.photosCovers"); } },
+  { value: "none", get label() { return tr("common.none"); } },
 ] as const;
 export type JournalPhotos = (typeof JOURNAL_PHOTOS)[number]["value"];
 

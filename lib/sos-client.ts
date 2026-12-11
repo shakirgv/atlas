@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The SOS page in the browser: its data from /api/sos with the last good copy kept in the Cache API for use
  * offline, the page itself kept by the service worker, the nearby-help list cached per stay, and checklist
@@ -103,7 +104,7 @@ const NEARBY = (stayId: string) => `atlas-sos-nearby-${stayId}`;
 export async function fetchNearby(lat: number, lng: number): Promise<NearbyLists> {
   const res = await fetch(`/api/sos/nearby?lat=${lat.toFixed(5)}&lng=${lng.toFixed(5)}`, { cache: "no-store", credentials: "same-origin" });
   const json = (await res.json()) as { results?: NearbyLists; error?: string };
-  if (!res.ok || !json.results) throw new Error(json.error ?? "Nearby search failed.");
+  if (!res.ok || !json.results) throw new Error(json.error ?? tr("sos.nearby.failed"));
   return json.results;
 }
 

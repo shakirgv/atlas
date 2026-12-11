@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * The Year Recap as one pure module: which years have a story, which photos count, and the data of every
  * slide. No database, no DOM, no clock. The numbers come from the shared Travel Stats model (lib/stats.ts),
@@ -701,13 +702,13 @@ export function onThisDay(memories: OnThisDayMemory[], photos: OnThisDayPhoto[],
     const yearsAgo = yearsAgoIfAnniversary(m.date, today);
     if (yearsAgo === null) continue;
     shown.add(m.id);
-    items.push({ kind: "memory", id: m.id, date: m.date, yearsAgo, title: m.title || (m.body ?? "").replace(/[*_`#>]/g, "").trim().slice(0, 60) || "A memory", place: m.place, thumbUrl: m.thumbUrl });
+    items.push({ kind: "memory", id: m.id, date: m.date, yearsAgo, title: m.title || (m.body ?? "").replace(/[*_`#>]/g, "").trim().slice(0, 60) || tr("recap.aMemory"), place: m.place, thumbUrl: m.thumbUrl });
   }
   for (const p of photos) {
     if (p.memoryId && shown.has(p.memoryId)) continue;
     const yearsAgo = yearsAgoIfAnniversary(p.date, today);
     if (yearsAgo === null) continue;
-    items.push({ kind: "photo", id: p.id, date: p.date, yearsAgo, title: p.caption || "A photo", place: p.place, thumbUrl: p.thumbUrl, url: p.url, caption: p.caption });
+    items.push({ kind: "photo", id: p.id, date: p.date, yearsAgo, title: p.caption || tr("recap.aPhoto"), place: p.place, thumbUrl: p.thumbUrl, url: p.url, caption: p.caption });
   }
   const offset = (date: string) => {
     const now = toDate(today)!;

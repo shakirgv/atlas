@@ -1,6 +1,7 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { pluralize } from "@/lib/plural";
 import { differenceInCalendarDays } from "date-fns";
 import { Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ const gap = (from: string, to: string) => differenceInCalendarDays(toDate(to)!, 
  * once zoomed. A segment shows its flag only when it is wide enough; clicking one finds it in the list.
  */
 export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSelect: (stopId: string) => void }) {
+  const tx = useTranslations();
   const dated = useMemo(() => stops.filter((s) => s.arrive && s.depart), [stops]);
   const span = useMemo(() => {
     if (!dated.length) return null;
@@ -94,7 +96,7 @@ export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSel
   }, [hasSpan]);
 
   if (!span) {
-    return <p className="rounded-xl bg-surface-2 px-4 py-6 text-center text-sm text-muted">Set country dates to see the route on a timeline.</p>;
+    return <p className="rounded-xl bg-surface-2 px-4 py-6 text-center text-sm text-muted">{tx("trips.route.timelineEmpty")}</p>;
   }
 
   const inner = width * zoom;
@@ -107,13 +109,13 @@ export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSel
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3 text-xs text-muted">
         <span className="num truncate">
-          {fmtRange(span.start, span.end)} · {pluralize(span.total, "day")}
+          {fmtRange(span.start, span.end)} · {tr("units.days", { count: span.total })}
         </span>
         <span className="flex shrink-0 gap-1">
-          <Button variant="ghost" size="icon-sm" aria-label="Zoom out" disabled={zoom <= 1} onClick={() => zoomTo.current(zoom / 1.6)}>
+          <Button variant="ghost" size="icon-sm" aria-label={tx("common.zoomOut")} disabled={zoom <= 1} onClick={() => zoomTo.current(zoom / 1.6)}>
             <Minus />
           </Button>
-          <Button variant="ghost" size="icon-sm" aria-label="Zoom in" disabled={zoom >= maxZoom} onClick={() => zoomTo.current(zoom * 1.6)}>
+          <Button variant="ghost" size="icon-sm" aria-label={tx("common.zoomIn")} disabled={zoom >= maxZoom} onClick={() => zoomTo.current(zoom * 1.6)}>
             <Plus />
           </Button>
         </span>
@@ -136,7 +138,7 @@ export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSel
                   type="button"
                   // The list below holds the same stops, so a long route is not hundreds of tab stops.
                   tabIndex={dated.length > 15 ? -1 : 0}
-                  aria-label={`${s.name}, ${fmtShort(s.arrive)} to ${fmtShort(s.depart)}`}
+                  aria-label={tx("trips.route.stopRange", { name: s.name, from: fmtShort(s.arrive), to: fmtShort(s.depart) })}
                   onClick={() => onSelect(s.id)}
                   onPointerEnter={(e) => e.pointerType === "mouse" && setTip({ stop: s, x: left + size / 2 - (scroller.current?.scrollLeft ?? 0) })}
                   onFocus={() => setTip({ stop: s, x: left + size / 2 - (scroller.current?.scrollLeft ?? 0) })}
@@ -149,7 +151,7 @@ export function RouteTimeline({ stops, onSelect }: { stops: CountryStop[]; onSel
                 </button>
               );
             })}
-            {todayAt !== null && <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent" style={{ left: todayAt }} aria-label="Today" />}
+            {todayAt !== null && <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-accent" style={{ left: todayAt }} aria-label={tx("common.today")} />}
           </div>
         </div>
         {tip && (

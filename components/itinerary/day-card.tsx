@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -11,7 +13,7 @@ import { parseStop } from "@/lib/parse-stop";
 import type { CityVM } from "@/lib/data";
 import type { ItineraryDay } from "@/lib/types";
 import type { PlanEntry, PlanStop } from "@/lib/day-plan";
-import { cn, pluralize } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { formatHours, LONG_DAY_HOURS, plannedMinutes } from "@/lib/place-visit";
 import { Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { useConfirm } from "@/components/ui/confirm";
@@ -79,6 +81,7 @@ export function DayCard({
   /** Small badges beside the date, shown open or closed ("2 issues"). */
   chips?: React.ReactNode;
 }) {
+  const tx = useTranslations();
   const items = entries.flatMap((e) => (e.stop ? [e.stop] : []));
   const { setNodeRef, isOver } = useDroppable({ id: `day:${day.id}`, data: { type: "day", dayId: day.id } });
   const [quick, setQuick] = useState("");
@@ -95,7 +98,7 @@ export function DayCard({
   const preview = quick.trim() ? parseStop(quick) : null;
   const cityName = cities.find((c) => c.id === day.city_id)?.name ?? null;
   const bookingRows = entries.filter((e) => e.booking).length;
-  const summary = [travel ? travel.label : cityName, pluralize(entries.length, "stop"), planned ? `${formatHours(planned)} planned` : null, bookingRows ? pluralize(bookingRows, "booking") : null, done ? `${done} done` : null].filter(Boolean).join(" · ");
+  const summary = [travel ? travel.label : cityName, tr("units.stops", { count: entries.length }), planned ? `${formatHours(planned)} planned` : null, bookingRows ? tr("units.bookings", { count: bookingRows }) : null, done ? `${done} done` : null].filter(Boolean).join(" · ");
   const cityValue = travel && day.both_cities ? "both" : (day.city_id ?? "");
   const changeCity = (v: string) => {
     if (v === "both" && travel) return save({ city_id: travel.toId, both_cities: true });
@@ -145,7 +148,7 @@ export function DayCard({
       id={`day-${day.id}`}
       onClick={onSelect}
       className={cn("relative pl-12 sm:pl-14", "scroll-mt-24")}
-      aria-label={`Day ${day.day_number}`}
+      aria-label={tx("itinerary.day.number", { number: day.day_number })}
     >
       <button
         type="button"
@@ -165,8 +168,8 @@ export function DayCard({
           <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-start gap-2 text-left">
             <span className="min-w-0 flex-1">
               <span className="eyebrow flex flex-wrap items-center gap-2">
-                {day.date ? fmtDate(day.date, "EEEE, dd MMM") : `Day ${day.day_number}`}
-                {isToday && <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">TODAY</span>}
+                {day.date ? fmtDate(day.date, "EEEE, dd MMM") : tx("itinerary.day.number", { number: day.day_number })}
+                {isToday && <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">{tx("common.todayBadge")}</span>}
                 {travel && <TravelDayBadge />}
                 {chips}
               </span>
@@ -177,7 +180,7 @@ export function DayCard({
           </button>
           <div onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
-              <DropdownMenuTrigger className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label="Day actions">
+              <DropdownMenuTrigger className="grid size-9 place-items-center rounded-lg text-muted hover:bg-ink/5" aria-label={tx("itinerary.day.actions")}>
                 {pending ? <Loader2 className="size-4 animate-spin" /> : <MoreHorizontal className="size-4" />}
               </DropdownMenuTrigger>
               <DropdownMenuContent>
@@ -187,22 +190,22 @@ export function DayCard({
                     if (!open) onToggle();
                   }}
                 >
-                  <NotebookPen /> Add notes
+                  <NotebookPen /> {tx("itinerary.day.addNotes")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => start(async () => { const r = await duplicateDay(day.id); if (!r.ok) toast.error(r.error); else toast.success("Day duplicated at the end"); })}>
-                  <Copy /> Duplicate day
+                <DropdownMenuItem onSelect={() => start(async () => { const r = await duplicateDay(day.id); if (!r.ok) toast.error(r.error); else toast.success(tx("itinerary.day.duplicated")); })}>
+                  <Copy /> {tx("itinerary.day.duplicate")}
                 </DropdownMenuItem>
                 {menuExtra}
                 {allDays.length > 1 && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuLabel>Move to…</DropdownMenuLabel>
+                    <DropdownMenuLabel>{tx("itinerary.day.moveTo")}</DropdownMenuLabel>
                     <div className="max-h-48 overflow-y-auto">
                       {allDays
                         .filter((d) => d.id !== day.id)
                         .map((d) => (
                           <DropdownMenuItem key={d.id} onSelect={() => start(async () => { const r = await moveDay(day.id, d.day_number); if (!r.ok) toast.error(r.error); })}>
-                            <ArrowRightLeft /> Day {d.day_number}
+                            <ArrowRightLeft /> {tx("itinerary.day.number", { number: d.day_number })}
                             {d.date ? ` · ${fmtDate(d.date, "dd MMM")}` : ""}
                           </DropdownMenuItem>
                         ))}
@@ -213,14 +216,14 @@ export function DayCard({
                 <DropdownMenuItem
                   destructive
                   onSelect={async () => {
-                    if (!(await confirm({ title: `Delete day ${day.day_number}?`, description: items.length ? `Its ${items.length} stop(s) will be deleted too.` : undefined, confirmLabel: "Delete day" }))) return;
+                    if (!(await confirm({ title: tx("itinerary.day.deleteTitle", { number: day.day_number }), description: items.length ? `Its ${items.length} stop(s) will be deleted too.` : undefined, confirmLabel: tx("itinerary.day.delete") }))) return;
                     start(async () => {
                       const r = await deleteDay(day.id);
                       if (!r.ok) toast.error(r.error);
                     });
                   }}
                 >
-                  <Trash2 /> Delete day
+                  <Trash2 /> {tx("itinerary.day.delete")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -235,14 +238,14 @@ export function DayCard({
                 onChange={(e) => setTitle(e.target.value)}
                 onBlur={() => title !== (day.title ?? "") && save({ title })}
                 onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-                placeholder="Name this day…"
-                aria-label="Day title"
+                placeholder={tx("itinerary.day.namePlaceholder")}
+                aria-label={tx("itinerary.day.titleLabel")}
                 className="w-full min-w-0 flex-1 bg-transparent font-display text-[22px] font-semibold leading-tight outline-none placeholder:text-muted/60 focus:underline focus:decoration-accent/50 focus:underline-offset-4"
               />
               <div onClick={(e) => e.stopPropagation()}>
-                <NativeSelect value={cityValue} onChange={(e) => changeCity(e.target.value)} aria-label="City" className={cn("[&_[data-slot=select-trigger]]:h-9", travel ? "sm:w-60" : "sm:w-36")}>
-                  <option value="">No city</option>
-                  {travel && <option value="both">Both: {travel.label}</option>}
+                <NativeSelect value={cityValue} onChange={(e) => changeCity(e.target.value)} aria-label={tx("common.city")} className={cn("[&_[data-slot=select-trigger]]:h-9", travel ? "sm:w-60" : "sm:w-36")}>
+                  <option value="">{tx("itinerary.day.noCity")}</option>
+                  {travel && <option value="both">{tx("itinerary.day.bothCities", { route: travel.label })}</option>}
                   {cities.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -264,7 +267,7 @@ export function DayCard({
             {bigTimeShift && (
               <p className="mt-3 flex items-center gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm text-ink">
                 <MoonStar className="size-4 shrink-0 text-[#b57a14] dark:text-planned" />
-                Big time shift. Consider a light first day.
+                {tx("itinerary.day.timeShiftTip")}
               </p>
             )}
 
@@ -273,10 +276,10 @@ export function DayCard({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 onBlur={() => notes !== (day.notes ?? "") && save({ notes })}
-                placeholder="Notes for the day"
+                placeholder={tx("itinerary.day.notesPlaceholder")}
                 rows={2}
                 className="mt-3 min-h-14 bg-surface-2"
-                aria-label="Day notes"
+                aria-label={tx("itinerary.day.notesLabel")}
               />
             )}
 
@@ -308,7 +311,7 @@ export function DayCard({
                   )}
                 </ul>
               </SortableContext>
-              {!entries.length && <p className="rounded-xl border border-dashed border-border px-3 py-3 text-center text-xs text-muted">No stops yet. Type one below or drag one here.</p>}
+              {!entries.length && <p className="rounded-xl border border-dashed border-border px-3 py-3 text-center text-xs text-muted">{tx("itinerary.day.noStops")}</p>}
             </div>
 
             <form onSubmit={submitQuick} className="mt-3" onClick={(e) => e.stopPropagation()}>
@@ -317,8 +320,8 @@ export function DayCard({
                   ref={inputRef}
                   value={quick}
                   onChange={(e) => setQuick(e.target.value)}
-                  placeholder="Add a stop, e.g. 10:00 Place name"
-                  aria-label={`Add a stop to day ${day.day_number}`}
+                  placeholder={tx("itinerary.day.addStopPlaceholder")}
+                  aria-label={tx("itinerary.day.addStopLabel", { number: day.day_number })}
                   className="h-11 bg-surface-2 pr-10"
                 />
                 <CornerDownLeft className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
@@ -344,10 +347,11 @@ export function DayCard({
 
 /** A day folded to one line in the compact view: date, title, city and stops. It still takes a dragged stop. */
 export function CompactDayRow({ day, cityName, travel, stops, selected, onSelect, extra }: { day: ItineraryDay; cityName: string | null; travel?: TravelInfo | null; stops: number; selected: boolean; onSelect: () => void; extra?: React.ReactNode }) {
+  const t = useTranslations();
   const { setNodeRef, isOver } = useDroppable({ id: `day:${day.id}`, data: { type: "day", dayId: day.id } });
   const isToday = day.date === todayIso();
   return (
-    <article id={`day-${day.id}`} className="relative scroll-mt-24 pl-12 sm:pl-14" aria-label={`Day ${day.day_number}`}>
+    <article id={`day-${day.id}`} className="relative scroll-mt-24 pl-12 sm:pl-14" aria-label={t("itinerary.day.number", { number: day.day_number })}>
       <span
         aria-hidden
         className={cn(
@@ -369,16 +373,16 @@ export function CompactDayRow({ day, cityName, travel, stops, selected, onSelect
         )}
       >
         <span className="num w-[4.6rem] shrink-0 text-xs font-semibold uppercase text-muted sm:w-[5.5rem] sm:tracking-wide">
-          {day.date ? fmtDate(day.date, "EEE dd MMM") : `Day ${day.day_number}`}
+          {day.date ? fmtDate(day.date, "EEE dd MMM") : t("itinerary.day.number", { number: day.day_number })}
         </span>
         <span className="min-w-0 flex-1 truncate">
-          <span className={cn("font-medium", !day.title && "text-muted")}>{day.title || "Untitled day"}</span>
+          <span className={cn("font-medium", !day.title && "text-muted")}>{day.title || t("itinerary.day.untitled")}</span>
           {(travel?.label ?? cityName) && <span className="text-muted"> · {travel?.label ?? cityName}</span>}
         </span>
         {travel && <TravelDayBadge className="hidden sm:inline-flex" />}
         {extra}
-        {isToday && <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">TODAY</span>}
-        <span className="num shrink-0 text-xs text-muted">{pluralize(stops, "stop")}</span>
+        {isToday && <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-white">{t("common.todayBadge")}</span>}
+        <span className="num shrink-0 text-xs text-muted">{tr("units.stops", { count: stops })}</span>
         <ChevronDown className="size-4 shrink-0 text-muted" />
       </button>
     </article>

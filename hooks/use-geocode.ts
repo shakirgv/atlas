@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { GeoResult } from "@/lib/geocode";
 
@@ -44,9 +45,9 @@ export function useGeocode(
         const res = await fetch(`/api/geocode?${sp}`, { signal: ctrl.signal });
         const json = (await res.json()) as { results?: GeoResult[]; error?: string };
         setResults(json.results ?? []);
-        setError(json.error ?? (res.ok ? null : "Search failed"));
+        setError(json.error ?? (res.ok ? null : tr("common.searchFailed")));
       } catch (e) {
-        if ((e as Error).name !== "AbortError") setError("Search is unavailable right now.");
+        if ((e as Error).name !== "AbortError") setError(tr("errors.searchUnavailable"));
       } finally {
         if (!ctrl.signal.aborted) setLoading(false);
       }

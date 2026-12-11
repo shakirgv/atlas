@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * What the city page works out from the rows it loads: the days of the stay, the next stop, the stays
  * and legs, the budget, which places are on a day, and when the live forecast takes over. Pure: server,
@@ -191,9 +192,9 @@ export function forecastForStay<T extends { date: string }>(days: T[], arrive: s
 export function localTimeLine(tz: string | null | undefined, homeTz: string | null | undefined, homeName: string, now: Date): string | null {
   if (!tz) return null;
   const time = formatLocalTime(tz, now);
-  if (!homeTz) return `${time} local`;
+  if (!homeTz) return tr("cities.detail.localTime", { time });
   const diff = (offsetMinutesAt(tz, now) - offsetMinutesAt(homeTz, now)) / 60;
-  return diff === 0 ? `${time} local · same as ${homeName}` : `${time} local · ${hourDiffText(diff)}`;
+  return diff === 0 ? tr("cities.detail.localTimeSame", { time, home: homeName }) : tr("cities.detail.localTimeDiff", { time, diff: hourDiffText(diff) });
 }
 
 /** "−1 h", "+2 h", "+5 h 30 m". */
@@ -217,7 +218,7 @@ export const dayColor = (dayNumber: number) => DAY_COLORS[(Math.max(1, dayNumber
 export type DayOption = { id: string; dayNumber: number; date: string | null; label: string };
 
 export function dayOptions(rows: StayDayRow[]): DayOption[] {
-  return rows.flatMap((r) => (r.day ? [{ id: r.day.id, dayNumber: r.day.day_number, date: r.date, label: `Day ${r.day.day_number}` }] : []));
+  return rows.flatMap((r) => (r.day ? [{ id: r.day.id, dayNumber: r.day.day_number, date: r.date, label: tr("trips.countdown.day", { day: r.day.day_number }) }] : []));
 }
 
 /* ------------------------------------------------------------------ */

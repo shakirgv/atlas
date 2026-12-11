@@ -1,4 +1,5 @@
 "use server";
+import { tr } from "@/lib/i18n";
 import { cookies, headers } from "next/headers";
 import { createRateLimiter } from "@/lib/share";
 import { createAdminClient, isSharingEnabled } from "@/lib/supabase/admin";
@@ -14,16 +15,16 @@ export async function enterEmergencyCode(_prev: CodeState, form: FormData): Prom
   const token = String(form.get("token") ?? "");
   const code = String(form.get("code") ?? "").replace(/\D/g, "");
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!perAddress(ip)) return { error: "Too many tries from this network. Try again in 15 minutes." };
-  if (!isSharingEnabled()) return { error: "This link is not available." };
+  if (!perAddress(ip)) return { error: tr("documents.emergency.visitor.tooManyNetwork") };
+  if (!isSharingEnabled()) return { error: tr("documents.emergency.visitor.unavailable") };
   const admin = createAdminClient();
   const found = await findEmergencyLink(admin, token);
-  if (found.kind !== "open") return { error: "This link has expired or was revoked." };
+  if (found.kind !== "open") return { error: tr("documents.emergency.visitor.expired") };
   const res = await checkEmergencyCode(admin, found.link, code);
   if (!res.ok) {
-    if (res.reason === "paused") return { error: "Too many wrong codes. This link is paused for 15 minutes." };
-    if (res.reason === "unavailable") return { error: "This link is not available." };
-    return { error: "That code is not correct." };
+    if (res.reason === "paused") return { error: tr("documents.emergency.visitor.paused") };
+    if (res.reason === "unavailable") return { error: tr("documents.emergency.visitor.unavailable") };
+    return { error: tr("documents.emergency.visitor.wrongCode") };
   }
   (await cookies()).set(emergencyCookie(found.link.id), res.session, {
     httpOnly: true,

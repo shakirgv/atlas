@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Award } from "lucide-react";
@@ -18,6 +19,7 @@ type Status = "all" | "earned" | "locked";
 
 /** /stats/achievements: the whole collection, with category tabs, an Earned / Locked filter and recent unlocks. */
 export function AchievementsView({ input, initialYear }: { input: StatsInput; initialYear: YearFilter }) {
+  const t = useTranslations();
   const model = useMemo(() => buildModel(input), [input]);
   const years = useMemo(() => statsYears(model), [model]);
   const [year, setYear] = useYearParam(initialYear);
@@ -38,13 +40,13 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
   return (
     <PageTransition className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Travel Stats"
-        title="Achievements"
-        description={year === "all" ? "Every badge, from completed trips. Dream trips never count." : `Your badges as of the end of ${year}.`}
+        eyebrow={t("nav.travelStats")}
+        title={t("achievements.title")}
+        description={year === "all" ? t("achievements.subtitle") : t("achievements.subtitleYear", { year })}
         actions={
           <Button variant="secondary" asChild>
             <Link href={year === "all" ? "/stats" : `/stats?year=${year}`}>
-              <ArrowLeft /> Travel Stats
+              <ArrowLeft /> {t("nav.travelStats")}
             </Link>
           </Button>
         }
@@ -52,7 +54,7 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
       <YearFilterControl years={years} value={year} onChange={setYear} />
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <section className="card flex items-center gap-5 p-6 lg:col-span-4" aria-label="Overall progress">
+        <section className="card flex items-center gap-5 p-6 lg:col-span-4" aria-label={t("achievements.overall")}>
           <div className="relative shrink-0">
             <Ring value={badges.length ? earned / badges.length : 0} size={120} stroke={12} color="var(--accent)" />
             <div className="absolute inset-0 grid place-items-center">
@@ -63,15 +65,15 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
             </div>
           </div>
           <div>
-            <p className="eyebrow">Earned</p>
+            <p className="eyebrow">{t("achievements.earned")}</p>
             <p className="text-sm text-muted">
               {earned} of {badges.length} achievements{yearLabel === "All time" ? "" : ` by the end of ${yearLabel}`}. Tiered badges count once and climb from Bronze to Platinum.
             </p>
           </div>
         </section>
-        <section className="card p-5 lg:col-span-8" aria-label="Recently earned">
+        <section className="card p-5 lg:col-span-8" aria-label={t("achievements.recentlyEarned")}>
           <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
-            <Award className="size-5 text-accent" /> Recently earned
+            <Award className="size-5 text-accent" /> {t("achievements.recentlyEarned")}
           </h2>
           {recent.length ? (
             <ul className="grid gap-2 sm:grid-cols-2">
@@ -94,12 +96,12 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
               })}
             </ul>
           ) : (
-            <p className="text-sm text-muted">Nothing yet. Finish a trip and your first badge lands here.</p>
+            <p className="text-sm text-muted">{t("achievements.nothingEarned")}</p>
           )}
         </section>
       </div>
 
-      <section className="card p-5" aria-label="Collection">
+      <section className="card p-5" aria-label={t("achievements.collection")}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="-mx-1 overflow-x-auto px-1 pb-1">
             <Segmented size="sm" value={tab} onChange={setTab} options={(["All", ...BADGE_CATEGORIES] as Tab[]).map((c) => ({ value: c, label: c }))} />
@@ -109,13 +111,13 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
             value={status}
             onChange={setStatus}
             options={[
-              { value: "all", label: "All" },
-              { value: "earned", label: "Earned" },
-              { value: "locked", label: "Locked" },
+              { value: "all", label: t("common.all") },
+              { value: "earned", label: t("achievements.earned") },
+              { value: "locked", label: t("achievements.locked") },
             ]}
           />
         </div>
-        {shown.length ? <BadgeGrid badges={shown} /> : <p className="text-sm text-muted">No achievements match.</p>}
+        {shown.length ? <BadgeGrid badges={shown} /> : <p className="text-sm text-muted">{t("achievements.noMatch")}</p>}
       </section>
     </PageTransition>
   );

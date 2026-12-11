@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { z } from "zod";
 import { DEFAULT_VISIT_MINUTES } from "@/lib/visit-defaults";
 
@@ -17,19 +18,19 @@ export const NOTIFY_TYPES = ["checkin", "free_cancel", "payment_due", "packing",
 export type NotifyType = (typeof NOTIFY_TYPES)[number];
 
 export const NOTIFY_META: Record<NotifyType, { label: string; hint: string; timing?: { label: string; unit: "days" | "list"; min: number; max: number } }> = {
-  checkin: { label: "Online check-in opens", hint: "When a flight's online check-in window opens (the airline sets when)." },
-  free_cancel: { label: "Free cancellation ending", hint: "Before the last day a booking can be cancelled for free.", timing: { label: "Days before", unit: "days", min: 1, max: 30 } },
-  payment_due: { label: "Payment due", hint: "Before a booking's payment is due.", timing: { label: "Days before", unit: "days", min: 1, max: 30 } },
-  packing: { label: "Packing reminders", hint: "In the last days before a trip starts. The start day is set in Planning defaults." },
-  document_expiry: { label: "Document expiry", hint: "90, 30 and 7 days before a document expires.", timing: { label: "Days before", unit: "list", min: 1, max: 365 } },
-  visa_apply_by: { label: "Visa “apply by”", hint: "When a visa's apply-by date is close.", timing: { label: "Days before", unit: "days", min: 1, max: 60 } },
-  budget_over: { label: "Budget over cap", hint: "When spending passes a trip's budget or a category limit." },
-  memory_prompt: { label: "Daily memory prompt", hint: "During a trip, at the time set in Planning defaults." },
-  on_this_day: { label: "On this day", hint: "A memory from the same day in an earlier year." },
-  language_practice: { label: "Language practice", hint: "Once a day when flashcards are due." },
-  jetlag: { label: "Jet lag plan", hint: "Bedtime and light reminders on the days of a jet lag plan." },
-  public_holidays: { label: "Public holidays during trips", hint: "7 days before a public holiday on a day with plans: opening hours may differ." },
-  event_reminders: { label: "Event reminders", hint: "For events you're going to: the day before, and 2 hours before they start." },
+  checkin: { get label() { return tr("settings.notifications.typeLabels.checkin"); }, get hint() { return tr("settings.notifications.typeHints.checkin"); } },
+  free_cancel: { get label() { return tr("settings.notifications.typeLabels.free_cancel"); }, get hint() { return tr("settings.notifications.typeHints.free_cancel"); }, timing: { get label() { return tr("settings.notifications.daysBefore"); }, unit: "days", min: 1, max: 30 } },
+  payment_due: { get label() { return tr("settings.notifications.typeLabels.payment_due"); }, get hint() { return tr("settings.notifications.typeHints.payment_due"); }, timing: { get label() { return tr("settings.notifications.daysBefore"); }, unit: "days", min: 1, max: 30 } },
+  packing: { get label() { return tr("settings.notifications.typeLabels.packing"); }, get hint() { return tr("settings.notifications.typeHints.packing"); } },
+  document_expiry: { get label() { return tr("settings.notifications.typeLabels.document_expiry"); }, get hint() { return tr("settings.notifications.typeHints.document_expiry"); }, timing: { get label() { return tr("settings.notifications.daysBefore"); }, unit: "list", min: 1, max: 365 } },
+  visa_apply_by: { get label() { return tr("settings.notifications.typeLabels.visa_apply_by"); }, get hint() { return tr("settings.notifications.typeHints.visa_apply_by"); }, timing: { get label() { return tr("settings.notifications.daysBefore"); }, unit: "days", min: 1, max: 60 } },
+  budget_over: { get label() { return tr("settings.notifications.typeLabels.budget_over"); }, get hint() { return tr("settings.notifications.typeHints.budget_over"); } },
+  memory_prompt: { get label() { return tr("settings.planning.memoryPrompt"); }, get hint() { return tr("settings.notifications.typeHints.memory_prompt"); } },
+  on_this_day: { get label() { return tr("dashboard.onThisDay"); }, get hint() { return tr("settings.notifications.typeHints.on_this_day"); } },
+  language_practice: { get label() { return tr("settings.notifications.typeLabels.language_practice"); }, get hint() { return tr("settings.notifications.typeHints.language_practice"); } },
+  jetlag: { get label() { return tr("settings.notifications.typeLabels.jetlag"); }, get hint() { return tr("settings.notifications.typeHints.jetlag"); } },
+  public_holidays: { get label() { return tr("settings.notifications.typeLabels.public_holidays"); }, get hint() { return tr("settings.notifications.typeHints.public_holidays"); } },
+  event_reminders: { get label() { return tr("settings.notifications.typeLabels.event_reminders"); }, get hint() { return tr("settings.notifications.typeHints.event_reminders"); } },
 };
 
 export const RECAP_SPEEDS = ["slow", "normal", "fast"] as const;

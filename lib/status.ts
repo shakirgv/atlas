@@ -1,26 +1,27 @@
+import { tr } from "@/lib/i18n";
 import type { DisplayStatus, GeoStatus, PlaceStatus, TripStatus } from "@/lib/types";
 import { isOngoing, todayIso } from "@/lib/dates";
 
 /** Country statuses, plus the map-only Dream (a country in a dream trip, see lib/map-status.ts). */
 export const GEO_STATUS_META: Record<DisplayStatus | "dream", { label: string; color: string; soft: string }> = {
-  visited: { label: "Visited", color: "var(--visited)", soft: "var(--visited-soft)" },
-  planned: { label: "Planned", color: "var(--planned)", soft: "var(--planned-soft)" },
-  wishlist: { label: "Wishlist", color: "var(--wishlist)", soft: "var(--wishlist-soft)" },
-  ongoing: { label: "Ongoing", color: "var(--accent)", soft: "var(--accent-soft)" },
-  dream: { label: "Dream", color: "var(--dream)", soft: "var(--dream-soft)" },
+  visited: { get label() { return tr("enums.geoStatus.visited"); }, color: "var(--visited)", soft: "var(--visited-soft)" },
+  planned: { get label() { return tr("enums.geoStatus.planned"); }, color: "var(--planned)", soft: "var(--planned-soft)" },
+  wishlist: { get label() { return tr("enums.geoStatus.wishlist"); }, color: "var(--wishlist)", soft: "var(--wishlist-soft)" },
+  ongoing: { get label() { return tr("enums.geoStatus.ongoing"); }, color: "var(--accent)", soft: "var(--accent-soft)" },
+  dream: { get label() { return tr("enums.geoStatus.dream"); }, color: "var(--dream)", soft: "var(--dream-soft)" },
 };
 
 export const TRIP_STATUS_META: Record<TripStatus, { label: string; color: string; soft: string }> = {
-  dreaming: { label: "Dream", color: "var(--dream)", soft: "var(--dream-soft)" },
-  planning: { label: "Planning", color: "var(--planned)", soft: "var(--planned-soft)" },
-  ongoing: { label: "Ongoing", color: "var(--accent)", soft: "var(--accent-soft)" },
-  completed: { label: "Completed", color: "var(--visited)", soft: "var(--visited-soft)" },
+  dreaming: { get label() { return tr("enums.geoStatus.dream"); }, color: "var(--dream)", soft: "var(--dream-soft)" },
+  planning: { get label() { return tr("trips.status.planning"); }, color: "var(--planned)", soft: "var(--planned-soft)" },
+  ongoing: { get label() { return tr("enums.geoStatus.ongoing"); }, color: "var(--accent)", soft: "var(--accent-soft)" },
+  completed: { get label() { return tr("trips.sections.completed"); }, color: "var(--visited)", soft: "var(--visited-soft)" },
 };
 
 export const PLACE_STATUS_META: Record<PlaceStatus, { label: string; color: string; soft: string }> = {
-  want: { label: "Want to go", color: "var(--wishlist)", soft: "var(--wishlist-soft)" },
-  planned: { label: "Planned", color: "var(--planned)", soft: "var(--planned-soft)" },
-  visited: { label: "Visited", color: "var(--visited)", soft: "var(--visited-soft)" },
+  want: { get label() { return tr("enums.placeStatus.want"); }, color: "var(--wishlist)", soft: "var(--wishlist-soft)" },
+  planned: { get label() { return tr("enums.geoStatus.planned"); }, color: "var(--planned)", soft: "var(--planned-soft)" },
+  visited: { get label() { return tr("enums.geoStatus.visited"); }, color: "var(--visited)", soft: "var(--visited-soft)" },
 };
 
 /** Derive the display status: "ongoing" when today is within the dates (and not already visited). */

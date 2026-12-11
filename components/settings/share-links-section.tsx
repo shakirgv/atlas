@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BookOpen, Briefcase, CalendarDays, Copy, ExternalLink, Image as ImageIcon, Link2, Loader2, Map as MapIcon, Siren, Sparkles, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -13,18 +15,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Collapsible, DangerRow, EmptyState, SettingRow, SettingsSection, StatusChip } from "./ui";
 
 const TYPE_META: Record<ShareLinkType, { label: string; icon: LucideIcon }> = {
-  trip: { label: "Trip story", icon: MapIcon },
-  itinerary: { label: "Itinerary", icon: CalendarDays },
-  packing: { label: "Packing list", icon: Briefcase },
-  memories: { label: "Memories", icon: BookOpen },
-  memory: { label: "Memory", icon: ImageIcon },
-  recap: { label: "Stats / recap", icon: Sparkles },
-  emergency: { label: "Emergency documents", icon: Siren },
+  trip: { get label() { return tr("settings.shareLinks.types.trip"); }, icon: MapIcon },
+  itinerary: { get label() { return tr("settings.shareLinks.types.plan"); }, icon: CalendarDays },
+  packing: { get label() { return tr("settings.shareLinks.types.packing"); }, icon: Briefcase },
+  memories: { get label() { return tr("settings.shareLinks.types.memories"); }, icon: BookOpen },
+  memory: { get label() { return tr("settings.shareLinks.types.memory"); }, icon: ImageIcon },
+  recap: { get label() { return tr("settings.shareLinks.types.recap"); }, icon: Sparkles },
+  emergency: { get label() { return tr("settings.shareLinks.types.emergency"); }, icon: Siren },
 };
 
 const STATUS_TONE: Record<ShareLinkStatus, "ok" | "muted" | "danger"> = { active: "ok", expired: "muted", revoked: "danger" };
 
 function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
+  const t = useTranslations();
   const confirm = useConfirm();
   const M = TYPE_META[l.type];
   const url = l.path && typeof window !== "undefined" ? `${window.location.origin}${l.path}` : null;
@@ -42,10 +45,10 @@ function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-medium">{l.title}</span>
           <span className="text-xs text-muted">{M.label}</span>
-          <StatusChip tone={STATUS_TONE[l.status]}>{l.status === "active" ? "Active" : l.status === "expired" ? "Expired" : "Revoked"}</StatusChip>
+          <StatusChip tone={STATUS_TONE[l.status]}>{l.status === "active" ? t("settings.shareLinks.active") : l.status === "expired" ? t("settings.shareLinks.expired") : t("settings.shareLinks.revoked")}</StatusChip>
         </div>
         <div className="text-xs text-muted">
-          Created {fmtDate(l.createdAt)} · {l.expiresAt ? `${active ? "expires" : "expired"} ${fmtDate(l.expiresAt)}` : "never expires"} · {l.views} {l.views === 1 ? "view" : "views"}
+          {t("trips.toolbar.sortCreated")} {fmtDate(l.createdAt)} · {l.expiresAt ? `${active ? "expires" : "expired"} ${fmtDate(l.expiresAt)}` : t("share.neverExpires")} · {l.views} {l.views === 1 ? "view" : "views"}
           {l.lastViewedAt ? ` · last ${fmtDateTime(l.lastViewedAt)}` : ""}
         </div>
       </div>
@@ -53,10 +56,10 @@ function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
         <div className="flex items-center gap-1">
           {url ? (
             <>
-              <Button variant="ghost" size="icon-sm" aria-label={`Copy the link to ${l.title}`} onClick={() => void navigator.clipboard.writeText(url).then(() => toast.success("Link copied"))}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("settings.shareLinks.copyLink", { title: l.title })} onClick={() => void navigator.clipboard.writeText(url).then(() => toast.success(t("settings.shareLinks.linkCopied")))}>
                 <Copy />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label={`Preview ${l.title} as a visitor`} asChild>
+              <Button variant="ghost" size="icon-sm" aria-label={t("settings.shareLinks.previewAs", { title: l.title })} asChild>
                 <a href={url} target="_blank" rel="noopener noreferrer">
                   <ExternalLink />
                 </a>
@@ -66,18 +69,18 @@ function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm">
-                Extend
+                {t("settings.shareLinks.extend")}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               {l.source === "emergency" ? (
-                <DropdownMenuItem onSelect={() => void extend(7)}>To the 7-day limit</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void extend(7)}>{t("settings.shareLinks.toLimit")}</DropdownMenuItem>
               ) : (
                 <>
                   <DropdownMenuItem onSelect={() => void extend(7)}>7 days from now</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void extend(30)}>30 days from now</DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void extend(90)}>90 days from now</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void extend(null)}>Never expire</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => void extend(null)}>{t("settings.shareLinks.neverExpire")}</DropdownMenuItem>
                 </>
               )}
             </DropdownMenuContent>
@@ -87,14 +90,14 @@ function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
             size="sm"
             className="text-danger hover:bg-danger-soft"
             onClick={async () => {
-              if (!(await confirm({ title: `Revoke ${l.title}?`, description: "The link stops working at once. Anyone who opens it sees a not-found page.", confirmLabel: "Revoke" }))) return;
+              if (!(await confirm({ title: t("settings.shareLinks.revokeTitle", { title: l.title }), description: t("settings.shareLinks.revokeBody"), confirmLabel: t("settings.shareLinks.revoke") }))) return;
               const r = await revokeShareLink(l.id, l.source);
               if (!r.ok) return void toast.error(r.error);
-              toast.success("Link revoked");
+              toast.success(t("settings.shareLinks.linkRevoked"));
               onChanged();
             }}
           >
-            Revoke
+            {t("settings.shareLinks.revoke")}
           </Button>
         </div>
       ) : null}
@@ -104,6 +107,7 @@ function LinkRow({ l, onChanged }: { l: ShareLink; onChanged: () => void }) {
 
 /** Settings → Share links: every link of every kind, filters, and the actions on each. */
 export function ShareLinksSettings({ enabled }: { enabled: boolean }) {
+  const tx = useTranslations();
   const confirm = useConfirm();
   const [links, setLinks] = useState<ShareLink[] | null>(null);
   const [type, setType] = useState<ShareLinkType | "all">("all");
@@ -115,27 +119,27 @@ export function ShareLinksSettings({ enabled }: { enabled: boolean }) {
   const emergency = (links ?? []).filter((l) => l.type === "emergency" && l.status === "active").length;
 
   return (
-    <SettingsSection id="sharing" icon={Link2} title="Share links" description="Every link you've made: trips, itineraries, packing lists, memories, recaps and emergency document access." status={emergency ? <StatusChip tone="danger">{emergency} emergency active</StatusChip> : links ? <StatusChip tone={activeCount ? "ok" : "muted"}>{activeCount} active</StatusChip> : null}>
-      {!enabled ? <EmptyState className="mb-3">Making new links needs SUPABASE_SERVICE_ROLE_KEY on the server. Existing links are listed below.</EmptyState> : null}
-      <SettingRow full label="Filters">
+    <SettingsSection id="sharing" icon={Link2} title={tx("settings.shareLinksTitle")} description={tx("settings.shareLinksDescription")} status={emergency ? <StatusChip tone="danger">{emergency} emergency active</StatusChip> : links ? <StatusChip tone={activeCount ? "ok" : "muted"}>{tx("settings.sessions.activeCount", { count: activeCount })}</StatusChip> : null}>
+      {!enabled ? <EmptyState className="mb-3">{tx("settings.shareLinks.noServerKey")}</EmptyState> : null}
+      <SettingRow full label={tx("settings.shareLinks.filters")}>
         <div className="grid gap-2 sm:grid-cols-2">
-          <NativeSelect aria-label="Link type" value={type} onChange={(e) => setType(e.target.value as ShareLinkType | "all")}>
-            <option value="all">All types</option>
+          <NativeSelect aria-label={tx("settings.shareLinks.linkType")} value={type} onChange={(e) => setType(e.target.value as ShareLinkType | "all")}>
+            <option value="all">{tx("settings.shareLinks.allTypes")}</option>
             {(Object.keys(TYPE_META) as ShareLinkType[]).map((t) => (
               <option key={t} value={t}>
                 {TYPE_META[t].label}
               </option>
             ))}
           </NativeSelect>
-          <NativeSelect aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as ShareLinkStatus | "all")}>
-            <option value="active">Active</option>
-            <option value="expired">Expired</option>
-            <option value="revoked">Revoked</option>
-            <option value="all">Any status</option>
+          <NativeSelect aria-label={tx("settings.shareLinks.status")} value={status} onChange={(e) => setStatus(e.target.value as ShareLinkStatus | "all")}>
+            <option value="active">{tx("settings.shareLinks.active")}</option>
+            <option value="expired">{tx("settings.shareLinks.expired")}</option>
+            <option value="revoked">{tx("settings.shareLinks.revoked")}</option>
+            <option value="all">{tx("settings.shareLinks.anyStatus")}</option>
           </NativeSelect>
         </div>
       </SettingRow>
-      <SettingRow full label="Links">
+      <SettingRow full label={tx("settings.shareLinks.links")}>
         {links === null ? (
           <Loader2 className="size-4 animate-spin text-muted" />
         ) : shown.length ? (
@@ -146,7 +150,7 @@ export function ShareLinksSettings({ enabled }: { enabled: boolean }) {
               ))}
             </ul>
             {shown.length > 5 ? (
-              <Collapsible id="share-links-more" title={`${shown.length - 5} more`} summary="older links">
+              <Collapsible id="share-links-more" title={tx("settings.shareLinks.moreLinks", { count: shown.length - 5 })} summary={tx("settings.shareLinks.olderLinks")}>
                 <ul className="divide-y divide-border">
                   {shown.slice(5).map((l) => (
                     <LinkRow key={`${l.source}-${l.id}`} l={l} onChanged={load} />
@@ -159,21 +163,21 @@ export function ShareLinksSettings({ enabled }: { enabled: boolean }) {
           <EmptyState>{status === "active" ? "No active share links." : "No links match these filters."}</EmptyState>
         )}
       </SettingRow>
-      <DangerRow label="Revoke all links" hint="Every active link stops working at once, emergency links included.">
+      <DangerRow label={tx("settings.shareLinks.revokeAllLabel")} hint={tx("settings.shareLinks.revokeAllHint")}>
         <Button
           variant="ghost"
           size="sm"
           className="text-danger hover:bg-danger-soft"
           disabled={!activeCount}
           onClick={async () => {
-            if (!(await confirm({ title: `Revoke all ${activeCount} active links?`, description: "Every share and emergency link stops working at once. This cannot be undone.", confirmLabel: "Revoke all" }))) return;
+            if (!(await confirm({ title: tx("settings.shareLinks.revokeAllTitle", { count: activeCount }), description: tx("settings.shareLinks.revokeAllBody"), confirmLabel: tx("settings.shareLinks.revokeAll") }))) return;
             const r = await revokeAllShareLinks();
             if (!r.ok) return void toast.error(r.error);
             toast.success(`${r.data.count} links revoked`);
             load();
           }}
         >
-          Revoke all
+          {tx("settings.shareLinks.revokeAll")}
         </Button>
       </DangerRow>
     </SettingsSection>

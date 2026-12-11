@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { EMOJI_GROUPS, isSingleEmoji, loadEmojiIndex, recentEmoji, rememberEmoji, searchEmoji, type EmojiEntry } from "@/lib/emoji";
@@ -33,6 +34,7 @@ export function EmojiPicker({ onPick, children, align = "start" }: { onPick: (em
 }
 
 function PickerBody({ onPick }: { onPick: (emoji: string) => void }) {
+  const t = useTranslations();
   const [list, setList] = useState<EmojiEntry[] | null>(null);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState(0);
@@ -63,13 +65,13 @@ function PickerBody({ onPick }: { onPick: (emoji: string) => void }) {
           autoFocus
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search emoji, or paste one"
-          aria-label="Search emoji"
+          placeholder={t("emoji.search")}
+          aria-label={t("emoji.searchLabel")}
           className="h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"
         />
       </label>
       {!typed && (
-        <div role="tablist" aria-label="Emoji groups" className="flex justify-between border-b border-border px-1.5 py-1">
+        <div role="tablist" aria-label={t("emoji.groups")} className="flex justify-between border-b border-border px-1.5 py-1">
           {EMOJI_GROUPS.map((g) => (
             <button
               key={g.id}
@@ -88,26 +90,26 @@ function PickerBody({ onPick }: { onPick: (emoji: string) => void }) {
       )}
       <div className="max-h-72 overflow-y-auto p-2">
         {!typed && recent.length > 0 && (
-          <Section title="Recently used">
+          <Section title={t("emoji.recent")}>
             {recent.map((e) => (
               <Cell key={e} emoji={e} label={e} onPick={onPick} />
             ))}
           </Section>
         )}
         {pasted ? (
-          <Section title="Use this emoji">
+          <Section title={t("emoji.useThis")}>
             <Cell emoji={pasted} label={pasted} onPick={onPick} />
           </Section>
         ) : !list ? (
-          <p className="p-4 text-center text-sm text-muted">Loading emoji…</p>
+          <p className="p-4 text-center text-sm text-muted">{t("emoji.loading")}</p>
         ) : shown.length ? (
-          <Section title={typed ? "Results" : (EMOJI_GROUPS.find((g) => g.id === group)?.label ?? "")}>
+          <Section title={typed ? t("cities.addDialog.results") : (EMOJI_GROUPS.find((g) => g.id === group)?.label ?? "")}>
             {shown.map((e) => (
               <Cell key={e.u} emoji={e.u} label={e.n} onPick={onPick} />
             ))}
           </Section>
         ) : (
-          <p className="p-4 text-center text-sm text-muted">No emoji match “{typed}”. Paste one to use it.</p>
+          <p className="p-4 text-center text-sm text-muted">{t("emoji.noMatch", { query: typed })}</p>
         )}
       </div>
     </div>

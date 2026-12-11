@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Compass } from "lucide-react";
 import { Markdown } from "@/components/common/markdown";
 import { APP_NAME } from "@/lib/config";
@@ -31,6 +32,7 @@ function Item({ item, base }: { item: PublicItem; base: string }) {
 
 /** The page a visitor sees: read-only, no app navigation, no login prompt. A server component throughout, apart from the gallery. */
 export function PublicShareView({ view, base }: { view: PublicView; base: string }) {
+  const t = useTranslations();
   const cover = view.coverId ? `${base}/photo/${view.coverId}?size=full` : null;
   const hasMap = view.countries.length > 0 || view.points.length > 0;
   // A trip shows its photos under each memory; a memory or recap shows them together.
@@ -64,7 +66,7 @@ export function PublicShareView({ view, base }: { view: PublicView; base: string
           </dl>
         )}
         {hasMap && (
-          <section className="card overflow-hidden" aria-label="Map">
+          <section className="card overflow-hidden" aria-label={t("common.viewMap")}>
             <PublicMap countries={view.countries} points={view.points} />
           </section>
         )}
@@ -109,9 +111,9 @@ export function PublicShareView({ view, base }: { view: PublicView; base: string
 
       <footer className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-6 text-xs text-muted">
         <span className="flex items-center gap-1.5">
-          <Compass className="size-3.5" /> Shared from {APP_NAME}
+          <Compass className="size-3.5" /> {t("share.sharedFrom", { app: APP_NAME })}
         </span>
-        {view.attribution && <span>Cover: {view.attribution}</span>}
+        {view.attribution && <span>{t("share.cover", { credit: view.attribution })}</span>}
       </footer>
     </div>
   );

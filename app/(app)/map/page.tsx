@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import type { Metadata } from "next";
 import { getScope } from "@/lib/scope";
 import { loadGraph } from "@/lib/data";
@@ -8,7 +9,7 @@ import { photoBadges } from "@/lib/photo-pins";
 import { loadPhotoPins } from "@/lib/server/photo-pins";
 import type { PosterPhoto } from "@/lib/map-trips";
 
-export const metadata: Metadata = { title: "World Map" };
+export const metadata: Metadata = { get title() { return tr("nav.worldMap"); } };
 
 /** Photos a poster can pick from, per trip. */
 const POSTER_PHOTOS = 40;

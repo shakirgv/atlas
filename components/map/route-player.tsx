@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Marker, type GeoJSONSource } from "maplibre-gl";
@@ -57,10 +58,11 @@ export function PlayIcon({ mode }: { mode: string | null }) {
 
 /** The card shown while the camera rests on a city. */
 export function PlayCard({ card }: { card: NonNullable<Frame["card"]> }) {
+  const t = useTranslations();
   return (
     <div className="rounded-2xl border border-border bg-surface/95 px-4 py-2.5 text-center shadow-lift backdrop-blur">
       <p className="font-display text-lg font-semibold leading-tight">{card.name}</p>
-      {card.label ? <p className="num text-xs text-muted">{card.label}</p> : <p className="text-xs text-muted">{card.home ? "Home" : ""}</p>}
+      {card.label ? <p className="num text-xs text-muted">{card.label}</p> : <p className="text-xs text-muted">{card.home ? t("nav.home") : ""}</p>}
     </div>
   );
 }
@@ -70,6 +72,7 @@ export function PlayCard({ card }: { card: NonNullable<Frame["card"]> }) {
  * behind it, pausing at each city with a card. With reduced motion it is a still step-through instead.
  */
 export function RoutePlayer({ map, trip, onClose }: { map: MapLibreMap; trip: MapTrip; onClose: () => void }) {
+  const tx = useTranslations();
   const reduce = useReducedMotion();
   const playback = useMemo(() => buildPlayback(trip.legs), [trip.legs]);
   const steps = useMemo(() => stepTimes(playback), [playback]);
@@ -176,10 +179,10 @@ export function RoutePlayer({ map, trip, onClose }: { map: MapLibreMap; trip: Ma
       <div ref={cardBox} className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-[calc(100%+22px)] transition-none" aria-live="polite">
         {card && <PlayCard card={card} />}
       </div>
-      <div className="absolute inset-x-3 bottom-24 z-20 mx-auto flex max-w-md flex-col gap-2 rounded-2xl border border-border bg-surface/95 p-2 shadow-lift backdrop-blur lg:bottom-6" role="group" aria-label={`Playing the route of ${trip.title}`} data-testid="route-player">
+      <div className="absolute inset-x-3 bottom-24 z-20 mx-auto flex max-w-md flex-col gap-2 rounded-2xl border border-border bg-surface/95 p-2 shadow-lift backdrop-blur lg:bottom-6" role="group" aria-label={tx("map.player.playing", { trip: trip.title })} data-testid="route-player">
         {reduce ? (
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="grid size-9 place-items-center rounded-full hover:bg-ink/5 disabled:opacity-40" aria-label="Previous city">
+            <button type="button" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0} className="grid size-9 place-items-center rounded-full hover:bg-ink/5 disabled:opacity-40" aria-label={tx("map.player.previousCity")}>
               <ChevronLeft className="size-4" />
             </button>
             <p className="min-w-0 flex-1 truncate text-center text-sm">
@@ -188,25 +191,25 @@ export function RoutePlayer({ map, trip, onClose }: { map: MapLibreMap; trip: Ma
               </span>{" "}
               <b className="font-medium">{card?.name ?? ""}</b>
             </p>
-            <button type="button" onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))} disabled={step >= steps.length - 1} className="grid size-9 place-items-center rounded-full hover:bg-ink/5 disabled:opacity-40" aria-label="Next city">
+            <button type="button" onClick={() => setStep((s) => Math.min(steps.length - 1, s + 1))} disabled={step >= steps.length - 1} className="grid size-9 place-items-center rounded-full hover:bg-ink/5 disabled:opacity-40" aria-label={tx("map.player.nextCity")}>
               <ChevronRight className="size-4" />
             </button>
-            <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label="Stop playing the route">
+            <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label={tx("map.stopPlaying")}>
               <X className="size-4" />
             </button>
           </div>
         ) : (
           <>
             <div className="flex items-center gap-1.5">
-              <button type="button" onClick={toggle} className="grid size-9 place-items-center rounded-full bg-ink text-bg hover:opacity-90" aria-label={playing ? "Pause" : "Play"}>
+              <button type="button" onClick={toggle} className="grid size-9 place-items-center rounded-full bg-ink text-bg hover:opacity-90" aria-label={playing ? tx("common.pause") : tx("common.play")}>
                 {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
               </button>
-              <button type="button" onClick={restart} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label="Restart">
+              <button type="button" onClick={restart} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label={tx("common.restart")}>
                 <RotateCcw className="size-4" />
               </button>
               <Segmented size="sm" className="ml-1" value={speed} onChange={setSpeed} options={SPEEDS.map((s) => ({ value: s, label: `${s}x` }))} />
               <span className="min-w-0 flex-1 truncate px-1 text-right text-xs text-muted">{trip.title}</span>
-              <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label="Stop playing the route">
+              <button type="button" onClick={onClose} className="grid size-9 place-items-center rounded-full hover:bg-ink/5" aria-label={tx("map.stopPlaying")}>
                 <X className="size-4" />
               </button>
             </div>

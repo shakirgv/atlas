@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRightLeft, FileText, GripVertical, Link2, Minus, MoreHorizontal, Pencil, Plus, ShoppingCart, SlidersHorizontal, Trash2, Undo2 } from "lucide-react";
@@ -15,10 +16,11 @@ export const LINKED_HINT = "Have it on your phone / printed";
 
 /** Quantity stepper: − 5 +. */
 export function Stepper({ value, onChange, label, big }: { value: number; onChange: (v: number) => void; label: string; big?: boolean }) {
+  const t = useTranslations();
   const size = big ? "size-10" : "size-8";
   return (
     <div className="inline-flex items-center rounded-[10px] border border-border bg-surface" role="group" aria-label={label}>
-      <button type="button" className={cn("grid place-items-center text-muted hover:text-ink disabled:opacity-40", size)} onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label="Fewer">
+      <button type="button" className={cn("grid place-items-center text-muted hover:text-ink disabled:opacity-40", size)} onClick={() => onChange(Math.max(1, value - 1))} disabled={value <= 1} aria-label={t("packing.item.fewer")}>
         <Minus className="size-3.5" />
       </button>
       <input
@@ -31,7 +33,7 @@ export function Stepper({ value, onChange, label, big }: { value: number; onChan
         className="num w-10 bg-transparent text-center text-sm outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         aria-label={label}
       />
-      <button type="button" className={cn("grid place-items-center text-muted hover:text-ink disabled:opacity-40", size)} onClick={() => onChange(Math.min(999, value + 1))} disabled={value >= 999} aria-label="More">
+      <button type="button" className={cn("grid place-items-center text-muted hover:text-ink disabled:opacity-40", size)} onClick={() => onChange(Math.min(999, value + 1))} disabled={value >= 999} aria-label={t("packing.toolbar.more")}>
         <Plus className="size-3.5" />
       </button>
     </div>
@@ -40,6 +42,7 @@ export function Stepper({ value, onChange, label, big }: { value: number; onChan
 
 /** The warning under a card item when cards from home don't work at the destination. */
 export function CardWarning({ item }: { item: PackingItem }) {
+  const t = useTranslations();
   const { data } = usePacking();
   if (!isCardItem(item.label, item.category)) return null;
   const bad = data.destinations.filter((d) => d.cards === "no" || d.cards === "limited");
@@ -49,7 +52,7 @@ export function CardWarning({ item }: { item: PackingItem }) {
     <Link href={bad[0]!.href} className="mt-1 flex items-start gap-1.5 rounded-lg bg-planned-soft px-2 py-1 text-xs text-ink hover:bg-planned/25">
       <AlertTriangle className="mt-px size-3.5 shrink-0 text-[#b57a14] dark:text-planned" aria-hidden />
       <span>
-        Cards may not work in {names}. Bring cash (USD/EUR). <span className="font-medium text-accent">Essentials</span>
+        {t("packing.item.cardWarning", { countries: names })} <span className="font-medium text-accent">{t("packing.templates.essentials")}</span>
       </span>
     </Link>
   );
@@ -75,6 +78,7 @@ export function ItemRow({
   /** Packing mode: 48px rows. */
   big?: boolean;
 }) {
+  const t = useTranslations();
   const { data, setState, patch, remove } = usePacking();
   const x = extrasOf(item);
   const state = itemState(item);
@@ -130,16 +134,16 @@ export function ItemRow({
           }}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label="Item name" autoFocus className="h-9 min-w-40 flex-1" maxLength={120} />
-            {!byg && <Stepper value={draft.quantity} onChange={(q) => setDraft({ ...draft, quantity: q })} label="Quantity" />}
+            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label={t("packing.item.name")} autoFocus className="h-9 min-w-40 flex-1" maxLength={120} />
+            {!byg && <Stepper value={draft.quantity} onChange={(q) => setDraft({ ...draft, quantity: q })} label={t("packing.item.quantity")} />}
           </div>
-          <Input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder="Note (optional), e.g. the blue one" aria-label="Note" className="h-9" maxLength={300} disabled={!data.ready} />
+          <Input value={draft.note} onChange={(e) => setDraft({ ...draft, note: e.target.value })} placeholder={t("packing.item.notePlaceholder")} aria-label={t("packing.item.note")} className="h-9" maxLength={300} disabled={!data.ready} />
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button type="submit" size="sm" disabled={!draft.name.trim()}>
-              Save
+              {t("common.save")}
             </Button>
           </div>
         </form>
@@ -150,7 +154,7 @@ export function ItemRow({
   return (
     <div className={cn("group flex items-start gap-2 rounded-lg px-1 hover:bg-ink/[0.03]", big ? "min-h-12 py-2.5" : "py-1.5")} {...touch}>
       {handle && (
-        <button type="button" className="mt-0.5 grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded text-muted/60 opacity-0 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 max-md:hidden" aria-label={`Drag ${x.name}`} {...handle.attributes} {...handle.listeners}>
+        <button type="button" className="mt-0.5 grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded text-muted/60 opacity-0 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 max-md:hidden" aria-label={t("packing.item.drag", { name: x.name })} {...handle.attributes} {...handle.listeners}>
           <GripVertical className="size-3.5" />
         </button>
       )}
@@ -167,21 +171,21 @@ export function ItemRow({
           <label htmlFor={cbId} className="sr-only">
             {x.name}
           </label>
-          <button type="button" onClick={startEdit} className={cn("text-left hover:underline hover:decoration-dotted", big ? "text-base" : "text-sm", state === "packed" && "text-muted line-through")} title="Click to edit">
+          <button type="button" onClick={startEdit} className={cn("text-left hover:underline hover:decoration-dotted", big ? "text-base" : "text-sm", state === "packed" && "text-muted line-through")} title={t("packing.item.clickToEdit")}>
             {x.name}
             {x.quantity > 1 && <span className="num ml-1 text-muted">×{x.quantity}</span>}
           </button>
           {state === "to_buy" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-planned-soft px-1.5 py-px text-[11px] font-medium">
-              <ShoppingCart className="size-3" aria-hidden /> To buy
+              <ShoppingCart className="size-3" aria-hidden /> {t("packing.states.toBuy")}
             </span>
           )}
-          {x.leaveBehind && <span className="rounded-full bg-surface-2 px-1.5 py-px text-[11px] text-muted">Leave behind</span>}
+          {x.leaveBehind && <span className="rounded-full bg-surface-2 px-1.5 py-px text-[11px] text-muted">{t("packing.item.leaveBehind")}</span>}
           {bag && <span className="rounded-full bg-surface-2 px-1.5 py-px text-[11px] text-muted">{bag.name}</span>}
           {weight?.grams ? (
             <span className="num text-[11px] text-muted" title={weight.estimated ? "Estimated weight" : undefined}>
               {weight.estimated ? "~" : ""}
-              {weight.grams * x.quantity >= 1000 ? `${Math.round((weight.grams * x.quantity) / 100) / 10} kg` : `${weight.grams * x.quantity} g`}
+              {weight.grams * x.quantity >= 1000 ? t("packing.bags.weight", { kg: Math.round((weight.grams * x.quantity) / 100) / 10 }) : `${weight.grams * x.quantity} g`}
             </span>
           ) : null}
         </div>
@@ -199,33 +203,33 @@ export function ItemRow({
       </div>
       <DropdownMenu open={menu} onOpenChange={setMenu}>
         <DropdownMenuTrigger asChild>
-          <button type="button" className={cn("grid shrink-0 place-items-center rounded text-muted opacity-0 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100", big ? "size-10" : "size-7")} aria-label={`More for ${x.name}`}>
+          <button type="button" className={cn("grid shrink-0 place-items-center rounded text-muted opacity-0 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100", big ? "size-10" : "size-7")} aria-label={t("packing.item.moreFor", { name: x.name })}>
             <MoreHorizontal className="size-4" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-52">
           <DropdownMenuItem onSelect={startEdit}>
-            <Pencil /> Edit
+            <Pencil /> {t("packing.item.edit")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => onDetails(item)}>
-            <SlidersHorizontal /> Details
+            <SlidersHorizontal /> {t("packing.item.details")}
           </DropdownMenuItem>
           {!byg &&
             (state === "to_buy" ? (
               <DropdownMenuItem onSelect={() => setState([item.id], "ready")}>
-                <Undo2 /> Bought: mark ready
+                <Undo2 /> {t("packing.item.markBought")}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onSelect={() => setState([item.id], "to_buy")} disabled={!data.ready}>
-                <ShoppingCart /> Mark “To buy”
+                <ShoppingCart /> {t("packing.item.markToBuy")}
               </DropdownMenuItem>
             ))}
           <DropdownMenuItem onSelect={() => onMove(item)}>
-            <ArrowRightLeft /> Move to…
+            <ArrowRightLeft /> {t("packing.item.moveTo")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem destructive onSelect={() => remove([item.id])}>
-            <Trash2 /> Delete
+            <Trash2 /> {t("packing.item.delete")}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

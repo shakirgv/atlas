@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Encrypted offline copies of documents, kept in this browser's IndexedDB.
  *
@@ -74,14 +75,14 @@ export async function hasOfflinePassphrase() {
 
 /** Sets the passphrase the first time; after that, checks it. Throws on a wrong one. */
 export async function unlockOffline(passphrase: string): Promise<CryptoKey> {
-  if (passphrase.length < OFFLINE_MIN_PASSPHRASE) throw new Error(`Use at least ${OFFLINE_MIN_PASSPHRASE} characters.`);
+  if (passphrase.length < OFFLINE_MIN_PASSPHRASE) throw new Error(tr("documents.offline.tooShort", { min: OFFLINE_MIN_PASSPHRASE }));
   const existing = await run<Verifier | undefined>(META, "readonly", (s) => s.get("verifier"));
   if (existing) {
     const key = await deriveKey(passphrase, existing.salt, existing.iterations);
     try {
       await unseal(key, existing);
     } catch {
-      throw new Error("That passphrase is not correct.");
+      throw new Error(tr("documents.offline.wrongPassphrase"));
     }
     return key;
   }
@@ -97,7 +98,7 @@ export async function unlockOffline(passphrase: string): Promise<CryptoKey> {
  * again under the new one, so nothing has to be downloaded again. Throws on a wrong current passphrase.
  */
 export async function changeOfflinePassphrase(current: string | null, next: string) {
-  if (next.length < OFFLINE_MIN_PASSPHRASE) throw new Error(`Use at least ${OFFLINE_MIN_PASSPHRASE} characters.`);
+  if (next.length < OFFLINE_MIN_PASSPHRASE) throw new Error(tr("documents.offline.tooShort", { min: OFFLINE_MIN_PASSPHRASE }));
   const existing = await run<Verifier | undefined>(META, "readonly", (s) => s.get("verifier"));
   if (!existing) return void (await unlockOffline(next));
   if (!current) throw new Error("Enter the current passphrase.");
@@ -140,7 +141,7 @@ export async function saveOfflineCopy(key: CryptoKey, doc: { id: string; type: s
 
 export async function openOfflineCopy(key: CryptoKey, id: string): Promise<OpenedCopy> {
   const rec = await run<DocRecord | undefined>(DOCS, "readonly", (s) => s.get(id));
-  if (!rec) throw new Error("This copy is no longer on this device.");
+  if (!rec) throw new Error(tr("documents.offline.gone"));
   const plain = new Uint8Array(await unseal(key, rec));
   const len = new DataView(plain.buffer).getUint32(0);
   const details = JSON.parse(new TextDecoder().decode(plain.subarray(4, 4 + len))) as Omit<OpenedCopy, "bytes">;

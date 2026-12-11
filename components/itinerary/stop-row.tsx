@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { tr } from "@/lib/i18n";
 import { useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useSortable } from "@dnd-kit/sortable";
@@ -22,11 +24,11 @@ export type PinState = "pinned" | "none" | "pending";
 
 const INTERACTIVE = "button, a, input, textarea, select, label, [role=checkbox], [role=menu], [data-radix-popper-content-wrapper]";
 
-const BADGE_LABEL = { confirmed: "Confirmed", booked: "Booked", pending: "Pending" } as const;
+const BADGE_LABEL = { confirmed: "Confirmed", booked: "Booked", get pending() { return tr("itinerary.stop.badgePending"); } } as const;
 
 /** "10:00–12:00 · 2 h", "10:00", or nothing. */
 export function timeBlock(start: string | null, end: string | null): string {
-  if (!start) return end ? `until ${end}` : "";
+  if (!start) return end ? tr("places.until", { time: end }) : "";
   if (!end) return start;
   const d = toMinutes(end) - toMinutes(start);
   return d > 0 ? `${start}–${end} · ${durationLabel(d)}` : `${start}–${end}`;
@@ -34,6 +36,7 @@ export function timeBlock(start: string | null, end: string | null): string {
 
 /** The numbered marker of a row: its kind's colour when it is on the map, an outline with "no location" when not. */
 export function NumberPin({ number, color, state, onClick, label }: { number: number; color: string; state: PinState; onClick?: () => void; label: string }) {
+  const t = useTranslations();
   const pinned = state === "pinned";
   return (
     <button
@@ -41,7 +44,7 @@ export function NumberPin({ number, color, state, onClick, label }: { number: nu
       onClick={onClick}
       disabled={!onClick}
       aria-label={label}
-      title={pinned ? "Show on the map" : state === "none" ? "No location" : undefined}
+      title={pinned ? t("itinerary.stop.showOnMap") : state === "none" ? t("itinerary.stop.noLocation") : undefined}
       className={cn(
         "num grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular-nums transition-transform",
         pinned ? "text-white ring-2 ring-surface hover:scale-110" : "border border-dashed border-muted/60 bg-surface text-muted",
@@ -83,6 +86,7 @@ export function StopRow({
   /** The way here from the row before, drawn above the row. */
   connector?: ReactNode;
 }) {
+  const t = useTranslations();
   const item = entry.stop;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, data: { type: "stop", dayId: item.day_id } });
   const [editing, setEditing] = useState(false);
@@ -95,7 +99,7 @@ export function StopRow({
   const run = (fn: () => Promise<{ ok: boolean; error?: string }>, success?: string) =>
     start(async () => {
       const res = await fn();
-      if (!res.ok) return void toast.error(res.error ?? "Failed");
+      if (!res.ok) return void toast.error(res.error ?? t("common.failed"));
       if (success) toast.success(success);
     });
 
@@ -104,7 +108,7 @@ export function StopRow({
     start(async () => {
       const res = p.kind === "place" ? await updateStop(item.id, { place_id: p.place.id }) : await locateStop(item.id, p.poi);
       if (!res.ok) return void toast.error(res.error);
-      toast.success(`Located at ${p.kind === "place" ? p.place.name : p.poi.name}`);
+      toast.success(t("itinerary.stop.located", { name: p.kind === "place" ? p.place.name : p.poi.name }));
     });
   };
 
@@ -147,13 +151,13 @@ export function StopRow({
           highlighted && "ring-2 ring-accent",
         )}
       >
-        <button type="button" className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted opacity-60 hover:bg-ink/5 group-hover:opacity-100 active:cursor-grabbing max-md:opacity-100" aria-label={`Drag ${entry.title}`} {...attributes} {...listeners}>
+        <button type="button" className="grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-lg text-muted opacity-60 hover:bg-ink/5 group-hover:opacity-100 active:cursor-grabbing max-md:opacity-100" aria-label={t("itinerary.stop.drag", { title: entry.title })} {...attributes} {...listeners}>
           <GripVertical className="size-4" />
         </button>
         <span className="pt-1.5">
           <Checkbox
             checked={item.done}
-            aria-label={item.done ? "Mark not done" : "Mark done"}
+            aria-label={item.done ? t("itinerary.stop.markNotDone") : t("itinerary.stop.markDone")}
             onCheckedChange={(v) => {
               onChanged?.({ done: Boolean(v) });
               run(() => toggleStop(item.id, Boolean(v)));
@@ -162,7 +166,7 @@ export function StopRow({
         </span>
         <div className="min-w-0 flex-1 py-1">
           <div className="flex items-start gap-2">
-            <NumberPin number={entry.number} color={meta.color} state={state} onClick={state === "pinned" ? onFocusPin : undefined} label={state === "pinned" ? `Show ${entry.title} on the map (marker ${entry.number})` : `Stop ${entry.number}, no location`} />
+            <NumberPin number={entry.number} color={meta.color} state={state} onClick={state === "pinned" ? onFocusPin : undefined} label={state === "pinned" ? t("itinerary.stop.showOnMapNumbered", { title: entry.title, number: entry.number }) : t("itinerary.stop.numberNoLocation", { number: entry.number })} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-2">
                 {when && <span className="shrink-0 text-xs font-semibold tabular-nums text-muted">{when}</span>}
@@ -175,7 +179,7 @@ export function StopRow({
           <div className="mt-1 flex flex-wrap items-center gap-1.5 pl-8">
             <span className="inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2 text-[11px] font-medium text-muted ring-1 ring-border">
               <meta.icon className="size-3" style={{ color: meta.color }} /> {meta.label}
-              {entry.custom && <span className="rounded-full bg-ink/5 px-1 text-[10px] uppercase tracking-wide" title="Type picked by hand">custom</span>}
+              {entry.custom && <span className="rounded-full bg-ink/5 px-1 text-[10px] uppercase tracking-wide" title={t("itinerary.stop.customHint")}>custom</span>}
             </span>
             {entry.badge && (
               <span className="inline-flex h-6 items-center gap-1 rounded-full bg-visited-soft px-2 text-[11px] font-medium text-ink">
@@ -184,8 +188,8 @@ export function StopRow({
             )}
             {entry.booking?.confirmation_no && <span className="text-[11px] tabular-nums text-muted">#{entry.booking.confirmation_no}</span>}
             {item.fixed_time && (
-              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2 text-[11px] text-muted ring-1 ring-border" title="Fixed time: Optimize leaves it where it is">
-                <Lock className="size-3" /> Fixed
+              <span className="inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2 text-[11px] text-muted ring-1 ring-border" title={t("itinerary.stop.fixedHint")}>
+                <Lock className="size-3" /> {t("itinerary.stop.fixed")}
               </span>
             )}
             {place && (
@@ -204,7 +208,7 @@ export function StopRow({
                 onOpenChange={setLocating}
                 trigger={
                   <button type="button" disabled={pending} className="inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-border px-2 text-[11px] font-medium text-muted hover:border-ink/30 hover:text-ink">
-                    <MapPinOff className="size-3" /> No location · Add
+                    <MapPinOff className="size-3" /> {t("itinerary.stop.noLocationAdd")}
                   </button>
                 }
               />
@@ -214,29 +218,29 @@ export function StopRow({
           {entry.timeMismatch && entry.bookingTime && (
             <div className="mt-1.5 ml-8 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-planned-soft px-2 py-1 text-xs" role="status">
               <AlertTriangle className="size-3.5 shrink-0 text-[#b57a14] dark:text-planned" />
-              <span>Booking says {entry.bookingTime}</span>
+              <span>{t("itinerary.stop.bookingSays", { time: entry.bookingTime })}</span>
               <button type="button" onClick={useBookingTime} disabled={pending} className="font-medium text-accent hover:underline">
-                Use booking time
+                {t("itinerary.stop.useBookingTime")}
               </button>
               <span className="text-muted">/</span>
               <button type="button" onClick={keepTime} disabled={pending} className="font-medium text-accent hover:underline">
-                Keep {entry.start}
+                {t("itinerary.stop.keepTime", { time: entry.start ?? "" })}
               </button>
             </div>
           )}
           {issues}
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger className="grid size-8 shrink-0 place-items-center rounded-lg text-muted opacity-60 hover:bg-ink/5 group-hover:opacity-100 max-md:opacity-100" aria-label="Stop actions">
+          <DropdownMenuTrigger className="grid size-8 shrink-0 place-items-center rounded-lg text-muted opacity-60 hover:bg-ink/5 group-hover:opacity-100 max-md:opacity-100" aria-label={t("itinerary.stop.actions")}>
             <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             <DropdownMenuItem onSelect={() => setEditing(true)}>
-              <Pencil /> Edit stop
+              <Pencil /> {t("itinerary.stop.edit")}
             </DropdownMenuItem>
             {state !== "pinned" && (
               <DropdownMenuItem onSelect={() => setTimeout(() => setLocating(true), 0)}>
-                <MapPinPlus /> Add location
+                <MapPinPlus /> {t("itinerary.stop.addLocation")}
               </DropdownMenuItem>
             )}
             {!item.place_id ? (
@@ -245,22 +249,22 @@ export function StopRow({
                   start(async () => {
                     const res = await createPlaceFromStop(item.id);
                     if (!res.ok) return void toast.error(res.error);
-                    toast.success(`Saved “${item.title}” as a place in ${res.data.cityName}`);
+                    toast.success(t("itinerary.stop.placeCreated", { title: item.title, city: res.data.cityName }));
                     void requestCover("place", res.data.placeId);
                   })
                 }
               >
-                <MapPinPlus /> Create place from this stop
+                <MapPinPlus /> {t("itinerary.stop.createPlace")}
               </DropdownMenuItem>
             ) : (
               <DropdownMenuItem onSelect={() => run(() => updateStop(item.id, { place_id: null }), "Unlinked")}>
-                <Link2 /> Unlink place
+                <Link2 /> {t("itinerary.stop.unlink")}
               </DropdownMenuItem>
             )}
             {days && days.length > 0 && onMoveToDay && (
               <>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel>Move to day…</DropdownMenuLabel>
+                <DropdownMenuLabel>{t("itinerary.stop.moveToDay")}</DropdownMenuLabel>
                 <div className="max-h-48 overflow-y-auto">
                   {days.map((d) => (
                     <DropdownMenuItem key={d.id} onSelect={() => onMoveToDay(d.id)}>
@@ -272,8 +276,8 @@ export function StopRow({
               </>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem destructive onSelect={async () => (await confirm({ title: `Delete “${item.title}”?`, confirmLabel: "Delete stop" })) && run(() => deleteStop(item.id), "Stop removed")}>
-              <Trash2 /> Delete stop
+            <DropdownMenuItem destructive onSelect={async () => (await confirm({ title: t("itinerary.stop.deleteTitle", { title: item.title }), confirmLabel: t("itinerary.stop.delete") })) && run(() => deleteStop(item.id), "Stop removed")}>
+              <Trash2 /> {t("itinerary.stop.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -284,6 +288,7 @@ export function StopRow({
 
 /** A booking that no stop describes: shown in its place on the day, locked, with its details. */
 export function BookingRow({ entry, state, highlighted, onFocusPin, connector, issues }: { entry: PlanEntry; state: PinState; highlighted?: boolean; onFocusPin?: () => void; connector?: ReactNode; issues?: ReactNode }) {
+  const t = useTranslations();
   const meta = ITEM_KIND_META[entry.kind];
   const when = timeBlock(entry.start, entry.end);
   return (
@@ -294,12 +299,12 @@ export function BookingRow({ entry, state, highlighted, onFocusPin, connector, i
         onClick={state === "pinned" && onFocusPin ? (e) => !(e.target as HTMLElement).closest(INTERACTIVE) && onFocusPin() : undefined}
         className={cn("flex scroll-mt-28 items-start gap-2 rounded-xl bg-wishlist-soft px-1.5 py-1.5 ring-1 ring-transparent", state === "pinned" && onFocusPin && "cursor-pointer", highlighted && "ring-2 ring-accent")}
       >
-        <span className="grid size-8 shrink-0 place-items-center text-muted" title="From Bookings: edit it there">
+        <span className="grid size-8 shrink-0 place-items-center text-muted" title={t("itinerary.stop.fromBookings")}>
           <Lock className="size-3.5" />
         </span>
         <div className="min-w-0 flex-1 py-1">
           <div className="flex items-start gap-2">
-            <NumberPin number={entry.number} color={meta.color} state={state} onClick={state === "pinned" ? onFocusPin : undefined} label={state === "pinned" ? `Show ${entry.title} on the map (marker ${entry.number})` : `Stop ${entry.number}, no location`} />
+            <NumberPin number={entry.number} color={meta.color} state={state} onClick={state === "pinned" ? onFocusPin : undefined} label={state === "pinned" ? t("itinerary.stop.showOnMapNumbered", { title: entry.title, number: entry.number }) : t("itinerary.stop.numberNoLocation", { number: entry.number })} />
             <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
               {when && <span className="shrink-0 text-xs font-semibold tabular-nums text-muted">{when}</span>}
               <Link href={`/bookings?open=${entry.booking!.id}`} className="min-w-0 text-left text-sm font-medium leading-snug hover:text-accent">
@@ -319,7 +324,7 @@ export function BookingRow({ entry, state, highlighted, onFocusPin, connector, i
             {entry.booking?.confirmation_no && <span className="text-[11px] tabular-nums text-muted">#{entry.booking.confirmation_no}</span>}
             {state === "none" && (
               <span className="inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-border px-2 text-[11px] text-muted">
-                <MapPinOff className="size-3" /> No location
+                <MapPinOff className="size-3" /> {t("itinerary.stop.noLocation")}
               </span>
             )}
           </div>
