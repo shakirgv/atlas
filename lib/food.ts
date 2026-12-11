@@ -8,6 +8,7 @@ import { z } from "zod";
 import { nameSimilarity } from "@/lib/duplicates";
 import { normalizeName } from "@/lib/normalize-name";
 import { placeOnDate } from "@/lib/stay";
+import { compareText } from "@/lib/format";
 
 export const DISH_CATEGORIES = ["main", "street_food", "dessert", "drink", "snack", "breakfast", "soup", "bread_pastry"] as const;
 export type DishCategory = (typeof DISH_CATEGORIES)[number];
@@ -148,7 +149,7 @@ export function sortDishes<T extends DishRow>(dishes: readonly T[]): T[] {
       (a.status === b.status ? 0 : a.status === "to_try" ? -1 : 1) ||
       (b.rating ?? 0) - (a.rating ?? 0) ||
       (b.tried_on ?? "").localeCompare(a.tried_on ?? "") ||
-      a.name.localeCompare(b.name),
+      compareText(a.name, b.name),
   );
 }
 
@@ -160,7 +161,7 @@ export function groupByCountry<T extends DishRow>(dishes: readonly T[], nameOf: 
   for (const d of dishes) (map.get(d.country_code) ?? map.set(d.country_code, []).get(d.country_code)!).push(d);
   return [...map]
     .map(([code, list]) => ({ code, dishes: sortDishes(list), tried: list.filter((d) => d.status === "tried").length, total: list.length }))
-    .sort((a, b) => b.tried - a.tried || b.total - a.total || nameOf(a.code).localeCompare(nameOf(b.code)));
+    .sort((a, b) => b.tried - a.tried || b.total - a.total || compareText(nameOf(a.code), nameOf(b.code)));
 }
 
 // ---------- numbers: Stats, badges, recap ----------
@@ -191,7 +192,7 @@ export function foodStats(dishes: readonly StatsDish[], year: number | "all" = "
     tried: tried.length,
     toTry: dishes.filter((d) => d.status === "to_try").length,
     cuisines: [...new Set(tried.map((d) => d.code))].sort(),
-    favorites: tried.filter((d) => d.rating === 5).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || a.name.localeCompare(b.name)),
+    favorites: tried.filter((d) => d.rating === 5).sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || compareText(a.name, b.name)),
     streetFood: tried.filter((d) => d.category === "street_food").length,
   };
 }

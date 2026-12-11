@@ -7,6 +7,7 @@
 import continentOf from "@/lib/data/continents.json";
 import { COUNTRIES } from "@/lib/countries";
 import { UN_RECOGNISED_CODES } from "@/lib/map-export";
+import { compareText } from "@/lib/format";
 
 export const SEVEN_CONTINENTS = ["Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America"] as const;
 export type Continent = (typeof SEVEN_CONTINENTS)[number];
@@ -26,12 +27,12 @@ export const UN_COUNTRIES_BY_CONTINENT: Record<Continent, string[]> = Object.fro
   SEVEN_CONTINENTS.map((c) => [
     c,
     COUNTRIES.filter((x) => isUnCountry(x.cca2) && MAP[x.cca2] === c)
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => compareText(a.name, b.name))
       .map((x) => x.cca2),
   ]),
 ) as Record<Continent, string[]>;
 
 /** All 195, sorted by name. */
 export const UN_COUNTRY_CODES: string[] = COUNTRIES.filter((c) => isUnCountry(c.cca2))
-  .sort((a, b) => a.name.localeCompare(b.name))
+  .sort((a, b) => compareText(a.name, b.name))
   .map((c) => c.cca2);

@@ -5,6 +5,7 @@ import { prepSummary, progressFor, routeOrder, rowsByTrip, tripBudget, tripCover
 import type { ProgressInput } from "@/lib/trip-progress";
 import type { LegHome } from "@/lib/trip-legs";
 import type { TripStatus } from "@/lib/types";
+import { compareText } from "@/lib/format";
 
 export type TripListItem = {
   id: string;
@@ -97,13 +98,13 @@ export function searchTrips(trips: TripListItem[], query: string) {
 
 function compare(sort: TripSort, section: TripSectionKey) {
   return (a: TripListItem, b: TripListItem) => {
-    if (sort === "name") return a.title.localeCompare(b.title);
+    if (sort === "name") return compareText(a.title, b.title);
     if (sort === "created") return b.created_at.localeCompare(a.created_at);
     // By date: the next one first, but finished trips newest first. Trips without dates go last either way.
     const newest = section === "completed" || section === "archived";
     const x = (newest ? (a.end_date ?? a.start_date) : (a.start_date ?? a.end_date)) ?? null;
     const y = (newest ? (b.end_date ?? b.start_date) : (b.start_date ?? b.end_date)) ?? null;
-    if (x === y) return a.title.localeCompare(b.title);
+    if (x === y) return compareText(a.title, b.title);
     if (!x) return 1;
     if (!y) return -1;
     return newest ? y.localeCompare(x) : x.localeCompare(y);

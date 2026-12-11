@@ -2,6 +2,7 @@
  * Map posters (the Export dialog): what goes on them and where. Pure, so the SVG preview, the PNG/SVG
  * files and the video overlays all come from the same plan, and tests can check it.
  */
+import { formatDate, fmtNumber as fmtNum } from "@/lib/format";
 import { geoMercator, type GeoProjection } from "d3-geo";
 import { worldMercator } from "@/lib/map-camera";
 import { fmtRangeCompact } from "@/lib/dates";
@@ -44,8 +45,7 @@ export type PosterData = {
   photos: string[];
 };
 
-const nf = new Intl.NumberFormat("en-GB");
-export const fmtNumber = (n: number) => nf.format(Math.round(n));
+export const fmtNumber = (n: number) => fmtNum(Math.round(n), 0);
 
 /** A three-letter code for a place, boarding-pass style: "Almaty" → "ALM", "New York" → "NYO". */
 export function placeCode(name: string) {
@@ -84,7 +84,7 @@ export function posterData(trips: MapTrip[], opts: { title: string; selectedPhot
   return {
     title: opts.title,
     dates: posterDates(first, last),
-    stamp: firstDate ? { month: firstDate.toLocaleString("en-GB", { month: "short" }).toUpperCase(), year: String(firstDate.getFullYear()) } : null,
+    stamp: firstDate ? { month: formatDate(firstDate, "LLL").toLocaleUpperCase(), year: String(firstDate.getFullYear()) } : null,
     stays,
     tripStats: legs.length ? { km: totals.km, cities: totals.cities, days } : null,
     worldStats: exportStats(countries, stays.length),

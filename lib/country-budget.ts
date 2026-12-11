@@ -2,6 +2,7 @@
  * One country stop's money in the shapes its Overview card and Budget tab show: the three totals,
  * estimates by category, and the per-city table. Pure: server, browser and tests.
  */
+import { fmtNumber } from "@/lib/format";
 import type { EstimateGroup } from "@/lib/budget";
 import { uncountedLegTotal, type LegCost } from "@/lib/leg-costs";
 import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory } from "@/lib/types";
@@ -45,7 +46,7 @@ export function categoryBreakdown(expenses: Pick<Expense, "kind" | "category" | 
 export function localAmount(amountBase: number, rate: number | null | undefined, code: string | null | undefined) {
   if (!rate || !code || !Number.isFinite(rate)) return null;
   const n = amountBase * rate;
-  return `≈ ${n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)} ${code}`;
+  return `≈ ${n >= 100 ? fmtNumber(Math.round(n), 0) : fmtNumber(n, 2, 2)} ${code}`;
 }
 
 export const CARD_LIMIT = 4;

@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { addMonths, endOfMonth, startOfMonth } from "date-fns";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { fmtDate, fmtRange, isoDate, toDate, todayIso } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,7 @@ import { dayForKey, Month, pickDay, type Range } from "./date-range-picker";
 
 /** The calendar inside both pickers: month arrows, one or two months, keyboard moves. */
 function Calendar({ range, onPick, months: count, min, max, start }: { range: Range; onPick: (day: string) => void; months: 1 | 2; min?: string; max?: string; start: string }) {
+  const t = useTranslations("datePicker");
   const [view, setView] = useState(() => startOfMonth(toDate(start)!));
   const [cursor, setCursor] = useState(start);
   const [hover, setHover] = useState("");
@@ -39,10 +41,10 @@ function Calendar({ range, onPick, months: count, min, max, start }: { range: Ra
   };
   return (
     <div ref={root} className="relative" onPointerLeave={() => setHover("")}>
-      <Button variant="ghost" size="icon-sm" aria-label="Previous month" className="absolute -top-1.5 left-0 z-10" onClick={() => setView(addMonths(view, -1))}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("previousMonth")} className="absolute -top-1.5 start-0 z-10" onClick={() => setView(addMonths(view, -1))}>
         <ChevronLeft />
       </Button>
-      <Button variant="ghost" size="icon-sm" aria-label="Next month" className="absolute -top-1.5 right-0 z-10" onClick={() => setView(addMonths(view, 1))}>
+      <Button variant="ghost" size="icon-sm" aria-label={t("nextMonth")} className="absolute -top-1.5 end-0 z-10" onClick={() => setView(addMonths(view, 1))}>
         <ChevronRight />
       </Button>
       <div className="flex justify-center gap-5">
@@ -70,7 +72,7 @@ export function DatePicker({
   disabled,
   invalid,
   pattern = "EEE, d MMM yyyy",
-  placeholder = "Pick a date",
+  placeholder,
   triggerRef,
   onOpenChange,
   autoFocus,
@@ -97,6 +99,7 @@ export function DatePicker({
   "aria-label"?: string;
   "aria-describedby"?: string;
 }) {
+  const t = useTranslations("datePicker");
   const [open, setOpen_] = useState(false);
   const setOpen = (o: boolean) => (setOpen_(o), onOpenChange?.(o));
   const start = value || (max && isoDate(new Date()) > max ? max : min && isoDate(new Date()) < min ? min : isoDate(new Date()));
@@ -117,8 +120,8 @@ export function DatePicker({
           className={cn("w-full min-w-0 justify-start px-3 font-normal aria-invalid:border-danger", className)}
         >
           <CalendarDays className="text-muted" />
-          <span className={cn("truncate", !value && "text-muted/80")}>{value ? fmtDate(value, pattern || undefined) : placeholder}</span>
-          {note && <span className="ml-auto truncate pl-2 text-xs text-muted">{note}</span>}
+          <span className={cn("truncate", !value && "text-muted/80")}>{value ? fmtDate(value, pattern || undefined) : (placeholder ?? t("placeholder"))}</span>
+          {note && <span className="ms-auto truncate ps-2 text-xs text-muted">{note}</span>}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-3">
@@ -137,11 +140,11 @@ export function DatePicker({
         <div className="mt-2 flex justify-end gap-1">
           {clearable && value && (
             <Button variant="ghost" size="sm" onClick={() => (onChange(""), setOpen(false))}>
-              Clear
+              {t("clear")}
             </Button>
           )}
           <Button variant="ghost" size="sm" disabled={Boolean((min && todayIso() < min) || (max && todayIso() > max))} onClick={() => (onChange(isoDate(new Date())), setOpen(false))}>
-            Today
+            {t("today")}
           </Button>
         </div>
       </PopoverContent>
@@ -150,15 +153,16 @@ export function DatePicker({
 }
 
 /** A date range in a popover: click the start, then the end. For filters and toolbars. */
-export function DateRangeField({ value, onChange, min, max, placeholder = "Any dates", className }: { value: Range; onChange: (r: Range) => void; min?: string; max?: string; placeholder?: string; className?: string }) {
+export function DateRangeField({ value, onChange, min, max, placeholder, className }: { value: Range; onChange: (r: Range) => void; min?: string; max?: string; placeholder?: string; className?: string }) {
+  const t = useTranslations();
   const two = useMediaQuery("(min-width: 640px)", true);
   const [open, setOpen] = useState(false);
-  const label = value.start ? (value.end ? fmtRange(value.start, value.end) : `From ${fmtDate(value.start)}`) : placeholder;
+  const label = value.start ? (value.end ? fmtRange(value.start, value.end) : t("common.fromDate", { date: fmtDate(value.start) })) : (placeholder ?? t("datePicker.anyDates"));
   return (
     <div className={cn("relative flex", className)}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button type="button" variant="secondary" aria-label={`Dates: ${label}`} className="w-full min-w-0 justify-start pr-8 font-normal">
+          <Button type="button" variant="secondary" aria-label={t("datePicker.datesLabel", { label })} className="w-full min-w-0 justify-start pe-8 font-normal">
             <CalendarDays />
             <span className="truncate">{label}</span>
           </Button>
@@ -180,7 +184,7 @@ export function DateRangeField({ value, onChange, min, max, placeholder = "Any d
         </PopoverContent>
       </Popover>
       {(value.start || value.end) && (
-        <button type="button" onClick={() => onChange({ start: "", end: "" })} aria-label="Clear dates" className="absolute right-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5">
+        <button type="button" onClick={() => onChange({ start: "", end: "" })} aria-label={t("datePicker.clearDates")} className="absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5">
           <X className="size-3.5" />
         </button>
       )}

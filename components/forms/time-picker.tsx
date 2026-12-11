@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { Clock } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { fmtClock, hour12 } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -126,6 +127,7 @@ export function TimePicker({
   "aria-label"?: string;
   "aria-describedby"?: string;
 }) {
+  const tx = useTranslations("datePicker");
   const [open, setOpen] = React.useState(false);
   const t = parse(value);
   const twelve = hour12();
@@ -184,17 +186,17 @@ export function TimePicker({
         <div className="relative flex items-stretch gap-1 px-3 py-2">
           {/* The band the chosen row settles in, across every wheel. */}
           <div aria-hidden style={{ height: ROW }} className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 rounded-xl bg-ink/[0.05] dark:bg-white/[0.07]" />
-          <Wheel label="Hours" items={hours} selected={shownHour} onPick={(h) => set(to24(h, pm), t?.m ?? 0)} />
+          <Wheel label={tx("hours")} items={hours} selected={shownHour} onPick={(h) => set(to24(h, pm), t?.m ?? 0)} />
           <span aria-hidden className="relative z-10 self-center pb-0.5 text-lg font-semibold text-muted">
             :
           </span>
-          <Wheel label="Minutes" items={minutes.map((m) => ({ value: m, text: pad(m) }))} selected={t?.m ?? null} onPick={(m) => set(t?.h ?? (twelve ? 12 : 0), m)} />
+          <Wheel label={tx("minutes")} items={minutes.map((m) => ({ value: m, text: pad(m) }))} selected={t?.m ?? null} onPick={(m) => set(t?.h ?? (twelve ? 12 : 0), m)} />
           {twelve && (
             <Wheel
-              label="AM or PM"
+              label={tx("amOrPm")}
               items={[
-                { value: 0, text: "AM" },
-                { value: 1, text: "PM" },
+                { value: 0, text: tx("am") },
+                { value: 1, text: tx("pm") },
               ]}
               selected={t ? (pm ? 1 : 0) : null}
               onPick={(p) => set(to24(shownHour ?? 12, p === 1), t?.m ?? 0)}
@@ -204,14 +206,14 @@ export function TimePicker({
         <div className="flex items-center gap-1 border-t border-border p-2">
           {clearable && value && (
             <Button variant="ghost" size="sm" className="text-muted" onClick={() => (onChange(""), toggle(false))}>
-              Clear
+              {tx("clear")}
             </Button>
           )}
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={now}>
-            Now
+          <Button variant="ghost" size="sm" className="ms-auto" onClick={now}>
+            {tx("now")}
           </Button>
           <Button size="sm" onClick={() => toggle(false)}>
-            Done
+            {tx("done")}
           </Button>
         </div>
       </PopoverContent>

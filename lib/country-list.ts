@@ -2,6 +2,7 @@ import { daysBetween, todayIso } from "@/lib/dates";
 import { needsReverify } from "@/lib/entry";
 import { matchesName } from "@/lib/normalize-name";
 import type { DisplayStatus } from "@/lib/types";
+import { compareText } from "@/lib/format";
 
 export type ListView = "grid" | "list";
 export type ListSort = "route" | "date" | "name";
@@ -86,7 +87,7 @@ export function filterCountries<T extends ListCountry>(countries: T[], f: ListFi
       (!f.missingItinerary || isMissingItinerary(stats[c.id])) &&
       matchesName(c.name, f.query),
   );
-  if (f.sort === "name") return [...list].sort((a, b) => a.name.localeCompare(b.name));
+  if (f.sort === "name") return [...list].sort((a, b) => compareText(a.name, b.name));
   if (f.sort === "date") return [...list].sort((a, b) => (a.arrive_date ?? "9999").localeCompare(b.arrive_date ?? "9999"));
   return list;
 }

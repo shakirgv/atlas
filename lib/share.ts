@@ -1,3 +1,4 @@
+import { fmtNumber } from "@/lib/format";
 import { z } from "zod";
 import { fmtDate, fmtRange } from "@/lib/dates";
 import { roundCoord } from "@/lib/geo";
@@ -235,7 +236,7 @@ export function buildRecapView(story: RecapStory, photos: PhotoRow[], config: Sh
       return at ? [at] : [];
     }),
     stats: [
-      ...rows.filter(([, v]) => v > 0).map(([label, v]) => ({ label, value: v.toLocaleString("en-US") })),
+      ...rows.filter(([, v]) => v > 0).map(([label, v]) => ({ label, value: fmtNumber(v, 0) })),
       ...(facts.money ? [{ label: "spent", value: formatMoney(facts.money.total, facts.money.currency) }, { label: "per day", value: formatMoney(facts.money.perDay, facts.money.currency) }] : []),
     ],
     sections: memory

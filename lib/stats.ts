@@ -14,7 +14,7 @@
 import { isDreamTrip } from "@/lib/map-status";
 import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, UN_COUNTRIES_BY_CONTINENT, UN_COUNTRY_CODES, type Continent } from "@/lib/continents";
 import { haversineKm } from "@/lib/utils";
-import { fmtDistance } from "@/lib/format";
+import { fmtDistance, compareText, fmtNumber } from "@/lib/format";
 import type { CollectionVisit } from "@/lib/collections";
 import type { StatsDish } from "@/lib/food";
 
@@ -308,7 +308,7 @@ function records(m: StatsModel, stays: Tagged<StatsStay>[], phase: Phase, year: 
   const lengths = m.trips
     .map((t) => ({ id: t.id, title: t.title, days: (m.tripDays.get(t.id) ?? []).filter((d) => phaseOn(m.phaseOf.get(t.id)!, d, m.input.today) === phase && (year === "all" || d.startsWith(String(year)))).length }))
     .filter((t) => t.days > 0)
-    .sort((a, b) => b.days - a.days || a.title.localeCompare(b.title));
+    .sort((a, b) => b.days - a.days || compareText(a.title, b.title));
   const tripsPer = new Map<string, Set<string>>();
   const daysPer = new Map<string, number>();
   for (const s of own) {
@@ -375,7 +375,7 @@ export function extremePoints(cities: { name: string; code: string; lat: number 
     { kind: "farthest", label: `Farthest from ${home.name}`, city: far.name, code: far.code, lat: far.lat, lng: far.lng, value: fmtDistance(dist(far), { digits: 0 }) },
   ];
   const high = pts.filter((c) => c.elevation != null).sort((a, b) => b.elevation! - a.elevation!)[0];
-  if (high) out.push({ kind: "highest", label: "Highest", city: high.name, code: high.code, lat: high.lat, lng: high.lng, value: `${Math.round(high.elevation!).toLocaleString("en-US")} m` });
+  if (high) out.push({ kind: "highest", label: "Highest", city: high.name, code: high.code, lat: high.lat, lng: high.lng, value: `${fmtNumber(Math.round(high.elevation!), 0)} m` });
   return out;
 }
 

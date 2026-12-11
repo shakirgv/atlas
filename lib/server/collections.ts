@@ -1,4 +1,5 @@
 import "server-only";
+import { compareText } from "@/lib/format";
 import unescoRows from "@/data/unesco-sites.json";
 import { CAPITALS, COLLECTIONS_SNAPSHOT } from "@/lib/collection-data";
 import type { CustomCollectionRow } from "@/lib/server/collection-rows";
@@ -109,7 +110,7 @@ export async function loadCollections(): Promise<CollectionsData> {
     ...c,
     items: stored.items
       .filter((r) => r.collection_id === c.id)
-      .sort((a, b) => a.order_index - b.order_index || (a.name ?? "").localeCompare(b.name ?? ""))
+      .sort((a, b) => a.order_index - b.order_index || compareText(a.name, b.name))
       .map((r) => ({ id: r.id, key: r.item_key, name: r.name ?? "", countries: r.country_code ? [r.country_code] : [], lat: r.lat, lng: r.lng, status: r.status, stored: r, order_index: r.order_index })),
   }));
 

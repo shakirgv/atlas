@@ -1,4 +1,5 @@
 "use client";
+import { fmtDateTime } from "@/lib/format";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/captions.css";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -26,7 +27,7 @@ export function PhotoLightbox({ photos, index, onClose }: { photos: PhotoView[];
         width: p.width ?? undefined,
         height: p.height ?? undefined,
         title: p.caption ?? undefined,
-        description: [p.taken_at ? new Date(p.taken_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : null, p.attribution].filter(Boolean).join(" · ") || undefined,
+        description: [p.taken_at ? fmtDateTime(p.taken_at) : null, p.attribution].filter(Boolean).join(" · ") || undefined,
       })),
     [photos],
   );

@@ -1,9 +1,10 @@
 "use client";
+import { compareText } from "@/lib/format";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Loader2, MapPin, Search } from "lucide-react";
 import { toast } from "sonner";
 import { lookupTimezone, saveIdentityField, updateHome } from "@/actions/settings";
-import { COUNTRIES, countryFlag } from "@/lib/countries";
+import { COUNTRIES, countryFlag, countryName } from "@/lib/countries";
 import { browserTimeZone, formatLocalTime } from "@/lib/timezones";
 import type { Settings } from "@/lib/types";
 import { useGeocode } from "@/hooks/use-geocode";
@@ -33,7 +34,7 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
   }, []);
 
   // Fixed locale: the default collation differs between server and browser, which breaks hydration.
-  const countries = useMemo(() => [...COUNTRIES].sort((a, b) => a.name.localeCompare(b.name, "en")), []);
+  const countries = useMemo(() => [...COUNTRIES].sort((a, b) => compareText(countryName(a.cca2), countryName(b.cca2))), []);
 
   const pick = (r: { name: string; label: string; lat: number; lng: number }) => {
     setCity(r.label.split(",").slice(0, 2).join(",").trim() || r.name);
@@ -137,7 +138,7 @@ export function HomeSection({ settings }: { settings: Settings | null }) {
           <option value="">Not set</option>
           {countries.map((c) => (
             <option key={c.cca2} value={c.cca2}>
-              {c.flag} {c.name}
+              {c.flag} {countryName(c.cca2)}
             </option>
           ))}
         </NativeSelect>

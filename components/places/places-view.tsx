@@ -58,6 +58,7 @@ import { CostText } from "./place-bits";
 import { PlaceCard } from "./place-card";
 import { MarkVisitedButton, PlaceThumb } from "./place-row";
 import { PlaceDrawerContent, type PlaceDayOption, type PlaceStop } from "./place-drawer";
+import { compareText } from "@/lib/format";
 
 type TableSortKey = "name" | "cost";
 
@@ -228,7 +229,7 @@ export function PlacesView({
       const priced = list.filter((p) => base(p) !== null).sort((x, y) => dir * (base(x)! - base(y)!));
       return [...priced, ...list.filter((p) => base(p) === null)];
     }
-    if (tableSort.key === "name") return [...list].sort((x, y) => dir * x.name.localeCompare(y.name));
+    if (tableSort.key === "name") return [...list].sort((x, y) => dir * compareText(x.name, y.name));
     return list;
   };
   const sortHead = (key: TableSortKey, label: string, className = "") => (

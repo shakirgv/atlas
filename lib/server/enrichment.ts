@@ -11,6 +11,7 @@ import { must } from "@/actions/_util";
 import { LIMITS, Meter, PROVIDERS, type Provider, type UsageStore } from "@/lib/enrichment/meter";
 import { geocodeCity, geocodePlace, type GeoSearches } from "@/lib/enrichment/geocode-place";
 import { cityRanks, countryRanks, isFailed, nextTracking, pickBatch, type Tracked } from "@/lib/enrichment/queue";
+import { compareText } from "@/lib/format";
 
 /**
  * Background enrichment: coordinates for places added without them, and covers for countries, cities and
@@ -304,7 +305,7 @@ export async function enrichmentStatus(db: Db, userId: string, tripId: string | 
     if ((p.lat === null || p.lng === null) && gaveUp(p.geocode_status, p.geocode_attempts)) add(`coords|${cityKey(p.city_id)}|${norm(p.name)}`, { kind: "place-coords", id: p.id, name: p.name, reason: p.geocode_error, href: `/places?open=${p.id}` });
     if (!p.cover_path && gaveUp(p.cover_status, p.cover_attempts)) add(`place|${cityKey(p.city_id)}|${norm(p.name)}`, { kind: "place", id: p.id, name: p.name, reason: p.cover_error, href: `/places?open=${p.id}` });
   }
-  failed.sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
+  failed.sort((a, b) => a.kind.localeCompare(b.kind) || compareText(a.name, b.name));
 
   return {
     placesMissingCoords: unique(placesNoCoords, (p) => `${cityKey(p.city_id)}|${norm(p.name)}`),

@@ -521,7 +521,9 @@
     "themeSystem": "",
     "searchCountriesEllipsis": "",
     "flagNamed": "",
-    "undone": ""
+    "undone": "",
+    "fromDate": "",
+    "untilDate": ""
   },
   "units": {
     "days": "",
@@ -544,7 +546,21 @@
     "daysLeft": "",
     "durationHoursMinutes": "",
     "durationHours": "",
-    "durationMinutes": ""
+    "durationMinutes": "",
+    "distanceKm": "",
+    "distanceMi": "",
+    "distanceM": "",
+    "distanceFt": "",
+    "km": "",
+    "mi": "",
+    "tempC": "",
+    "tempF": "",
+    "degrees": "",
+    "kilobytes": "",
+    "megabytes": "",
+    "gigabytes": "",
+    "dateRange": "",
+    "dateTime": ""
   },
   "nav": {
     "groupOverview": "",
@@ -6430,7 +6446,9 @@
       "monday": "",
       "sunday": "",
       "numberFormat": "",
-      "numberFormatHint": ""
+      "numberFormatHint": "",
+      "followLanguageSample": "",
+      "datePatternOption": ""
     },
     "planning": {
       "title": "",
@@ -7182,7 +7200,13 @@
     "am": "",
     "pm": "",
     "now": "",
-    "choose": ""
+    "choose": "",
+    "placeholder": "",
+    "anyDates": "",
+    "clearDates": "",
+    "datesLabel": "",
+    "today": "",
+    "done": ""
   },
   "emoji": {
     "search": "",

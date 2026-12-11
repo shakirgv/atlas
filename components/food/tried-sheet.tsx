@@ -17,13 +17,14 @@ import { PhotoDropzone, type PendingFile } from "@/components/upload/photo-dropz
 import { StarRatingInput } from "@/components/common/star-rating";
 import { useWorkspace } from "@/components/shell/workspace";
 import { uploadDishPhotos } from "./dish-bits";
+import { compareText } from "@/lib/format";
 
 /** A dish already on my list; null to log a new one. */
 export type TriedTarget = { id: string; name: string; country_code: string; category: DishCategory } | null;
 export type TriedPreset = { date?: string | null; cityId?: string | null; countryCode?: string | null };
 
 const NO_CITY = "";
-export const COUNTRY_OPTIONS = COUNTRIES.map((c) => ({ value: c.cca2, label: c.name, prefix: c.flag })).sort((a, b) => a.label.localeCompare(b.label));
+export const COUNTRY_OPTIONS = COUNTRIES.map((c) => ({ value: c.cca2, label: c.name, prefix: c.flag })).sort((a, b) => compareText(a.label, b.label));
 
 /** The cities of my trips, "Moscow · Russia 2026", latest first. */
 export function useTripCities() {
@@ -34,7 +35,7 @@ export function useTripCities() {
     () =>
       ws.cities
         .map((c) => ({ ...c, label: `${c.name} · ${tripTitle.get(tripOf.get(c.trip_country_id) ?? "") ?? ""}` }))
-        .sort((a, b) => (b.arrive_date ?? "").localeCompare(a.arrive_date ?? "") || a.name.localeCompare(b.name)),
+        .sort((a, b) => (b.arrive_date ?? "").localeCompare(a.arrive_date ?? "") || compareText(a.name, b.name)),
     [ws.cities, tripOf, tripTitle],
   );
 }

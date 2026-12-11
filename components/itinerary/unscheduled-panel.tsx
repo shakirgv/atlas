@@ -9,6 +9,7 @@ import { formatDuration, defaultVisitMinutes } from "@/lib/place-visit";
 import { cn } from "@/lib/utils";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { AddToDayMenu } from "@/components/cities/add-to-day";
+import { compareText } from "@/lib/format";
 
 export type PanelPlace = { id: string; name: string; category: string; city_id: string; city_name?: string; must_see?: boolean; visit_minutes?: number | null };
 
@@ -48,7 +49,7 @@ export function UnscheduledPanel({ places, days, onAdd, showCity }: { places: Pa
     const q = fold(query.trim());
     return places
       .filter((p) => (category === "all" || p.category === category) && (!q || fold(p.name).includes(q)))
-      .sort((a, b) => Number(Boolean(b.must_see)) - Number(Boolean(a.must_see)) || a.name.localeCompare(b.name));
+      .sort((a, b) => Number(Boolean(b.must_see)) - Number(Boolean(a.must_see)) || compareText(a.name, b.name));
   }, [places, query, category]);
 
   return (

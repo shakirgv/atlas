@@ -16,6 +16,7 @@ import { matchesName } from "@/lib/normalize-name";
 import { rateToBase, round2, type FxRates } from "@/lib/money";
 import { stayDates } from "@/lib/stay";
 import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory, type Trip } from "@/lib/types";
+import { compareText } from "@/lib/format";
 
 // ---------------------------------------------------------------------------
 // Rows and scopes
@@ -504,7 +505,7 @@ export function sortBars(rows: BarRow[], by: CountrySort): BarRow[] {
     committed: (a, b) => b.committed - a.committed,
     spent: (a, b) => b.spent - a.spent,
     usage: (a, b) => usageOf(b) - usageOf(a),
-    name: (a, b) => a.name.localeCompare(b.name),
+    name: (a, b) => compareText(a.name, b.name),
   };
   return [...rows].sort(cmp[by]);
 }

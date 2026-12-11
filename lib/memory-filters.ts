@@ -1,5 +1,6 @@
 import { normalizeName } from "@/lib/normalize-name";
 import { MEMORY_TYPES, memoryTypeOf } from "@/lib/memory-checks";
+import { compareText } from "@/lib/format";
 
 /**
  * The filters shared by Timeline, Gallery and Map. An empty string means "all". `mood` is a comma-separated
@@ -90,10 +91,10 @@ export function filterOptions(memories: MemoryLike[], ctx: FacetContext) {
     years.set(f.year, (years.get(f.year) ?? 0) + 1);
     for (const t of m.tags) tags.set(t, (tags.get(t) ?? 0) + 1);
   }
-  const byLabel = (a: FilterOption, b: FilterOption) => a.label.replace(/^\S+\s/, "").localeCompare(b.label.replace(/^\S+\s/, ""));
+  const byLabel = (a: FilterOption, b: FilterOption) => compareText(a.label.replace(/^\S+\s/, ""), b.label.replace(/^\S+\s/, ""));
   return {
     countries: Array.from(countries.values()).sort(byLabel),
-    cities: Array.from(cities.values()).sort((a, b) => a.label.localeCompare(b.label)),
+    cities: Array.from(cities.values()).sort((a, b) => compareText(a.label, b.label)),
     years: Array.from(years.entries())
       .map(([value, count]) => ({ value, label: value, count }))
       .sort((a, b) => b.value.localeCompare(a.value)),

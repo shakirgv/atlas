@@ -1,9 +1,10 @@
+import { fmtNumber } from "@/lib/format";
 import { Banknote, Languages, Phone, Plug, Sunrise, Sunset, type LucideIcon } from "lucide-react";
 import { telHref } from "@/lib/country-info";
 import { fmtDate } from "@/lib/dates";
 import type { GoodToKnow } from "@/lib/good-to-know";
 
-const rateText = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: n >= 100 ? 0 : n >= 1 ? 2 : 4 });
+const rateText = (n: number) => fmtNumber(n, n >= 100 ? 0 : n >= 1 ? 2 : 4);
 
 function Row({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: React.ReactNode }) {
   return (

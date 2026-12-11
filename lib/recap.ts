@@ -21,6 +21,7 @@ import { differenceInCalendarDays } from "date-fns";
 import { toDate } from "@/lib/dates";
 import type { RecapPrefs } from "@/lib/prefs";
 import { buildModel, computeStats, eachDay, EARTH_CIRCUMFERENCE_KM, FLIGHT_OVERHEAD_H, FLIGHT_SPEED_KMH, type StatsInput, type StatsModel } from "@/lib/stats";
+import { compareText } from "@/lib/format";
 
 // ---------- input ----------
 
@@ -308,7 +309,7 @@ const inYear = (d: string | null | undefined, year: number) => Boolean(d) && d!.
 
 /** The Food slide: how many dishes, from how many cuisines, the 5-star ones and up to three of my dish photos (best rated first). */
 export function foodSlide(dishes: NonNullable<StatsInput["food"]>, dishPhotos: RecapDishPhoto[]): Extract<RecapSlide, { key: "food" }> {
-  const ranked = [...dishes].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (a.date ?? "").localeCompare(b.date ?? "") || a.name.localeCompare(b.name));
+  const ranked = [...dishes].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (a.date ?? "").localeCompare(b.date ?? "") || compareText(a.name, b.name));
   const byDish = new Map<string, RecapDishPhoto>();
   for (const p of dishPhotos) if (!byDish.has(p.dishId) && (p.url || p.thumbUrl)) byDish.set(p.dishId, p);
   const photos: RecapPhoto[] = ranked.flatMap((d) => {
@@ -394,7 +395,7 @@ function travelledSlides(input: RecapInput, model: StatsModel, year: number, pho
       cur.count++;
       perAirline.set(x.airline, cur);
     }
-    const top = [...perAirline.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))[0] ?? null;
+    const top = [...perAirline.values()].sort((a, b) => b.count - a.count || compareText(a.name, b.name))[0] ?? null;
     slides.push({
       key: "flights",
       count: logged.length,
@@ -421,7 +422,7 @@ function travelledSlides(input: RecapInput, model: StatsModel, year: number, pho
       for (const d of eachDay(c.arrive, c.depart)) if (daySet.has(d)) row.days.add(d);
     } else if (c.arrive && daySet.has(c.arrive)) row.days.add(c.arrive);
   }
-  const top = [...perCity.values()].sort((a, b) => b.days.size - a.days.size || a.name.localeCompare(b.name))[0];
+  const top = [...perCity.values()].sort((a, b) => b.days.size - a.days.size || compareText(a.name, b.name))[0];
   const placeStatus = new Map(input.places.map((p) => [p.id, p]));
   if (top && top.days.size > 0) {
     const ids = new Set(top.ids);
@@ -445,7 +446,7 @@ function travelledSlides(input: RecapInput, model: StatsModel, year: number, pho
   const favorites = [...uniquePlaces.values()]
     .map((p) => ({ p, meta: placeStatus.get(p.id) }))
     .filter((x) => x.meta?.status === "visited" && (x.meta.mustSee || x.meta.rating))
-    .sort((a, b) => Number(b.meta!.mustSee) - Number(a.meta!.mustSee) || (b.meta!.rating ?? 0) - (a.meta!.rating ?? 0) || a.p.name.localeCompare(b.p.name))
+    .sort((a, b) => Number(b.meta!.mustSee) - Number(a.meta!.mustSee) || (b.meta!.rating ?? 0) - (a.meta!.rating ?? 0) || compareText(a.p.name, b.p.name))
     .slice(0, 3)
     .map((x) => ({ name: x.p.name, rating: x.meta!.rating, mustSee: x.meta!.mustSee }));
   slides.push(
@@ -614,7 +615,7 @@ function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
 
 function planningSlides(input: RecapInput, model: StatsModel, year: number): RecapSlide[] {
   const ids = new Set(planningTripIds(input, model, year));
-  const trips = model.trips.filter((t) => ids.has(t.id)).sort((a, b) => (a.start ?? "9999").localeCompare(b.start ?? "9999") || a.title.localeCompare(b.title));
+  const trips = model.trips.filter((t) => ids.has(t.id)).sort((a, b) => (a.start ?? "9999").localeCompare(b.start ?? "9999") || compareText(a.title, b.title));
   if (!trips.length) return [];
   const slides: (RecapSlide | null)[] = [];
   const meta = new Map(input.trips.map((t) => [t.id, t]));

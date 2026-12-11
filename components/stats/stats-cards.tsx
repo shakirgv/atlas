@@ -13,9 +13,9 @@ import { CategoryDonut } from "@/components/charts/charts";
 import { Progress, Segmented } from "@/components/ui/misc";
 import { StaticMap } from "@/components/map/static-map";
 import { UN_COUNTRIES_BY_CONTINENT } from "@/lib/continents";
-import { fmtDistance } from "@/lib/format";
+import { fmtDistance, fmtNumber } from "@/lib/format";
 
-const nf = (n: number, digits = 0) => n.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+const nf = (n: number, digits = 0) => fmtNumber(n, digits, digits);
 
 function CardTitle({ icon: Icon, children, right }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode; right?: React.ReactNode }) {
   return (

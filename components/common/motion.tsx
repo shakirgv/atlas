@@ -1,4 +1,5 @@
 "use client";
+import { fmtNumber } from "@/lib/format";
 import * as React from "react";
 import { animate, motion, MotionConfig, useInView, useReducedMotion } from "framer-motion";
 
@@ -48,7 +49,7 @@ export function CountUp({ value, format, className, duration = 1.1 }: { value: n
   const shown = React.useRef(0);
   const inView = useInView(ref, { once: true });
   const reduce = useReducedMotion();
-  const fmt = React.useCallback((n: number) => (format ? format(n) : Math.round(n).toLocaleString("en-US")), [format]);
+  const fmt = React.useCallback((n: number) => (format ? format(n) : fmtNumber(Math.round(n), 0)), [format]);
   React.useEffect(() => {
     const node = ref.current;
     if (!node) return;

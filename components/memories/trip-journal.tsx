@@ -1,3 +1,4 @@
+import { fmtNumber } from "@/lib/format";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { APP_NAME } from "@/lib/config";
@@ -167,7 +168,7 @@ export function TripJournal({
           ] as const).map(([label, value]) => (
             <div key={String(label)} className="border-t-2 border-[#15181E] pt-2">
               <dt className={`text-sm ${muted}`}>{label}</dt>
-              <dd className="num font-display text-[40px] font-semibold leading-none">{Number(value).toLocaleString("en-US")}</dd>
+              <dd className="num font-display text-[40px] font-semibold leading-none">{fmtNumber(Number(value), 0)}</dd>
             </div>
           ))}
         </dl>

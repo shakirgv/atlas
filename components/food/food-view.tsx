@@ -17,6 +17,7 @@ import { FlagChip } from "@/components/common/flag";
 import { PageTransition } from "@/components/common/motion";
 import { CLOSED, DishCard, DishDialogsHost, MustTryCard, type DishDialogs } from "./must-try";
 import { COUNTRY_OPTIONS } from "./tried-sheet";
+import { compareText } from "@/lib/format";
 
 const ALL = "all";
 type StatusFilter = DishStatus | typeof ALL;
@@ -32,7 +33,7 @@ export function FoodView({ data }: { data: FoodPageData }) {
   const shown = useMemo(() => filterDishes(dishes, filters), [dishes, filters]);
   const groups = useMemo(() => groupByCountry(shown, countryName), [shown]);
   const totals = useMemo(() => new Map(groupByCountry(dishes, countryName).map((g) => [g.code, g])), [dishes]);
-  const countryOptions = useMemo(() => [{ value: ALL, label: "All countries" }, ...[...totals.keys()].map((c) => ({ value: c, label: countryName(c), prefix: countryFlag(c) })).sort((a, b) => a.label.localeCompare(b.label))], [totals]);
+  const countryOptions = useMemo(() => [{ value: ALL, label: "All countries" }, ...[...totals.keys()].map((c) => ({ value: c, label: countryName(c), prefix: countryFlag(c) })).sort((a, b) => compareText(a.label, b.label))], [totals]);
   const set = <K extends keyof DishFilters>(k: K, v: DishFilters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const filtered = filters.country || filters.category || filters.status || filters.minRating || filters.query?.trim();
 

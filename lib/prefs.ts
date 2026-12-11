@@ -7,9 +7,11 @@ import { DEFAULT_VISIT_MINUTES } from "@/lib/visit-defaults";
  * keys or holds old ones still parses, so a new preference never breaks an old row.
  */
 
-export const DATE_FORMATS = ["dmy", "mdy", "ymd", "text"] as const;
+/** "auto" follows the interface language ("8 Dec 2026" in English, "08.12.2026" in az, ru and tr). */
+export const DATE_FORMATS = ["auto", "dmy", "mdy", "ymd", "text"] as const;
 export const TIME_FORMATS = ["24h", "12h"] as const;
-export const NUMBER_FORMATS = ["en", "eu"] as const;
+/** "auto" follows the interface language (1,234.5 in English, 1 234,5 in Russian). */
+export const NUMBER_FORMATS = ["auto", "en", "eu"] as const;
 
 export const NOTIFY_TYPES = ["checkin", "free_cancel", "payment_due", "packing", "document_expiry", "visa_apply_by", "budget_over", "memory_prompt", "on_this_day", "language_practice", "jetlag", "public_holidays", "event_reminders"] as const;
 export type NotifyType = (typeof NOTIFY_TYPES)[number];
@@ -86,12 +88,12 @@ export type ClockZone = z.infer<typeof clockSchema>;
 export const prefsSchema = z.object({
   units: z
     .object({
-      date: z.enum(DATE_FORMATS).default("text"),
+      date: z.enum(DATE_FORMATS).default("auto"),
       time: z.enum(TIME_FORMATS).default("24h"),
       distance: z.enum(["km", "mi"]).default("km"),
       temperature: z.enum(["c", "f"]).default("c"),
       weekStart: z.union([z.literal(0), z.literal(1)]).default(1),
-      number: z.enum(NUMBER_FORMATS).default("en"),
+      number: z.enum(NUMBER_FORMATS).default("auto"),
     })
     .prefault({}),
   planning: z

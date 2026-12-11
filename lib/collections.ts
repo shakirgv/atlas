@@ -10,6 +10,7 @@
 import { continentOfCountry, isUnCountry, SEVEN_CONTINENTS, type Continent } from "@/lib/continents";
 import { normalizeName } from "@/lib/normalize-name";
 import { haversineKm } from "@/lib/utils";
+import { compareText } from "@/lib/format";
 
 export const BUILTIN_COLLECTIONS = ["unesco", "capitals", "wonders"] as const;
 export type BuiltinCollection = (typeof BUILTIN_COLLECTIONS)[number];
@@ -130,7 +131,7 @@ export type ItemState = {
   suggestion: EvidenceRef | null;
 };
 
-const earliest = (refs: EvidenceRef[]) => [...refs].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || a.name.localeCompare(b.name))[0] ?? null;
+const earliest = (refs: EvidenceRef[]) => [...refs].sort((a, b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || compareText(a.name, b.name))[0] ?? null;
 
 const placeRef = (p: EvidencePlace): EvidenceRef => ({ kind: "place", id: p.id, name: p.name, date: p.date, tripId: p.tripId });
 const memoryRef = (m: EvidenceMemory): EvidenceRef => ({ kind: "memory", id: m.id, name: m.title ?? "", date: m.date, tripId: m.tripId });

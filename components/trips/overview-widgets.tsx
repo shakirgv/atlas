@@ -1,4 +1,5 @@
 "use client";
+import { moneyLocale } from "@/lib/format";
 import Link from "next/link";
 import { ArrowRightLeft, Camera, CloudSun, Luggage, Ticket, Wallet } from "lucide-react";
 import { SectionTitle } from "@/components/common/page-header";
@@ -100,7 +101,7 @@ export function CurrencyWidget({ base, code, rate, country }: { base: string; co
   return (
     <Widget id="currency-title" title="Currency" icon={ArrowRightLeft} href="/budget?tab=cash" linkLabel="Cash">
       <p className="num font-display text-[24px] font-semibold">
-        1 {base} ≈ {rate.toLocaleString("en-US", { maximumSignificantDigits: 4 })} {code}
+        1 {base} ≈ {new Intl.NumberFormat(moneyLocale(), { maximumSignificantDigits: 4 }).format(rate)} {code}
       </p>
       <p className="mt-1 text-xs text-muted">{country}. Rates are refreshed through the day.</p>
     </Widget>

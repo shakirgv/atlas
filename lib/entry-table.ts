@@ -2,6 +2,7 @@
 import { entryDisplayStatus, ENTRY_STATUS_META, passportWarningOf, REQUIREMENT_META, type EntryDisplayStatus, type EntryRow } from "@/lib/entry";
 import { pluralize } from "@/lib/plural";
 import type { EntryBulkPatch } from "@/lib/validation";
+import { compareText } from "@/lib/format";
 
 export type EntrySort = "route" | "country" | "status" | "verified";
 export type EntryTrip = { id: string; title: string; dream: boolean; start: string | null; end: string | null };
@@ -36,7 +37,7 @@ export function sortEntryRows(rows: EntryRow[], sort: EntrySort, trips: EntryTri
   const list = [...rows];
   const byRoute = (a: EntryRow, b: EntryRow) => (tripStart.get(a.tripId) ?? "9999").localeCompare(tripStart.get(b.tripId) ?? "9999") || a.tripId.localeCompare(b.tripId) || a.order - b.order || (a.arrive ?? "9999").localeCompare(b.arrive ?? "9999");
   if (sort === "route") return list.sort(byRoute);
-  if (sort === "country") return list.sort((a, b) => a.name.localeCompare(b.name) || byRoute(a, b));
+  if (sort === "country") return list.sort((a, b) => compareText(a.name, b.name) || byRoute(a, b));
   if (sort === "status") return list.sort((a, b) => STATUS_RANK[entryDisplayStatus(a)] - STATUS_RANK[entryDisplayStatus(b)] || byRoute(a, b));
   // Never verified first: those are the ones to check.
   return list.sort((a, b) => (a.lastVerified ?? "").localeCompare(b.lastVerified ?? "") || byRoute(a, b));

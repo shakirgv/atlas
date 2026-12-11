@@ -3,13 +3,12 @@ import {
   differenceInCalendarDays,
   eachDayOfInterval,
   format,
-  formatDistanceToNowStrict,
   isValid,
   parseISO,
 } from "date-fns";
-import { pluralize } from "@/lib/plural";
 import { daysNightsText } from "@/lib/stay";
-import { datePattern, fmtClock, shortDatePattern, unitPrefs } from "@/lib/format";
+import { datePattern, fmtClock, fmtRelativeDays, fmtRelativeTime, formatDate, monthNames, shortDatePattern, textualDates, unitPrefs } from "@/lib/format";
+import { tr } from "@/lib/i18n";
 
 /** Monday or Sunday, from Settings → Units & formats. */
 export const weekStartsOn = () => unitPrefs().weekStart;
@@ -26,7 +25,7 @@ export function toDate(value: string | Date | null | undefined): Date | null {
 
 export function fmtDate(value: string | Date | null | undefined, pattern?: string) {
   const d = toDate(value);
-  return d ? format(d, pattern ?? datePattern()) : "—";
+  return d ? formatDate(d, pattern ?? datePattern()) : "—";
 }
 
 export function fmtShort(value: string | Date | null | undefined) {
@@ -37,29 +36,33 @@ export function fmtRange(start: string | null | undefined, end: string | null | 
   const s = toDate(start);
   const e = toDate(end);
   const full = datePattern();
-  if (!s && !e) return "No dates yet";
-  if (s && !e) return `From ${format(s, full)}`;
-  if (!s && e) return `Until ${format(e, full)}`;
-  if (format(s!, full) === format(e!, full)) return format(s!, full);
+  const f = (d: Date, p: string) => formatDate(d, p);
+  if (!s && !e) return tr("common.noDatesYet");
+  if (s && !e) return tr("common.fromDate", { date: f(s, full) });
+  if (!s && e) return tr("common.untilDate", { date: f(e, full) });
+  if (f(s!, full) === f(e!, full)) return f(s!, full);
+  const range = (a: string, b: string) => tr("units.dateRange", { start: a, end: b });
   // Numeric formats repeat the whole date: "08/12/2026 – 14/12/2026" reads better than a cut-down start.
-  if (unitPrefs().date !== "text") return `${format(s!, full)} – ${format(e!, full)}`;
+  if (!textualDates()) return range(f(s!, full), f(e!, full));
   if (s!.getFullYear() === e!.getFullYear()) {
-    if (s!.getMonth() === e!.getMonth()) return `${format(s!, "dd")} – ${format(e!, full)}`;
-    return `${format(s!, "dd MMM")} – ${format(e!, full)}`;
+    if (s!.getMonth() === e!.getMonth()) return range(f(s!, "dd"), f(e!, full));
+    return range(f(s!, "dd MMM"), f(e!, full));
   }
-  return `${format(s!, full)} – ${format(e!, full)}`;
+  return range(f(s!, full), f(e!, full));
 }
 
 /** Compact range for tight rows and posters: "18–20 Mar", "28 Mar – 2 Apr", "30 Dec 2026 – 3 Jan 2027". */
 export function fmtRangeCompact(start: string | null | undefined, end: string | null | undefined) {
   const s = toDate(start);
   const e = toDate(end);
+  const f = (d: Date, p: string) => formatDate(d, p);
+  const range = (a: string, b: string) => tr("units.dateRange", { start: a, end: b });
   if (!s && !e) return "";
-  if (!s || !e) return format((s ?? e)!, "d MMM");
-  if (s.getFullYear() !== e.getFullYear()) return `${format(s, "d MMM yyyy")} – ${format(e, "d MMM yyyy")}`;
-  if (s.getMonth() !== e.getMonth()) return `${format(s, "d MMM")} – ${format(e, "d MMM")}`;
-  if (s.getDate() === e.getDate()) return format(s, "d MMM");
-  return `${format(s, "d")}–${format(e, "d MMM")}`;
+  if (!s || !e) return f((s ?? e)!, "d MMM");
+  if (s.getFullYear() !== e.getFullYear()) return range(f(s, "d MMM yyyy"), f(e, "d MMM yyyy"));
+  if (s.getMonth() !== e.getMonth()) return range(f(s, "d MMM"), f(e, "d MMM"));
+  if (s.getDate() === e.getDate()) return f(s, "d MMM");
+  return `${f(s, "d")}–${f(e, "d MMM")}`;
 }
 
 /** `yyyy-MM-dd` for a Date (local). */
@@ -90,10 +93,11 @@ export function stayLabel(start: string | null | undefined, end: string | null |
 
 /** Days planned in the itinerary, kept apart from the length of the stay: "9 days · 8 nights · 0 itinerary days". */
 export function durationLabel(start: string | null | undefined, end: string | null | undefined, itineraryDays: number) {
-  return [stayLabel(start, end), pluralize(itineraryDays, "itinerary day")].filter(Boolean).join(" · ");
+  return [stayLabel(start, end), tr("units.itineraryDays", { count: itineraryDays })].filter(Boolean).join(" · ");
 }
 
-export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+/** January…December in the interface language. */
+export { monthNames };
 
 /** Stands in for a date that is only part filled in. It fails the forms' date check, so it is refused rather than saved as no date. */
 export const INCOMPLETE_DATE = "incomplete";
@@ -135,17 +139,14 @@ export function isOngoing(start: string | null | undefined, end: string | null |
 
 export function relative(value: string | null | undefined) {
   const d = toDate(value);
-  return d ? formatDistanceToNowStrict(d, { addSuffix: true }) : "";
+  return d ? fmtRelativeTime(d) : "";
 }
 
 /** "in 42 days", "tomorrow", "today", "3 days ago" */
 export function countdownLabel(value: string | null | undefined) {
   const n = daysUntil(value);
   if (n === null) return "";
-  if (n === 0) return "today";
-  if (n === 1) return "tomorrow";
-  if (n === -1) return "yesterday";
-  return n > 0 ? `in ${pluralize(n, "day")}` : `${pluralize(Math.abs(n), "day")} ago`;
+  return fmtRelativeDays(n);
 }
 
 /** "14:20" or "2:20 PM" from a "14:20:00" time, per Settings → Units & formats. */
@@ -160,7 +161,8 @@ export function monthKey(value: string) {
 
 export function fmtMonth(key: string) {
   const d = toDate(`${key}-01`);
-  return d ? format(d, "MMMM yyyy") : key;
+  // "LLLL" is the standalone month name ("декабрь 2026", not "декабря").
+  return d ? formatDate(d, "LLLL yyyy") : key;
 }
 
 /** Milliseconds since 1970, for "N days ago" counts. A function so render code stays easy to read. */

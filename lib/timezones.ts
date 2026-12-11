@@ -1,4 +1,4 @@
-import { hour12 } from "@/lib/format";
+import { hour12, intlTag } from "@/lib/format";
 import { TZDate, tzOffset } from "@date-fns/tz";
 
 /**
@@ -32,7 +32,7 @@ export function isValidTimeZone(tz: string | null | undefined): tz is string {
 /** "14:20" in the given zone. */
 export function formatLocalTime(tz: string | null | undefined, date: Date = new Date(), opts: { seconds?: boolean } = {}) {
   try {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(intlTag(), {
       timeZone: tz && isValidTimeZone(tz) ? tz : undefined,
       hour: "2-digit",
       minute: "2-digit",
@@ -47,7 +47,7 @@ export function formatLocalTime(tz: string | null | undefined, date: Date = new 
 /** Weekday + day in the zone, e.g. "Tue 14". */
 export function formatLocalDay(tz: string | null | undefined, date: Date = new Date()) {
   try {
-    return new Intl.DateTimeFormat("en-GB", { timeZone: tz && isValidTimeZone(tz) ? tz : undefined, weekday: "short", day: "numeric" }).format(date);
+    return new Intl.DateTimeFormat(intlTag(), { timeZone: tz && isValidTimeZone(tz) ? tz : undefined, weekday: "short", day: "numeric" }).format(date);
   } catch {
     return "";
   }

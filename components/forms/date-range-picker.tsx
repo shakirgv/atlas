@@ -1,15 +1,16 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { addDays, addMonths, addYears, endOfMonth, format, getDay, startOfMonth } from "date-fns";
+import { addDays, addMonths, addYears, endOfMonth, getDay, startOfMonth } from "date-fns";
+import { useTranslations } from "next-intl";
+import { formatDate, monthNames, weekdayNames } from "@/lib/format";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { fmtRange, isoDate, MONTH_NAMES, toDate, weekStartsOn } from "@/lib/dates";
+import { fmtRange, isoDate, toDate, weekStartsOn } from "@/lib/dates";
 import { lengthText } from "@/lib/trip-status";
 import { cn } from "@/lib/utils";
 
-const WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
 export type Range = { start: string; end: string };
 
@@ -62,13 +63,16 @@ export function Month({
   const days = endOfMonth(month).getDate();
   // While the end is still open, the days under the pointer show what would be picked.
   const end = range.end || (range.start && hover > range.start ? hover : "");
+  // Weekday initials in the interface language, starting on the day chosen in Settings.
+  const names = weekdayNames("short");
+  const weekdays = Array.from({ length: 7 }, (_, i) => names[(i + weekStartsOn()) % 7]!);
   return (
-    <div role="grid" aria-label={format(month, "MMMM yyyy")} className="w-64 max-w-full shrink-0">
+    <div role="grid" aria-label={formatDate(month, "LLLL yyyy")} className="w-64 max-w-full shrink-0">
       <p className="mb-1 text-center text-sm font-semibold" aria-hidden>
-        {format(month, "MMMM yyyy")}
+        {formatDate(month, "LLLL yyyy")}
       </p>
       <div className="grid grid-cols-7 text-center text-[11px] text-muted" aria-hidden>
-        {(weekStartsOn() === 0 ? [WEEKDAYS[6]!, ...WEEKDAYS.slice(0, 6)] : WEEKDAYS).map((d) => (
+        {weekdays.map((d) => (
           <span key={d} className="py-1">
             {d}
           </span>
@@ -90,7 +94,7 @@ export function Month({
               type="button"
               data-day={day}
               tabIndex={day === cursor ? 0 : -1}
-              aria-label={format(toDate(day)!, "d MMMM yyyy")}
+              aria-label={formatDate(toDate(day)!, "d MMMM yyyy")}
               aria-pressed={isStart || isEnd || inside}
               aria-disabled={off || undefined}
               onClick={() => !off && onPick(day)}
@@ -117,6 +121,7 @@ export function Month({
  */
 /** `min` and `max` keep the picked days inside a span, such as the trip's dates. */
 export function DateRangePicker({ id, value, onChange, defaultOpen = false, min, max }: { id: string; value: Range; onChange: (range: Range) => void; defaultOpen?: boolean; min?: string; max?: string }) {
+  const t = useTranslations();
   const two = useMediaQuery("(min-width: 640px)", true);
   const [open, setOpen] = useState(defaultOpen);
   const [cursor, setCursor] = useState(() => value.start || min || isoDate(new Date()));
@@ -186,11 +191,11 @@ export function DateRangePicker({ id, value, onChange, defaultOpen = false, min,
       <div className="flex items-center gap-2">
         <Button id={id} variant="secondary" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="min-w-0 flex-1 justify-start font-normal">
           <CalendarDays />
-          <span className="truncate">{value.start ? (value.end ? fmtRange(value.start, value.end) : `${fmtRange(value.start, value.start)} – pick the end`) : "Pick dates"}</span>
+          <span className="truncate">{value.start ? (value.end ? fmtRange(value.start, value.end) : t("datePicker.pickEnd", { start: fmtRange(value.start, value.start) })) : t("common.pickDates")}</span>
         </Button>
         {(value.start || value.end) && (
           <Button variant="ghost" size="sm" onClick={() => onChange({ start: "", end: "" })}>
-            Clear
+            {t("datePicker.clear")}
           </Button>
         )}
       </div>
@@ -200,24 +205,24 @@ export function DateRangePicker({ id, value, onChange, defaultOpen = false, min,
       {open && (
         <div className="rounded-xl border border-border bg-surface p-3" onPointerLeave={() => setHover("")}>
           <div className="mb-2 flex items-center gap-2">
-            <Button variant="ghost" size="icon-sm" aria-label="Previous month" onClick={() => go(addMonths(view, -1))}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("datePicker.previousMonth")} onClick={() => go(addMonths(view, -1))}>
               <ChevronLeft />
             </Button>
-            <NativeSelect aria-label="Month" value={view.getMonth()} onChange={(e) => go(new Date(view.getFullYear(), Number(e.target.value), 1))} className="flex-1">
-              {MONTH_NAMES.map((m, i) => (
+            <NativeSelect aria-label={t("common.month")} value={view.getMonth()} onChange={(e) => go(new Date(view.getFullYear(), Number(e.target.value), 1))} className="flex-1">
+              {monthNames().map((m, i) => (
                 <option key={m} value={i}>
                   {m}
                 </option>
               ))}
             </NativeSelect>
-            <NativeSelect aria-label="Year" value={view.getFullYear()} onChange={(e) => go(new Date(Number(e.target.value), view.getMonth(), 1))} className="w-28">
+            <NativeSelect aria-label={t("common.year")} value={view.getFullYear()} onChange={(e) => go(new Date(Number(e.target.value), view.getMonth(), 1))} className="w-28">
               {Array.from({ length: to - from + 1 }, (_, i) => from + i).map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>
               ))}
             </NativeSelect>
-            <Button variant="ghost" size="icon-sm" aria-label="Next month" onClick={() => go(addMonths(view, 1))}>
+            <Button variant="ghost" size="icon-sm" aria-label={t("datePicker.nextMonth")} onClick={() => go(addMonths(view, 1))}>
               <ChevronRight />
             </Button>
           </div>

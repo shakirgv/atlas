@@ -3,6 +3,7 @@ import { shiftIso } from "@/lib/dates";
 import type { Graph } from "@/lib/data";
 import { regionOf, REGIONS } from "@/lib/route-view";
 import type { Booking, CountryOption, Trip } from "@/lib/types";
+import { compareText } from "@/lib/format";
 
 /** Development-only rows: a small trip and a very large one. */
 
@@ -27,7 +28,7 @@ const smallSpec: Spec[] = [
 ];
 
 function worldSpec(): Spec[] {
-  const list = [...COUNTRIES].sort((a, b) => REGIONS.indexOf(regionOf(a.cca2)) - REGIONS.indexOf(regionOf(b.cca2)) || a.name.localeCompare(b.name)).slice(0, 250);
+  const list = [...COUNTRIES].sort((a, b) => REGIONS.indexOf(regionOf(a.cca2)) - REGIONS.indexOf(regionOf(b.cca2)) || compareText(a.name, b.name)).slice(0, 250);
   return list.map((c, i) => {
     const [lat, lng] = countryAnchor(c.cca2) ?? [0, 0];
     const count = i < 141 ? 3 : 2;

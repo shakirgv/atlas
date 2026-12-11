@@ -2,7 +2,7 @@
  * What the trip page shows, worked out from rows that are already loaded. Pure, so the page, the preview
  * and the tests build the same screen.
  */
-import { format } from "date-fns";
+import { formatDate } from "@/lib/format";
 import { pluralize } from "@/lib/plural";
 import { countryAnchor } from "@/lib/countries";
 import { daysBetween, toDate } from "@/lib/dates";
@@ -89,7 +89,7 @@ export function tripPageModel({
       ? {
           title: upcoming.title,
           // The wall-clock time as it was entered: it is local to where it happens.
-          when: `${format(toDate(bookingDate(upcoming.start_at))!, "EEE d MMM yyyy")}${upcoming.start_at!.length > 10 ? ` · ${upcoming.start_at!.slice(11, 16)}` : ""}`,
+          when: `${formatDate(toDate(bookingDate(upcoming.start_at))!, "EEE d MMM yyyy")}${upcoming.start_at!.length > 10 ? ` · ${upcoming.start_at!.slice(11, 16)}` : ""}`,
           code: upcoming.confirmation_no,
         }
       : null,

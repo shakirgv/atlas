@@ -521,7 +521,9 @@
     "themeSystem": "System",
     "searchCountriesEllipsis": "Search countries…",
     "flagNamed": "{country} flag",
-    "undone": "Undone"
+    "undone": "Undone",
+    "fromDate": "From {date}",
+    "untilDate": "Until {date}"
   },
   "units": {
     "days": "{count, plural, one {# day} other {# days}}",
@@ -544,7 +546,21 @@
     "daysLeft": "{count, plural, one {# day left} other {# days left}}",
     "durationHoursMinutes": "{hours} h {minutes} min",
     "durationHours": "{hours} h",
-    "durationMinutes": "{minutes} min"
+    "durationMinutes": "{minutes} min",
+    "distanceKm": "{value} km",
+    "distanceMi": "{value} mi",
+    "distanceM": "{value} m",
+    "distanceFt": "{value} ft",
+    "km": "km",
+    "mi": "mi",
+    "tempC": "{value}°C",
+    "tempF": "{value}°F",
+    "degrees": "{value}°",
+    "kilobytes": "{value} KB",
+    "megabytes": "{value} MB",
+    "gigabytes": "{value} GB",
+    "dateRange": "{start} – {end}",
+    "dateTime": "{date}, {time}"
   },
   "nav": {
     "groupOverview": "Overview",
@@ -6430,7 +6446,9 @@
       "monday": "Monday",
       "sunday": "Sunday",
       "numberFormat": "Number format",
-      "numberFormatHint": "Amounts and numbers. Currency symbols stay as they are."
+      "numberFormatHint": "Amounts and numbers. Currency symbols stay as they are.",
+      "followLanguageSample": "Follow language ({sample})",
+      "datePatternOption": "{sample} ({pattern})"
     },
     "planning": {
       "title": "Planning defaults",
@@ -7182,7 +7200,13 @@
     "am": "AM",
     "pm": "PM",
     "now": "Now",
-    "choose": "Choose"
+    "choose": "Choose",
+    "placeholder": "Pick a date",
+    "anyDates": "Any dates",
+    "clearDates": "Clear dates",
+    "datesLabel": "Dates: {label}",
+    "today": "Today",
+    "done": "Done"
   },
   "emoji": {
     "search": "Search emoji, or paste one",

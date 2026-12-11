@@ -1,4 +1,5 @@
 "use client";
+import { compareText } from "@/lib/format";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Building2, CalendarPlus, Castle, Check, DatabaseZap, Flag, Globe2, Landmark, List, Map as MapIcon, MoreHorizontal, Pencil, Plus, Search, Trash2, X } from "lucide-react";
@@ -230,7 +231,7 @@ function useCollectionFilters<T extends { item: { name: string; countries: strin
   const [country, setCountry] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [type, setType] = useState<HeritageType | "all">("all");
-  const countries = useMemo(() => [...new Set(states.flatMap((s) => s.item.countries))].sort((a, b) => countryName(a).localeCompare(countryName(b))), [states]);
+  const countries = useMemo(() => [...new Set(states.flatMap((s) => s.item.countries))].sort((a, b) => compareText(countryName(a), countryName(b))), [states]);
   const shown = useMemo(() => filterStates(states, { query, country: country || null, status, type }, countryName), [states, query, country, status, type]);
   return { shown, filters: { query, setQuery, country, setCountry, countries, status, setStatus, type, setType } };
 }

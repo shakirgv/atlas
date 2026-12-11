@@ -52,6 +52,7 @@ import { EARTH_CIRCUMFERENCE_KM, phaseOn, WORLD_COUNTRIES, type StatsModel, type
 import { completeCapitalContinents } from "@/lib/collections";
 import { CAPITAL_COUNTRIES } from "@/lib/collection-data";
 import { triedBy } from "@/lib/food";
+import { compareText, fmtNumber } from "@/lib/format";
 
 export const BADGE_CATEGORIES = ["Countries", "Distance", "Time", "Cities & places", "Collections", "Food", "Money", "Memories"] as const;
 export type BadgeCategory = (typeof BADGE_CATEGORIES)[number];
@@ -356,7 +357,7 @@ export const tierName = (def: BadgeDef, tier: number): TierName | null => (def.t
 
 /** "12 / 25 km", "40% / 100%". */
 export function progressLabel(b: Pick<BadgeState, "def" | "value" | "next">) {
-  const n = (x: number) => x.toLocaleString("en-US");
+  const n = (x: number) => fmtNumber(x, 0);
   const target = b.next ?? b.def.tiers.at(-1)!;
   if (b.def.unit === "%") return `${n(Math.min(b.value, target))}% / ${n(target)}%`;
   return `${n(Math.min(b.value, target))} / ${n(target)}${b.def.unit ? ` ${b.def.unit}` : ""}`;
@@ -429,7 +430,7 @@ export function badgeStates(m: StatsModel, year: YearFilter, defs: BadgeDef[] = 
 
 /** Locked or unfinished badges first by how close they are, complete ones last. */
 export function sortByProgress(badges: BadgeState[]): BadgeState[] {
-  return [...badges].sort((a, b) => Number(a.next === null) - Number(b.next === null) || b.progress - a.progress || a.def.title.localeCompare(b.def.title));
+  return [...badges].sort((a, b) => Number(a.next === null) - Number(b.next === null) || b.progress - a.progress || compareText(a.def.title, b.def.title));
 }
 
 /** The badges closest to their next tier. */

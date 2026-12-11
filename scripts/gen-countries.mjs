@@ -16,6 +16,8 @@ const slim = countries
     capital: c.capital ?? [],
     currencies: Object.entries(c.currencies ?? {}).map(([code, v]) => ({ code, name: v.name, symbol: v.symbol })),
     languages: Object.values(c.languages ?? {}),
+    // ISO 639-3 codes, for language names in the interface language (Intl.DisplayNames).
+    languageCodes: Object.keys(c.languages ?? {}),
     latlng: c.latlng,
     area: c.area,
     independent: Boolean(c.independent),

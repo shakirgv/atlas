@@ -1,5 +1,6 @@
 /** Events: public holidays, Ticketmaster, AI-found and my own. Pure and safe on the client. */
 import { nameSimilarity } from "@/lib/duplicates";
+import { compareText } from "@/lib/format";
 
 export const EVENT_CATEGORIES = ["holiday", "festival", "concert", "sport", "exhibition", "market", "other"] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
@@ -51,7 +52,7 @@ export function onDate(e: Pick<EventView, "startDate" | "endDate">, date: string
 
 /** Events by date, earliest first; a multi-day event is listed under its first day. Holidays come first in a day. */
 export function groupByDate<T extends Pick<EventView, "startDate" | "startTime" | "category" | "title">>(events: T[]): { date: string; events: T[] }[] {
-  const sorted = [...events].sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.category === "holiday" ? -1 : b.category === "holiday" ? 1 : 0) || (a.startTime ?? "").localeCompare(b.startTime ?? "") || a.title.localeCompare(b.title));
+  const sorted = [...events].sort((a, b) => a.startDate.localeCompare(b.startDate) || (a.category === "holiday" ? -1 : b.category === "holiday" ? 1 : 0) || (a.startTime ?? "").localeCompare(b.startTime ?? "") || compareText(a.title, b.title));
   const out: { date: string; events: T[] }[] = [];
   for (const e of sorted) {
     const last = out.at(-1);

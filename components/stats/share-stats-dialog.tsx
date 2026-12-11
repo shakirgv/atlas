@@ -1,4 +1,5 @@
 "use client";
+import { fmtNumber } from "@/lib/format";
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Download, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -28,7 +29,7 @@ type Fonts = { display: string; body: string };
 
 const SHOW_LABELS: Record<keyof StatsShow, string> = { countries: "Countries", continents: "Continents", km: "Kilometres", days: "Days on the road", badges: "Top badges", map: "Mini map", year: "Year label" };
 
-const nf = (n: number) => Math.round(n).toLocaleString("en-US");
+const nf = (n: number) => fmtNumber(Math.round(n), 0);
 
 type PosterProps = { W: number; H: number; template: Template; palette: ExportPalette; fonts: Fonts; title: string; yearLabel: string; show: StatsShow; view: StatsView; badges: BadgeState[]; mapImage: string | null; caption: string; className?: string };
 

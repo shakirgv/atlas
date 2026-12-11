@@ -8,7 +8,7 @@
  * A trip or a country is never measured by adding its cities up, because every travel day would count
  * twice: its length is its last date - its first date + 1 (see `spanDays`). Pure: server, browser, tests.
  */
-import { pluralize } from "@/lib/plural";
+import { tr } from "@/lib/i18n";
 
 const DAY_MS = 86_400_000;
 const utc = (iso: string) => Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
@@ -30,13 +30,13 @@ export function stayDays(arrive: string | null | undefined, depart: string | nul
 /** "5 days · 4 nights": the full form, for a page or a card. Empty without both dates. */
 export function daysNightsText(arrive: string | null | undefined, depart: string | null | undefined): string {
   const days = stayDays(arrive, depart);
-  return days === null ? "" : `${pluralize(days, "day")} · ${pluralize(days - 1, "night")}`;
+  return days === null ? "" : tr("units.dayAndNights", { days: tr("units.days", { count: days }), nights: tr("units.nights", { count: days - 1 }) });
 }
 
 /** "4 nights": the compact form. Empty without both dates. */
 export function nightsText(arrive: string | null | undefined, depart: string | null | undefined): string {
   const nights = stayNights(arrive, depart);
-  return nights === null ? "" : pluralize(nights, "night");
+  return nights === null ? "" : tr("units.nights", { count: nights });
 }
 
 /** A trip's or a country's length: its first date to its last, both counted. Never a sum of its cities. */

@@ -1,13 +1,13 @@
 "use client";
+import { fmtDateTime } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { ChevronDown, ScrollText } from "lucide-react";
 import { getDocumentHistory, type DocumentEvent } from "@/actions/document-activity";
-import { format } from "date-fns";
 
 export { EVENT_LABELS } from "@/lib/document-event-labels";
 import { EVENT_LABELS } from "@/lib/document-event-labels";
 
-export const fmtEventTime = (iso: string) => format(new Date(iso), "dd MMM yyyy, HH:mm");
+export const fmtEventTime = (iso: string) => fmtDateTime(iso);
 
 export function EventLine({ e, withTitle }: { e: DocumentEvent; withTitle?: boolean }) {
   return (
