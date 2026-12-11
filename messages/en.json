@@ -3706,7 +3706,8 @@
       "turnMakeLink": "Turn it on to make a link."
     },
     "shoppingList": {
-      "nothingBuyUseMarkBuy": "Nothing to buy. Use “Mark ‘To buy’” in an item’s menu (or long-press it on a phone)."
+      "nothingBuyUseMarkBuy": "Nothing to buy. Use “Mark ‘To buy’” in an item’s menu (or long-press it on a phone).",
+      "tickWhatYouveBoughtMoves": "Tick what you’ve bought: it moves to Ready on the packing list."
     },
     "store": {
       "youreOfflineChangeNeedsConnection": "You're offline. This change needs a connection.",
@@ -4307,13 +4308,15 @@
     "cashDialogs": {
       "approximate": "(approximate)",
       "betterThanMarketRate": "At or better than the market rate.",
-      "whatGaveWhatGotDifference": "What you gave and what you got: the difference from the market rate is the real fee."
+      "whatGaveWhatGotDifference": "What you gave and what you got: the difference from the market rate is the real fee.",
+      "comparedTodaysMarketRate": "Compared with today's market rate."
     },
     "cashTab": {
       "balanceFrom": "Balance from {date} to {date2}",
       "walletArchived": "{currency} wallet archived",
       "suggestedWallets": "Suggested wallets",
-      "otherWallets": "Other wallets ({otherCount})"
+      "otherWallets": "Other wallets ({otherCount})",
+      "emptyWalletsCurrenciesTripDoesnt": "Empty wallets in currencies this trip doesn't use."
     }
   },
   "documents": {
@@ -5113,7 +5116,8 @@
       "migration": "Drafts need one more SQL step: run supabase/migrations/026_memory_drafts.sql in the Supabase SQL editor, then try again."
     },
     "checkMemoriesDialog": {
-      "whereDateDayCityPlace": "{memories} where the date, day, city or place disagree."
+      "whereDateDayCityPlace": "{memories} where the date, day, city or place disagree.",
+      "everyMemorysDateDayCity": "Every memory’s date, day, city and place agree."
     },
     "memoryCard": {
       "openPhotos": "Open {photosCount} photos",
@@ -7591,16 +7595,40 @@
       "tinyCallCheapestModelChecks": "A tiny call to the cheapest model checks the key. It counts toward usage.",
       "setAnthropicApiKeyVercel": "Set ANTHROPIC_API_KEY in Vercel. The key is never shown here.",
       "above0NotAboveMonthly": "Above 0 and not above the monthly limit",
-      "featuresUsedMonth": "{byFeatureCount} features used this month"
+      "featuresUsedMonth": "{byFeatureCount} features used this month",
+      "keyTest": "Key test",
+      "migration": "Run {file} in the Supabase SQL editor, then reload this page.",
+      "thisMonth": "This month: {spent}",
+      "thisMonthOf": "This month: {spent} of {limit}"
     },
     "backupSection": {
       "filesCouldntDownloadedAreMissing": "{failed} files couldn't be downloaded and are missing.",
-      "backedUpToday": "Backed up today"
+      "backedUpToday": "Backed up today",
+      "modes": {
+        "skip": "Skip existing",
+        "merge": "Merge",
+        "copy": "Add as copy",
+        "skipHint": "Trips you already have (same title and start date) are left out with everything in them.",
+        "mergeHint": "Trips, countries, cities, places, expenses, memories and bookings you already have are reused; only what's missing is added.",
+        "copyHint": "Everything is added again. Trips you already have get “(copy)” after the title."
+      },
+      "collecting": "Collecting your data…",
+      "addingFiles": "Adding files: {n} of {total} ({done} of {size})",
+      "lockedReadme": "{count, plural, one {# PIN-protected document file was} other {# PIN-protected document files were}} left out because the PIN was locked. Unlock with your PIN and export again to include them.",
+      "compressing": "Compressing…",
+      "encrypting": "Encrypting…",
+      "saved": "{count, plural, one {Backup saved: # file} other {Backup saved: # files}}",
+      "savedEncrypted": "{count, plural, one {Backup saved: # file, encrypted} other {Backup saved: # files, encrypted}}"
     },
     "cleanupSection": {
       "didntWork": "That didn't work.",
       "everythingDeletedToo": "Everything in it ({kind}) is deleted too.",
-      "itsPhotosAreDeletedToo": "Its photos are deleted too."
+      "itsPhotosAreDeletedToo": "Its photos are deleted too.",
+      "kindGroup": "{kind, select, trip {Trips} country {Countries} city {Cities} place {Places} booking {Bookings} other {Expenses}} ({count})",
+      "compareKind": "{kind, select, trip {Compare trips} country {Compare countries} city {Compare cities} place {Compare places} booking {Compare bookings} other {Compare expenses}}",
+      "mergingInto": "Merging into “{name}”",
+      "deleting": "Deleting “{name}”",
+      "pair": "{a} <muted>and</muted> {b}"
     },
     "dangerSection": {
       "deleted": "Deleted {count} {target}",
@@ -7618,37 +7646,64 @@
       "savePassphrase": "Save passphrase",
       "setDeviceChangingReEncrypts": "Set on this device. Changing it re-encrypts every copy here.",
       "askedFirstTimeSaveCopy": "Asked the first time you save a copy. At least {OFFLINE_MIN_PASSPHRASE} characters.",
-      "measuring": "Measuring…"
+      "measuring": "Measuring…",
+      "strength": "{level, select, tooShort {Too short} weak {Weak} fair {Fair} good {Good} other {Strong}}",
+      "offlineCount": "{count} offline",
+      "savedOn": "saved {date}",
+      "set": "Set",
+      "usage": "Atlas uses {used}: encrypted copies (IndexedDB) and {cache} of offline pages and files (cache).",
+      "usageQuota": "Atlas uses {used} of {quota} allowed: encrypted copies (IndexedDB) and {cache} of offline pages and files (cache)."
     },
     "enrichmentSection": {
-      "sample": "(Sample)"
+      "sample": "(Sample)",
+      "thisHour": "{hour}/{hourly} this hour"
     },
     "homeSection": {
-      "searchHomeCity": "Search your home city"
+      "searchHomeCity": "Search your home city",
+      "current": "Current: {city}",
+      "homeTimeNow": "home time now {time}",
+      "tzHint": "Leave empty to look it up from the coordinates.",
+      "tzHintDevice": "Leave empty to look it up from the coordinates. This device: {tz}."
     },
     "languageSection": {
       "addTextSpeechVoiceLanguage": "Add a text-to-speech voice for the language in your system's language or accessibility settings, then reload Atlas.",
-      "hideOtherLanguages": "Hide other languages"
+      "hideOtherLanguages": "Hide other languages",
+      "windowsSettingsTimeLanguageSpeech": "Windows: Settings → Time & language → Speech → Add voices, pick the language, then reload Atlas.",
+      "setUpAiFirst": "Set up AI first",
+      "noVoice": "{count, plural, one {# language has} other {# languages have}} no voice on this device",
+      "migration": "Run {file} in the Supabase SQL editor to turn on the Language section."
     },
     "notificationsSection": {
       "howAtlasRemindersLookDevice": "This is how Atlas reminders look on this device.",
       "languageSettingsArentLoaded": "Language settings aren't loaded",
       "days": "{min}–{max} days",
-      "up5Numbers1365": "Up to 5 numbers, 1–365"
+      "up5Numbers1365": "Up to 5 numbers, 1–365",
+      "testTitle": "Atlas test notification",
+      "daysBefore": "days before",
+      "at": "at"
     },
     "planningSection": {
-      "wholeNumber": "A whole number of {unit}, {min}–{max}"
+      "wholeNumber": "A whole number of {unit}, {min}–{max}",
+      "unitMinutes": "minutes",
+      "unitDays": "days",
+      "minShort": "min"
     },
     "safetySection": {
-      "sosPage": "SOS page"
+      "medicalOnSos": "Medical card and insurance details live on the <link>SOS page</link>, behind your PIN.",
+      "relation": "Relation",
+      "phone": "Phone",
+      "telegramUsername": "Telegram username"
     },
     "securitySection": {
       "codesLeftEachSignsOnce": "{left} of {total} codes left. Each signs you in once if you lose your phone.",
       "noneYetRegenerateThemCode": "None yet. Regenerate them with a code from your app (if the app was set up before recovery codes existed, turn two-factor off and on again).",
-      "on": "On ✓"
+      "on": "On ✓",
+      "codesFileTitle": "Atlas recovery codes",
+      "codesFileBody": "Each code works once, in place of the authenticator app's code."
     },
     "sessionsSection": {
-      "whereYoureSignedAtlasPrivate": "Where you're signed in. Atlas is a private, single-account app: sign-ups are disabled."
+      "whereYoureSignedAtlasPrivate": "Where you're signed in. Atlas is a private, single-account app: sign-ups are disabled.",
+      "signedInLastActive": "Signed in {signedIn} · last active {lastActive}"
     },
     "settingsNav": {
       "noSettingsMatch": "No settings match “{query}”."
@@ -7666,7 +7721,15 @@
     },
     "storageSection": {
       "originalsRemoved": "{count} originals removed",
-      "nothingCleanUp": "Nothing to clean up"
+      "nothingCleanUp": "Nothing to clean up",
+      "kinds": {
+        "photos": "Photos",
+        "receipts": "Receipts",
+        "documents": "Documents",
+        "covers": "Covers",
+        "other": "Other"
+      },
+      "files": "{count, plural, one {# file} other {# files}}"
     },
     "search": {
       "defaultCheckInAnd": "Default check-in and check-out times",
@@ -7681,6 +7744,15 @@
       "aiModels": "AI models",
       "aiFeatures": "AI features",
       "findDuplicates": "Find duplicates"
+    },
+    "activitySection": {
+      "timesBetween": "{count, plural, one {# time} other {# times}} between {from} and {to}",
+      "timesFromTo": "{count, plural, one {# time} other {# times}} from {from} to {to}",
+      "newDevices": "{count, plural, one {# new device} other {# new devices}}"
+    },
+    "integrationsSection": {
+      "todayCalls": "Today: {today, number} of {daily, number} calls",
+      "lastCallAt": "last call {date}"
     }
   },
   "notesEditor": {

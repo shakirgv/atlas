@@ -241,7 +241,7 @@ export function ExchangeDialog({ wallet, wallets, trips, defaultTripId, baseCurr
           <Checkbox checked={recordFee} onCheckedChange={(v) => setRecordFee(v === true)} className="mt-0.5" />
           <span>
             Record the difference as a &quot;Fees&quot; expense
-            <span className="block text-xs text-muted">Compared with today&apos;s market rate.</span>
+            <span className="block text-xs text-muted">{t("cash.cashDialogs.comparedTodaysMarketRate")}</span>
           </span>
         </label>
         <Field label={t("budget.expenseForm.date")} htmlFor="x-date">

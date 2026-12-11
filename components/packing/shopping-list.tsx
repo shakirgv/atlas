@@ -20,7 +20,7 @@ export function ShoppingList() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="flex-1 text-sm text-muted">Tick what you&rsquo;ve bought: it moves to Ready on the packing list.</p>
+        <p className="flex-1 text-sm text-muted">{t("packing.shoppingList.tickWhatYouveBoughtMoves")}</p>
         <Button variant="secondary" size="sm" asChild>
           <Link href={`/packing/print?trip=${data.trip.id}&list=shopping`}>
             <Printer /> {t("packing.shopping.print")}

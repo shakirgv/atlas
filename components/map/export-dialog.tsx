@@ -457,10 +457,10 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                   );
                 })}
               </div>
-              {template === "postcard" && <span className="text-xs text-muted">The first photo is the postcard&apos;s big picture.</span>}
+              {template === "postcard" && <span className="text-xs text-muted">{tx("map.export.postcardHint")}</span>}
             </div>
           )}
-          {isVideo && <p className="text-xs text-muted">The video flies the route on the live map, with this template around it. It&apos;s rendered frame by frame once the map along the route has loaded, so it plays smoothly even on a slow connection.</p>}
+          {isVideo && <p className="text-xs text-muted">{tx("map.export.videoHint")}</p>}
         </div>
       </div>
     </ResponsiveDialog>

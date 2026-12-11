@@ -45,7 +45,7 @@ export function SafetySection({ initial }: { initial: Prefs }) {
           onChange={(v) => void save({ sleep: { adapt: v } }, { sleep: { adapt: s.adapt } })}
         />
       </SettingRow>
-      <p className="mt-2 text-xs text-muted">Medical card and insurance details live on the <Link href="/sos" className="underline underline-offset-2">{t("settings.safetySection.sosPage")}</Link>, behind your PIN.</p>
+      <p className="mt-2 text-xs text-muted">{t.rich("settings.safetySection.medicalOnSos", { link: (c) => <Link href="/sos" className="underline underline-offset-2">{c}</Link> })}</p>
     </SettingsSection>
   );
 }
@@ -125,10 +125,10 @@ function ContactsEditor({ initial }: { initial: EmergencyContact[] }) {
 
       {editing ? (
         <div className="mt-3 grid gap-3 rounded-lg border border-border p-3 sm:grid-cols-2">
-          {field("name", "Name", { autoFocus: true, maxLength: 80 })}
-          {field("relation", "Relation", { placeholder: t("settings.safety.relationPlaceholder"), maxLength: 60 })}
-          {field("phone", "Phone", { type: "tel", inputMode: "tel", placeholder: "+994 50 123 45 67", maxLength: 40 })}
-          {field("telegram", "Telegram username", { placeholder: "@name", maxLength: 40 })}
+          {field("name", t("common.name"), { autoFocus: true, maxLength: 80 })}
+          {field("relation", t("settings.safetySection.relation"), { placeholder: t("settings.safety.relationPlaceholder"), maxLength: 60 })}
+          {field("phone", t("settings.safetySection.phone"), { type: "tel", inputMode: "tel", placeholder: "+994 50 123 45 67", maxLength: 40 })}
+          {field("telegram", t("settings.safetySection.telegramUsername"), { placeholder: "@name", maxLength: 40 })}
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <Switch checked={editing.whatsapp} onCheckedChange={(v) => setEditing({ ...editing, whatsapp: v })} aria-label={t("settings.safety.whatsappLabel")} />
             {t("settings.safety.whatsapp")}

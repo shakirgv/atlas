@@ -346,7 +346,7 @@ export function EssentialsTab({ code, countryId, override, notes, onEditNotes, z
         </SectionCard>
 
         <SectionCard icon={Landmark} title={t("countries.essentials.embassy")}>
-          <p className="text-xs text-muted">Your home country&apos;s embassy, entered by you.</p>
+          <p className="text-xs text-muted">{t("countries.essentials.embassyHint")}</p>
           <Row label={t("common.name")}>{field("embassy_name", "Embassy name")}</Row>
           <Row label={t("countries.essentials.phone")}>
             {field("embassy_phone", "Embassy phone", { placeholder: "+7 495 000 00 00", validate: (v) => contactProblem("phone", v), render: (v) => <ContactLink href={telHref(v)} text={v} /> })}

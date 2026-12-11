@@ -109,7 +109,7 @@ function OfflineUnlock({ savedAt, onOpen }: { savedAt: string | null; onOpen: (o
   const [pass, setPass] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  if (!savedAt) return <SosHint>Offline, and not saved on this device. Next time you&apos;re online, unlock with your PIN here and choose “Keep for offline”.</SosHint>;
+  if (!savedAt) return <SosHint>{t("sos.private.notSaved")}</SosHint>;
   const open = () =>
     start(async () => {
       setError(null);

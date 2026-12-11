@@ -200,7 +200,7 @@ function ZoneEditor({ zones }: { zones: ClockZone[] }) {
           ))}
         </ul>
       ) : (
-        <p className="text-muted">Home, the city you&apos;re in and the next one show on their own. Add up to {MAX_CUSTOM_CLOCKS} more.</p>
+        <p className="text-muted">{t("clocks.zones.empty", { count: MAX_CUSTOM_CLOCKS })}</p>
       )}
       {zones.length < MAX_CUSTOM_CLOCKS && (
         <>

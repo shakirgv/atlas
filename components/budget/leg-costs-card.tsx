@@ -56,7 +56,7 @@ export function LegCostsCard({ legs, money, tripId, tripCountryId, baseCurrency,
     <section className="card p-4" aria-label={t("budget.legCostsCard.gettingHereBack")}>
       <div className="flex items-center gap-2">
         <Route className="size-4 text-accent" />
-        <h3 className="font-semibold">Getting here &amp; back</h3>
+        <h3 className="font-semibold">{t("countries.budgetTab.gettingHereBack")}</h3>
       </div>
       {warning && (
         <p role="status" className="mt-2 flex items-start gap-2 rounded-xl bg-planned-soft px-3 py-2 text-sm">

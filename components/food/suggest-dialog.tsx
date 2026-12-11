@@ -98,7 +98,7 @@ export function SuggestDishesDialog({ countryCode, onClose }: { countryCode: str
           </div>
         ) : !list ? (
           <p className="flex items-center gap-2 py-10 text-sm text-muted" role="status">
-            <Loader2 className="size-4 animate-spin" /> Asking AI for {country}&apos;s must-try dishes…
+            <Loader2 className="size-4 animate-spin" /> {t("food.suggest.loading", { country })}
           </p>
         ) : (
           <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">

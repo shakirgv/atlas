@@ -249,7 +249,7 @@ export function AddressField({ id, label, value, endpoint, near, onChange, place
         </Button>
         {endpoint?.lat != null && endpoint.lng != null ? (
           <span className="num">
-            Pinned {endpoint.lat.toFixed(4)}, {endpoint.lng.toFixed(4)}
+            {tx("places.dialog.pinned")} {endpoint.lat.toFixed(4)}, {endpoint.lng.toFixed(4)}
             {endpoint.tz ? ` · ${zoneLabel(endpoint.tz)}` : ""}
           </span>
         ) : null}

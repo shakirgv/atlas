@@ -49,7 +49,7 @@ export function IntegrationsSection() {
                   <p className="text-xs text-muted">{!r.configured && r.offWithout ? r.offWithout : r.uses}</p>
                   {r.usage ? (
                     <p className="text-xs tabular-nums text-muted">
-                      Today: {r.usage.today.toLocaleString()} of {r.usage.daily.toLocaleString()} calls{r.usage.lastCallAt ? ` · last call ${fmtDateTime(r.usage.lastCallAt)}` : ""}
+                      {t("settings.integrationsSection.todayCalls", { today: r.usage.today, daily: r.usage.daily })}{r.usage.lastCallAt ? ` · ${t("settings.integrationsSection.lastCallAt", { date: fmtDateTime(r.usage.lastCallAt) })}` : ""}
                     </p>
                   ) : null}
                   {res ? <p className={res.ok ? "text-xs text-visited" : "text-xs text-danger"}>{res.text}</p> : null}

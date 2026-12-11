@@ -363,7 +363,7 @@ export function DocumentsView({
             <FileText /> {tx("documents.allDocuments")}
           </TabsTrigger>
           <TabsTrigger value="entry">
-            <ShieldCheck /> Visas &amp; entry
+            <ShieldCheck /> {tx("documents.visasEntry")}
             {entryProblems > 0 && <span className="num rounded-full bg-danger-soft px-1.5 text-xs text-ink">{entryProblems}</span>}
           </TabsTrigger>
         </TabsList>

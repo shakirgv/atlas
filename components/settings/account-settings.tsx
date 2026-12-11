@@ -79,7 +79,7 @@ function Profile({ settings }: { settings: Settings | null }) {
             </>
           }
         >
-          <p className="pb-2 text-sm text-muted">Trip budgets, country budgets and category caps are converted at today&apos;s rate. The recalculation runs in the background with its progress shown here.</p>
+          <p className="pb-2 text-sm text-muted">{t("settings.profileFields.capsNote")}</p>
         </ResponsiveDialog>
       ) : null}
     </SettingsSection>

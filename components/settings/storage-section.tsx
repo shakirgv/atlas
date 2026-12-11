@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { HardDrive, Loader2 } from "lucide-react";
@@ -9,7 +10,13 @@ import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm";
 import { Collapsible, EmptyState, SettingRow, SettingsSection, StatusChip } from "./ui";
 
-const KIND_LABEL: Record<StorageKind, string> = { photos: "Photos", receipts: "Receipts", documents: "Documents", covers: "Covers", other: "Other" };
+const KIND_LABEL: Record<StorageKind, string> = {
+  get photos() { return tr("settings.storageSection.kinds.photos"); },
+  get receipts() { return tr("settings.storageSection.kinds.receipts"); },
+  get documents() { return tr("settings.storageSection.kinds.documents"); },
+  get covers() { return tr("settings.storageSection.kinds.covers"); },
+  get other() { return tr("settings.storageSection.kinds.other"); },
+};
 
 /** Settings → Storage: what takes space in your photo and document storage, and one safe clean-up. */
 export function StorageSection() {
@@ -52,7 +59,7 @@ export function StorageSection() {
                   <div key={k.kind} className="rounded-lg border border-border p-3">
                     <div className="text-lg font-semibold tabular-nums">{fmtBytes(k.bytes)}</div>
                     <div className="text-xs text-muted">
-                      {KIND_LABEL[k.kind]} · {k.files.toLocaleString()} {k.files === 1 ? "file" : "files"}
+                      {KIND_LABEL[k.kind]} · {tx("settings.storageSection.files", { count: k.files })}
                     </div>
                   </div>
                 ))}

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -17,11 +18,15 @@ import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { autosave, SELECT_W, SettingRow, SettingsSection, StatusChip } from "./ui";
 
 type Preview = { added: string; matched: string; summary: ImportSummary };
-const MODE_LABEL: Record<ImportMode, string> = { skip: "Skip existing", merge: "Merge", copy: "Add as copy" };
+const MODE_LABEL: Record<ImportMode, string> = {
+  get skip() { return tr("settings.backupSection.modes.skip"); },
+  get merge() { return tr("settings.backupSection.modes.merge"); },
+  get copy() { return tr("settings.backupSection.modes.copy"); },
+};
 const MODE_HINT: Record<ImportMode, string> = {
-  skip: "Trips you already have (same title and start date) are left out with everything in them.",
-  merge: "Trips, countries, cities, places, expenses, memories and bookings you already have are reused; only what's missing is added.",
-  copy: "Everything is added again. Trips you already have get “(copy)” after the title.",
+  get skip() { return tr("settings.backupSection.modes.skipHint"); },
+  get merge() { return tr("settings.backupSection.modes.mergeHint"); },
+  get copy() { return tr("settings.backupSection.modes.copyHint"); },
 };
 
 function save(name: string, data: BlobPart, type: string) {
@@ -63,7 +68,7 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
 
   const buildZip = async () => {
     if (zipPass && zipPass.length < 8) return void toast.error(t("settings.backup.passphraseShort"));
-    setZipProgress("Collecting your data…");
+    setZipProgress(t("settings.backupSection.collecting"));
     try {
       const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
@@ -79,7 +84,7 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
       let done = 0;
       let failed = 0;
       for (const [i, f] of files.entries()) {
-        setZipProgress(`Adding files: ${i + 1} of ${files.length} (${fmtBytes(done)} of ${fmtBytes(total)})`);
+        setZipProgress(t("settings.backupSection.addingFiles", { n: i + 1, total: files.length, done: fmtBytes(done), size: fmtBytes(total) }));
         try {
           const r = await fetch(f.url);
           if (!r.ok) throw new Error();
@@ -89,12 +94,12 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
           failed++;
         }
       }
-      if (lockedSkipped) zip.file("README.txt", `${lockedSkipped} PIN-protected document file(s) were left out because the PIN was locked. Unlock with your PIN and export again to include them.\n`);
-      setZipProgress("Compressing…");
+      if (lockedSkipped) zip.file("README.txt", `${t("settings.backupSection.lockedReadme", { count: lockedSkipped })}\n`);
+      setZipProgress(t("settings.backupSection.compressing"));
       let bytes = (await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 6 } })) as Uint8Array<ArrayBuffer>;
       const encrypted = Boolean(zipPass);
       if (encrypted) {
-        setZipProgress("Encrypting…");
+        setZipProgress(t("settings.backupSection.encrypting"));
         bytes = await encryptBackup(bytes, zipPass);
       }
       const base = `${APP_NAME.toLowerCase()}-backup-${stamp()}`;
@@ -103,7 +108,7 @@ export function BackupSection({ lastBackupAt, prefs, now: serverNow }: { lastBac
       setLast(new Date().toISOString());
       setZipOpen(false);
       setZipPass("");
-      toast.success(`Backup saved: ${files.length - failed} files${encrypted ? ", encrypted" : ""}`, failed ? { description: t("settings.backupSection.filesCouldntDownloadedAreMissing", { failed }) } : undefined);
+      toast.success(t(encrypted ? "settings.backupSection.savedEncrypted" : "settings.backupSection.saved", { count: files.length - failed }), failed ? { description: t("settings.backupSection.filesCouldntDownloadedAreMissing", { failed }) } : undefined);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("settings.backup.backupFailed"));
     } finally {

@@ -60,7 +60,7 @@ export function CollectionsView({ data, tabs }: { data: CollectionsData; tabs: R
           <DatabaseZap className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
           <div>
             <p className="font-medium">{t("collections.migrationTitle")}</p>
-            <p className="text-muted">Run supabase/migrations/033_collections.sql in the Supabase SQL editor, then reload. Until then you can browse every collection, but statuses, answers and your own collections aren&apos;t saved.</p>
+            <p className="text-muted">{t("collections.migrationBody")}</p>
           </div>
         </div>
       )}

@@ -51,8 +51,8 @@ export function PlanningSection({ initial, margin, visaOn, passportCountry }: { 
                     <M.icon className="size-4 text-muted" /> {M.label}
                   </label>
                   <span className="flex items-center gap-1.5">
-                    <BlurField id={`s-visit-${c}`} inputMode="numeric" value={String(p.visitMinutes[c] ?? DEFAULT_PREFS.planning.visitMinutes[c] ?? 60)} className="w-[88px]" validate={wholeIn(5, 1440, "minutes")} onCommit={(v) => planning({ visitMinutes: { ...p.visitMinutes, [c]: Number(v) } })} />
-                    <span className="text-xs text-muted">min</span>
+                    <BlurField id={`s-visit-${c}`} inputMode="numeric" value={String(p.visitMinutes[c] ?? DEFAULT_PREFS.planning.visitMinutes[c] ?? 60)} className="w-[88px]" validate={wholeIn(5, 1440, t("settings.planningSection.unitMinutes"))} onCommit={(v) => planning({ visitMinutes: { ...p.visitMinutes, [c]: Number(v) } })} />
+                    <span className="text-xs text-muted">{t("settings.planningSection.minShort")}</span>
                   </span>
                 </li>
               );
@@ -70,14 +70,14 @@ export function PlanningSection({ initial, margin, visaOn, passportCountry }: { 
       </SettingRow>
       <SettingRow id="s-packing-days" label={t("settings.planning.packingDays")} htmlFor="s-packing" hint={t("settings.planning.packingDaysHint")}>
         <span className="flex items-center gap-1.5">
-          <BlurField id="s-packing" inputMode="numeric" value={String(p.packingDays)} className="w-[88px]" validate={wholeIn(0, 30, "days")} onCommit={(v) => planning({ packingDays: Number(v) })} />
-          <span className="text-xs text-muted">days</span>
+          <BlurField id="s-packing" inputMode="numeric" value={String(p.packingDays)} className="w-[88px]" validate={wholeIn(0, 30, t("settings.planningSection.unitDays"))} onCommit={(v) => planning({ packingDays: Number(v) })} />
+          <span className="text-xs text-muted">{t("settings.planningSection.unitDays")}</span>
         </span>
       </SettingRow>
       <SettingRow id="s-visa-buffer" label={t("settings.planning.visaBuffer")} htmlFor="s-visa-buf" hint={t("settings.planning.visaBufferHint")}>
         <span className="flex items-center gap-1.5">
-          <BlurField id="s-visa-buf" inputMode="numeric" value={String(p.visaBufferDays)} className="w-[88px]" validate={wholeIn(0, 90, "days")} onCommit={(v) => planning({ visaBufferDays: Number(v) })} />
-          <span className="text-xs text-muted">days</span>
+          <BlurField id="s-visa-buf" inputMode="numeric" value={String(p.visaBufferDays)} className="w-[88px]" validate={wholeIn(0, 90, t("settings.planningSection.unitDays"))} onCommit={(v) => planning({ visaBufferDays: Number(v) })} />
+          <span className="text-xs text-muted">{t("settings.planningSection.unitDays")}</span>
         </span>
       </SettingRow>
       <VisaSuggestionsToggle on={visaOn} passportCountry={passportCountry} />

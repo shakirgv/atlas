@@ -40,7 +40,7 @@ export function RecentMemories({ memories, strip }: { memories: MemoryVM[]; stri
             ))}
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted">Your latest photos aren&apos;t part of a memory yet.</p>
+            <p className="text-sm text-muted">{t("dashboard.memories.unsorted")}</p>
             <Button size="sm" onClick={() => ws.openQuickAdd({ kind: "memory", draft: { tripId: strip.tripId, date: strip.date, photoIds: strip.photos.map((p) => p.id) } })}>
               <PenLine /> {t("dashboard.memories.turnInto")}
             </Button>

@@ -106,7 +106,7 @@ export function SosPrintCard({ data, trip, country, stays, policy, medical, choi
       )}
       {hotels.length > 0 && (
         <section className="mt-1.5">
-          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">Where I&apos;m staying</h2>
+          <h2 className="text-[7pt] font-semibold uppercase tracking-wider">{tx("sos.stay.tonight")}</h2>
           <ul>
             {hotels.map((s) => (
               <li key={s.id} className="mt-0.5 break-inside-avoid">

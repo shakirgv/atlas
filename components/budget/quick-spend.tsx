@@ -155,7 +155,7 @@ export function QuickSpend({ open, onOpenChange }: { open: boolean; onOpenChange
                   localStorage.setItem(AGAIN_KEY, v === true ? "1" : "0");
                 }}
               />
-              Save &amp; add another
+              {t("budget.quickSpend.again")}
             </label>
           </div>
         </Drawer.Content>

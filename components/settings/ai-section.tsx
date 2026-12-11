@@ -14,7 +14,7 @@ import { useConfirm } from "@/components/ui/confirm";
 import { autosave, BlurField, Collapsible, DangerRow, EmptyState, NUMBER_W, SELECT_W, SettingRow, SettingsSection, SettingsSubheading, StatusChip } from "./ui";
 
 const usd = (n: number) => `$${n.toFixed(n < 1 ? 3 : 2)}`;
-const FEATURE_NAMES: Record<string, string> = { ...Object.fromEntries(AI_FEATURES.map((f) => [f, AI_FEATURE_META[f].label])), get title() { return tr("settings.ai.chatTitles"); }, test: "Key test" };
+const FEATURE_NAMES: Record<string, string> = { ...Object.fromEntries(AI_FEATURES.map((f) => [f, AI_FEATURE_META[f].label])), get title() { return tr("settings.ai.chatTitles"); }, get test() { return tr("settings.aiSection.keyTest"); } };
 
 type Form = { monthlyLimit: string; dailyLimit: string; assistantModel: string; extractionModel: string; retention: "forever" | "90" | "30"; features: Record<AiFeature, boolean> };
 
@@ -73,7 +73,7 @@ export function AiSection() {
   return (
     <SettingsSection id="ai" icon={Bot} title={t("settings.aiTitle")} description={t("settings.aiDescription")} status={header}>
       {status.migrationNeeded ? (
-        <EmptyState>Run supabase/migrations/009_ai.sql in the Supabase SQL editor, then reload this page.</EmptyState>
+        <EmptyState>{t("settings.aiSection.migration", { file: "supabase/migrations/009_ai.sql" })}</EmptyState>
       ) : (
         <>
           <SettingsSubheading first>{t("settings.shareLinks.status")}</SettingsSubheading>
@@ -102,7 +102,7 @@ export function AiSection() {
           <SettingRow label={t("settings.ai.dailyLimit")} htmlFor="ai-day" hint={t("settings.ai.noDailyLimit")}>
             <BlurField id="ai-day" inputMode="decimal" placeholder={t("common.none")} value={form.dailyLimit} className={NUMBER_W} validate={(v) => (v === "" || (Number(v) > 0 && (!form.monthlyLimit || Number(v) <= Number(form.monthlyLimit))) ? null : t("settings.aiSection.above0NotAboveMonthly"))} onCommit={(v) => commit({ dailyLimit: v })} />
           </SettingRow>
-          <SettingRow full label={<>This month: {usd(spent)}{limit ? ` of ${usd(limit)}` : ""}</>} hint={usage ? t("settings.ai.projected", { amount: usd(usage.projection) }) : undefined}>
+          <SettingRow full label={limit ? t("settings.aiSection.thisMonthOf", { spent: usd(spent), limit: usd(limit) }) : t("settings.aiSection.thisMonth", { spent: usd(spent) })} hint={usage ? t("settings.ai.projected", { amount: usd(usage.projection) }) : undefined}>
             {limit ? <Progress value={(spent / limit) * 100} color={spent / limit >= 1 ? "var(--danger)" : spent / limit >= 0.8 ? "var(--accent)" : "var(--visited)"} /> : null}
             {usage && usage.byDay.some((d) => d.cost > 0) ? (
               <Collapsible id="ai-usage" className="mt-3" title={t("settings.aiFields.usageByDay")} summary={t("settings.aiSection.featuresUsedMonth", { byFeatureCount: usage.byFeature.length })}>
@@ -170,8 +170,7 @@ export function AiSection() {
                   {t("settings.ai.privacyBody")}
                 </p>
                 <p className="mt-1">
-                  Messages are sent to Anthropic&apos;s Claude API to answer. Conversations are stored in your Atlas database; server logs hold only ids, token counts and errors. Web search, when on, sends the search query to Anthropic&apos;s
-                  search tool.
+                  {t("settings.ai.privacyBody2")}
                 </p>
               </div>
             </Collapsible>

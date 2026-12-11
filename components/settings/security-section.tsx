@@ -25,7 +25,7 @@ function CodeField({ value, onChange, id }: { value: string; onChange: (v: strin
 function CodesDialog({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const t = useTranslations();
   const [saved, setSaved] = useState(false);
-  const text = `Atlas recovery codes\nEach code works once, in place of the authenticator app's code.\n\n${codes.join("\n")}\n`;
+  const text = `${t("settings.securitySection.codesFileTitle")}\n${t("settings.securitySection.codesFileBody")}\n\n${codes.join("\n")}\n`;
   const download = () => {
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: "atlas-recovery-codes.txt" });
@@ -35,7 +35,7 @@ function CodesDialog({ codes, onDone }: { codes: string[]; onDone: () => void })
   const print = () => {
     const w = window.open("", "_blank", "noopener,width=480,height=640");
     if (!w) return;
-    w.document.title = "Atlas recovery codes";
+    w.document.title = t("settings.securitySection.codesFileTitle");
     const pre = w.document.createElement("pre");
     pre.textContent = text;
     pre.style.font = "16px/1.8 ui-monospace, monospace";
@@ -188,7 +188,7 @@ function TwoFactor({ enabled }: { enabled: boolean }) {
           <form id="mfa-enroll" onSubmit={confirm} className="flex flex-col items-center gap-4 pb-2">
             <img src={enroll.qr} alt={t("settings.security.qrAlt")} className="size-48 rounded-xl bg-white p-2" />
             <div className="w-full text-center">
-              <p className="text-xs text-muted">Can&apos;t scan it? Enter this key:</p>
+              <p className="text-xs text-muted">{t("settings.security.cantScan")}</p>
               <p className="mt-0.5 break-all font-mono text-sm">{enroll.secret}</p>
             </div>
             <Field label={t("auth.mfa.codeLabel")} htmlFor="mfa-new" className="w-full">

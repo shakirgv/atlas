@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -11,14 +12,9 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { Collapsible, EmptyState, SettingRow, SettingsSection, StatusChip } from "./ui";
 
-const KIND_LABEL: Record<DupKind, [string, string]> = {
-  trip: ["Trip", "Trips"],
-  country: ["Country", "Countries"],
-  city: ["City", "Cities"],
-  place: ["Place", "Places"],
-  booking: ["Booking", "Bookings"],
-  expense: ["Expense", "Expenses"],
-};
+const KIND_LABEL: Record<DupKind, true> = { trip: true, country: true, city: true, place: true, booking: true, expense: true };
+/** "Trips (3)", "Compare trips": the kind's plural label in the interface language. */
+const kindGroup = (k: DupKind, count: number) => tr("settings.cleanupSection.kindGroup", { kind: k, count });
 const WHAT_MOVES: Record<DupKind, string> = {
   trip: "its countries, cities, places, expenses, memories, bookings, documents and packing",
   country: "its cities, days, expenses, memories, bookings and documents",
@@ -142,8 +138,8 @@ export function CleanupSection() {
     const p = plan;
     setPlan(null);
     setCompare(null);
-    if (p.op === "merge") later(p.pair, `Merging into “${p.keep.label}”`, () => mergeDuplicate(p.pair.kind, p.keep.id, p.drop.id));
-    else later(p.pair, `Deleting “${p.drop.label}”`, () => deleteDuplicate(p.pair.kind, p.drop.id));
+    if (p.op === "merge") later(p.pair, t("settings.cleanupSection.mergingInto", { name: p.keep.label }), () => mergeDuplicate(p.pair.kind, p.keep.id, p.drop.id));
+    else later(p.pair, t("settings.cleanupSection.deleting", { name: p.drop.label }), () => deleteDuplicate(p.pair.kind, p.drop.id));
   };
 
   const visible = pairs?.filter((p) => !hidden.has(pairId(p))) ?? [];
@@ -153,7 +149,7 @@ export function CleanupSection() {
     <li className="flex flex-col gap-2 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <div className="truncate font-medium">
-          {p.a.label} <span className="text-muted">and</span> {p.b.label}
+          {t.rich("settings.cleanupSection.pair", { a: p.a.label, b: p.b.label, muted: (c) => <span className="text-muted">{c}</span> })}
         </div>
         <div className="truncate text-xs text-muted">{p.a.detail}</div>
       </div>
@@ -183,7 +179,7 @@ export function CleanupSection() {
                 {kinds.map((k) => {
                   const list = visible.filter((p) => p.kind === k);
                   return (
-                    <Collapsible key={k} id={`dups-${k}`} defaultOpen={list.length <= 5} title={`${KIND_LABEL[k][1]} (${list.length})`}>
+                    <Collapsible key={k} id={`dups-${k}`} defaultOpen={list.length <= 5} title={kindGroup(k, list.length)}>
                       <ul className="divide-y divide-border rounded-lg border border-border">
                         {list.map((p) => (
                           <PairRow key={pairId(p)} p={p} />
@@ -209,7 +205,7 @@ export function CleanupSection() {
         <ResponsiveDialog
           open
           onOpenChange={(o) => !o && setCompare(null)}
-          title={`Compare ${KIND_LABEL[compare.kind][0].toLowerCase()}s`}
+          title={t("settings.cleanupSection.compareKind", { kind: compare.kind })}
           description={t("settings.cleanup.compareBody")}
           footer={
             <Button variant="secondary" onClick={() => setCompare(null)}>

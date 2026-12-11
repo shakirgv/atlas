@@ -369,7 +369,7 @@ function ProposalsDialog({ plan, tripId, dayDates, onClose }: { plan: Plan; trip
       }
     >
       {!usable.length ? (
-        <p className="text-sm text-muted">None of these dates has an itinerary day yet. Create the trip&apos;s days in the itinerary first.</p>
+        <p className="text-sm text-muted">{t("jetlag.proposals.noDays")}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {usable.map((p) => {

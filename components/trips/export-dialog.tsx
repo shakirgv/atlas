@@ -18,7 +18,7 @@ export function ExportDialog({ tripId, onOpenChange }: { tripId: string; onOpenC
           <Checkbox checked={budget} onCheckedChange={(v) => setBudget(v === true)} />
           {t("trips.exportDialog.includeBudget")}
         </label>
-        <p className="text-xs text-muted">The next page has a Print button. Choose &ldquo;Save as PDF&rdquo; as the printer. It shows booking confirmation codes, so share the file with care.</p>
+        <p className="text-xs text-muted">{t("trips.exportDialog.hint")}</p>
         <Button asChild>
           <Link href={`/trips/${tripId}/print${budget ? "?budget=1" : ""}`}>
             <FileDown /> {t("trips.exportDialog.open")}

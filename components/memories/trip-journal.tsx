@@ -101,7 +101,7 @@ export function TripJournal({
           <PrintButton />
         </div>
       </div>
-      <p className="no-print -mt-3 text-xs text-muted">Choose &ldquo;Save as PDF&rdquo; as the printer. Turn on &ldquo;Background graphics&rdquo; for the map colours.</p>
+      <p className="no-print -mt-3 text-xs text-muted">{t("memories.journal.printHint")}</p>
 
       {/* Cover */}
       <section className={cn(page, ink, "flex flex-col")} style={pageStyle} aria-label={t("covers.cover")}>

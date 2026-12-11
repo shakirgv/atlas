@@ -366,7 +366,7 @@ function CashPlanCard({ expenses, cash, currencies, rates, baseCurrency, margin 
       ) : (
         <p className="text-sm text-visited">{t("cash.plan.covered")}</p>
       )}
-      <p className="text-xs text-muted">Counts estimates paid in cash and, where my cards don&apos;t work, food, transport, activities and shopping.</p>
+      <p className="text-xs text-muted">{t("cash.plan.explain")}</p>
     </section>
   );
 }
@@ -496,7 +496,7 @@ export function CashTab({
             </ul>
           )}
           <p className="flex items-center gap-1.5 text-xs text-muted">
-            <ArchiveRestore className="size-3.5" /> Empty wallets in currencies this trip doesn&apos;t use.
+            <ArchiveRestore className="size-3.5" /> {t("cash.cashTab.emptyWalletsCurrenciesTripDoesnt")}
           </p>
         </section>
       )}

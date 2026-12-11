@@ -3706,7 +3706,8 @@
       "turnMakeLink": ""
     },
     "shoppingList": {
-      "nothingBuyUseMarkBuy": ""
+      "nothingBuyUseMarkBuy": "",
+      "tickWhatYouveBoughtMoves": ""
     },
     "store": {
       "youreOfflineChangeNeedsConnection": "",
@@ -4307,13 +4308,15 @@
     "cashDialogs": {
       "approximate": "",
       "betterThanMarketRate": "",
-      "whatGaveWhatGotDifference": ""
+      "whatGaveWhatGotDifference": "",
+      "comparedTodaysMarketRate": ""
     },
     "cashTab": {
       "balanceFrom": "",
       "walletArchived": "",
       "suggestedWallets": "",
-      "otherWallets": ""
+      "otherWallets": "",
+      "emptyWalletsCurrenciesTripDoesnt": ""
     }
   },
   "documents": {
@@ -5113,7 +5116,8 @@
       "migration": ""
     },
     "checkMemoriesDialog": {
-      "whereDateDayCityPlace": ""
+      "whereDateDayCityPlace": "",
+      "everyMemorysDateDayCity": ""
     },
     "memoryCard": {
       "openPhotos": "",
@@ -7591,16 +7595,40 @@
       "tinyCallCheapestModelChecks": "",
       "setAnthropicApiKeyVercel": "",
       "above0NotAboveMonthly": "",
-      "featuresUsedMonth": ""
+      "featuresUsedMonth": "",
+      "keyTest": "",
+      "migration": "",
+      "thisMonth": "",
+      "thisMonthOf": ""
     },
     "backupSection": {
       "filesCouldntDownloadedAreMissing": "",
-      "backedUpToday": ""
+      "backedUpToday": "",
+      "modes": {
+        "skip": "",
+        "merge": "",
+        "copy": "",
+        "skipHint": "",
+        "mergeHint": "",
+        "copyHint": ""
+      },
+      "collecting": "",
+      "addingFiles": "",
+      "lockedReadme": "",
+      "compressing": "",
+      "encrypting": "",
+      "saved": "",
+      "savedEncrypted": ""
     },
     "cleanupSection": {
       "didntWork": "",
       "everythingDeletedToo": "",
-      "itsPhotosAreDeletedToo": ""
+      "itsPhotosAreDeletedToo": "",
+      "kindGroup": "",
+      "compareKind": "",
+      "mergingInto": "",
+      "deleting": "",
+      "pair": ""
     },
     "dangerSection": {
       "deleted": "",
@@ -7618,37 +7646,65 @@
       "savePassphrase": "",
       "setDeviceChangingReEncrypts": "",
       "askedFirstTimeSaveCopy": "",
-      "measuring": ""
+      "measuring": "",
+      "strength": "",
+      "offlineCount": "",
+      "savedOn": "",
+      "set": "",
+      "usage": "",
+      "usageQuota": ""
     },
     "enrichmentSection": {
-      "sample": ""
+      "sample": "",
+      "thisHour": ""
     },
     "homeSection": {
-      "searchHomeCity": ""
+      "searchHomeCity": "",
+      "current": "",
+      "homeTimeNow": "",
+      "tzHint": "",
+      "tzHintDevice": ""
     },
     "languageSection": {
       "addTextSpeechVoiceLanguage": "",
-      "hideOtherLanguages": ""
+      "hideOtherLanguages": "",
+      "windowsSettingsTimeLanguageSpeech": "",
+      "setUpAiFirst": "",
+      "noVoice": "",
+      "migration": ""
     },
     "notificationsSection": {
       "howAtlasRemindersLookDevice": "",
       "languageSettingsArentLoaded": "",
       "days": "",
-      "up5Numbers1365": ""
+      "up5Numbers1365": "",
+      "testTitle": "",
+      "daysBefore": "",
+      "at": ""
     },
     "planningSection": {
-      "wholeNumber": ""
+      "wholeNumber": "",
+      "unitMinutes": "",
+      "unitDays": "",
+      "minShort": ""
     },
     "safetySection": {
+      "medicalOnSos": "",
+      "relation": "",
+      "phone": "",
+      "telegramUsername": "",
       "sosPage": ""
     },
     "securitySection": {
       "codesLeftEachSignsOnce": "",
       "noneYetRegenerateThemCode": "",
-      "on": ""
+      "on": "",
+      "codesFileTitle": "",
+      "codesFileBody": ""
     },
     "sessionsSection": {
-      "whereYoureSignedAtlasPrivate": ""
+      "whereYoureSignedAtlasPrivate": "",
+      "signedInLastActive": ""
     },
     "settingsNav": {
       "noSettingsMatch": ""
@@ -7666,7 +7722,15 @@
     },
     "storageSection": {
       "originalsRemoved": "",
-      "nothingCleanUp": ""
+      "nothingCleanUp": "",
+      "kinds": {
+        "photos": "",
+        "receipts": "",
+        "documents": "",
+        "covers": "",
+        "other": ""
+      },
+      "files": ""
     },
     "search": {
       "defaultCheckInAnd": "",
@@ -7681,6 +7745,15 @@
       "aiModels": "",
       "aiFeatures": "",
       "findDuplicates": ""
+    },
+    "activitySection": {
+      "timesBetween": "",
+      "timesFromTo": "",
+      "newDevices": ""
+    },
+    "integrationsSection": {
+      "todayCalls": "",
+      "lastCallAt": ""
     }
   },
   "notesEditor": {

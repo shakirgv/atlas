@@ -240,7 +240,7 @@ export function ClosingNotesCard({ review, stayed, available, onEdit }: { review
         {t("countries.detail.closingNotes")}
       </SectionTitle>
       {!written || !review ? (
-        <p className="text-sm text-muted">The best of it, what wasn&apos;t worth it, and what&apos;s left for next time. Short notes now are what you&apos;ll want in a few years.</p>
+        <p className="text-sm text-muted">{t("countries.closing.emptyDescription")}</p>
       ) : (
         <dl className="flex flex-col divide-y divide-border">
           {review.best_experience && <Note label={t("countries.closing.bestExperience")}>{review.best_experience}</Note>}
@@ -284,7 +284,7 @@ export function ClosingPrompt({ country, places, hotels }: { country: ClosingCou
     <>
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-sm shadow-[var(--shadow-card)]" data-testid="closing-prompt">
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-lg leading-none">{country.flag}</span>
-        <p className="min-w-0 flex-1 basis-48">You left {country.name}. A minute of closing notes now, while it&apos;s fresh?</p>
+        <p className="min-w-0 flex-1 basis-48">{tx("countries.closing.prompt", { country: country.name })}</p>
         <div className="flex items-center gap-1.5">
           <Button size="sm" onClick={() => setOpen(true)}>
             {tx("countries.closing.promptAction")}

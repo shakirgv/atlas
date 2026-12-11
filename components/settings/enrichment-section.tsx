@@ -127,7 +127,7 @@ export function EnrichmentSection() {
                     </div>
                     <span className="tabular-nums text-xs text-muted">
                       {u.today.toLocaleString()} / {u.daily.toLocaleString()}
-                      {u.hourly !== null && ` · ${u.hour}/${u.hourly} this hour`}
+                      {u.hourly !== null && ` · ${tx("settings.enrichmentSection.thisHour", { hour: u.hour, hourly: u.hourly })}`}
                     </span>
                   </div>
                 );

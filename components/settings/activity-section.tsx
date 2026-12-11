@@ -31,7 +31,7 @@ export function ActivityLine({ g, showCategory }: { g: ActivityGroup; showCatego
         {g.count > 1 ? (
           <span className="text-muted">
             {" "}
-            · {g.count} times {sameDay ? `between ${clockOf(g.from)} and ${clockOf(g.to)}` : `from ${fmtDate(g.from)} to ${fmtDate(g.to)}`}
+            · {sameDay ? t("settings.activitySection.timesBetween", { count: g.count, from: clockOf(g.from), to: clockOf(g.to) }) : t("settings.activitySection.timesFromTo", { count: g.count, from: fmtDate(g.from), to: fmtDate(g.to) })}
           </span>
         ) : e.detail ? (
           <span className="text-muted"> · {e.detail}</span>
@@ -84,7 +84,7 @@ export function ActivitySection() {
   };
 
   return (
-    <SettingsSection id="activity" icon={History} title={t("settings.documents.activity")} description={t("settings.activity.description")} status={newDevices ? <StatusChip tone="warn">{newDevices} new device{newDevices === 1 ? "" : "s"}</StatusChip> : null}>
+    <SettingsSection id="activity" icon={History} title={t("settings.documents.activity")} description={t("settings.activity.description")} status={newDevices ? <StatusChip tone="warn">{t("settings.activitySection.newDevices", { count: newDevices })}</StatusChip> : null}>
       {items === null ? (
         <Loader2 className="size-4 animate-spin text-muted" />
       ) : missing ? (

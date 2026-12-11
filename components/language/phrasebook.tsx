@@ -144,7 +144,7 @@ export function Phrasebook({ language, phrases, deckPhraseIds, speaker, showTran
         </Button>
         {aiOn && (
           <Button variant="secondary" onClick={() => setTranslateOpen(true)}>
-            <Wand2 /> Translate &amp; add
+            <Wand2 /> {t("language.phrasebook.translateAndAdd")}
           </Button>
         )}
         {aiOn && phrases.length < 20 && (

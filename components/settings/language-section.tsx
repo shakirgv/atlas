@@ -80,7 +80,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
   if (state.migrationNeeded)
     return (
       <SettingsSection id="language" icon={Languages} title={t("settings.languageTitle")} description={t("settings.languageDescription")}>
-        <EmptyState>Run supabase/migrations/010_language.sql in the Supabase SQL editor to turn on the Language section.</EmptyState>
+        <EmptyState>{t("settings.languageSection.migration", { file: "supabase/migrations/010_language.sql" })}</EmptyState>
       </SettingsSection>
     );
 
@@ -101,7 +101,7 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
     });
   };
   const missing = voices ? mine.filter((c) => !voicesFor(voices, c).length) : [];
-  const aiStatus = state.languageAi === null ? "Set up AI first" : state.languageAi ? "On" : "Off";
+  const aiStatus = state.languageAi === null ? t("settings.languageSection.setUpAiFirst") : state.languageAi ? t("common.on") : t("common.off");
 
   return (
     <SettingsSection id="language" icon={Languages} title={t("settings.languageTitle")} description={t("settings.languageDescription")}>
@@ -172,13 +172,13 @@ export function LanguageSection({ tripLanguages }: { tripLanguages: string[] }) 
             <>
               {missing.length ? (
                 <p className="mb-2 text-xs text-muted">
-                  {missing.length} {missing.length === 1 ? "language has" : "languages have"} no voice on this device ·{" "}
+                  {t("settings.languageSection.noVoice", { count: missing.length })} ·{" "}
                   <button type="button" className="font-medium text-accent" onClick={() => setHelp((h) => !h)} aria-expanded={help}>
                     {t("settings.languageFields.howToAddVoices")}
                   </button>
                 </p>
               ) : null}
-              {help ? <p className="mb-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">{isWindows() ? "Windows: Settings → Time & language → Speech → Add voices, pick the language, then reload Atlas." : t("settings.languageSection.addTextSpeechVoiceLanguage")}</p> : null}
+              {help ? <p className="mb-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">{isWindows() ? t("settings.languageSection.windowsSettingsTimeLanguageSpeech") : t("settings.languageSection.addTextSpeechVoiceLanguage")}</p> : null}
               {mine.length ? (
                 <ul className="divide-y divide-border">
                   {mine.map((c) => (

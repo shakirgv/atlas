@@ -20,7 +20,7 @@ import { announceOfflineChange } from "@/components/documents/offline-copy";
 import { ActivityLine } from "./activity-section";
 import { DangerRow, EmptyState, SettingRow, SettingsSection, SettingsSubheading, StatusChip } from "./ui";
 
-const STRENGTH = ["Too short", "Weak", "Fair", "Good", "Strong"] as const;
+const STRENGTH = ["tooShort", "weak", "fair", "good", "strong"] as const;
 const STRENGTH_COLOR = ["var(--danger)", "var(--danger)", "var(--accent)", "var(--visited)", "var(--visited)"];
 
 const bytes = fmtBytes;
@@ -74,7 +74,7 @@ function PassphraseDialog({ hasOne, onDone }: { hasOne: boolean; onDone: (change
               <span key={i} className="flex-1 rounded-full bg-border" style={strength >= i ? { background: STRENGTH_COLOR[strength] } : undefined} />
             ))}
           </div>
-          <span className="w-20 text-right text-xs text-muted">{next ? STRENGTH[strength] : ""}</span>
+          <span className="w-20 text-right text-xs text-muted">{next ? t("settings.documentPrivacySection.strength", { level: STRENGTH[strength]! }) : ""}</span>
         </div>
         <Field label={t("settings.offline.repeatPassphrase")} htmlFor="op-again" error={again && again !== next ? t("settings.security.noMatch") : undefined}>
           <Input id="op-again" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
@@ -145,7 +145,7 @@ export function DocumentPrivacySection() {
   };
 
   return (
-    <SettingsSection id="documents" icon={FileLock} title={tx("settings.documents.title")} description={tx("settings.documents.description")} status={copies?.length ? <StatusChip tone="ok">{copies.length} offline</StatusChip> : null}>
+    <SettingsSection id="documents" icon={FileLock} title={tx("settings.documents.title")} description={tx("settings.documents.description")} status={copies?.length ? <StatusChip tone="ok">{tx("settings.documentPrivacySection.offlineCount", { count: copies.length })}</StatusChip> : null}>
       <SettingsSubheading first>{tx("settings.offline.offlineCopies")}</SettingsSubheading>
       <SettingRow id="s-offline-copies" full label={tx("settings.offline.onThisDevice")} hint={tx("settings.documents.none")}>
         {copies === null ? (
@@ -158,7 +158,7 @@ export function DocumentPrivacySection() {
                 <li key={c.id} className="flex items-center gap-3 px-3 py-2 text-sm">
                   <m.icon className="size-4 shrink-0 text-accent" />
                   <span className="min-w-0 flex-1">
-                    {m.label} <span className="text-muted">· saved {fmtDate(c.savedAt)}</span>
+                    {m.label} <span className="text-muted">· {tx("settings.documentPrivacySection.savedOn", { date: fmtDate(c.savedAt) })}</span>
                   </span>
                   <Button
                     variant="ghost"
@@ -188,10 +188,10 @@ export function DocumentPrivacySection() {
       <SettingRow id="s-offline-passphrase" label={tx("settings.offline.passphrase")} hint={hasPass ? tx("settings.documentPrivacySection.setDeviceChangingReEncrypts") : tx("settings.documentPrivacySection.askedFirstTimeSaveCopy", { OFFLINE_MIN_PASSPHRASE })}>
         {hasPass ? <StatusChip tone="ok">{tx("settings.offline.set")}</StatusChip> : <StatusChip>{tx("settings.homeFields.notSet")}</StatusChip>}
         <Button size="sm" variant="secondary" disabled={!supported} onClick={() => setEditing(true)}>
-          {hasPass ? tx("common.change") : "Set"}
+          {hasPass ? tx("common.change") : tx("settings.documentPrivacySection.set")}
         </Button>
       </SettingRow>
-      <SettingRow id="s-offline-storage" label={tx("settings.offline.storage")} hint={usage ? `Atlas uses ${bytes(usage.used)}${usage.quota ? ` of ${bytes(usage.quota)} allowed` : ""}: encrypted copies (IndexedDB) and ${bytes(usage.cache)} of offline pages and files (cache).` : tx("settings.documentPrivacySection.measuring")}>
+      <SettingRow id="s-offline-storage" label={tx("settings.offline.storage")} hint={usage ? (usage.quota ? tx("settings.documentPrivacySection.usageQuota", { used: bytes(usage.used), quota: bytes(usage.quota), cache: bytes(usage.cache) }) : tx("settings.documentPrivacySection.usage", { used: bytes(usage.used), cache: bytes(usage.cache) })) : tx("settings.documentPrivacySection.measuring")}>
         <Button size="sm" variant="secondary" onClick={() => void clearCache()}>
           {tx("settings.offline.clearCache")}
         </Button>

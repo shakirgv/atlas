@@ -25,7 +25,7 @@ export function CheckMemoriesDialog({ rows, onOpenChange, onOpen, onEdit }: { ro
     <ResponsiveDialog open onOpenChange={onOpenChange} title={t("memories.checks.menu")} description={rows.length ? t("memories.checkMemoriesDialog.whereDateDayCityPlace", { memories: tr("units.memories", { count: rows.length }) }) : undefined} className="max-w-xl">
       {!rows.length ? (
         <p className="flex items-center gap-2 rounded-xl bg-visited-soft p-4 text-sm">
-          <CheckCircle2 className="size-4 text-visited" /> Every memory&rsquo;s date, day, city and place agree.
+          <CheckCircle2 className="size-4 text-visited" /> {t("memories.checkMemoriesDialog.everyMemorysDateDayCity")}
         </p>
       ) : (
         <ul className="flex flex-col gap-3 pb-2">

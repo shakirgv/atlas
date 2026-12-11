@@ -128,6 +128,7 @@ export function CityLegsCard({
   transfers: TransferNote[];
   onEditArrival: () => void;
 }) {
+  const tx = useTranslations();
   const [dialog, setDialog] = useState<{ booking: Booking | null; draft?: CityLeg["draft"] } | null>(null);
   const bookingOf = (leg: CityLeg | null) => (leg?.bookingId ? (bookings.find((b) => b.id === leg.bookingId) ?? null) : null);
   const row = (label: string, leg: CityLeg | null, edit?: () => void) => (
@@ -136,7 +137,7 @@ export function CityLegsCard({
   return (
     <section className="card p-5" aria-labelledby="legs-title" data-testid="legs-card">
       <SectionTitle>
-        <span id="legs-title">Getting in &amp; out</span>
+        <span id="legs-title">{tx("cities.legs.title")}</span>
       </SectionTitle>
       <ul className="flex flex-col gap-3">
         {row("Arrival", arrival, onEditArrival)}

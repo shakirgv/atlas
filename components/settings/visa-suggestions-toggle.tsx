@@ -25,8 +25,8 @@ export function VisaSuggestionsToggle({ on, passportCountry }: { on: boolean; pa
       label={t("settings.visaSuggestions.title")}
       hint={
         <>
-          Grey hints on Visas &amp; entry from the open passport-index dataset (MIT licence, data from {fmtDate(SUGGESTION_SNAPSHOT_DATE)}). Never saved as verified and never counted as Ready.
-          {!covered && ` Available for a ${SUGGESTION_PASSPORTS.map((c) => countryName(c)).join(", ")} passport only.`}
+          {t("settings.visaSuggestions.body", { date: fmtDate(SUGGESTION_SNAPSHOT_DATE) })}
+          {!covered && ` ${t("settings.visaSuggestions.onlyFor", { countries: SUGGESTION_PASSPORTS.map((c) => countryName(c)).join(", ") })}`}
         </>
       }
     >

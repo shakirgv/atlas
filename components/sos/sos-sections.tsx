@@ -99,8 +99,8 @@ export function MyLocation({ online, onFix }: { online: boolean; onFix?: (p: { l
           <BigAction icon={state === "reading" ? Loader2 : LocateFixed} onClick={read} disabled={state === "reading"} className="w-full [&_svg]:data-[spin]:animate-spin">
             {state === "reading" ? t("sos.location.finding") : t("sos.location.show")}
           </BigAction>
-          {state === "denied" && <SosHint>Location is blocked for this site. Allow it in the browser&apos;s site settings and try again.</SosHint>}
-          {state === "error" && <SosHint>Couldn&apos;t read the location. Go outside or near a window and try again.</SosHint>}
+          {state === "denied" && <SosHint>{t("sos.location.denied")}</SosHint>}
+          {state === "error" && <SosHint>{t("sos.location.error")}</SosHint>}
           <SosHint>{t("sos.location.privacy")}</SosHint>
         </>
       ) : (
@@ -539,7 +539,7 @@ export function LostPassport({ tripId, saved, country, flights, online }: { trip
           </li>
         ))}
       </ol>
-      {!online && <SosHint>Offline: ticks are kept on this device and saved when you&apos;re back online.</SosHint>}
+      {!online && <SosHint>{t("sos.passport.offlineTicks")}</SosHint>}
     </SosSection>
   );
 }

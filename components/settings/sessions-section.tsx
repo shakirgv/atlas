@@ -42,7 +42,7 @@ export function SessionsSection() {
                     ) : null}
                   </div>
                   <div className="text-xs text-muted">
-                    {t("settings.activity.events.signedIn")} {fmtDateTime(s.createdAt)} · last active {fmtDateTime(s.lastActiveAt)}
+                    {t("settings.sessionsSection.signedInLastActive", { signedIn: fmtDateTime(s.createdAt), lastActive: fmtDateTime(s.lastActiveAt) })}
                   </div>
                 </div>
                 {!s.current ? (

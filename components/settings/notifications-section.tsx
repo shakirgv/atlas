@@ -48,8 +48,9 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
   const test = async () => {
     const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
     const opts = { body: tx("settings.notificationsSection.howAtlasRemindersLookDevice"), tag: "atlas-test" };
-    if (reg) await reg.showNotification("Atlas test notification", opts);
-    else new Notification("Atlas test notification", opts);
+    const title = tx("settings.notificationsSection.testTitle");
+    if (reg) await reg.showNotification(title, opts);
+    else new Notification(title, opts);
   };
 
   const notify = (type: NotifyType, patch: Partial<Prefs["notify"][NotifyType]>) => {
@@ -120,7 +121,7 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
                   {notifyOn && meta.timing?.unit === "days" ? (
                     <label className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
                       <BlurField id={`s-lead-${t}`} inputMode="numeric" aria-label={tx("settings.notifications.daysBeforeAria", { type: meta.label })} value={String(pref.lead ?? 3)} className="w-[72px]" inputClassName="h-8 max-md:h-9" validate={(v) => (/^\d+$/.test(v) && Number(v) >= meta.timing!.min && Number(v) <= meta.timing!.max ? null : tx("settings.notificationsSection.days", { min: meta.timing!.min, max: meta.timing!.max }))} onCommit={(v) => commit({ notify: { [t]: { lead: Number(v) } } })} />
-                      days before
+                      {tx("settings.notificationsSection.daysBefore")}
                     </label>
                   ) : null}
                   {notifyOn && meta.timing?.unit === "list" ? (
@@ -137,12 +138,12 @@ export function NotificationsSection({ initial }: { initial: Prefs }) {
                         }}
                         onCommit={(v) => commit({ notify: { [t]: { leads: [...new Set(v.split(/[,\s]+/).filter(Boolean).map(Number))].sort((a, b) => b - a) } } })}
                       />
-                      days before
+                      {tx("settings.notificationsSection.daysBefore")}
                     </label>
                   ) : null}
                   {isPractice && practice?.reminder_on ? (
                     <label className="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
-                      at
+                      {tx("settings.notificationsSection.at")}
                       <BlurField id="s-practice-time" type="time" aria-label={tx("settings.notifications.practiceTime")} value={practice.reminder_time} className="w-[128px]" inputClassName="h-8 max-md:h-9" validate={(v) => (TIME.test(v) ? null : tx("validation.timeFormat"))} onCommit={(v) => savePractice({ reminder_time: v })} />
                     </label>
                   ) : null}

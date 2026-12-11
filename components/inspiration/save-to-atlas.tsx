@@ -72,7 +72,7 @@ export function SaveToAtlas() {
               {tx("inspiration.saveToAtlasTexts.androidShareAtlas")}
             </h3>
             <p className="text-muted">{tx("inspiration.androidHow")}</p>
-            <p className="text-muted">iPhone and iPad don&apos;t let web apps appear in the share sheet: copy the link and paste it here (Ctrl/⌘+V on this page opens “Add inspiration”).</p>
+            <p className="text-muted">{tx("inspiration.iosHow")}</p>
           </section>
         </div>
       </PopoverContent>
