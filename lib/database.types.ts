@@ -501,14 +501,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {"exchange_margin"?: number,"prefs"?: Json,"last_backup_at"?: string | null,
-                    "base_currency": string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at": string,"display_name": string | null,"home_city": string | null,"home_lat": number | null,"home_lng": number | null,"home_timezone": string | null,"lock_timeout_minutes": number,"passport_country": string | null,"theme": string,"user_id": string
+                    "base_currency": string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at": string,"display_name": string | null,"home_city": string | null,"home_lat": number | null,"home_lng": number | null,"home_timezone": string | null,"lock_timeout_minutes": number,"passport_country": string | null,"theme": string,"locale"?: string | null,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {"exchange_margin"?: number,"prefs"?: Json,"last_backup_at"?: string | null,
-                    "base_currency"?: string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
+                    "base_currency"?: string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"locale"?: string | null,"user_id"?: string
                   }
                   Update: {"exchange_margin"?: number,"prefs"?: Json,"last_backup_at"?: string | null,
-                    "base_currency"?: string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"user_id"?: string
+                    "base_currency"?: string,"birth_date"?: string | null,"visa_suggestions"?: boolean,"created_at"?: string,"display_name"?: string | null,"home_city"?: string | null,"home_lat"?: number | null,"home_lng"?: number | null,"home_timezone"?: string | null,"lock_timeout_minutes"?: number,"passport_country"?: string | null,"theme"?: string,"locale"?: string | null,"user_id"?: string
                   }
                   Relationships: [
                     

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { QUICK_ADD_ITEMS } from "./quick-add-menu";
 import { ThemeToggle } from "./theme-toggle";
+import { LanguageSelect } from "@/components/i18n/language-switcher";
 import { useWorkspace } from "./workspace";
 import { QuickSpend } from "@/components/budget/quick-spend";
 
@@ -125,6 +126,7 @@ export function MobileNav() {
             </form>
           </div>
           <ThemeToggle onChange={(theme) => void updateSettings({ theme })} />
+          <LanguageSelect className="w-full" />
         </div>
       </ResponsiveDialog>
     </>

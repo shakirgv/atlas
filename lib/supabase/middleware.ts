@@ -3,12 +3,40 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "@/lib/config";
 import { createRateLimiter, isLikelyBot } from "@/lib/share";
+import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, marketingLocale, SEGMENT_LOCALE_HEADER, VIEWER_LOCALE_HEADER } from "@/i18n/config";
+
+/**
+ * The request headers a page sees. Locale hints are only ever set here, never taken from the visitor:
+ * share pages render in the viewer's language, marketing pages (/en, /az…) in the one in their URL.
+ * The proxy never redirects to a locale-prefixed URL.
+ */
+function pageHeaders(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.delete(VIEWER_LOCALE_HEADER);
+  headers.delete(SEGMENT_LOCALE_HEADER);
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/s/") || path.startsWith("/share/") || path.startsWith("/emergency/")) headers.set(VIEWER_LOCALE_HEADER, "1");
+  const locale = marketingLocale(path);
+  if (locale) headers.set(SEGMENT_LOCALE_HEADER, locale);
+  return headers;
+}
+
+/** A marketing page remembers its language in the cookie, so the login page and the app start in it. */
+function withLocaleCookie(request: NextRequest, response: NextResponse) {
+  const locale = marketingLocale(request.nextUrl.pathname);
+  if (locale && request.cookies.get(LOCALE_COOKIE)?.value !== locale) {
+    response.cookies.set(LOCALE_COOKIE, locale, { path: "/", maxAge: LOCALE_COOKIE_MAX_AGE, sameSite: "lax" });
+  }
+  return response;
+}
 
 // The offline documents viewer has no server data, so it must open signed out and offline alike.
 const PUBLIC_PATHS = ["/login", "/offline-documents"];
 
 function isPublic(pathname: string) {
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return true;
+  // Marketing pages (/en, /az/pricing…) are public.
+  if (marketingLocale(pathname)) return true;
   // Fixture gallery for development; the page itself answers 404 in production.
   if (process.env.NODE_ENV !== "production" && pathname.startsWith("/dev/")) return true;
   // PWA assets must be reachable without a session.
@@ -22,7 +50,7 @@ const shareRateLimit = createRateLimiter(120, 60_000);
 function shareResponse(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!shareRateLimit(ip)) return new NextResponse("Too many requests", { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
-  const headers = new Headers(request.headers);
+  const headers = pageHeaders(request);
   // Whatever a visitor sends in this header is thrown away.
   headers.delete("x-share-count");
   const { pathname, searchParams } = request.nextUrl;
@@ -38,9 +66,9 @@ export async function updateSession(request: NextRequest) {
   if (path.startsWith("/s/") || path.startsWith("/share/") || path.startsWith("/emergency/")) return shareResponse(request);
 
   // Without credentials the app renders a "Setup required" screen instead of crashing.
-  if (!isSupabaseConfigured) return NextResponse.next({ request });
+  if (!isSupabaseConfigured) return withLocaleCookie(request, NextResponse.next({ request: { headers: pageHeaders(request) } }));
 
-  let response = NextResponse.next({ request });
+  let response = NextResponse.next({ request: { headers: pageHeaders(request) } });
 
   const supabase = createServerClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, {
     cookies: {
@@ -49,7 +77,7 @@ export async function updateSession(request: NextRequest) {
       },
       setAll(cookiesToSet, headers) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
+        response = NextResponse.next({ request: { headers: pageHeaders(request) } });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         Object.entries(headers ?? {}).forEach(([key, value]) => response.headers.set(key, value));
       },
@@ -97,5 +125,5 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  return response;
+  return withLocaleCookie(request, response);
 }

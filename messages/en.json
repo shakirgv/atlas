@@ -6400,7 +6400,9 @@
       "themeHint": "Also on the sidebar. Saved for every device you sign in on.",
       "system": "System",
       "light": "Light",
-      "dark": "Dark"
+      "dark": "Dark",
+      "language": "Language",
+      "languageHint": "Menus, buttons and messages. What you write yourself stays as you wrote it. Saved for every device you sign in on."
     },
     "homeFields": {
       "homeSet": "Home set ✓",
@@ -6565,7 +6567,8 @@
       "invalid": "That recovery code isn't valid or was already used.",
       "retry": "Sign-in couldn't finish with that code. Wait 30 seconds and try it again.",
       "signedIn": "Signed in with a recovery code",
-      "codesLeft": "{count, plural, one {# code left} other {# codes left}}"
+      "codesLeft": "{count, plural, one {# code left} other {# codes left}}",
+      "submit": "Sign in with recovery code"
     },
     "sessions": {
       "title": "Sessions",
@@ -8097,5 +8100,11 @@
       "alreadyTriedOn": "{name} is already on your list as tried ({date}). Open it on the Food page to change it.",
       "tickOne": "Tick at least one dish"
     }
+  },
+  "i18n": {
+    "label": "Language",
+    "chooseLanguage": "Choose a language",
+    "migrationPending": "Language changed on this device. To save it to your account too, run {file} in the Supabase SQL editor.",
+    "changeFailed": "Couldn't change the language. Try again."
   }
 }

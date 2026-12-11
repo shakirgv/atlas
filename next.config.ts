@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// messages/en.json is the source of the interface text. Its keys are type-checked through i18n/types.d.ts.
+const withNextIntl = createNextIntlPlugin("./i18n/request.ts");
 
 // Cache Components is intentionally disabled: every page in Atlas is private,
 // per-user and request-time (cookies + Supabase session), so the classic
@@ -59,4 +63,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

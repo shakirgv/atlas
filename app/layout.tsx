@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { ClientLocale } from "@/components/i18n/client-locale";
 import { Caveat, Fraunces, Geist, Geist_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { PwaRegister } from "@/components/pwa";
 import { NativeChrome } from "@/components/ui/native-chrome";
-import { APP_NAME, APP_TAGLINE } from "@/lib/config";
+import { APP_NAME } from "@/lib/config";
 import "./globals.css";
 
 const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
@@ -33,13 +36,16 @@ const fraunces = Fraunces({
 /** Handwriting for the Postcard map poster only, so it isn't preloaded on every page. */
 const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], preload: false, display: "swap" });
 
-export const metadata: Metadata = {
-  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
-  description: APP_TAGLINE,
-  applicationName: APP_NAME,
-  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return {
+    title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
+    description: t("nav.appTagline"),
+    applicationName: APP_NAME,
+    appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -51,20 +57,25 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
       className={`${flags.variable} ${geist.variable} ${geistMono.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <ThemeProvider>
-          {children}
-          <Toaster />
-          <PwaRegister />
-          <NativeChrome />
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ClientLocale locale={locale}>
+            <ThemeProvider>
+              {children}
+              <Toaster />
+              <PwaRegister />
+              <NativeChrome />
+            </ThemeProvider>
+          </ClientLocale>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

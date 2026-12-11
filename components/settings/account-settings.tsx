@@ -2,6 +2,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useTranslations } from "next-intl";
 import { House, Monitor, Moon, Palette, Sun, User } from "lucide-react";
 import { toast } from "sonner";
 import { changeBaseCurrency, recalcBaseAmounts, updateSettings } from "@/actions/settings";
@@ -11,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { HomeSection } from "./home-section";
+import { LanguageSelect } from "@/components/i18n/language-switcher";
 import { autosave, BlurField, Segmented, SELECT_W, SettingRow, SettingsSection, StatusChip } from "./ui";
 
 /** Expenses are recalculated in batches after a base currency change, with progress in one toast. */
@@ -85,23 +87,27 @@ function Profile({ settings }: { settings: Settings | null }) {
 const noop = () => () => {};
 
 const THEMES = [
-  { value: "system" as const, label: "System", icon: Monitor },
-  { value: "light" as const, label: "Light", icon: Sun },
-  { value: "dark" as const, label: "Dark", icon: Moon },
+  { value: "system" as const, icon: Monitor },
+  { value: "light" as const, icon: Sun },
+  { value: "dark" as const, icon: Moon },
 ];
 
 /** The same state as the sidebar's theme switch: both use next-themes and save to settings.theme. */
 function Appearance() {
+  const t = useTranslations("settings");
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(noop, () => true, () => false);
   const current = (mounted && (theme as "system" | "light" | "dark")) || "system";
   return (
-    <SettingsSection id="appearance" icon={Palette} title="Appearance" description="Dark mode is first-class. System follows your device.">
-      <SettingRow id="s-theme" label="Theme" hint="Also on the sidebar. Saved for every device you sign in on.">
+    <SettingsSection id="appearance" icon={Palette} title={t("appearance")} description={t("appearanceDescription")}>
+      <SettingRow id="s-language" label={t("appearanceFields.language")} hint={t("appearanceFields.languageHint")} htmlFor="s-language-select">
+        <LanguageSelect id="s-language-select" className={SELECT_W} />
+      </SettingRow>
+      <SettingRow id="s-theme" label={t("appearanceFields.theme")} hint={t("appearanceFields.themeHint")}>
         <Segmented
-          label="Theme"
+          label={t("appearanceFields.theme")}
           value={current}
-          options={THEMES}
+          options={THEMES.map((o) => ({ ...o, label: t(`appearanceFields.${o.value}`) }))}
           onChange={(v) => {
             const before = current;
             setTheme(v);

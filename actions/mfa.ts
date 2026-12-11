@@ -7,6 +7,7 @@ import { forgetRecovery, hasAuthenticatorKey, issueRecoveryCodes, unspendRecover
 import { looksLikeRecoveryCode } from "@/lib/recovery-codes";
 import { totp } from "@/lib/totp";
 import { logActivity } from "@/lib/server/activity";
+import { adoptCookieLocale } from "@/lib/server/adopt-locale";
 
 const codeSchema = z.string().regex(/^\d{6}$/, "Enter the 6-digit code from your app");
 
@@ -71,7 +72,7 @@ export async function disableMfa(code: string): Promise<ActionResult> {
 /** The login step after the password. */
 export async function verifyMfaLogin(code: string): Promise<ActionResult> {
   try {
-    const { supabase } = await requireUser();
+    const { supabase, user } = await requireUser();
     const value = codeSchema.parse(code);
     const { data: factors, error: listError } = await supabase.auth.mfa.listFactors();
     if (listError) throw new Error(listError.message);
@@ -79,6 +80,7 @@ export async function verifyMfaLogin(code: string): Promise<ActionResult> {
     if (!factor) throw new Error("No authenticator is set up for this account.");
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: value });
     if (error) throw new Error("That code didn't work. Codes change every 30 seconds, so try the new one.");
+    await adoptCookieLocale(supabase, user.id);
     return ok();
   } catch (e) {
     return fail(e);
@@ -133,6 +135,7 @@ export async function verifyRecoveryLogin(input: string): Promise<ActionResult> 
     }
     const left = (await recoveryStatus(user.id)).left;
     await logActivity(supabase, user.id, { category: "sign_in", action: "Signed in with a recovery code", detail: `${left} codes left` });
+    await adoptCookieLocale(supabase, user.id);
     return ok();
   } catch (e) {
     return fail(e);

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { getTranslations } from "next-intl/server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/config";
 import { safeNextPath } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { logActivity } from "@/lib/server/activity";
 import { deviceLabel, sessionIdOf } from "@/lib/user-agent";
+import { adoptCookieLocale } from "@/lib/server/adopt-locale";
 
 const DEVICE_COOKIE = "atlas_device";
 
@@ -28,26 +30,34 @@ async function recordSignIn(supabase: Awaited<ReturnType<typeof createClient>>, 
   }
 }
 
+// Messages are keys in messages/en.json, translated when the error is returned.
 const schema = z.object({
-  email: z.email("Enter a valid email"),
-  password: z.string().min(1, "Enter your password"),
+  email: z.email("validation.emailInvalid"),
+  password: z.string().min(1, "validation.passwordRequired"),
   next: z.string().optional(),
 });
 
 export type SignInState = { error?: string } | undefined;
 
 export async function signIn(_prev: SignInState, formData: FormData): Promise<SignInState> {
-  if (!isSupabaseConfigured) return { error: "Supabase is not configured yet." };
+  const t = await getTranslations();
+  if (!isSupabaseConfigured) return { error: t("errors.supabaseNotConfigured") };
   const parsed = schema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
     next: formData.get("next") || undefined,
   });
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) {
+    const key = parsed.error.issues[0]?.message;
+    return { error: key === "validation.emailInvalid" || key === "validation.passwordRequired" ? t(key) : t("errors.invalidInput") };
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email: parsed.data.email, password: parsed.data.password });
-  if (error) return { error: error.message === "Invalid login credentials" ? "Email or password is incorrect." : error.message };
-  if (data.user && data.session) await recordSignIn(supabase, data.user.id, data.session.access_token);
+  if (error) return { error: error.message === "Invalid login credentials" ? t("validation.emailOrPasswordWrong") : error.message };
+  if (data.user && data.session) {
+    await recordSignIn(supabase, data.user.id, data.session.access_token);
+    await adoptCookieLocale(supabase, data.user.id);
+  }
   // With two-factor on, the proxy sends this on to the code step.
   redirect(safeNextPath(parsed.data.next));
 }

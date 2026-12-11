@@ -1,12 +1,14 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { verifyMfaLogin } from "@/actions/mfa";
 import type { ActionResult } from "@/lib/types";
 import { Input } from "@/components/ui/input";
 
 /** Large digit input that submits itself on the sixth digit. */
 export function MfaForm({ next, verify = verifyMfaLogin, onDone }: { next: string; verify?: (code: string) => Promise<ActionResult>; onDone?: () => void }) {
+  const t = useTranslations("auth.mfa");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -48,12 +50,12 @@ export function MfaForm({ next, verify = verifyMfaLogin, onDone }: { next: strin
           }}
           inputMode="numeric"
           autoComplete="one-time-code"
-          aria-label="6-digit code"
+          aria-label={t("codeLabel")}
           aria-describedby={error ? "mfa-error" : undefined}
           placeholder="000000"
           className="num h-16 text-center text-[34px] font-semibold tracking-[0.3em] max-md:h-16 max-md:text-[34px]"
         />
-        {pending && <Loader2 className="absolute right-4 top-1/2 size-5 -translate-y-1/2 animate-spin text-muted" />}
+        {pending && <Loader2 className="absolute end-4 top-1/2 size-5 -translate-y-1/2 animate-spin text-muted" />}
       </div>
       {error && (
         <p id="mfa-error" role="alert" className="rounded-[10px] bg-danger-soft px-3 py-2 text-sm text-danger">

@@ -9,6 +9,13 @@ import { DEFAULT_PREFS, type Prefs, type UnitPrefs } from "@/lib/prefs";
  */
 let units: UnitPrefs = DEFAULT_PREFS.units;
 
+/** The interface locale ("en", "ru", "en-XA"…), set with the units: by the request config on the server, by UnitPrefsSync in the browser. */
+let locale = "en";
+export function setFormatLocale(next: string) {
+  locale = next;
+}
+export const formatLocale = () => locale;
+
 export function setUnitPrefs(next: UnitPrefs) {
   units = next;
 }

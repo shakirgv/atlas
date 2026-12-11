@@ -9,6 +9,7 @@ import { NAV_GROUPS, SETTINGS_ITEM, isActive, type NavItem } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import { ThemeToggle } from "./theme-toggle";
+import { LanguageSelect } from "@/components/i18n/language-switcher";
 import { TripSwitcher } from "./trip-switcher";
 
 function NavLink({ item, collapsed, pathname }: { item: NavItem; collapsed: boolean; pathname: string }) {
@@ -82,6 +83,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
         <NavLink item={SETTINGS_ITEM} collapsed={collapsed} pathname={pathname} />
         <ThemeToggle collapsed={collapsed} onChange={(theme) => void updateSettings({ theme })} />
+        {!collapsed && <LanguageSelect className="w-full" />}
         <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
           <form action={signOut} className={cn(!collapsed && "flex-1")}>
             <button
