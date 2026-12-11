@@ -28,7 +28,7 @@ export const STAY_TYPES: readonly BookingType[] = ["hotel", "hostel", "apartment
 
 export const BOOKING_GROUPS = ["transport", "stays", "tours", "other"] as const;
 export type BookingGroup = (typeof BOOKING_GROUPS)[number];
-export const BOOKING_GROUP_LABEL: Record<BookingGroup, string> = { transport: "Transport", stays: "Stays", tours: "Tours & tickets", other: "Other" };
+export const BOOKING_GROUP_LABEL: Record<BookingGroup, string> = { get transport() { return tr("bookings.groups.transport"); }, get stays() { return tr("bookings.groups.stays"); }, get tours() { return tr("bookings.groups.tours"); }, get other() { return tr("bookings.groups.other"); } };
 
 export function bookingGroup(type: string): BookingGroup {
   if ((TRANSPORT_TYPES as readonly string[]).includes(type)) return "transport";

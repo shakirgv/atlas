@@ -6,7 +6,7 @@ import { fail, isMissingSchema, must, ok } from "@/actions/_util";
 import { extract } from "@/lib/ai/client";
 import type { Json } from "@/lib/database.types";
 import { detailsSchema, extrasOf } from "@/lib/booking-model";
-import { insuranceDetailsSchema, MIGRATION_030 } from "@/lib/document-details";
+import { insuranceDetailsSchema, migration030 } from "@/lib/document-details";
 import { languageName } from "@/lib/language/catalog";
 import { medicalCardSchema, medicalTranslationSchema, readMedicalCard, type MedicalCard, type MedicalTranslation } from "@/lib/medical";
 import { MAX_EMERGENCY_CONTACTS, emergencyContactSchema, mergePrefs, readPrefs, type EmergencyContact } from "@/lib/prefs";
@@ -68,7 +68,7 @@ export async function getMedicalCard(): Promise<ActionResult<MedicalCard>> {
     const { supabase } = await requireUser();
     await assertVaultOpen();
     const res = await supabase.from("medical_cards").select("*").maybeSingle();
-    if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_030 : res.error.message);
+    if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     return ok(readMedicalCard(res.data));
   } catch (e) {
     return fail(e);
@@ -82,7 +82,7 @@ export async function saveMedicalCard(input: { enabled: boolean; fields: Medical
     await assertVaultOpen();
     const d = medicalCardSchema.parse(input);
     const prev = await supabase.from("medical_cards").select("*").maybeSingle();
-    if (prev.error) throw new Error(isMissingSchema(prev.error) ? MIGRATION_030 : prev.error.message);
+    if (prev.error) throw new Error(isMissingSchema(prev.error) ? migration030() : prev.error.message);
     const before = readMedicalCard(prev.data);
     const same = JSON.stringify(before.fields.map((f) => [f.id, f.label, f.value])) === JSON.stringify(d.fields.map((f) => [f.id, f.label, f.value]));
     const res = await supabase
@@ -90,7 +90,7 @@ export async function saveMedicalCard(input: { enabled: boolean; fields: Medical
       .upsert({ user_id: user.id, enabled: d.enabled, fields: d.fields as unknown as Json, translation: (same ? before.translation : null) as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
       .select("*")
       .single();
-    if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_030 : res.error.message);
+    if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     return ok(readMedicalCard(res.data));
   } catch (e) {
     return fail(e);
@@ -109,7 +109,7 @@ export async function translateMedicalCard(language: string, fieldIds: string[])
     await assertVaultOpen();
     const code = lang.parse(language);
     const res = await supabase.from("medical_cards").select("*").maybeSingle();
-    if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_030 : res.error.message);
+    if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     const ids = new Set(z.array(z.string()).max(12).parse(fieldIds));
     const fields = readMedicalCard(res.data).fields.filter((f) => ids.has(f.id) && f.value.trim());
     if (!fields.length) throw new Error("Fill in a field to translate first.");
@@ -136,7 +136,7 @@ export async function saveMedicalTranslation(translation: MedicalTranslation | n
       .upsert({ user_id: user.id, translation: t as unknown as Json, updated_at: new Date().toISOString() }, { onConflict: "user_id" })
       .select("*")
       .single();
-    if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_030 : res.error.message);
+    if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     return ok(readMedicalCard(res.data));
   } catch (e) {
     return fail(e);
@@ -187,7 +187,7 @@ export async function saveLocalAddress(input: { kind: "stay" | "place"; id: stri
       must(await supabase.from("bookings").update({ details: details as unknown as Json }).eq("id", t.id));
     } else {
       const res = await supabase.from("places").update({ local_address: local, local_translit: translit }).eq("id", t.id);
-      if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_030 : res.error.message);
+      if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     }
     revalidatePath("/bookings");
     revalidatePath("/places");
@@ -206,7 +206,7 @@ export async function saveInsuranceDetails(documentId: string, input: { insurer:
     await assertDocumentOpen(doc);
     const d = insuranceDetailsSchema.parse({ insurer: input.insurer?.trim() || null, hotline: input.hotline?.trim() || null });
     const res = await supabase.from("documents").update({ details: { ...(((doc as { details?: unknown }).details as object) ?? {}), ...d } as unknown as Json }).eq("id", id);
-    if (res.error) throw new Error(isMissingSchema(res.error) ? MIGRATION_030 : res.error.message);
+    if (res.error) throw new Error(isMissingSchema(res.error) ? migration030() : res.error.message);
     revalidatePath("/documents");
     return ok();
   } catch (e) {

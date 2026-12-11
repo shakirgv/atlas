@@ -9,7 +9,7 @@ import { extractInspiration, saveInspiration } from "@/actions/inspiration";
 import { createClient } from "@/lib/supabase/client";
 import { BUCKETS } from "@/lib/config";
 import { processImage } from "@/lib/upload";
-import { AUDIO_NOTE, detectSource, firstUrl, INSTAGRAM_HINT } from "@/lib/inspiration/model";
+import { audioNote, detectSource, firstUrl, instagramHint } from "@/lib/inspiration/model";
 import type { BoardView, CityOption, TripOption } from "@/lib/inspiration/view";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -179,8 +179,8 @@ export function AddInspirationDialog({
             <Field label={tx("inspiration.modeLink")}>
               <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={tx("inspiration.linkPlaceholder")} inputMode="url" autoFocus />
             </Field>
-            {source === "instagram" ? <p className="rounded-[10px] bg-accent-soft px-3 py-2 text-[13px] text-ink/80">{INSTAGRAM_HINT}</p> : null}
-            {source === "youtube" || source === "tiktok" || source === "instagram" ? <p className="text-[12px] text-muted">{AUDIO_NOTE}</p> : null}
+            {source === "instagram" ? <p className="rounded-[10px] bg-accent-soft px-3 py-2 text-[13px] text-ink/80">{instagramHint()}</p> : null}
+            {source === "youtube" || source === "tiktok" || source === "instagram" ? <p className="text-[12px] text-muted">{audioNote()}</p> : null}
             {source === "instagram" || caption ? (
               <Field label={tx("inspiration.captionOptional")}>
                 <Textarea value={caption} onChange={(e) => setCaption(e.target.value)} rows={3} placeholder={tx("inspiration.captionPlaceholder")} />

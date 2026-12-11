@@ -27,7 +27,7 @@ export function packingReminders({ tripId, left, items }: { tripId: string; left
   const s = packingStats(items);
   const notPacked = s.total - s.packed;
   const href = `/packing?trip=${tripId}`;
-  const when = left === 0 ? "You leave today." : left === 1 ? "You leave tomorrow." : `You leave in ${tr("units.days", { count: left })}.`;
+  const when = left === 0 ? tr("packing.reminders.leaveToday") : left === 1 ? tr("packing.reminders.leaveTomorrow") : tr("packing.reminders.leaveIn", { days: left });
   const out: PackingReminder[] = [];
   if (notPacked > 0 && left <= 1) {
     out.push({ id: `${tripId}:day-before:${left}`, kind: "day_before", level: "warning", title: tr("lib.packingReminders.notPacked", { items: tr("units.items", { count: notPacked }) }), detail: when, href });

@@ -1,15 +1,16 @@
+import { tr } from "@/lib/i18n";
 /** Settings → Activity: one list of sign-ins, security, documents, sharing and data events. Pure, for tests. */
 export const ACTIVITY_CATEGORIES = ["sign_in", "security", "document", "share", "data", "cleanup", "sample"] as const;
 export type ActivityCategory = (typeof ACTIVITY_CATEGORIES)[number];
 
 export const CATEGORY_LABEL: Record<ActivityCategory, string> = {
-  sign_in: "Sign-ins",
-  security: "Security",
-  document: "Documents",
-  share: "Share links",
-  data: "Import & export",
-  cleanup: "Data cleanup",
-  sample: "Sample data",
+  get sign_in() { return tr("settings.activity.categories.sign_in"); },
+  get security() { return tr("settings.activity.categories.security"); },
+  get document() { return tr("settings.activity.categories.document"); },
+  get share() { return tr("settings.activity.categories.share"); },
+  get data() { return tr("settings.activity.categories.dataLabel"); },
+  get cleanup() { return tr("settings.activity.categories.cleanupLabel"); },
+  get sample() { return tr("settings.activity.categories.sample"); },
 };
 
 export type ActivityItem = { id: string; at: string; category: ActivityCategory; action: string; title: string | null; detail: string | null; newDevice: boolean; documentId?: string | null };

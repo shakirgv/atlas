@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * What a saved link is: title, author, thumbnail and caption/description/article text. Server only (no
  * "server-only" import so tests can load the parsers). Every request goes through safeFetch, so a link can't
@@ -7,7 +8,7 @@
 import { parseHTML } from "linkedom";
 import { Readability } from "@mozilla/readability";
 import { checkUrl, safeFetch, SafeFetchError, type SafeResponse } from "@/lib/safe-fetch";
-import { detectSource, INSTAGRAM_HINT, MAX_CAPTION, tiktokId, youtubeId, type InspirationMeta, type InspirationSource } from "@/lib/inspiration/model";
+import { detectSource, instagramHint, MAX_CAPTION, tiktokId, youtubeId, type InspirationMeta, type InspirationSource } from "@/lib/inspiration/model";
 
 export type LinkMeta = {
   url: string;
@@ -148,7 +149,7 @@ export async function fetchLinkMeta(rawUrl: string, deps: { fetch?: Fetcher; ins
       out.title = clean(o.title, 120);
     } else if (source === "instagram") {
       if (!deps.instagramToken) {
-        out.meta.hint = INSTAGRAM_HINT;
+        out.meta.hint = instagramHint();
       } else {
         const api = `https://graph.facebook.com/v22.0/instagram_oembed?omitscript=true&url=${encodeURIComponent(url)}&access_token=${encodeURIComponent(deps.instagramToken)}`;
         const o = json<OEmbed>(await fetch(api, { accept: ["json"] }));
@@ -156,7 +157,7 @@ export async function fetchLinkMeta(rawUrl: string, deps: { fetch?: Fetcher; ins
         out.thumbnailUrl = o.thumbnail_url ?? null;
         out.caption = cleanText(o.title);
         out.title = clean(o.title, 120);
-        if (!out.caption) out.meta.hint = "Instagram shared no caption for this post: paste it or add a screenshot.";
+        if (!out.caption) out.meta.hint = tr("inspiration.instagramNoCaption");
       }
     } else {
       const res = await fetch(url, { accept: ["html"] });
@@ -170,7 +171,7 @@ export async function fetchLinkMeta(rawUrl: string, deps: { fetch?: Fetcher; ins
     }
   } catch (e) {
     if (unsafe(e)) throw e;
-    out.meta.hint ??= `Couldn't read this link${e instanceof SafeFetchError ? ` (${e.message.replace(/\.$/, "")})` : ""}. Paste the caption or add a screenshot.`;
+    out.meta.hint ??= e instanceof SafeFetchError ? tr("inspiration.cantReadWhy", { reason: e.message.replace(/\.$/, "") }) : tr("inspiration.cantRead");
   }
   return out;
 }

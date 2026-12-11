@@ -68,7 +68,7 @@ export async function videoSupport(width = 1080, height = 1920): Promise<VideoSu
   return rec ? { mode: "recorder", label: rec.ext === "mp4" ? "MP4" : "WebM" } : null;
 }
 
-export const FALLBACK_NOTE = "Your browser doesn't support high-quality export; the video may be less smooth.";
+export const fallbackNote = () => tr("video.lowQuality");
 
 function makeCanvas(width: number, height: number) {
   // Detached from the page: it renders at the chosen size, whatever the window's size.

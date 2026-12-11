@@ -38,13 +38,13 @@ export function entryStatus(v: string | null | undefined): EntryStatus {
 export type ChecklistItem = { id: string; label: string; done: boolean };
 
 const STARTER: Record<string, string> = {
-  passport: "Passport valid for this trip",
-  photo: "Passport photo",
-  accommodation: "Proof of accommodation",
-  ticket: "Onward or return ticket",
-  funds: "Proof of funds",
-  insurance: "Travel insurance",
-  vaccination: "Vaccination certificate",
+  get passport() { return tr("entry.checklistDefaults.passportValid"); },
+  get photo() { return tr("entry.checklistDefaults.photo"); },
+  get accommodation() { return tr("entry.checklistDefaults.accommodation"); },
+  get ticket() { return tr("entry.checklistDefaults.ticket"); },
+  get funds() { return tr("entry.checklistDefaults.funds"); },
+  get insurance() { return tr("entry.checklistDefaults.insurance"); },
+  get vaccination() { return tr("entry.checklistDefaults.vaccination"); },
 };
 
 const STARTER_BY_TYPE: Record<RequirementType, string[]> = {
@@ -175,7 +175,7 @@ export function entryWarnings(req: EntryFacts | null | undefined, ctx: { arrive:
     else if (left <= APPLY_REMIND_DAYS) out.push({ id: "apply_by", level: "warning", label: left === 0 ? tr("entry.warnings.applyToday") : tr("entry.warnings.applyBy", { date: fmtDate(applyBy, "dd MMM") }) });
   }
 
-  if (status === "not_checked" && upcoming && arriveIn <= 120) out.push({ id: "not_checked", level: "warning", label: `Not checked, arriving in ${arriveIn} day${arriveIn === 1 ? "" : "s"}` });
+  if (status === "not_checked" && upcoming && arriveIn <= 120) out.push({ id: "not_checked", level: "warning", label: tr("entry.warnings.notCheckedArriving", { days: arriveIn }) });
 
   // An approved visa is already in hand, so asking to re-check the rules is only noise.
   if (status !== "approved" && status !== "not_checked" && upcoming && needsReverify(req?.last_verified_on, arrive, today)) {

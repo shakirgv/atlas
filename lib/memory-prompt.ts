@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * "How was Day 3 · Moscow?": from 19:00 in the trip city's time zone, each trip day without a memory
  * gets a prompt on the Dashboard and at the top of Memories. The server lists the candidate days; the
@@ -50,7 +51,7 @@ export function pickPromptDay(days: PromptDay[], now: Date, override?: { date: s
 }
 
 /** "How was Day 3 · Moscow?" */
-export const promptTitle = (d: Pick<PromptDay, "dayNumber" | "cityName">) => `How was Day ${d.dayNumber}${d.cityName ? ` · ${d.cityName}` : ""}?`;
+export const promptTitle = (d: Pick<PromptDay, "dayNumber" | "cityName">) => (d.cityName ? tr("memories.prompt.titleCity", { day: d.dayNumber, city: d.cityName }) : tr("memories.prompt.title", { day: d.dayNumber }));
 
 /** The text the composer starts with: one bullet per stop, done ones first. */
 export function promptBody(d: Pick<PromptDay, "places">) {

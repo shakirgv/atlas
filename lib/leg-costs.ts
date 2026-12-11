@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * What the ways in and out of a country cost: the leg that enters it (from home or the previous
  * country) and, for the last country, the way home. A leg is priced by a planned "flights"
@@ -93,7 +94,7 @@ export function unpricedLegs(costs: LegCost[]) {
 
 /** "2 legs have no cost. The total may be too low." */
 export function unpricedWarning(n: number) {
-  return n ? `${n === 1 ? "1 leg has" : `${n} legs have`} no cost. The total may be too low.` : null;
+  return n ? tr("countries.budgetTab.unpricedLegs", { count: n }) : null;
 }
 
 /** Every leg that crosses into a country or goes home: the ones whose cost a trip budget needs. */

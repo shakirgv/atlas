@@ -27,11 +27,11 @@ export const DISH_CATEGORY_META: Record<DishCategory, { label: string; icon: Luc
 
 export const DISH_FLAGS = ["vegetarian", "vegan", "pork", "alcohol", "nuts", "spicy"] as const;
 export type DishFlag = (typeof DISH_FLAGS)[number];
-export const DISH_FLAG_LABELS: Record<DishFlag, string> = { vegetarian: "Vegetarian", vegan: "Vegan", pork: "Pork", alcohol: "Alcohol", nuts: "Nuts", spicy: "Spicy" };
+export const DISH_FLAG_LABELS: Record<DishFlag, string> = { get vegetarian() { return tr("food.flags.vegetarian"); }, get vegan() { return tr("food.flags.vegan"); }, get pork() { return tr("food.flags.pork"); }, get alcohol() { return tr("food.flags.alcohol"); }, get nuts() { return tr("food.flags.nuts"); }, get spicy() { return tr("food.flags.spicy"); } };
 
 export const DISH_STATUSES = ["to_try", "tried"] as const;
 export type DishStatus = (typeof DISH_STATUSES)[number];
-export const DISH_STATUS_LABELS: Record<DishStatus, string> = { to_try: "To try", tried: "Tried" };
+export const DISH_STATUS_LABELS: Record<DishStatus, string> = { get to_try() { return tr("food.statuses.to_try"); }, get tried() { return tr("food.statuses.tried"); } };
 
 export const DISH_SOURCES = ["manual", "ai"] as const;
 export type DishSource = (typeof DISH_SOURCES)[number];

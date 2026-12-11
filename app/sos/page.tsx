@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { StaticLocale } from "@/components/i18n/static-locale";
 import { APP_NAME } from "@/lib/config";
 import { SosPage } from "@/components/sos/sos-page";
 
@@ -8,5 +9,9 @@ export const metadata: Metadata = { title: { absolute: `SOS · ${APP_NAME}` }, r
 export const dynamic = "force-static";
 
 export default function Page() {
-  return <SosPage />;
+  return (
+    <StaticLocale>
+      <SosPage />
+    </StaticLocale>
+  );
 }

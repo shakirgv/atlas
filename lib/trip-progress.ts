@@ -245,7 +245,7 @@ export function tripProgress(input: ProgressInput): TripProgress {
       hint: !due
         ? tr("lib.tripProgress.notYetDueCountsFrom", { days: tr("units.days", { count: PACKING_DUE_DAYS }) })
         : packing.length
-          ? `${ps.packed} of ${ps.total} packed${ps.beforeYouGo.total ? `, ${ps.beforeYouGo.done} of ${ps.beforeYouGo.total} “Before you go” done` : ""}`
+          ? `${tr("trips.steps.packing.progress", { packed: ps.packed, total: ps.total })}${ps.beforeYouGo.total ? `, ${tr("packing.progress.beforeYouGo", { done: ps.beforeYouGo.done, total: ps.beforeYouGo.total })}` : ""}`
           : tr("trips.steps.packing.start"),
       count: packing.length ? { done: packed, total: prep.total } : null,
       share: due ? Math.min(1, ratio / PACKED_SHARE) : 0,

@@ -32,7 +32,7 @@ export function backupAlert(reminder: Prefs["backupReminder"], lastBackupAt: str
     id: "backup-due",
     level: "info",
     kind: "document",
-    title: days === null ? tr("settings.backup.headsUpNever") : `Last backup ${days} ${days === 1 ? "day" : "days"} ago`,
+    title: days === null ? tr("settings.backup.headsUpNever") : tr("settings.backup.headsUpDays", { days }),
     detail: tr("settings.backup.headsUpBody"),
     href: "/settings/data#backup",
     action: tr("settings.backup.backUpNow"),

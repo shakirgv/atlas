@@ -18,7 +18,7 @@ import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { Segmented, Switch } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { VideoExportProgress, type VideoExportState } from "@/components/common/video-export-progress";
-import { FALLBACK_NOTE, videoSupport, type VideoSupport } from "@/lib/video/encode";
+import { fallbackNote, videoSupport, type VideoSupport } from "@/lib/video/encode";
 import { useMapSnapshot, useTomTomCaption } from "./map-snapshot";
 import { Poster, posterBackground, type PosterFonts } from "./poster";
 import { recordRouteVideo, VIDEO_LENGTHS, VIDEO_SHAPES, videoSize, type VideoResolution, type VideoShape } from "./video-recorder";
@@ -367,7 +367,7 @@ export function ExportDialog({ trips, activeTripId, onOpenChange }: { trips: Exp
                 <span className="num text-xs text-muted" data-testid="video-format">
                   {size.width} × {size.height} px · {format ? format.label : tx("map.export.notSupported")}
                 </span>
-                {format?.mode === "recorder" && <span className="text-xs text-muted">{FALLBACK_NOTE}</span>}
+                {format?.mode === "recorder" && <span className="text-xs text-muted">{fallbackNote()}</span>}
               </div>
               {videoBlocked && <p className="rounded-lg bg-ink/5 p-2.5 text-xs text-muted">{videoBlocked}</p>}
             </>

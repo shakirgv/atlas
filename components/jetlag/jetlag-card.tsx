@@ -8,7 +8,7 @@ import { addWellbeingStops } from "@/actions/itinerary";
 import { MAX_FLIGHT_MINUTES } from "@/lib/booking-time";
 import { fmtDate } from "@/lib/dates";
 import { hhmm, PROPOSAL_TITLE, proposalNote, wellbeingProposals, type ProposalKind, type WellbeingProposal } from "@/lib/jetlag-legs";
-import { JETLAG_DISCLAIMER } from "@/lib/jetlag";
+import { jetlagDisclaimer } from "@/lib/jetlag";
 import { localDate, plansFor, shiftBadge, type FlightLeg, type JetLagPlan, type PlanDay, type SleepProfile } from "@/lib/jetlag-plan";
 import { wallTimeToUtc, zoneCity } from "@/lib/timezones";
 import { cn } from "@/lib/utils";
@@ -68,7 +68,7 @@ export function JetLagCard({ tripId, legs, missing = [], sleep, dayDates }: { tr
           ))}
         </ul>
       )}
-      <p className="text-xs text-muted">{JETLAG_DISCLAIMER}</p>
+      <p className="text-xs text-muted">{jetlagDisclaimer()}</p>
     </section>
   );
 }

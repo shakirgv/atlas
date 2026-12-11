@@ -97,15 +97,15 @@ export function mailHref(v: string | null | undefined) {
 }
 
 const TAP_LABELS: Record<string, string> = {
-  safe: "Generally safe to drink",
-  caution: "Check locally, bottled is often safer",
-  unsafe: "Not recommended, drink bottled or filtered",
+  get safe() { return tr("countries.info.tap.safe"); },
+  get caution() { return tr("countries.info.tap.caution"); },
+  get unsafe() { return tr("countries.info.tap.unsafe"); },
 };
 
 const CARD_LABELS: Record<string, string> = {
-  yes: "Accepted almost everywhere",
-  limited: "Accepted in places, carry cash too",
-  no: "Not accepted, carry cash",
+  get yes() { return tr("countries.info.cards.yes"); },
+  get limited() { return tr("countries.info.cards.limited"); },
+  get no() { return tr("countries.info.cards.no"); },
 };
 
 /** "yes" / "limited" / "no", or my own words. */

@@ -56,7 +56,7 @@ export function documentValidity(doc: { type: string; expiry_date: string | null
     if (!issued) return { level: "none", text: tr("documents.validity.noIssueDate") };
     const age = differenceInCalendarDays(now, issued);
     const limit = rule.recentDays ?? 30;
-    const ago = age <= 0 ? "Issued today" : `Issued ${tr("units.days", { count: age })} ago`;
+    const ago = age <= 0 ? tr("documents.validity.issuedToday") : tr("documents.validity.issuedAgo", { count: age });
     return age > limit ? { level: "warning", text: tr("documents.validity.olderThan", { issued: ago, days: limit }) } : { level: "good", text: ago };
   }
   const expiry = toDate(doc.expiry_date);

@@ -26,9 +26,10 @@ export function passportBanners(rows: EntryRow[]) {
   return [...byTrip.entries()]
     .filter(([, v]) => v.hit > 0)
     .map(([key, v]) => {
-      const affects = v.hit === v.total && v.total > 1 ? `affects all ${tr("units.countries", { count: v.hit })}` : `affects ${tr("units.countries", { count: v.hit })}`;
-      const what = /before|during/i.test(v.label) ? `Your passport expires before ${v.title} ends` : `Your passport falls short of a recorded validity rule on ${v.title}`;
-      return { key, text: `${what}: ${affects}` };
+      const before = /before|during/i.test(v.label);
+      const all = v.hit === v.total && v.total > 1;
+      const text = before ? tr(all ? "entry.table.passportBeforeEndAll" : "entry.table.passportBeforeEnd", { trip: v.title, count: v.hit }) : tr(all ? "entry.table.passportRuleAll" : "entry.table.passportRule", { trip: v.title, count: v.hit });
+      return { key, text };
     });
 }
 
@@ -47,11 +48,11 @@ export function sortEntryRows(rows: EntryRow[], sort: EntrySort, trips: EntryTri
 /** What the change says, in words, for the confirmation. */
 export function describeBulk(p: EntryBulkPatch) {
   const parts: string[] = [];
-  if (p.requirement_type) parts.push(`Requirement: ${REQUIREMENT_META[p.requirement_type].label}`);
-  if (p.allowed_stay_days) parts.push(`Allowed stay: ${tr("units.days", { count: Number(p.allowed_stay_days) })}`);
-  if (p.status) parts.push(`Status: ${ENTRY_STATUS_META[p.status].label}`);
-  if (p.official_url) parts.push(`Official source: ${p.official_url}`);
-  if (p.verify) parts.push("Marked as verified today");
+  if (p.requirement_type) parts.push(tr("entry.bulk.changeRequirement", { value: REQUIREMENT_META[p.requirement_type].label }));
+  if (p.allowed_stay_days) parts.push(tr("entry.bulk.changeStay", { days: Number(p.allowed_stay_days) }));
+  if (p.status) parts.push(tr("entry.bulk.changeStatus", { value: ENTRY_STATUS_META[p.status].label }));
+  if (p.official_url) parts.push(tr("entry.bulk.changeSource", { url: p.official_url }));
+  if (p.verify) parts.push(tr("entry.bulk.changeVerified"));
   return parts;
 }
 

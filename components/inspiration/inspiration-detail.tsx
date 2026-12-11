@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ExternalLink, Loader2, Play, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 import { deleteInspiration, markInspirationReviewed, updateInspiration } from "@/actions/inspiration";
-import { AUDIO_NOTE, embedUrl } from "@/lib/inspiration/model";
+import { audioNote, embedUrl } from "@/lib/inspiration/model";
 import type { BoardView, CityOption, InspirationItemView, PlaceOption, SuggestionView, TripOption } from "@/lib/inspiration/view";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -127,7 +127,7 @@ export function InspirationDetail({
       {!embedUrl(item.source, item.meta) && item.type === "link" && item.thumbUrl ? (
         <img src={item.thumbUrl} alt="" className="max-h-72 w-full rounded-[12px] object-cover" />
       ) : null}
-      {item.source === "youtube" || item.source === "tiktok" || item.source === "instagram" ? <p className="-mt-3 text-[12px] text-muted">{AUDIO_NOTE}</p> : null}
+      {item.source === "youtube" || item.source === "tiktok" || item.source === "instagram" ? <p className="-mt-3 text-[12px] text-muted">{audioNote()}</p> : null}
 
       {item.caption ? (
         <section className="flex flex-col gap-1">

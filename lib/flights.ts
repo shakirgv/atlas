@@ -29,10 +29,10 @@ export type FlightReason = (typeof FLIGHT_REASONS)[number];
 export const FLIGHT_STATUSES = ["upcoming", "completed", "cancelled"] as const;
 export type FlightStatus = (typeof FLIGHT_STATUSES)[number];
 
-export const SEAT_POSITION_LABEL: Record<SeatPosition, string> = { window: "Window", middle: "Middle", aisle: "Aisle" };
-export const CABIN_LABEL: Record<Cabin, string> = { economy: "Economy", premium: "Premium economy", business: "Business", first: "First" };
-export const REASON_LABEL: Record<FlightReason, string> = { leisure: "Leisure", study: "Study", work: "Work", other: "Other" };
-export const FLIGHT_STATUS_LABEL: Record<FlightStatus, string> = { upcoming: "Upcoming", completed: "Completed", cancelled: "Cancelled" };
+export const SEAT_POSITION_LABEL: Record<SeatPosition, string> = { get window() { return tr("bookings.flights.seatPosition.window"); }, get middle() { return tr("bookings.flights.seatPosition.middle"); }, get aisle() { return tr("bookings.flights.seatPosition.aisle"); } };
+export const CABIN_LABEL: Record<Cabin, string> = { get economy() { return tr("bookings.flights.cabin.economy"); }, get premium() { return tr("bookings.flights.cabin.premium"); }, get business() { return tr("bookings.flights.cabin.business"); }, get first() { return tr("bookings.flights.cabin.first"); } };
+export const REASON_LABEL: Record<FlightReason, string> = { get leisure() { return tr("bookings.flights.reason.leisure"); }, get study() { return tr("bookings.flights.reason.study"); }, get work() { return tr("bookings.flights.reason.work"); }, get other() { return tr("bookings.flights.reason.other"); } };
+export const FLIGHT_STATUS_LABEL: Record<FlightStatus, string> = { get upcoming() { return tr("bookings.flights.status.upcoming"); }, get completed() { return tr("bookings.flights.status.completed"); }, get cancelled() { return tr("bookings.flights.status.cancelled"); } };
 
 /** Suggestions for the free-text aircraft field. */
 export const AIRCRAFT_SUGGESTIONS = ["A320", "A321", "B737-800", "B737 MAX 8", "B787-8", "B787-9", "A330", "A350", "E190"] as const;
@@ -478,19 +478,19 @@ export function skipDuplicates<T extends Parameters<typeof duplicateKeys>[0]>(in
 export const CSV_FIELDS = ["date", "flight_number", "airline", "from", "to", "departure", "arrival", "aircraft", "seat", "seat_position", "cabin", "reason", "notes"] as const;
 export type CsvField = (typeof CSV_FIELDS)[number];
 export const CSV_FIELD_LABEL: Record<CsvField, string> = {
-  date: "Date",
-  flight_number: "Flight number",
-  airline: "Airline",
-  from: "From (airport code)",
-  to: "To (airport code)",
-  departure: "Departure time",
-  arrival: "Arrival time",
-  aircraft: "Aircraft",
-  seat: "Seat",
-  seat_position: "Seat position",
-  cabin: "Cabin",
+  get date() { return tr("bookings.flights.import.fields.date"); },
+  get flight_number() { return tr("bookings.flights.import.fields.flight_number"); },
+  get airline() { return tr("bookings.flights.import.fields.airline"); },
+  get from() { return tr("bookings.flights.import.fields.from"); },
+  get to() { return tr("bookings.flights.import.fields.to"); },
+  get departure() { return tr("bookings.flights.import.fields.departure"); },
+  get arrival() { return tr("bookings.flights.import.fields.arrival"); },
+  get aircraft() { return tr("bookings.flights.import.fields.aircraft"); },
+  get seat() { return tr("bookings.flights.import.fields.seat"); },
+  get seat_position() { return tr("bookings.flights.import.fields.seat_position"); },
+  get cabin() { return tr("bookings.flights.import.fields.cabin"); },
   get reason() { return tr("bookings.flights.detail.reason"); },
-  notes: "Notes",
+  get notes() { return tr("bookings.flights.import.fields.notes"); },
 };
 
 const SYNONYMS: Record<CsvField, string[]> = {

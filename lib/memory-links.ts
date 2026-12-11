@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { fmtDate } from "@/lib/dates";
 
 /** An itinerary day a memory can be linked to. */
@@ -9,7 +10,7 @@ export type MemoryLinkOptions = { places: LinkPlace[]; days: LinkDay[] };
 
 /** "Day 3 · 12 Mar · Kyoto": what a linked day is called on a memory and in the form. */
 export function dayLabel(day: Pick<LinkDay, "day_number" | "date" | "title">, cityName?: string | null) {
-  return [`Day ${day.day_number}`, day.date ? fmtDate(day.date, "d MMM") : null, day.title?.trim() || cityName || null].filter(Boolean).join(" · ");
+  return [tr("itinerary.day.number", { number: day.day_number }), day.date ? fmtDate(day.date, "d MMM") : null, day.title?.trim() || cityName || null].filter(Boolean).join(" · ");
 }
 
 export const dayHref = (day: Pick<LinkDay, "id" | "trip_country_id">) => `/itinerary?country=${day.trip_country_id}&day=${day.id}`;

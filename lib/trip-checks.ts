@@ -85,7 +85,7 @@ export function tripChecks({ today, trip, departure, end, documents, bookings, d
       id: "unbooked",
       level: "warning",
       kind: "booking",
-      title: open.length === 1 ? "1 flight or hotel isn't confirmed" : `${open.length} flights or hotels aren't confirmed`,
+      title: tr("trips.checks.unconfirmed", { count: open.length }),
       detail: open.slice(0, 3).join(", ") + (open.length > 3 ? "…" : ""),
       href: "/bookings",
       action: tr("common.bookings"),

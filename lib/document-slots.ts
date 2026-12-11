@@ -57,7 +57,7 @@ export function documentSlots(input: {
   const slots: DocSlot[] = [];
 
   // Passport: many countries ask for 6 months of validity after the trip ends.
-  const passportWarning = passport?.expiry_date && end && passport.expiry_date < addMonthsIso(end, 6) ? "Expires less than 6 months after the trip ends" : null;
+  const passportWarning = passport?.expiry_date && end && passport.expiry_date < addMonthsIso(end, 6) ? tr("countries.documentsTab.passportShort") : null;
   slots.push({ key: "passport", label: tr("enums.documentType.passport"), type: "passport", doc: take(passport), done: Boolean(passport), warning: passportWarning });
 
   const insurance = documents.find((d) => d.type === "insurance" && (d.trip_id === input.tripId || d.trip_country_id === input.tripCountryId)) ?? null;

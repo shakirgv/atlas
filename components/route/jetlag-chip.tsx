@@ -2,7 +2,7 @@
 import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { Clock4, MoonStar } from "lucide-react";
-import { JETLAG_DISCLAIMER, jetLagLabel, jetLagTip, type JetLag } from "@/lib/jetlag";
+import { jetlagDisclaimer, jetLagLabel, jetLagTip, type JetLag } from "@/lib/jetlag";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -17,7 +17,7 @@ export function JetLagChip({ jetlag, onPhoto, className, from, short }: { jetlag
       content={
         <span className="block max-w-64 font-normal">
           {from ? `${tr("jetlag.from", { place: from })} ` : ""}
-          {jetLagTip(jetlag)} <span className="opacity-70">{JETLAG_DISCLAIMER}</span>
+          {jetLagTip(jetlag)} <span className="opacity-70">{jetlagDisclaimer()}</span>
         </span>
       }
     >

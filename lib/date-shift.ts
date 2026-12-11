@@ -96,19 +96,19 @@ export function planDateShift(data: ShiftData, input: ShiftInput): ShiftPlan {
   const route = inOrder(data.countries);
   const at = route.findIndex((c) => c.id === input.countryId);
   const anchor = route[at];
-  if (!anchor) return emptyPlan("Pick a stop.");
-  if (!Number.isInteger(n) || Math.abs(n) > MAX_SHIFT_DAYS) return emptyPlan(`Use a whole number of days, up to ${MAX_SHIFT_DAYS}.`);
+  if (!anchor) return emptyPlan(tr("dateShift.pickStop"));
+  if (!Number.isInteger(n) || Math.abs(n) > MAX_SHIFT_DAYS) return emptyPlan(tr("dateShift.wholeNumber", { max: MAX_SHIFT_DAYS }));
   if (n === 0) return emptyPlan(null);
 
   const anchorCities = inOrder(data.cities.filter((c) => c.trip_country_id === anchor.id));
   const city = input.cityId ? anchorCities.find((c) => c.id === input.cityId) : undefined;
-  if (input.cityId && !city) return emptyPlan("Pick a city in this country.");
+  if (input.cityId && !city) return emptyPlan(tr("dateShift.pickCity"));
   const stop = city ?? anchor;
   const stopName = stop.name;
 
-  if (mode === "extend" && !stop.depart_date) return emptyPlan(`Set a departure date for ${stopName} first.`);
-  if (mode === "move" && !dated(stop)) return emptyPlan(`Set dates for ${stopName} first.`);
-  if (mode === "extend" && stop.arrive_date && shift(stop.depart_date, n)! < stop.arrive_date) return emptyPlan(`${stopName} would end before it starts. Its stay is too short for that.`);
+  if (mode === "extend" && !stop.depart_date) return emptyPlan(tr("dateShift.setDeparture", { place: stopName }));
+  if (mode === "move" && !dated(stop)) return emptyPlan(tr("dateShift.setDates", { place: stopName }));
+  if (mode === "extend" && stop.arrive_date && shift(stop.depart_date, n)! < stop.arrive_date) return emptyPlan(tr("dateShift.tooShort", { place: stopName }));
 
   const cityChanges: StopChange[] = [];
   const movedCityIds = new Set<string>();

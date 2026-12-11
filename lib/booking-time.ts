@@ -66,7 +66,7 @@ export type TimeCheck = { minutes: number; text: string } | null;
  */
 export function timeCheck({ type, minutes, expected }: { type: string; minutes: number | null; expected?: number | null }): TimeCheck {
   if (minutes == null) return null;
-  const text = `Check times: ${minutes < 0 ? "−" : ""}${fmtMinutes(minutes)} by these times`;
+  const text = tr(minutes < 0 ? "bookings.card.checkTimesNegative" : "bookings.card.checkTimes", { duration: fmtMinutes(minutes) });
   if (minutes < 0) return { minutes, text };
   if (type === "flight" && minutes > MAX_FLIGHT_MINUTES) return { minutes, text };
   if (expected && expected > 0) {

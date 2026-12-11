@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** The Trips page: what a card holds, and how cards are searched, sorted and grouped. Pure. */
 import { daysBetween } from "@/lib/dates";
 import { tripCountdown } from "@/lib/trip-status";
@@ -83,7 +84,7 @@ export type TripView = (typeof TRIP_VIEWS)[number];
 export type TripSectionKey = "ongoing" | "upcoming" | "dreaming" | "completed" | "archived";
 export type TripSection = { key: TripSectionKey; title: string; trips: TripListItem[] };
 
-const TITLES: Record<TripSectionKey, string> = { ongoing: "Ongoing", upcoming: "Upcoming", dreaming: "Dreaming", completed: "Completed", archived: "Archived" };
+const TITLES: Record<TripSectionKey, string> = { get ongoing() { return tr("trips.sections.ongoing"); }, get upcoming() { return tr("trips.sections.upcoming"); }, get dreaming() { return tr("trips.sections.dreaming"); }, get completed() { return tr("trips.sections.completed"); }, get archived() { return tr("trips.sections.archived"); } };
 
 const sectionOf = (t: TripListItem): TripSectionKey => (t.archived ? "archived" : t.status === "planning" ? "upcoming" : t.status);
 

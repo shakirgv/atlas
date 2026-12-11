@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * What a booking's actions and money chips need: the calendar file, directions, a duplicate for the way
  * back, the free-cancellation state and what is still to pay. Pure: server, browser and tests.
@@ -15,14 +16,14 @@ const DAY = 86_400_000;
 export function bookingIcs(b: Booking, zones: Zones, now = new Date()): string {
   const x = extrasOf(b);
   const route = b.from_label && b.to_label ? `${b.from_label} → ${b.to_label}` : null;
-  const description = [b.confirmation_no ? `Reference: ${b.confirmation_no}` : null, x.notes].filter(Boolean).join("\n") || null;
+  const description = [b.confirmation_no ? tr("bookings.ics.reference", { code: b.confirmation_no }) : null, x.notes].filter(Boolean).join("\n") || null;
   const location = isStay(b.type) ? (b.to_label ?? b.from_label) : (b.from_label ?? b.to_label);
   const events: IcsEvent[] = [];
   const timed = (v: string | null) => Boolean(v && v.length >= 16);
   if (isStay(b.type)) {
     for (const [part, value, title] of [
-      ["in", b.start_at, `Check-in · ${b.title}`],
-      ["out", b.end_at, `Check-out · ${b.title}`],
+      ["in", b.start_at, tr("bookings.checkInNamed", { title: b.title })],
+      ["out", b.end_at, tr("bookings.checkOutNamed", { title: b.title })],
     ] as const) {
       if (!value) continue;
       if (!timed(value)) {

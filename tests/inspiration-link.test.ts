@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeHtml, fetchLinkMeta, parseArticle, youtubeDescription, type Fetcher } from "@/lib/inspiration/link-meta";
-import { detectSource, embedUrl, firstUrl, INSTAGRAM_HINT, tiktokId, youtubeId } from "@/lib/inspiration/model";
+import { detectSource, embedUrl, firstUrl, instagramHint, tiktokId, youtubeId } from "@/lib/inspiration/model";
 import { SafeFetchError } from "@/lib/safe-fetch";
 
 const respond = (body: string, contentType = "text/html", url = "https://example.com/") => ({ url, status: 200, contentType, charset: null, body: Buffer.from(body) });
@@ -97,7 +97,7 @@ describe("fetchLinkMeta", () => {
       instagramToken: null,
     });
     expect(meta.source).toBe("instagram");
-    expect(meta.meta.hint).toBe(INSTAGRAM_HINT);
+    expect(meta.meta.hint).toBe(instagramHint());
     expect(meta.caption).toBeNull();
     expect(called).toBe(0);
   });

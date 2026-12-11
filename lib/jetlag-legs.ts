@@ -98,10 +98,10 @@ export function wellbeingProposals(plan: JetLagPlan): WellbeingProposal[] {
 }
 
 export const PROPOSAL_TITLE: Record<ProposalKind, string> = {
-  light_seek: "Jet lag · Seek daylight",
-  light_avoid: "Jet lag · Avoid bright light",
-  caffeine: "Jet lag · Last coffee",
-  bed: "Jet lag · Bedtime",
+  get light_seek() { return tr("jetlag.proposals.stopTitle.lightSeek"); },
+  get light_avoid() { return tr("jetlag.proposals.stopTitle.lightAvoid"); },
+  get caffeine() { return tr("jetlag.proposals.stopTitle.caffeine"); },
+  get bed() { return tr("jetlag.proposals.stopTitle.bed"); },
 };
 
 export function proposalNote(p: WellbeingProposal): string {
@@ -137,10 +137,10 @@ export function jetLagReminder(plans: JetLagPlan[], now: Date, tripOf: (bookingI
   const key = plan.chain.legs[0]!.id;
   const tripId = tripOf(key);
   const tz = day.phase === "flight" ? plan.chain.toTz : day.tz;
-  const title = day.phase === "flight" ? "Jet lag plan · flight day" : `Jet lag plan · ${day.phase === "pre" ? "before" : "after"} the flight, day ${day.index}`;
+  const title = day.phase === "flight" ? tr("jetlag.reminder.flightTitle") : tr(day.phase === "pre" ? "jetlag.reminder.beforeTitle" : "jetlag.reminder.afterTitle", { number: day.index });
   const detail =
     day.phase === "flight"
-      ? `Bed at ${hhmm(day.bed, tz)} local time where you land. Last coffee ${hhmm(day.caffeineCutoff, tz)}.`
-      : `Up at ${hhmm(day.wake, tz)}, bed at ${hhmm(day.bed, tz)}. Last coffee ${hhmm(day.caffeineCutoff, tz)}.`;
+      ? tr("jetlag.reminder.flightBody", { bed: hhmm(day.bed, tz), coffee: hhmm(day.caffeineCutoff, tz) })
+      : tr("jetlag.reminder.dayBody", { wake: hhmm(day.wake, tz), bed: hhmm(day.bed, tz), coffee: hhmm(day.caffeineCutoff, tz) });
   return { id: `${key}:${day.phase}${day.index}:${day.date}`, title, detail, href: tripId ? `/trips/${tripId}#jetlag` : "/bookings" };
 }

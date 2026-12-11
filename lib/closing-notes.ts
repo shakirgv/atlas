@@ -44,7 +44,7 @@ export function nextVisitGroups(places: { name: string; status: string; city_nam
   for (const p of places) {
     if (p.status === "visited" || seen.has(p.name)) continue;
     seen.add(p.name);
-    const city = p.city_name?.trim() || "Other places";
+    const city = p.city_name?.trim() || tr("countries.closing.otherPlaces");
     const group = groups.find((g) => g.name === city);
     if (group) group.places.push(p.name);
     else groups.push({ name: city, places: [p.name] });

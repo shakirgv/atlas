@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Spaced repetition: a small SM-2 variant with four ratings (Anki-style).
  *
@@ -10,7 +11,7 @@
  */
 
 export type Rating = 1 | 2 | 3 | 4;
-export const RATING_LABEL: Record<Rating, string> = { 1: "Again", 2: "Hard", 3: "Good", 4: "Easy" };
+export const RATING_LABEL: Record<Rating, string> = { get 1() { return tr("language.grades.again"); }, get 2() { return tr("language.grades.hard"); }, get 3() { return tr("language.grades.good"); }, get 4() { return tr("language.grades.easy"); } };
 
 export type SrsState = {
   ease: number;

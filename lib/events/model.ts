@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** Events: public holidays, Ticketmaster, AI-found and my own. Pure and safe on the client. */
 import { nameSimilarity } from "@/lib/duplicates";
 import { compareText } from "@/lib/format";
@@ -11,9 +12,9 @@ export type EventSource = (typeof EVENT_SOURCES)[number];
 export const EVENT_STATUSES = ["suggested", "interested", "going", "booked", "dismissed"] as const;
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
-export const CATEGORY_LABEL: Record<EventCategory, string> = { holiday: "Public holiday", festival: "Festival", concert: "Concert", sport: "Sport", exhibition: "Exhibition", market: "Market", other: "Other" };
-export const SOURCE_BADGE: Record<EventSource, string> = { holiday: "Holiday", ticketmaster: "Ticketmaster", ai: "AI · unverified", manual: "Manual" };
-export const STATUS_LABEL: Record<EventStatus, string> = { suggested: "Suggested", interested: "Interested", going: "Going", booked: "Booked", dismissed: "Dismissed" };
+export const CATEGORY_LABEL: Record<EventCategory, string> = { get holiday() { return tr("events.categories.holiday"); }, get festival() { return tr("events.categories.festival"); }, get concert() { return tr("events.categories.concert"); }, get sport() { return tr("events.categories.sport"); }, get exhibition() { return tr("events.categories.exhibition"); }, get market() { return tr("events.categories.market"); }, get other() { return tr("events.categories.other"); } };
+export const SOURCE_BADGE: Record<EventSource, string> = { get holiday() { return tr("events.sources.holiday"); }, get ticketmaster() { return tr("events.sources.ticketmaster"); }, get ai() { return tr("events.sources.ai"); }, get manual() { return tr("events.sources.manual"); } };
+export const STATUS_LABEL: Record<EventStatus, string> = { get suggested() { return tr("events.statuses.suggested"); }, get interested() { return tr("events.statuses.interested"); }, get going() { return tr("events.statuses.going"); }, get booked() { return tr("events.statuses.booked"); }, get dismissed() { return tr("events.statuses.dismissed"); } };
 
 export const HOLIDAY_TIP = "Shops, museums and transport may have different hours";
 

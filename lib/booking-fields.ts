@@ -19,13 +19,13 @@ export type BookingFields = {
   codes?: boolean;
 };
 
-const stay = (name: string, placeholder: string): BookingFields => ({
+const stay = (type: "hotel" | "hostel" | "apartment", placeholder: string): BookingFields => ({
   layout: "stay",
-  title: { label: tr("bookings.fields.propertyName", { type: name }), placeholder },
-  to: { label: tr("bookings.fields.addressOrArea"), placeholder: "Tverskaya 3, Moscow" },
-  start: { label: tr("cities.stay.checkIn") },
-  end: { label: tr("cities.stay.checkOut") },
-  confirmation: { label: tr("bookings.fields.reservationNumber") },
+  title: { get label() { return tr("bookings.fields.propertyName", { type: tr(`enums.bookingType.${type}`) }); }, placeholder },
+  to: { get label() { return tr("bookings.fields.addressOrArea"); }, placeholder: "Tverskaya 3, Moscow" },
+  start: { get label() { return tr("cities.stay.checkIn"); } },
+  end: { get label() { return tr("cities.stay.checkOut"); } },
+  confirmation: { get label() { return tr("bookings.fields.reservationNumber"); } },
 });
 
 export const BOOKING_FIELDS: Record<BookingType, BookingFields> = {
@@ -75,9 +75,9 @@ export const BOOKING_FIELDS: Record<BookingType, BookingFields> = {
     end: { get label() { return tr("bookings.dropOff"); } },
     confirmation: { get label() { return tr("bookings.fields.reservationNumber"); } },
   },
-  hotel: stay("Hotel", "Hotel Metropol"),
-  hostel: stay("Hostel", "Generator Hostel"),
-  apartment: stay("Apartment", "Airbnb near Nevsky Prospect"),
+  hotel: stay("hotel", "Hotel Metropol"),
+  hostel: stay("hostel", "Generator Hostel"),
+  apartment: stay("apartment", "Airbnb near Nevsky Prospect"),
   tour: {
     layout: "activity",
     title: { get label() { return tr("bookings.fields.tour"); }, placeholder: "Kremlin guided tour" },

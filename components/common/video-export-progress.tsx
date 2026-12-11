@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
-import { FALLBACK_NOTE } from "@/lib/video/encode";
+import { fallbackNote } from "@/lib/video/encode";
 import { formatSecondsLeft, secondsLeft } from "@/lib/video/timeline";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,7 +30,7 @@ export function VideoExportProgress({ state, fallback, onCancel, className }: { 
         <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(fraction * 100)}%` }} />
       </div>
       <p className="mt-2 text-xs text-muted">{rendering ? formatSecondsLeft(secondsLeft(state.frame, state.total, state.elapsedMs)) : t("video.startsWhenLoaded")}</p>
-      {fallback && <p className="mt-1.5 text-xs text-muted">{FALLBACK_NOTE}</p>}
+      {fallback && <p className="mt-1.5 text-xs text-muted">{fallbackNote()}</p>}
     </div>
   );
 }

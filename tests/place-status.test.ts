@@ -26,7 +26,7 @@ describe("schedule labels", () => {
   it("says why a place is Planned", () => {
     expect(plannedBecause([day(2, null)])).toBe("Planned because it's on Day 2");
     expect(plannedBecause([day(2, null), day(5, null), day(2, null)])).toBe("Planned because it's on Days 2 and 5");
-    expect(plannedBecause([day(1, null), day(2, null), day(4, null)])).toBe("Planned because it's on Days 1, 2 and 4");
+    expect(plannedBecause([day(1, null), day(2, null), day(4, null)])).toBe("Planned because it's on Days 1, 2, and 4");
   });
 });
 

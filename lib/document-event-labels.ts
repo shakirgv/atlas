@@ -1,14 +1,15 @@
+import { tr } from "@/lib/i18n";
 /** Plain-English names for the stored actions. */
 export const EVENT_LABELS: Record<string, string> = {
-  uploaded: "Uploaded",
-  edited: "Edited",
-  replaced: "Replaced by a new version",
-  deleted: "Deleted",
-  viewed: "Viewed",
-  downloaded: "Downloaded",
-  watermarked: "Watermarked copy saved",
-  offline_saved: "Offline copy saved",
-  emergency_created: "Added to an emergency link",
-  emergency_opened: "Opened through an emergency link",
-  emergency_revoked: "Emergency link revoked",
+  get uploaded() { return tr("documents.history.events.uploaded"); },
+  get edited() { return tr("documents.history.events.edited"); },
+  get replaced() { return tr("documents.history.events.replaced"); },
+  get deleted() { return tr("documents.history.events.deleted"); },
+  get viewed() { return tr("documents.history.events.viewed"); },
+  get downloaded() { return tr("documents.history.events.downloaded"); },
+  get watermarked() { return tr("documents.history.events.watermarked"); },
+  get offline_saved() { return tr("documents.history.events.offline_saved"); },
+  get emergency_created() { return tr("documents.history.events.emergency_created"); },
+  get emergency_opened() { return tr("documents.history.events.emergency_opened"); },
+  get emergency_revoked() { return tr("documents.history.events.emergency_revoked"); },
 };

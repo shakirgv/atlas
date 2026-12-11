@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * A trip as an iCalendar file (RFC 5545): one all-day event per stop, and timed events for bookings and
  * for flights that only exist in the itinerary. Times are stored as local wall time, so each is turned
@@ -81,7 +82,7 @@ export function tripEvents({
 
   const live = bookings.filter((b) => b.status !== "cancelled" && (b.start_at || b.end_at));
   for (const b of live) {
-    const description = [b.confirmation_no ? `Confirmation: ${b.confirmation_no}` : null, b.status === "pending" ? "Not confirmed yet" : null, tripTitle].filter(Boolean).join("\n");
+    const description = [b.confirmation_no ? tr("bookings.ics.confirmation", { code: b.confirmation_no }) : null, b.status === "pending" ? tr("bookings.ics.notConfirmed") : null, tripTitle].filter(Boolean).join("\n");
     const add = (uid: string, title: string, location: string | null, start: Date, end: Date) =>
       events.push({ uid, title, location, description, allDay: false, start, end: end > start ? end : new Date(start.getTime() + HOUR) });
     const timed = (v: string | null): v is string => Boolean(v && v.length >= 16);
@@ -90,8 +91,8 @@ export function tripEvents({
 
     if (isStayBooking(b)) {
       for (const [part, value, title] of [
-        ["in", b.start_at, `Check-in · ${b.title}`],
-        ["out", b.end_at, `Check-out · ${b.title}`],
+        ["in", b.start_at, tr("bookings.checkInNamed", { title: b.title })],
+        ["out", b.end_at, tr("bookings.checkOutNamed", { title: b.title })],
       ] as const) {
         const date = bookingDate(value);
         if (!date) continue;

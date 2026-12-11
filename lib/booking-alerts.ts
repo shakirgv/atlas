@@ -24,7 +24,6 @@ export type AlertBooking = { booking: Booking; zones: Zones; city: string | null
 const named = ({ booking: b, city }: AlertBooking) => (city && bookingGroup(b.type) === "stays" ? `${city} ${(BOOKING_TYPE_META[b.type as BookingType] ?? BOOKING_TYPE_META.other).label.toLowerCase()}` : b.title);
 
 const daysTo = (date: string, today: string) => Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / DAY);
-const inDays = (n: number) => (n <= 0 ? "today" : n === 1 ? "tomorrow" : tr("places.duplicates.inCity", { city: tr("units.days", { count: n }) }));
 
 /** When online check-in opens and the flight leaves, as UTC moments. */
 export function checkInWindow(b: Booking, zones: Zones): { opens: Date; departs: Date; url: string; known: boolean } | null {
@@ -55,7 +54,7 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string, le
           id: `pay-${b.id}`,
           level: n <= 2 ? "warning" : "info",
           kind: "booking",
-          title: n < 0 ? tr("bookings.alerts.paymentOverdue", { name, date: fmtDate(due.due, "d MMM") }) : `Pay ${amount ? `${amount} ` : ""}for ${name} ${inDays(n)}`,
+          title: n < 0 ? tr("bookings.alerts.paymentOverdue", { name, date: fmtDate(due.due, "d MMM") }) : amount ? tr("bookings.alerts.payAmountIn", { amount, name, days: Math.max(0, n) }) : tr("bookings.alerts.payIn", { name, days: Math.max(0, n) }),
           detail: tr("bookings.alerts.paymentDetail", { status: extrasOf(b).paymentStatus === "pay_at_property" ? tr("enums.paymentStatus.pay_at_property") : tr("enums.paymentStatus.deposit"), date: fmtDate(due.due, "EEE d MMM") }),
           href: "/bookings",
           action: tr("common.bookings"),
@@ -69,7 +68,7 @@ export function bookingAlerts(list: AlertBooking[], now: Date, today: string, le
         id: `cancel-${b.id}`,
         level: "warning",
         kind: "booking",
-        title: `Free cancellation for ${name} ends ${cancel.daysLeft <= 1 ? "within a day" : `in ${tr("units.days", { count: cancel.daysLeft })}`}`,
+        title: tr("bookings.alerts.freeCancelEnds", { name, days: Math.max(1, cancel.daysLeft) }),
         detail: tr("bookings.alerts.freeCancelDetail", { date: fmtDate(cancel.until.slice(0, 10), "EEE d MMM"), time: cancel.until.slice(11, 16) }),
         href: "/bookings",
         action: tr("common.bookings"),

@@ -1632,7 +1632,25 @@
       "notListTheyStayEnd": "Not in your list: {countries}. They stay, at the end, in their current order."
     },
     "list": {
-      "daysPlannedOf": "{planned} of {total, plural, one {# day} other {# days}}"
+      "daysPlannedOf": "{planned} of {total, plural, one {# day} other {# days}}",
+      "entryLabel": {
+        "visa_free": "Visa free",
+        "e_visa": "e-Visa",
+        "visa_on_arrival": "Visa on arrival",
+        "other": "Entry"
+      }
+    },
+    "info": {
+      "tap": {
+        "safe": "Generally safe to drink",
+        "caution": "Check locally, bottled is often safer",
+        "unsafe": "Not recommended, drink bottled or filtered"
+      },
+      "cards": {
+        "yes": "Accepted almost everywhere",
+        "limited": "Accepted in places, carry cash too",
+        "no": "Not accepted, carry cash"
+      }
     }
   },
   "cities": {
@@ -2219,7 +2237,9 @@
       "question": "Did you visit <b>{name}</b>?"
     },
     "markedVisitedNoName": "Marked as visited",
-    "subtitleCount": "{count, plural, one {# sight or spot} other {# sights and spots}} · {visited} visited"
+    "subtitleCount": "{count, plural, one {# sight or spot} other {# sights and spots}} · {visited} visited",
+    "scheduleLabelTime": "Day {day} · {time}",
+    "plannedBecauseDays": "Planned because it's on Days {days}"
   },
   "itinerary": {
     "emptyTitle": "Add a country to start planning",
@@ -2695,7 +2715,8 @@
     "jetlagCard": {
       "add1Stop": "Add 1 stop",
       "addStops": "Add {count} stops"
-    }
+    },
+    "label": "{shift} {direction, select, east {east} west {west} other {{direction}}} · ~{days, plural, one {# day} other {# days}} to adjust"
   },
   "climate": {
     "onYourDates": "Climate on your dates",
@@ -3255,6 +3276,11 @@
     },
     "formLabels": {
       "typeName": "{type} name"
+    },
+    "ics": {
+      "reference": "Reference: {code}",
+      "confirmation": "Confirmation: {code}",
+      "notConfirmed": "Not confirmed yet"
     }
   },
   "packing": {
@@ -7232,7 +7258,9 @@
         "share": "Share links",
         "data": "Imports & exports",
         "cleanup": "Cleanups",
-        "sample": "Sample data"
+        "sample": "Sample data",
+        "dataLabel": "Import & export",
+        "cleanupLabel": "Data cleanup"
       },
       "events": {
         "signedIn": "Signed in",
@@ -8344,7 +8372,10 @@
     "addedByHand": "added by hand",
     "linkedTo": "Linked to {name}",
     "addWithoutLocation": "Add “{name}” without a location",
-    "addConfidentCount": "Add all confident ({count})"
+    "addConfidentCount": "Add all confident ({count})",
+    "cantRead": "Couldn't read this link. Paste the caption or add a screenshot.",
+    "cantReadWhy": "Couldn't read this link ({reason}). Paste the caption or add a screenshot.",
+    "instagramNoCaption": "Instagram shared no caption for this post: paste it or add a screenshot."
   },
   "events": {
     "title": "Events",
@@ -8974,5 +9005,8 @@
     "upload": {
       "couldntProcessImage": "Couldn't process this image"
     }
+  },
+  "geocode": {
+    "unavailable": "Search is unavailable right now. You can still type a name."
   }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { tr } from "@/lib/i18n";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Download, Loader2 } from "lucide-react";
@@ -15,6 +16,15 @@ import { FilterChip } from "@/components/ui/misc";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 
 const CUSTOM = "custom";
+const PURPOSE_KEY: Record<(typeof WATERMARK_PURPOSES)[number], "visa" | "hotel" | "rental" | "bank" | "notForTravel"> = {
+  "For visa application only": "visa",
+  "For hotel check-in only": "hotel",
+  "For car rental only": "rental",
+  "For bank / identity check only": "bank",
+  "Copy: not valid for travel": "notForTravel",
+};
+/** The purposes are stored ids in English; the chip and the watermark use the interface language. */
+const purposeLabel = (p: string) => (p in PURPOSE_KEY ? tr(`documents.watermark.${PURPOSE_KEY[p as keyof typeof PURPOSE_KEY]}`) : p);
 
 /**
  * "Watermarked copy": the file is fetched through its 5-minute link and stamped in this browser with a
@@ -25,7 +35,7 @@ export function WatermarkDialog({ doc, onOpenChange, onLocked }: { doc: Document
   const [purpose, setPurpose] = useState<string>(WATERMARK_PURPOSES[0]);
   const [custom, setCustom] = useState("");
   const [pending, start] = useTransition();
-  const label = purpose === CUSTOM ? custom.trim() : purpose;
+  const label = purpose === CUSTOM ? custom.trim() : purposeLabel(purpose);
   const text = watermarkText(label || t("documents.watermark.defaultText"), fmtDate(todayIso()));
 
   const make = () =>
@@ -63,7 +73,7 @@ export function WatermarkDialog({ doc, onOpenChange, onLocked }: { doc: Document
         <div className="flex flex-wrap gap-2" role="group" aria-label={t("documents.watermark.purpose")}>
           {WATERMARK_PURPOSES.map((p) => (
             <FilterChip key={p} active={purpose === p} onClick={() => setPurpose(p)}>
-              {p}
+              {purposeLabel(p)}
             </FilterChip>
           ))}
           <FilterChip active={purpose === CUSTOM} onClick={() => setPurpose(CUSTOM)}>

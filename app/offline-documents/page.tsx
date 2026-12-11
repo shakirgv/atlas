@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { StaticLocale } from "@/components/i18n/static-locale";
 import { APP_NAME } from "@/lib/config";
 import { OfflineViewer } from "@/components/documents/offline-viewer";
 
@@ -8,5 +9,9 @@ export const metadata: Metadata = { title: { absolute: `Offline documents · ${A
 export const dynamic = "force-static";
 
 export default function OfflineDocumentsPage() {
-  return <OfflineViewer />;
+  return (
+    <StaticLocale>
+      <OfflineViewer />
+    </StaticLocale>
+  );
 }

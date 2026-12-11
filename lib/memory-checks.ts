@@ -10,8 +10,8 @@ import { fmtDate } from "@/lib/dates";
 
 export const MEMORY_TYPES = ["before", "during", "after"] as const;
 export type MemoryType = (typeof MEMORY_TYPES)[number];
-export const MEMORY_TYPE_LABEL: Record<MemoryType, string> = { before: "Before", during: "During", after: "After" };
-export const MEMORY_TYPE_HINT: Record<MemoryType, string> = { before: "Planning and anticipation", during: "On the trip", after: "Looking back" };
+export const MEMORY_TYPE_LABEL: Record<MemoryType, string> = { get before() { return tr("memories.types.before"); }, get during() { return tr("memories.types.during"); }, get after() { return tr("memories.types.after"); } };
+export const MEMORY_TYPE_HINT: Record<MemoryType, string> = { get before() { return tr("memories.types.beforeHint"); }, get during() { return tr("memories.types.duringHint"); }, get after() { return tr("memories.types.afterHint"); } };
 
 /** Before the first day, during it, or after the last. Without trip dates a memory counts as "during". */
 export function autoMemoryType(date: string, start: string | null | undefined, end: string | null | undefined): MemoryType {

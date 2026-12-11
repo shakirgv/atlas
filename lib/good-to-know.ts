@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 import { getTimes } from "suncalc";
 import { primaryCurrency } from "@/lib/countries";
 import { countryFacts, type Phrase } from "@/lib/country-facts";
@@ -51,10 +52,10 @@ export function goodToKnow({
   const pick = <T,>(merged: { value: T | null; edited: boolean }, fact: T | undefined) => (merged.edited ? merged.value : (fact ?? merged.value));
   const emergency = (
     [
-      ["All", pick(info.emergency_general, facts.emergency?.general)],
-      ["Police", pick(info.emergency_police, facts.emergency?.police)],
-      ["Ambulance", pick(info.emergency_ambulance, facts.emergency?.ambulance)],
-      ["Fire", pick(info.emergency_fire, facts.emergency?.fire)],
+      [tr("enums.emergency.all"), pick(info.emergency_general, facts.emergency?.general)],
+      [tr("enums.emergency.police"), pick(info.emergency_police, facts.emergency?.police)],
+      [tr("enums.emergency.ambulance"), pick(info.emergency_ambulance, facts.emergency?.ambulance)],
+      [tr("enums.emergency.fire"), pick(info.emergency_fire, facts.emergency?.fire)],
     ] as const
   ).flatMap(([label, number]) => (number ? [{ label, number }] : []));
   const currency = destinationCurrency(code);

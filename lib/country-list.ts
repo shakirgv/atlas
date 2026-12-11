@@ -145,11 +145,11 @@ type StatsInput = {
 };
 
 const ENTRY_LABEL: Record<string, string> = {
-  visa_free: "Visa free",
-  e_visa: "e-Visa",
-  visa_on_arrival: "Visa on arrival",
-  visa_required: "Visa",
-  other: "Entry",
+  get visa_free() { return tr("countries.list.entryLabel.visa_free"); },
+  get e_visa() { return tr("countries.list.entryLabel.e_visa"); },
+  get visa_on_arrival() { return tr("countries.list.entryLabel.visa_on_arrival"); },
+  get visa_required() { return tr("enums.expenseCategory.visa"); },
+  get other() { return tr("countries.list.entryLabel.other"); },
 };
 
 /** "Visa free ✓", "Visa needed ✗" or "Not checked": what the Entry tab says, in one word or two. */

@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /**
  * Place search for /api/geocode: TomTom Search first, Photon then Nominatim as the fallback.
  * Runs on the server only (it reads TOMTOM_API_KEY); `fetcher` is injectable for tests.
@@ -298,7 +299,7 @@ export async function nominatim(input: GeoQuery, fetcher: Fetcher): Promise<GeoR
 
 export type SearchOutcome = { results: GeoResult[]; provider: GeoProvider | null; error?: string };
 
-export const UNAVAILABLE = "Search is unavailable right now. You can still type a name.";
+export const unavailableMessage = () => tr("geocode.unavailable");
 
 /**
  * TomTom when a key is set. Any TomTom failure (network, timeout, 403 quota, 429, 5xx) or an empty
@@ -332,6 +333,6 @@ export async function searchPlaces(
     const rs = await nominatim(input, fetcher);
     return { results: rs.slice(0, LIMIT), provider: "nominatim" };
   } catch {
-    return { results: [], provider: null, error: UNAVAILABLE };
+    return { results: [], provider: null, error: unavailableMessage() };
   }
 }

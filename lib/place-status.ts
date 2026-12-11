@@ -1,4 +1,5 @@
 import { tr } from "@/lib/i18n";
+import { fmtList } from "@/lib/format";
 /**
  * Place status follows the itinerary. Pure rules, so they are tested:
  * a place on at least one day is Planned, a place on none is Want to go, and Visited is only ever set by the person.
@@ -22,7 +23,7 @@ export function scheduleLabel(days: PlaceDayRef[]): string | null {
   const first = [...days].sort(byDay)[0];
   if (!first) return null;
   const time = first.startTime?.slice(0, 5);
-  return `Day ${first.dayNumber}${time ? ` · ${time}` : ""}`;
+  return time ? tr("places.scheduleLabelTime", { day: first.dayNumber, time }) : tr("itinerary.day.number", { number: first.dayNumber });
 }
 
 /** "Planned because it's on Day 2" (or "Days 2 and 5"). */
@@ -30,7 +31,7 @@ export function plannedBecause(days: PlaceDayRef[]): string {
   const nums = [...new Set(days.map((d) => d.dayNumber))].sort((a, b) => a - b);
   if (!nums.length) return tr("lib.placeStatus.plannedBecauseItsItinerary");
   if (nums.length === 1) return tr("lib.placeStatus.plannedBecauseItsDay", { nums: nums[0] });
-  return `Planned because it's on Days ${nums.slice(0, -1).join(", ")} and ${nums.at(-1)}`;
+  return tr("places.plannedBecauseDays", { days: fmtList(nums.map(String)) });
 }
 
 function byDay(a: PlaceDayRef, b: PlaceDayRef) {

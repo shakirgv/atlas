@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 /** Inspiration board: kinds, sources and statuses. Safe on the client and the server. */
 
 export const INSPIRATION_TYPES = ["link", "screenshot", "note"] as const;
@@ -15,14 +16,14 @@ export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
 /** Suggestions at or above this confidence are added by "Add all confident". */
 export const CONFIDENT = 0.8;
 
-export const SOURCE_LABEL: Record<InspirationSource, string> = { youtube: "YouTube", tiktok: "TikTok", instagram: "Instagram", article: "Article", other: "Link" };
-export const STATUS_LABEL: Record<InspirationStatus, string> = { new: "New", reviewed: "Reviewed", used: "Used", archived: "Archived" };
+export const SOURCE_LABEL: Record<InspirationSource, string> = { get youtube() { return tr("inspiration.sources.youtube"); }, get tiktok() { return tr("inspiration.sources.tiktok"); }, get instagram() { return tr("inspiration.sources.instagram"); }, get article() { return tr("inspiration.sources.article"); }, get other() { return tr("inspiration.sources.other"); } };
+export const STATUS_LABEL: Record<InspirationStatus, string> = { get new() { return tr("inspiration.statuses.new"); }, get reviewed() { return tr("inspiration.statuses.reviewed"); }, get used() { return tr("inspiration.statuses.used"); }, get archived() { return tr("inspiration.statuses.archived"); } };
 
 export const MAX_CAPTION = 20_000;
 export const DEFAULT_BOARD_NAME = "Someday";
 
-export const INSTAGRAM_HINT = "Instagram doesn't share captions without a token: paste the caption or add a screenshot.";
-export const AUDIO_NOTE = "The spoken audio in videos isn't read, only the title, caption and description.";
+export const instagramHint = () => tr("inspiration.instagramHint");
+export const audioNote = () => tr("inspiration.audioNote");
 
 const host = (url: URL) => url.hostname.toLowerCase().replace(/^(www\.|m\.|mobile\.)/, "");
 

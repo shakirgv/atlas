@@ -10,7 +10,7 @@ import type { ServerSupabase } from "@/lib/supabase/server";
 import { MAX_UPLOAD_BYTES } from "@/lib/config";
 import { fail, isMissingSchema, MIGRATION_027, must, ok, refreshAll } from "@/actions/_util";
 import type { Json } from "@/lib/database.types";
-import { MIGRATION_030 } from "@/lib/document-details";
+import { migration030 } from "@/lib/document-details";
 import type { ActionResult } from "@/lib/types";
 
 /** Reads the real flag from the database, so a caller can't talk its way past the vault. */
@@ -36,7 +36,7 @@ export async function createDocument(input: DocumentInput): Promise<ActionResult
     const { insurer, hotline, ...data } = documentSchema.parse(input);
     const extra = insuranceColumns(data.type, { insurer, hotline }, null);
     const res = await supabase.from("documents").insert({ ...data, ...extra, sensitive: data.sensitive ?? SENSITIVE_TYPES.includes(data.type) }).select("id").single();
-    if (extra.details && isMissingSchema(res.error)) throw new Error(MIGRATION_030);
+    if (extra.details && isMissingSchema(res.error)) throw new Error(migration030());
     const row = must(res);
     await logDocumentEvent(supabase, { documentId: row.id, title: data.title, action: "uploaded" });
     refreshAll();
@@ -55,7 +55,7 @@ export async function updateDocument(id: string, input: DocumentInput): Promise<
     const before = await supabase.from("documents").select("*").eq("id", did).single();
     const extra = insuranceColumns(data.type, { insurer, hotline }, (before.data as { details?: unknown } | null)?.details);
     const res = await supabase.from("documents").update({ ...data, ...extra }).eq("id", did);
-    if (extra.details && isMissingSchema(res.error)) throw new Error(MIGRATION_030);
+    if (extra.details && isMissingSchema(res.error)) throw new Error(migration030());
     must(res);
     await logDocumentEvent(supabase, { documentId: did, title: data.title, action: "edited" });
     refreshAll();

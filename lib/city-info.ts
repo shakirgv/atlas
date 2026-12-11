@@ -109,13 +109,13 @@ export function noteSuggestions(notes: string | null | undefined, topic: Topic, 
 export function cityInfoLines(info: CityInfo): { label: string; value: string }[] {
   const rows: { label: string; value: string }[] = [];
   const add = (label: string, v: string | undefined) => v && rows.push({ label, value: v });
-  add("Public transport", info.transit);
-  add("Card or ticket", info.payment);
-  add("Taxi app", info.taxi);
-  add("Walking", info.walking);
+  add(tr("cities.localInfo.publicTransport"), info.transit);
+  add(tr("cities.localInfo.card"), info.payment);
+  add(tr("cities.localInfo.taxi"), info.taxi);
+  add(tr("cities.localInfo.walking"), info.walking);
   if (info.neighbourhoods?.length) rows.push({ label: tr("cities.localInfo.neighbourhoods"), value: info.neighbourhoods.map((n) => (n.note ? `${n.name}: ${n.note}` : n.name)).join("; ") });
-  add("Safety and etiquette", info.safety);
-  add("Tourism site", info.tourism_url);
-  add("Transit map", info.transit_map_url);
+  add(tr("cities.localInfo.safety"), info.safety);
+  add(tr("cities.localInfo.tourismSite"), info.tourism_url);
+  add(tr("cities.localInfo.transitMap"), info.transit_map_url);
   return rows;
 }

@@ -94,7 +94,7 @@ const clock = (v: string | null | undefined) => (v && v.length >= 16 ? v.slice(1
 export function bookingDetails(b: DetailBooking, stay: boolean): string[] {
   const out: string[] = [];
   if (stay) {
-    const times = [clock(b.start_at) && `Check-in ${clock(b.start_at)}`, clock(b.end_at) && `Check-out ${clock(b.end_at)}`].filter(Boolean).join(" · ");
+    const times = [clock(b.start_at) && tr("itinerary.print.checkIn", { time: clock(b.start_at)! }), clock(b.end_at) && tr("itinerary.print.checkOut", { time: clock(b.end_at)! })].filter(Boolean).join(" · ");
     if (times) out.push(times);
     if (b.to_label) out.push(b.to_label);
   } else {
@@ -103,7 +103,7 @@ export function bookingDetails(b: DetailBooking, stay: boolean): string[] {
     const line = [route, times].filter(Boolean).join(" · ");
     if (line) out.push(line);
   }
-  if (b.confirmation_no) out.push(`Confirmation ${b.confirmation_no}`);
+  if (b.confirmation_no) out.push(tr("itinerary.print.confirmation", { code: b.confirmation_no }));
   return out;
 }
 

@@ -62,7 +62,7 @@ export function jetLag(fromTz: string | null | undefined, fromDate: Date | strin
 export function jetLagLabel(j: JetLag) {
   const abs = Math.abs(j.shift);
   const h = Number.isInteger(abs) ? `${abs}h` : `${Math.floor(abs)}h ${Math.round((abs % 1) * 60)}m`;
-  return `${j.shift > 0 ? "+" : "−"}${h} ${j.direction} · ~${tr("units.days", { count: j.days })} to adjust`;
+  return tr("jetlag.label", { shift: `${j.shift > 0 ? "+" : "−"}${h}`, direction: j.direction, days: j.days });
 }
 
 export function jetLagTip(j: JetLag) {
@@ -71,4 +71,4 @@ export function jetLagTip(j: JetLag) {
     : tr("jetlag.west");
 }
 
-export const JETLAG_DISCLAIMER = "General guidance, not medical advice.";
+export const jetlagDisclaimer = () => tr("jetlag.disclaimer");

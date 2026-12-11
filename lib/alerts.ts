@@ -35,7 +35,7 @@ export function entryAlerts(rows: EntryRow[]): Alert[] {
     for (const w of r.warnings) {
       if (w.id === "passport" || w.id === "recheck" || w.level === "info") continue;
       // "Apply for Kazakhstan e-Visa by 01 Feb": the one line that says what to do and when.
-      const title = w.id === "apply_by" && r.applyBy && w.level === "warning" && w.label !== "Apply today" ? `Apply for ${r.name} ${REQUIREMENT_META[r.type].label} by ${fmtDate(r.applyBy, "dd MMM")}` : `${r.flag} ${r.name}: ${w.label}`;
+      const title = w.id === "apply_by" && r.applyBy && w.level === "warning" && w.label !== "Apply today" ? tr("dashboard.alerts.applyForBy", { country: r.name, requirement: REQUIREMENT_META[r.type].label, date: fmtDate(r.applyBy, "dd MMM") }) : `${r.flag} ${r.name}: ${w.label}`;
       out.push({ id: `entry-${r.tripCountryId}-${w.id}`, level: w.level, kind: "entry", title, detail: tr("dashboard.alerts.visaAndEntry"), href: countryTabHref(r.tripCountryId, "entry") });
     }
   }
@@ -155,7 +155,7 @@ export function ticketAlerts(places: TicketPlace[], scheduleOf: (id: string) => 
       level: soon.left <= 3 ? "danger" : "warning",
       kind: "places",
       title: tr("places.alerts.bookTickets", { name: p.name }),
-      detail: `Day ${soon.dayNumber} is ${soon.left === 0 ? "today" : soon.left === 1 ? "tomorrow" : `in ${soon.left} days`}`,
+      detail: tr("places.alerts.dayIs", { day: soon.dayNumber, when: soon.left === 0 ? "today" : soon.left === 1 ? "tomorrow" : "later", days: soon.left }),
       href: `/places?open=${p.id}`,
       action: tr("cities.map.openPlace"),
     });

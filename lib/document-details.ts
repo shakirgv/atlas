@@ -1,8 +1,12 @@
+import { tr } from "@/lib/i18n";
 /**
  * Type-specific document fields kept in documents.details (migration 030). Insurance: the insurer and
  * its 24/7 hotline; the policy number stays in reference_no. Pure: server, browser and tests.
  */
 import { z } from "zod";
+
+/** Shown when migration 030 has not been run yet. */
+export const migration030 = () => tr("sos.migration030");
 
 const text = (max: number) => z.string().trim().max(max).nullish();
 
@@ -19,4 +23,3 @@ export function insuranceDetails(raw: unknown): InsuranceDetails {
 }
 
 /** Before 030 runs, documents have no `details` column. */
-export const MIGRATION_030 = "One more SQL step: run supabase/migrations/030_safety.sql in Supabase to save this.";
