@@ -8,12 +8,12 @@ import { tr } from "@/lib/i18n";
  */
 import { forwardRef, useId } from "react";
 import { Award, Clock, Compass, Flag, Globe2, Navigation, Plane, Rocket, Snowflake, Thermometer, Train, User, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { tierLabel } from "@/lib/badges";
 import { badgeIcon, type FirstItem, type RecapPhoto, type RecapSlide, type RecapStory } from "@/lib/recap";
 import { RECAP_BG, RECAP_INK, RECAP_MUTED } from "@/lib/recap-color";
 import { countryFlag, countryName } from "@/lib/countries";
 import { fmtDate } from "@/lib/dates";
-import { distanceUnit, fmtDistance, fmtNumber, fmtTemp, KM_PER_MI } from "@/lib/format";
-import { MONTH_NAMES } from "@/lib/climate";
+import { distanceUnit, fmtDistance, fmtNumber, fmtTemp, KM_PER_MI, monthNames } from "@/lib/format";
 import { wrapText } from "@/lib/map-export";
 import { formatMoney, EXPENSE_CATEGORY_META } from "@/lib/money";
 import { PLACE_CATEGORY_META } from "@/lib/icons";
@@ -210,9 +210,9 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
 
     case "numbers": {
       const rows = [
-        { value: slide.countries, label: slide.countries === 1 ? "country" : "countries" },
-        { value: slide.cities, label: slide.cities === 1 ? "city" : "cities" },
-        { value: slide.days, label: slide.days === 1 ? "day on the road" : tx("stats.share.daysWord") },
+        { value: slide.countries, label: tx("recap.countryWord", { count: slide.countries }) },
+        { value: slide.cities, label: tx("recap.cityWord", { count: slide.cities }) },
+        { value: slide.days, label: tx("recap.daysWord", { count: slide.days }) },
       ];
       return (
         <>
@@ -244,8 +244,8 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       const zoom = 1.08 - 0.08 * ease(t, 0, end + 0.6);
       const rect = plan?.rect;
       const color = slide.key === "someday" ? STATUS_PALETTE.dark.dream : dashed ? STATUS_PALETTE.dark.planned : accent;
-      const title = slide.key === "someday" ? "Someday" : dashed ? "Your planned routes" : `Your ${year} on the map`;
-      const sub = `${slide.route.length === 1 ? "1 stop" : `${slide.route.length} stops`} · ${slide.countries.length === 1 ? "1 country" : `${slide.countries.length} countries`}${dashed && slide.key === "map" ? " · planned" : ""}`;
+      const title = slide.key === "someday" ? tx("recap.someday") : dashed ? tx("recap.plannedRoutes") : tx("recap.yourRoute", { year });
+      const sub = tx(dashed && slide.key === "map" ? "recap.mapSummaryPlanned" : "recap.mapSummary", { stops: slide.route.length, countries: slide.countries.length });
       return (
         <>
           {rect && (
@@ -279,7 +279,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
             <stop offset="0.6" stopColor={RECAP_BG} stopOpacity={1} />
             <stop offset="1" stopColor={RECAP_BG} stopOpacity={0} />
           </linearGradient>
-          {eyebrow(slide.key === "someday" ? "Dream trips" : String(year))}
+          {eyebrow(slide.key === "someday" ? tx("recap.dreamTrips") : String(year))}
           <g {...reveal(t, 0)}>
             <T y={330} size={76} family={f.display} weight={600}>
               {title}
@@ -307,8 +307,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {int(countUp(list.length, t, 0.2, 0.9))}
             </T>
             <T y={510} size={60} family={f.display}>
-              {list.length === 1 ? "country" : "countries"}
-              {slide.newCount ? ` · ${slide.newCount} new` : ""}
+              {slide.newCount ? tx("recap.countriesNew", { count: list.length, new: slide.newCount }) : tx("recap.countryWord", { count: list.length })}
             </T>
           </g>
           {list.slice(0, 36).map((c, i) => {
@@ -335,9 +334,9 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       const laps = slide.laps;
       const ring = 1 - ease(t, 0.5, 1.6) * Math.min(1, laps % 1 || (laps >= 1 ? 1 : laps));
       const rows: [LucideIcon, string][] = [
-        [Plane, slide.flights === 1 ? "1 flight" : `${slide.flights} flights`],
-        ...(slide.trains ? [[Train, slide.trains === 1 ? "1 train" : `${slide.trains} trains`] as [LucideIcon, string]] : []),
-        [Clock, `About ${int(slide.transitHours)} hours in transit`],
+        [Plane, tx("recap.flights", { count: slide.flights })],
+        ...(slide.trains ? [[Train, tx("recap.trains", { count: slide.trains })] as [LucideIcon, string]] : []),
+        [Clock, tx("recap.transitHours", { count: Math.round(slide.transitHours) })],
       ];
       return (
         <>
@@ -372,10 +371,10 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
 
     case "flights": {
       const rows: [LucideIcon, string][] = [
-        [Globe2, `${fmtDistance(slide.km, { digits: 0 })} in the air`],
-        [Clock, `About ${int(slide.hours)} ${slide.hours === 1 ? "hour" : "hours"} flying`],
-        ...(slide.longest ? [[Navigation, `Longest: ${slide.longest.route}, ${fmtDistance(slide.longest.km, { digits: 0 })}`] as [LucideIcon, string]] : []),
-        ...(slide.topAirline ? [[Plane, `Most with ${slide.topAirline.name.length > 26 ? `${slide.topAirline.name.slice(0, 25)}…` : slide.topAirline.name} (${slide.topAirline.count})`] as [LucideIcon, string]] : []),
+        [Globe2, tx("recap.flightsInAir", { distance: fmtDistance(slide.km, { digits: 0 }) })],
+        [Clock, tx("recap.flyingHours", { count: Math.round(slide.hours) })],
+        ...(slide.longest ? [[Navigation, tx("recap.longestFlight", { route: slide.longest.route, distance: fmtDistance(slide.longest.km, { digits: 0 }) })] as [LucideIcon, string]] : []),
+        ...(slide.topAirline ? [[Plane, tx("recap.mostWithAirline", { airline: slide.topAirline.name.length > 26 ? `${slide.topAirline.name.slice(0, 25)}…` : slide.topAirline.name, count: slide.topAirline.count })] as [LucideIcon, string]] : []),
       ];
       return (
         <>
@@ -386,7 +385,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {int(countUp(slide.count, t, 0.2, 1.2))}
             </T>
             <T x={SLIDE_W / 2} anchor="middle" y={820} size={64} family={f.display}>
-              {slide.count === 1 ? "flight" : "flights"}
+              {tx("recap.flightsWord", { count: slide.count })}
             </T>
           </g>
           {rows.map(([icon, text], i) => (
@@ -406,13 +405,13 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       const cell = (SLIDE_W - M * 2 - 70) / 31;
       return (
         <>
-          {eyebrow("Your busiest month")}
+          {eyebrow(tx("recap.busiestMonth"))}
           <g {...reveal(t, 0)}>
             <T y={360} size={130} family={f.display} weight={600} fill={accent}>
-              {MONTH_NAMES[slide.busiest]!}
+              {monthNames()[slide.busiest]!}
             </T>
             <T y={440} size={46} family={f.body} fill={RECAP_MUTED} weight={400}>
-              {slide.months[slide.busiest] === 1 ? "1 day on the road" : `${slide.months[slide.busiest]} days on the road`}
+              {tx("recap.busiestMonthDays", { count: slide.months[slide.busiest]! })}
             </T>
           </g>
           {slide.months.map((_, m) => {
@@ -422,7 +421,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
             return (
               <g key={m} opacity={rowIn}>
                 <T y={y + 12} size={32} family={f.body} fill={m === slide.busiest ? RECAP_INK : RECAP_MUTED} weight={m === slide.busiest ? 600 : 400}>
-                  {MONTH_NAMES[m]!.slice(0, 3)}
+                  {monthNames("short")[m]!}
                 </T>
                 {Array.from({ length: daysInMonth }, (_, d) => {
                   const iso = `${year}-${String(m + 1).padStart(2, "0")}-${String(d + 1).padStart(2, "0")}`;
@@ -458,7 +457,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               </text>
             </g>
           )}
-          {eyebrow("Your top city", slide.photo ? 1130 : 230)}
+          {eyebrow(tx("recap.topCity"), slide.photo ? 1130 : 230)}
           {wrapText(slide.name, 14, 2).map((line, i) => (
             <g key={i} {...reveal(t, i, 0.3)}>
               <T y={1270 + i * 140} size={140} family={f.display} weight={600} fill={i === 0 ? accent : RECAP_INK}>
@@ -468,7 +467,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           ))}
           <g {...reveal(t, 2, 0.5)}>
             <T y={1270 + Math.min(2, wrapText(slide.name, 14, 2).length) * 140 + 30} size={50} family={f.body} weight={400}>
-              {`${slide.days === 1 ? "1 day" : `${int(countUp(slide.days, t, 0.6))} days`}${slide.places ? ` · ${slide.places === 1 ? "1 place visited" : `${slide.places} places visited`}` : ""}`}
+              {tx("recap.topCityLine", { days: Math.round(countUp(slide.days, t, 0.6)), places: slide.places ?? 0 })}
             </T>
           </g>
         </>
@@ -489,7 +488,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {int(countUp(slide.count, t, 0.2, 1.1))}
             </T>
             <T x={SLIDE_W / 2} anchor="middle" y={slide.photos.length ? 570 : 840} size={64} family={f.display}>
-              {slide.count === 1 ? "dish tasted" : "dishes tasted"}
+              {tx("recap.dishesTasted", { count: slide.count })}
             </T>
           </g>
           {slide.photos.map((p, i) => {
@@ -536,7 +535,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {int(countUp(slide.count, t))}
             </T>
             <T y={600} size={64} family={f.display}>
-              {slide.count === 1 ? "place visited" : "places visited"}
+              {tx("recap.placesWord", { count: slide.count })}
             </T>
           </g>
           {slide.categories.map((c, i) => {
@@ -581,7 +580,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {eyebrow(String(year))}
           <g {...reveal(t, 0)}>
             <T y={400} size={110} family={f.display} weight={600}>
-              {slide.items.length === 1 ? "A first" : "Firsts"}
+              {tx("recap.firsts", { count: slide.items.length })}
             </T>
           </g>
           {slide.items.map((item, i) => {
@@ -715,7 +714,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           {eyebrow(String(year))}
           <g {...reveal(t, 0)}>
             <T y={400} size={110} family={f.display} weight={600}>
-              {slide.total === 1 ? "1 photo" : `${int(countUp(slide.total, t, 0.2, 0.9))} photos`}
+              {tx("recap.photosCount", { count: slide.total === 1 ? 1 : Math.round(countUp(slide.total, t, 0.2, 0.9)) })}
             </T>
           </g>
           {list.map((p, i) => {
@@ -744,9 +743,9 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
 
     case "money": {
       const rows = [
-        ["Per day on the road", formatMoney(slide.perDay, slide.currency)],
-        slide.city ? ["Most expensive city", `${slide.city.name} · ${formatMoney(slide.city.amount, slide.currency)}`] : null,
-        slide.category ? ["Most went on", EXPENSE_CATEGORY_META[slide.category.category as ExpenseCategory]?.label ?? slide.category.category] : null,
+        [tx("recap.perDay"), formatMoney(slide.perDay, slide.currency)],
+        slide.city ? [tx("recap.mostExpensiveCity"), `${slide.city.name} · ${formatMoney(slide.city.amount, slide.currency)}`] : null,
+        slide.category ? [tx("recap.mostWentOn"), EXPENSE_CATEGORY_META[slide.category.category as ExpenseCategory]?.label ?? slide.category.category] : null,
       ].filter((r): r is string[] => Boolean(r));
       const total = formatMoney(Math.round(countUp(slide.total, t, 0.3, 1.3)), slide.currency);
       const finalLen = formatMoney(slide.total, slide.currency).length;
@@ -807,7 +806,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
                 ))}
                 {b.tierName && (
                   <T x={cx} anchor="middle" y={cy + 200 + wrapText(b.title, 16, 2).length * 50 + 6} size={34} family={f.body} fill={RECAP_MUTED} weight={400}>
-                    {b.tierName}
+                    {tierLabel(b.tierName)}
                   </T>
                 )}
               </g>
@@ -823,7 +822,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       const names = slide.key === "next" ? slide.countries.map(countryName).join(" · ") : "";
       return (
         <>
-          {eyebrow(slide.key === "next" ? "Next up" : "Countdown")}
+          {eyebrow(slide.key === "next" ? tx("recap.nextUp") : tx("recap.countdown"))}
           {flags && (
             <g opacity={ease(t, 0.1, 0.5)}>
               <text x={M} y={560} fontSize={200} fontFamily={f.flags}>
@@ -848,7 +847,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {int(countUp(slide.daysToGo, t, 0.6, 1.2))}
             </T>
             <T y={1570} size={64} family={f.display}>
-              {slide.daysToGo === 1 ? "day to go" : "days to go"}
+              {tx("recap.daysToGo", { count: slide.daysToGo })}
             </T>
           </g>
         </>
@@ -857,12 +856,12 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
 
     case "outro": {
       const tiles: [string, number | string][] = [
-        [slide.countries === 1 ? "country" : "countries", slide.countries],
-        [slide.cities === 1 ? "city" : "cities", slide.cities],
-        [slide.days === 1 ? "day on the road" : "days on the road", slide.days],
-        [`${distanceUnit()} travelled`, int(distValue(slide.km))],
-        [slide.places === 1 ? "place" : "places", slide.places],
-        [slide.photos === 1 ? "photo" : "photos", slide.photos],
+        [tx("recap.countryWord", { count: slide.countries }), slide.countries],
+        [tx("recap.cityWord", { count: slide.cities }), slide.cities],
+        [tx("recap.daysWord", { count: slide.days }), slide.days],
+        [tx("recap.kmTravelled", { unit: distanceUnit() }), int(distValue(slide.km))],
+        [tx("recap.placeWord", { count: slide.places }), slide.places],
+        [tx("recap.photoWord", { count: slide.photos }), slide.photos],
       ];
       const shown = tiles.filter(([, v]) => v !== 0 && v !== "0");
       const tileW = (SLIDE_W - M * 2 - 24) / 2;
@@ -928,12 +927,11 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
             </T>
           </g>
           <g {...reveal(t, 1, 0.3)}>
-            <T y={1450} size={92} family={f.display} weight={500}>
-              the year you
-            </T>
-            <T y={1560} size={92} family={f.display} weight={500}>
-              planned
-            </T>
+            {tx("recap.yearYouPlannedLines").split("\n").slice(0, 2).map((line, i) => (
+              <T key={i} y={1450 + i * 110} size={92} family={f.display} weight={500}>
+                {line}
+              </T>
+            ))}
           </g>
         </>
       );
@@ -948,7 +946,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
               {int(countUp(slide.trips.length, t, 0.2, 0.8))}
             </T>
             <T y={600} size={64} family={f.display}>
-              {slide.trips.length === 1 ? "trip planned" : "trips planned"}
+              {tx("recap.tripsPlannedWord", { count: slide.trips.length })}
             </T>
           </g>
           {slide.trips.slice(0, 6).map((trip, i) => {
@@ -972,14 +970,14 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
 
     case "plannedNumbers": {
       const rows: [string, number][] = [
-        [slide.countries === 1 ? "country" : "countries", slide.countries],
-        [slide.cities === 1 ? "city" : "cities", slide.cities],
-        [slide.days === 1 ? "day" : "days", slide.days],
-        [slide.places === 1 ? "place saved" : "places saved", slide.places],
+        [tx("recap.countryWord", { count: slide.countries }), slide.countries],
+        [tx("recap.cityWord", { count: slide.cities }), slide.cities],
+        [tx("recap.dayWord", { count: slide.days }), slide.days],
+        [tx("recap.placesSavedWord", { count: slide.places }), slide.places],
       ];
       return (
         <>
-          {eyebrow("Planned")}
+          {eyebrow(tx("recap.planned"))}
           <g {...reveal(t, 0)}>
             <T y={360} size={90} family={f.display} weight={600}>
               {tx("recap.whatNextYearHolds", { year: year + 1 })}
@@ -1001,12 +999,12 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
 
     case "prep": {
       const rows: { value: string; label: string }[] = [];
-      if (slide.bookings) rows.push({ value: int(countUp(slide.bookings, t, 0.4)), label: slide.bookings === 1 ? "booking made" : "bookings made" });
-      if (slide.packingPct !== null) rows.push({ value: `${int(countUp(slide.packingPct, t, 0.5))}%`, label: "packed" });
+      if (slide.bookings) rows.push({ value: int(countUp(slide.bookings, t, 0.4)), label: tx("recap.bookingsMade", { count: slide.bookings }) });
+      if (slide.packingPct !== null) rows.push({ value: `${int(countUp(slide.packingPct, t, 0.5))}%`, label: tx("recap.packed") });
       if (slide.docs) rows.push({ value: `${slide.docsReady}/${slide.docs}`, label: tx("recap.documentsReady") });
       return (
         <>
-          {eyebrow("Preparation")}
+          {eyebrow(tx("recap.preparation"))}
           <g {...reveal(t, 0)}>
             <T y={400} size={110} family={f.display} weight={600}>
               {tx("recap.gettingReady")}
@@ -1030,12 +1028,11 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
       return (
         <>
           <g {...reveal(t, 0, 0.2)}>
-            <T y={720} size={110} family={f.display} weight={600}>
-              See you on
-            </T>
-            <T y={850} size={110} family={f.display} weight={600}>
-              the road in
-            </T>
+            {tx("recap.seeYouOnRoadLines").split("\n").slice(0, 2).map((line, i) => (
+              <T key={i} y={720 + i * 130} size={110} family={f.display} weight={600}>
+                {line}
+              </T>
+            ))}
           </g>
           <g {...reveal(t, 1, 0.3)}>
             <T y={1150} size={300} family={f.display} weight={600} fill={accent}>
@@ -1044,7 +1041,7 @@ function Body({ slide, story, t, duration, f, accent, assets, uid }: BodyProps) 
           </g>
           <g {...reveal(t, 2, 0.4)}>
             <T y={1300} size={44} family={f.body} fill={RECAP_MUTED} weight={400}>
-              {[slide.trips === 1 ? "1 trip" : `${slide.trips} trips`, slide.countries === 1 ? "1 country" : `${slide.countries} countries`, slide.days === 1 ? "1 day" : `${slide.days} days`].join(" · ") + " planned"}
+              {tx("recap.planOutroLine", { trips: slide.trips, countries: slide.countries, days: slide.days })}
             </T>
           </g>
           <g {...reveal(t, 3, 0.4)}>
@@ -1100,62 +1097,90 @@ export const RecapSlideSvg = forwardRef<SVGSVGElement, { slide: RecapSlide; stor
 /** A plain-text summary of a slide: read out by screen readers (aria-live) and used as its alt text. */
 export function slideSummary(slide: RecapSlide, story: RecapStory): string {
   const y = story.year;
-  const n = (count: number, one: string, many: string) => `${fmtNumber(count, 0)} ${count === 1 ? one : many}`;
+  const list = (xs: string[]) => xs.join(", ");
   switch (slide.key) {
-    case "cover":
-      return `Your ${y} in travel.${slide.photos.length ? ` ${slide.photos.map((p) => p.caption).filter(Boolean).join(", ")}` : ""}`;
+    case "cover": {
+      const captions = list(slide.photos.map((p) => p.caption).filter((c): c is string => Boolean(c)));
+      return [tr("recap.summaryCover", { year: y }), captions].filter(Boolean).join(" ");
+    }
     case "numbers":
-      return `${y} in numbers: ${n(slide.countries, "country", "countries")}, ${n(slide.cities, "city", "cities")}, ${n(slide.days, "day", "days")} on the road.`;
+      return tr("recap.summaryNumbers", { year: y, countries: slide.countries, cities: slide.cities, days: slide.days });
     case "map":
-      return slide.dashed ? tr("recap.summaryMapPlanned", { places: slide.route.map((r) => r.name).join(", ") }) : tr("recap.summaryMap", { year: y, places: slide.route.map((r) => r.name).join(", ") });
+      return slide.dashed ? tr("recap.summaryMapPlanned", { places: list(slide.route.map((r) => r.name)) }) : tr("recap.summaryMap", { year: y, places: list(slide.route.map((r) => r.name)) });
     case "someday":
-      return tr("recap.summarySomeday", { places: slide.route.map((r) => r.name).join(", ") });
+      return tr("recap.summarySomeday", { places: list(slide.route.map((r) => r.name)) });
     case "flags":
-      return `${n(slide.countries.length, "country", "countries")}, ${slide.newCount} new: ${slide.countries.map((c) => c.name).join(", ")}.`;
+      return tr("recap.summaryFlags", { count: slide.countries.length, new: slide.newCount, names: list(slide.countries.map((c) => c.name)) });
     case "distance":
-      return `${fmtDistance(slide.km, { digits: 0 })} travelled, ${slide.laps.toFixed(1)} times around the Earth. ${n(slide.flights, "flight", "flights")}, ${n(slide.trains, "train", "trains")}, about ${n(slide.transitHours, "hour", "hours")} in transit.`;
+      return tr("recap.summaryDistance", { distance: fmtDistance(slide.km, { digits: 0 }), laps: fmtNumber(slide.laps, 1), flights: slide.flights, trains: slide.trains, hours: Math.round(slide.transitHours) });
     case "flights":
-      return `${n(slide.count, "flight", "flights")}: ${fmtDistance(slide.km, { digits: 0 })} and about ${n(slide.hours, "hour", "hours")} in the air.${slide.longest ? ` Longest: ${slide.longest.route}, ${fmtDistance(slide.longest.km, { digits: 0 })}.` : ""}${slide.topAirline ? ` Most flown airline: ${slide.topAirline.name}.` : ""}`;
+      return tr("recap.summaryFlights", {
+        count: slide.count,
+        distance: fmtDistance(slide.km, { digits: 0 }),
+        hours: Math.round(slide.hours),
+        longest: slide.longest ? tr("recap.summaryFlightsLongest", { route: slide.longest.route, distance: fmtDistance(slide.longest.km, { digits: 0 }) }) : "",
+        airline: slide.topAirline ? tr("recap.summaryFlightsAirline", { airline: slide.topAirline.name }) : "",
+      });
     case "months":
-      return `Your busiest month: ${MONTH_NAMES[slide.busiest]}, with ${n(slide.months[slide.busiest]!, "day", "days")} on the road.`;
+      return tr("recap.summaryMonths", { month: monthNames()[slide.busiest] ?? "", count: slide.months[slide.busiest] ?? 0 });
     case "topCity":
-      return `Your top city: ${slide.name}, ${n(slide.days, "day", "days")}${slide.places ? `, ${n(slide.places, "place", "places")} visited` : ""}.${slide.photo?.caption ? ` Photo: ${slide.photo.caption}.` : ""}`;
+      return [
+        slide.places ? tr("recap.summaryTopCityPlaces", { name: slide.name, days: slide.days, places: slide.places }) : tr("recap.summaryTopCity", { name: slide.name, days: slide.days }),
+        slide.photo?.caption ? tr("recap.summaryPhoto", { caption: slide.photo.caption }) : "",
+      ].filter(Boolean).join(" ");
     case "food":
-      return `${n(slide.count, "dish", "dishes")} tasted, from ${n(slide.cuisines.length, "cuisine", "cuisines")}: ${slide.cuisines.map(countryName).join(", ")}.${slide.favorites.length ? ` Five stars: ${slide.favorites.join(", ")}.` : ""}`;
+      return tr("recap.summaryFood", {
+        count: slide.count,
+        cuisines: slide.cuisines.length,
+        countries: list(slide.cuisines.map(countryName)),
+        favorites: slide.favorites.length ? tr("recap.summaryFoodFavorites", { names: list(slide.favorites) }) : "",
+      });
     case "places":
-      return `${n(slide.count, "place", "places")} visited: ${slide.categories.map((c) => `${c.count} ${categoryLabel(c.category).toLowerCase()}`).join(", ")}.${slide.favorites.length ? ` Favourites: ${slide.favorites.map((p) => p.name).join(", ")}.` : ""}`;
+      return [
+        tr("recap.summaryPlaces", { count: slide.count, categories: list(slide.categories.map((c) => tr("recap.categoryCount", { count: c.count, category: categoryLabel(c.category).toLowerCase() }))) }),
+        slide.favorites.length ? tr("recap.summaryFavourites", { names: list(slide.favorites.map((p) => p.name)) }) : "",
+      ].filter(Boolean).join(" ");
     case "firsts":
       return tr("recap.summaryFirsts", { items: slide.items.map(firstText).join(", ") });
     case "extremes":
       return [
-        slide.coldest ? `Coldest day: ${fmtTemp(slide.coldest.tmin)} in ${slide.coldest.city}${slide.coldest.measured ? "" : " (typical)"}.` : "",
-        slide.north ? `Northernmost: ${slide.north.city}.` : "",
-        slide.farthest ? `Farthest from home: ${slide.farthest.city}, ${fmtDistance(slide.farthest.km, { digits: 0 })}.` : "",
+        slide.coldest ? tr(slide.coldest.measured ? "recap.summaryColdest" : "recap.summaryColdestTypical", { temp: fmtTemp(slide.coldest.tmin), city: slide.coldest.city }) : "",
+        slide.north ? tr("recap.summaryNorth", { city: slide.north.city }) : "",
+        slide.farthest ? tr("recap.summaryFarthest", { city: slide.farthest.city, distance: fmtDistance(slide.farthest.km, { digits: 0 }) }) : "",
       ].filter(Boolean).join(" ");
     case "memory":
-      return `A memory${slide.city ? ` from ${slide.city}` : ""}, ${fmtDate(slide.date, "dd MMM yyyy")}: “${slide.excerpt}”${slide.photo?.caption ? ` Photo: ${slide.photo.caption}.` : ""}`;
+      return [
+        slide.city ? tr("recap.summaryMemory", { city: slide.city, date: fmtDate(slide.date, "dd MMM yyyy"), quote: slide.excerpt }) : tr("recap.summaryMemoryNoCity", { date: fmtDate(slide.date, "dd MMM yyyy"), quote: slide.excerpt }),
+        slide.photo?.caption ? tr("recap.summaryPhoto", { caption: slide.photo.caption }) : "",
+      ].filter(Boolean).join(" ");
     case "moods":
       return tr("recap.summaryMoods", { moods: slide.moods.map((m) => `${moodLabel(m.mood) ?? m.mood} ${m.pct}%`).join(", ") });
     case "photos":
-      return `${n(slide.total, "photo", "photos")}: ${slide.photos.map((p) => p.caption).filter(Boolean).join(", ") || "your own photos"}.`;
+      return tr("recap.summaryPhotos", { count: slide.total, captions: list(slide.photos.map((p) => p.caption).filter((c): c is string => Boolean(c))) || tr("recap.summaryPhotosNoCaptions") });
     case "money":
       return tr("recap.summaryMoney", { total: formatMoney(slide.total, slide.currency), perDay: formatMoney(slide.perDay, slide.currency) });
     case "badges":
-      return tr("recap.summaryBadges", { badges: slide.badges.map((b) => (b.tierName ? `${b.title} (${b.tierName})` : b.title)).join(", ") });
+      return tr("recap.summaryBadges", { badges: slide.badges.map((b) => (b.tierName ? tr("recap.badgeWithTier", { badge: b.title, tier: tierLabel(b.tierName) }) : b.title)).join(", ") });
     case "next":
-      return `Next up: ${slide.title}, ${monthYear(slide.start)}, ${n(slide.daysToGo, "day", "days")} to go.`;
+      return tr("recap.summaryNext", { title: slide.title, month: monthYear(slide.start), count: slide.daysToGo });
     case "countdown":
-      return `${n(slide.daysToGo, "day", "days")} until ${slide.title}.`;
+      return tr("recap.summaryCountdown", { count: slide.daysToGo, title: slide.title });
     case "outro":
-      return `Your ${y}: ${n(slide.countries, "country", "countries")}, ${n(slide.cities, "city", "cities")}, ${n(slide.days, "day", "days")}, ${fmtDistance(slide.km, { digits: 0 })}, ${n(slide.places, "place", "places")}, ${n(slide.photos, "photo", "photos")}. Atlas · ${y}.`;
+      return tr("recap.summaryOutro", { year: y, countries: slide.countries, cities: slide.cities, days: slide.days, distance: fmtDistance(slide.km, { digits: 0 }), places: slide.places, photos: slide.photos });
     case "planCover":
       return tr("recap.summaryPlanCover", { year: y });
     case "tripsPlanned":
-      return `${n(slide.trips.length, "trip", "trips")} planned: ${slide.trips.map((t) => t.title).join(", ")}.`;
+      return tr("recap.summaryTripsPlanned", { count: slide.trips.length, titles: list(slide.trips.map((t) => t.title)) });
     case "plannedNumbers":
-      return `Planned: ${n(slide.countries, "country", "countries")}, ${n(slide.cities, "city", "cities")}, ${n(slide.days, "day", "days")}, ${n(slide.places, "place", "places")} saved.`;
+      return tr("recap.summaryPlannedNumbers", { countries: slide.countries, cities: slide.cities, days: slide.days, places: slide.places });
     case "prep":
-      return `Getting ready: ${n(slide.bookings, "booking", "bookings")}${slide.packingPct !== null ? `, ${slide.packingPct}% packed` : ""}${slide.docs ? `, ${slide.docsReady} of ${slide.docs} entry documents ready` : ""}.`;
+      return tr("recap.summaryPrepLine", {
+        items: list([
+          tr("units.bookings", { count: slide.bookings }),
+          ...(slide.packingPct !== null ? [tr("recap.summaryPrepPacked", { pct: slide.packingPct })] : []),
+          ...(slide.docs ? [tr("recap.summaryPrepDocs", { ready: slide.docsReady, docs: slide.docs })] : []),
+        ]),
+      });
     case "planOutro":
       return tr("recap.summaryPlanOutro", { year: slide.nextYear });
   }

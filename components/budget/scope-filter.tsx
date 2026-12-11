@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { SCOPE_NAMES, TRANSIT, TRIP_WIDE, type ScopeKey } from "@/lib/budget";
-import { continentOfCountry, SEVEN_CONTINENTS } from "@/lib/continents";
+import { continentLabel, continentOfCountry, SEVEN_CONTINENTS } from "@/lib/continents";
 import { matchesName } from "@/lib/normalize-name";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export function ScopeFilter({ options, value, onChange, className }: { options: 
     const list = countries.filter((o) => !query.trim() || matchesName(o.name, query));
     const by = SEVEN_CONTINENTS.flatMap((c) => {
       const items = list.filter((o) => continentOfCountry(o.countryCode) === c);
-      return items.length ? [{ name: c as string, items }] : [];
+      return items.length ? [{ name: continentLabel(c), items }] : [];
     });
     const rest = list.filter((o) => !continentOfCountry(o.countryCode));
     return rest.length ? [...by, { name: t("budget.scopes.other"), items: rest }] : by;

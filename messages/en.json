@@ -533,7 +533,10 @@
     "fromDate": "From {date}",
     "untilDate": "Until {date}",
     "starsLabel": "{count, plural, one {# star} other {# stars}}",
-    "ratedStars": "{count, plural, one {Rated # star} other {Rated # stars}}"
+    "ratedStars": "{count, plural, one {Rated # star} other {Rated # stars}}",
+    "plusMore": "+{count} more",
+    "dayNumber": "Day {day}",
+    "dayNumberWhere": "Day {day} · {where}"
   },
   "units": {
     "days": "{count, plural, one {# day} other {# days}}",
@@ -2053,7 +2056,16 @@
       "openingHoursPlaceholder": "Opening hours",
       "localAddress": "Address (local language)",
       "localAddressHint": "For the SOS taxi card, in the local script.",
-      "transliteration": "Transliteration"
+      "transliteration": "Transliteration",
+      "noAddress": "No address",
+      "pinned": "Pinned",
+      "noPin": "No pin",
+      "summaryHours": "Hours",
+      "summaryCost": "Cost",
+      "summaryLink": "Link",
+      "summaryNotes": "Notes",
+      "visitSummaryEmpty": "Rating, opening hours, cost, link and notes",
+      "migrationPlanning": "Saved. The visit time, ticket and must-see details need one more SQL step: run {file} in the Supabase SQL editor, then save again."
     },
     "mapPopup": {
       "categoryCity": "{category} · {city}"
@@ -2816,7 +2828,13 @@
       "checkedBaggageHint": "Packing weighs your checked bag against this.",
       "baggagePlaceholder": "1 × 23 kg",
       "roomPlaceholder": "Double room",
-      "fieldsAutoFilled": "{count, plural, one {# field auto-filled. Review it before saving.} other {# fields auto-filled. Review them before saving.}}"
+      "fieldsAutoFilled": "{count, plural, one {# field auto-filled. Review it before saving.} other {# fields auto-filled. Review them before saving.}}",
+      "filledCheck": "Filled {fields}. Check them before saving.",
+      "filledWithoutAiCodes": "Filled {fields} found without AI (reference, codes, dates). Check them before saving.",
+      "fillByHand": "Fill in the form by hand.",
+      "couldntReachAi": "Couldn't reach AI.",
+      "filledWithoutAi": "Filled {fields} found without AI. Check them before saving.",
+      "attachedNote": "Attached to the booking “{title}”."
     },
     "fields": {
       "propertyName": "{type} name",
@@ -3201,6 +3219,9 @@
     "flightsView": {
       "cancelledNotCounted": "{cancelled} cancelled, not counted",
       "flightMap": "Flight map"
+    },
+    "formLabels": {
+      "typeName": "{type} name"
     }
   },
   "packing": {
@@ -4132,6 +4153,9 @@
     "tidyDialog": {
       "savedTotalsAreSameAs": "{changes} saved. Totals are the same as before.",
       "apply": "Apply {changes}"
+    },
+    "payment": {
+      "cash": "Cash"
     }
   },
   "cash": {
@@ -4934,7 +4958,8 @@
       "published": "Memory published",
       "moodOwn": "Your emoji · click again to clear",
       "moodChooseOther": "Choose another emoji",
-      "excludeFromRecap": "Leave out of the year recap"
+      "excludeFromRecap": "Leave out of the year recap",
+      "noDate": "No date"
     },
     "moods": {
       "happy": "Happy",
@@ -5714,7 +5739,10 @@
         "name": "Street food lover",
         "description": "Try 10 street food dishes."
       }
-    }
+    },
+    "progressToTier": "{progress} to {tier}",
+    "earnedOn": "Earned {date}",
+    "sinceDate": "Since {date}"
   },
   "recap": {
     "your": "Your",
@@ -5885,7 +5913,21 @@
       "fromMoodsMemories": "From {total} moods in your memories",
       "badgeUnlocked": "Badge unlocked",
       "badgesUnlocked": "Badges unlocked"
-    }
+    },
+    "placeWord": "{count, plural, one {place} other {places}}",
+    "photoWord": "{count, plural, one {photo} other {photos}}",
+    "dayWord": "{count, plural, one {day} other {days}}",
+    "placesSavedWord": "{count, plural, one {place saved} other {places saved}}",
+    "yearYouPlannedLines": "the year you\nplanned",
+    "seeYouOnRoadLines": "See you on\nthe road in",
+    "summaryTopCityPlaces": "Your top city: {name}, {days, plural, one {# day} other {# days}}, {places, plural, one {# place} other {# places}} visited.",
+    "summaryPhoto": "Photo: {caption}.",
+    "summaryFavourites": "Favourites: {names}.",
+    "categoryCount": "{count} {category}",
+    "summaryPrepLine": "Getting ready: {items}.",
+    "summaryPrepPacked": "{pct}% packed",
+    "summaryPrepDocs": "{ready} of {docs} entry documents ready",
+    "badgeWithTier": "{badge} ({tier})"
   },
   "share": {
     "shareRecap": "Share this recap",
@@ -7625,6 +7667,20 @@
     "storageSection": {
       "originalsRemoved": "{count} originals removed",
       "nothingCleanUp": "Nothing to clean up"
+    },
+    "search": {
+      "defaultCheckInAnd": "Default check-in and check-out times",
+      "visaApplyByBuffer": "Visa apply-by buffer",
+      "notificationTypes": "Notification types",
+      "cardDirections": "Card directions",
+      "dailyGoal": "Daily goal",
+      "speechVoices": "Speech voices",
+      "offlineStorageOnThis": "Offline storage on this device",
+      "activityLog": "Activity log",
+      "aiSpendLimits": "AI spend limits",
+      "aiModels": "AI models",
+      "aiFeatures": "AI features",
+      "findDuplicates": "Find duplicates"
     }
   },
   "notesEditor": {

@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Award } from "lucide-react";
-import { BADGE_CATEGORIES, badgeStates, recentlyEarned, sortByProgress, type BadgeCategory } from "@/lib/badges";
+import { BADGE_CATEGORIES, badgeCategoryLabel, tierLabel, badgeStates, recentlyEarned, sortByProgress, type BadgeCategory } from "@/lib/badges";
 import { buildModel, statsYears, type StatsInput, type YearFilter } from "@/lib/stats";
 import { fmtDate } from "@/lib/dates";
 import { PageHeader } from "@/components/common/page-header";
@@ -87,7 +87,7 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">
                         {e.def.title}
-                        {e.tierName ? ` · ${e.tierName}` : ""}
+                        {e.tierName ? ` · ${tierLabel(e.tierName)}` : ""}
                       </span>
                       <span className="block text-xs text-muted">{fmtDate(e.date)}</span>
                     </span>
@@ -104,7 +104,7 @@ export function AchievementsView({ input, initialYear }: { input: StatsInput; in
       <section className="card p-5" aria-label={t("achievements.collection")}>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="-mx-1 overflow-x-auto px-1 pb-1">
-            <Segmented size="sm" value={tab} onChange={setTab} options={(["All", ...BADGE_CATEGORIES] as Tab[]).map((c) => ({ value: c, label: c }))} />
+            <Segmented size="sm" value={tab} onChange={setTab} options={(["All", ...BADGE_CATEGORIES] as Tab[]).map((c) => ({ value: c, label: c === "All" ? t("common.all") : badgeCategoryLabel(c) }))} />
           </div>
           <Segmented
             size="sm"

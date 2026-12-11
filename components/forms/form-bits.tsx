@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,8 @@ export function SubmitButton({ pending, children, ...props }: ButtonProps & { pe
 }
 
 /** Collapsible "More details" section: required fields first, the rest here. */
-export function MoreDetails({ children, defaultOpen = false, label = "More details" }: { children: React.ReactNode; defaultOpen?: boolean; label?: string }) {
+export function MoreDetails({ children, defaultOpen = false, label }: { children: React.ReactNode; defaultOpen?: boolean; label?: string }) {
+  const t = useTranslations();
   const [open, setOpen] = React.useState(defaultOpen);
   return (
     <div className="rounded-xl border border-border">
@@ -24,7 +26,7 @@ export function MoreDetails({ children, defaultOpen = false, label = "More detai
         aria-expanded={open}
         className="flex h-11 w-full items-center justify-between px-3.5 text-sm font-medium text-ink/80 hover:text-ink"
       >
-        {label}
+        {label ?? t("common.moreDetails")}
         <ChevronDown className={cn("size-4 text-muted transition-transform", open && "rotate-180")} />
       </button>
       {open ? <div className="flex flex-col gap-4 border-t border-border p-3.5">{children}</div> : null}

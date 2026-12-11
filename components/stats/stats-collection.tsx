@@ -4,8 +4,8 @@ import { tr } from "@/lib/i18n";
 import { useMemo, useState } from "react";
 import { Award, Flag } from "lucide-react";
 import Link from "next/link";
-import { closestBadges, progressLabel, tierName, type BadgeState } from "@/lib/badges";
-import { SEVEN_CONTINENTS, type Continent } from "@/lib/continents";
+import { closestBadges, progressLabel, tierLabel, tierName, type BadgeState } from "@/lib/badges";
+import { continentLabel, SEVEN_CONTINENTS, type Continent } from "@/lib/continents";
 import { countryFlag, countryName } from "@/lib/countries";
 import { fmtDate } from "@/lib/dates";
 import type { FlagEntry, YearFilter } from "@/lib/stats";
@@ -34,19 +34,18 @@ export function BadgeCard({ badge: b }: { badge: BadgeState }) {
         <b.def.icon className="size-5" />
       </span>
       <span className={cn("text-sm font-medium leading-tight", !earned && "text-muted")}>{b.def.title}</span>
-      {tier && <span className="text-[11px] font-semibold uppercase" style={{ color: badgeColor(b) }}>{tier}</span>}
+      {tier && <span className="text-[11px] font-semibold uppercase" style={{ color: badgeColor(b) }}>{tierLabel(tier)}</span>}
       <span className="text-[11px] leading-snug text-muted">{b.def.description}</span>
       <span className="mt-auto flex w-full flex-col gap-1 pt-1">
         {b.next !== null && (
           <>
             <Progress value={b.progress * 100} color={earned ? badgeColor(b) : "var(--muted)"} />
             <span className="num text-[11px] text-muted">
-              {b.def.tiers.length === 1 && b.next === 1 ? t("achievements.locked") : progressLabel(b)}
-              {nextTier && earned ? ` to ${nextTier}` : ""}
+              {b.def.tiers.length === 1 && b.next === 1 ? t("achievements.locked") : nextTier && earned ? t("achievements.progressToTier", { progress: progressLabel(b), tier: tierLabel(nextTier) }) : progressLabel(b)}
             </span>
           </>
         )}
-        {earned && <span className="text-[11px] text-muted">{b.next === null ? t("achievements.earned") : t("achievements.since")} {fmtDate(b.tierDates[b.tier - 1]!)}</span>}
+        {earned && <span className="text-[11px] text-muted">{t(b.next === null ? "achievements.earnedOn" : "achievements.sinceDate", { date: fmtDate(b.tierDates[b.tier - 1]!) })}</span>}
       </span>
     </li>
   );
@@ -107,7 +106,7 @@ export function FlagCollection({ flags }: { flags: FlagEntry[] }) {
             <option value="all">{t("common.allContinents")}</option>
             {SEVEN_CONTINENTS.filter((c) => c !== "Antarctica").map((c) => (
               <option key={c} value={c}>
-                {c}
+                {continentLabel(c)}
               </option>
             ))}
           </NativeSelect>

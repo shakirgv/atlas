@@ -46,7 +46,7 @@ function YearChips({ years, current }: { years: RecapYear[]; current: number }) 
           key={y.year}
           href={`/recap/${y.year}`}
           aria-current={current === y.year ? "page" : undefined}
-          aria-label={`${y.year}, ${y.kind === "travelled" ? "Travelled" : "Planning"}`}
+          aria-label={t("recap.yearChip", { year: y.year, kind: y.kind })}
           title={y.kind === "travelled" ? t("recap.travelled") : t("recap.planning")}
           className={cn("num inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm", current === y.year ? "bg-white text-black" : "text-white/70 hover:text-white")}
         >

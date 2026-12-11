@@ -6,7 +6,7 @@ import { ChevronDown, Globe2, Pencil, Search } from "lucide-react";
 import { toast } from "sonner";
 import { setTransitCap } from "@/actions/budget";
 import { capBar, continentOfScope, searchCountryBudgets, TOP_COUNTRIES, TRANSIT, type CapSummary, type ScopeTotals } from "@/lib/budget";
-import { SEVEN_CONTINENTS } from "@/lib/continents";
+import { continentLabel, SEVEN_CONTINENTS } from "@/lib/continents";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { EmptyState } from "@/components/common/empty-state";
@@ -111,7 +111,7 @@ export function CountryCaps({ scopes, caps, totalBudget, currency, tripId, trans
     () =>
       SEVEN_CONTINENTS.flatMap((c) => {
         const list = caps.rows.filter((r) => continentOfScope(r) === c);
-        return list.length ? [{ name: c, list }] : [];
+        return list.length ? [{ name: continentLabel(c), list }] : [];
       }),
     [caps.rows],
   );

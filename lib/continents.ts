@@ -7,12 +7,17 @@
 import continentOf from "@/lib/data/continents.json";
 import { COUNTRIES } from "@/lib/countries";
 import { UN_RECOGNISED_CODES } from "@/lib/map-export";
-import { compareText } from "@/lib/format";
+import { compareText, regionName } from "@/lib/format";
 
 export const SEVEN_CONTINENTS = ["Africa", "Antarctica", "Asia", "Europe", "North America", "Oceania", "South America"] as const;
 export type Continent = (typeof SEVEN_CONTINENTS)[number];
 
 const MAP = continentOf as Record<string, Continent>;
+
+/** UN M.49 codes, so Intl.DisplayNames names continents (and "Americas") in the interface language. */
+const M49: Record<string, string> = { Africa: "002", Antarctica: "010", Asia: "142", Europe: "150", "North America": "003", Oceania: "009", "South America": "005", Americas: "019" };
+/** "Europe" → "Европа". Continents are stable ids in code; this is only their label. */
+export const continentLabel = (c: string) => (M49[c] ? regionName(M49[c]) : null) ?? c;
 
 export function continentOfCountry(code: string | null | undefined): Continent | null {
   if (!code) return null;

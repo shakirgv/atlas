@@ -13,6 +13,7 @@ import { Input, NativeSelect } from "@/components/ui/input";
 import { ResponsiveDialog } from "@/components/ui/responsive-dialog";
 import { useDefaultTripId, useWorkspace } from "@/components/shell/workspace";
 import { SubmitButton } from "./form-bits";
+import { continentLabel } from "@/lib/continents";
 
 const REGIONS = ["All", "Africa", "Americas", "Asia", "Europe", "Oceania"] as const;
 
@@ -117,7 +118,7 @@ export function AddCountriesDialog({
               region === r ? "border-ink bg-ink text-bg" : "border-border text-ink/75 hover:border-ink/30",
             )}
           >
-            {r}
+            {r === "All" ? tx("common.all") : continentLabel(r)}
           </button>
         ))}
       </div>
@@ -162,7 +163,7 @@ export function AddCountriesDialog({
               </button>
             );
           })}
-          {selected.length > SHOWN && <span className="inline-flex h-7 items-center px-2 text-xs font-medium text-muted">+{selected.length - SHOWN} more</span>}
+          {selected.length > SHOWN && <span className="inline-flex h-7 items-center px-2 text-xs font-medium text-muted">{tx("common.plusMore", { count: selected.length - SHOWN })}</span>}
         </div>
       )}
       <ul className="-mx-1 flex min-h-40 flex-col overflow-y-auto max-md:max-h-[40vh] md:max-h-[340px]" role="listbox" aria-multiselectable aria-label={tx("common.countries")}>

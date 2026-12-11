@@ -5,7 +5,7 @@ import { countryTabHref } from "@/lib/country-tabs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, CircleAlert, Search, ShieldCheck, TriangleAlert } from "lucide-react";
-import { continentOfCountry, SEVEN_CONTINENTS } from "@/lib/continents";
+import { continentLabel, continentOfCountry, SEVEN_CONTINENTS } from "@/lib/continents";
 import { fmtDate, fmtRange } from "@/lib/dates";
 import { entryDisplayStatus, needsAttention, passportWarningOf, requirementText, rowWarnings, type EntryRow } from "@/lib/entry";
 import { offsetsOf, visibleRange } from "@/lib/virtual";
@@ -102,7 +102,7 @@ export function EntryTable({
     const order = [...SEVEN_CONTINENTS, OTHER];
     return [...groups.entries()]
       .sort(([a], [b]) => order.indexOf(a as never) - order.indexOf(b as never))
-      .flatMap(([c, list]): Item[] => [{ kind: "group", key: c, label: c, ids: list.map((r) => r.tripCountryId) }, ...(collapsed.has(c) ? [] : list.map((r): Item => ({ kind: "row", r })))]);
+      .flatMap(([c, list]): Item[] => [{ kind: "group", key: c, label: c === OTHER ? tx("budget.scopes.other") : continentLabel(c), ids: list.map((r) => r.tripCountryId) }, ...(collapsed.has(c) ? [] : list.map((r): Item => ({ kind: "row", r })))]);
   }, [visible, grouped, collapsed]);
 
   const offsets = useMemo(() => offsetsOf(items.map((i) => (i.kind === "group" ? GROUP_H : desktop ? ROW_H : ROW_H_MOBILE))), [items, desktop]);
@@ -140,7 +140,7 @@ export function EntryTable({
   }
 
   const tripOptions = [{ value: ALL_TRIPS, label: tx("entry.table.allTrips") }, ...trips.map((t) => ({ value: t.id, label: t.dream ? tx("entry.table.dreamTrip", { trip: t.title }) : t.title }))];
-  const continentOptions = [{ value: ALL_CONTINENTS, label: tx("entry.table.allContinents") }, ...[...SEVEN_CONTINENTS, OTHER].filter((c) => tripRows.some((r) => (continentOfCountry(r.code) ?? OTHER) === c)).map((c) => ({ value: c, label: c }))];
+  const continentOptions = [{ value: ALL_CONTINENTS, label: tx("entry.table.allContinents") }, ...[...SEVEN_CONTINENTS, OTHER].filter((c) => tripRows.some((r) => (continentOfCountry(r.code) ?? OTHER) === c)).map((c) => ({ value: c, label: c === OTHER ? tx("budget.scopes.other") : continentLabel(c) }))];
 
   return (
     <div className="flex flex-col gap-4">

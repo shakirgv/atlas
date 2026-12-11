@@ -533,7 +533,10 @@
     "fromDate": "",
     "untilDate": "",
     "starsLabel": "",
-    "ratedStars": ""
+    "ratedStars": "",
+    "plusMore": "",
+    "dayNumber": "",
+    "dayNumberWhere": ""
   },
   "units": {
     "days": "",
@@ -2053,7 +2056,16 @@
       "openingHoursPlaceholder": "",
       "localAddress": "",
       "localAddressHint": "",
-      "transliteration": ""
+      "transliteration": "",
+      "noAddress": "",
+      "pinned": "",
+      "noPin": "",
+      "summaryHours": "",
+      "summaryCost": "",
+      "summaryLink": "",
+      "summaryNotes": "",
+      "visitSummaryEmpty": "",
+      "migrationPlanning": ""
     },
     "mapPopup": {
       "categoryCity": ""
@@ -2816,7 +2828,13 @@
       "checkedBaggageHint": "",
       "baggagePlaceholder": "",
       "roomPlaceholder": "",
-      "fieldsAutoFilled": ""
+      "fieldsAutoFilled": "",
+      "filledCheck": "",
+      "filledWithoutAiCodes": "",
+      "fillByHand": "",
+      "couldntReachAi": "",
+      "filledWithoutAi": "",
+      "attachedNote": ""
     },
     "fields": {
       "propertyName": "",
@@ -3201,6 +3219,9 @@
     "flightsView": {
       "cancelledNotCounted": "",
       "flightMap": ""
+    },
+    "formLabels": {
+      "typeName": ""
     }
   },
   "packing": {
@@ -4132,6 +4153,9 @@
     "tidyDialog": {
       "savedTotalsAreSameAs": "",
       "apply": ""
+    },
+    "payment": {
+      "cash": ""
     }
   },
   "cash": {
@@ -4934,7 +4958,8 @@
       "published": "",
       "moodOwn": "",
       "moodChooseOther": "",
-      "excludeFromRecap": ""
+      "excludeFromRecap": "",
+      "noDate": ""
     },
     "moods": {
       "happy": "",
@@ -5714,7 +5739,10 @@
         "name": "",
         "description": ""
       }
-    }
+    },
+    "progressToTier": "",
+    "earnedOn": "",
+    "sinceDate": ""
   },
   "recap": {
     "your": "",
@@ -5885,7 +5913,21 @@
       "fromMoodsMemories": "",
       "badgeUnlocked": "",
       "badgesUnlocked": ""
-    }
+    },
+    "placeWord": "",
+    "photoWord": "",
+    "dayWord": "",
+    "placesSavedWord": "",
+    "yearYouPlannedLines": "",
+    "seeYouOnRoadLines": "",
+    "summaryTopCityPlaces": "",
+    "summaryPhoto": "",
+    "summaryFavourites": "",
+    "categoryCount": "",
+    "summaryPrepLine": "",
+    "summaryPrepPacked": "",
+    "summaryPrepDocs": "",
+    "badgeWithTier": ""
   },
   "share": {
     "shareRecap": "",
@@ -7625,6 +7667,20 @@
     "storageSection": {
       "originalsRemoved": "",
       "nothingCleanUp": ""
+    },
+    "search": {
+      "defaultCheckInAnd": "",
+      "visaApplyByBuffer": "",
+      "notificationTypes": "",
+      "cardDirections": "",
+      "dailyGoal": "",
+      "speechVoices": "",
+      "offlineStorageOnThis": "",
+      "activityLog": "",
+      "aiSpendLimits": "",
+      "aiModels": "",
+      "aiFeatures": "",
+      "findDuplicates": ""
     }
   },
   "notesEditor": {

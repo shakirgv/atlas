@@ -146,20 +146,20 @@ const DOC_TYPE: Record<string, DocumentType> = { flight: "ticket", hotel: "accom
 function copyFor(type: BookingType) {
   switch (type) {
     case "flight":
-      return { carrier: "Airline", number: "Flight number", from: "From airport", to: "To airport", start: "Departs", end: "Lands", ref: "Booking reference (PNR)", refPh: "QX4H8T" };
+      return { carrier: tr("bookings.fields.airline"), number: tr("bookings.fields.flightNumber"), from: tr("bookings.fields.fromAirport"), to: tr("bookings.fields.toAirport"), start: tr("bookings.fields.departs"), end: tr("bookings.fields.lands"), ref: tr("bookings.fields.pnr"), refPh: "QX4H8T" };
     case "train":
-      return { carrier: "Operator", number: "Train number", from: "From station", to: "To station", start: "Departs", end: "Arrives", ref: "PNR or ticket number", refPh: "" };
+      return { carrier: tr("bookings.fields.operator"), number: tr("bookings.fields.trainNumber"), from: tr("bookings.fields.fromStation"), to: tr("bookings.fields.toStation"), start: tr("bookings.fields.departs"), end: tr("bookings.fields.arrives"), ref: tr("bookings.fields.pnrOrTicket"), refPh: "" };
     case "bus":
     case "ferry":
-      return { carrier: "Operator", number: "", from: type === "bus" ? "From stop" : "From port", to: type === "bus" ? "To stop" : "To port", start: "Departs", end: "Arrives", ref: "Ticket number", refPh: "" };
+      return { carrier: tr("bookings.fields.operator"), number: "", from: type === "bus" ? tr("bookings.fields.fromStop") : tr("bookings.fields.fromPort"), to: type === "bus" ? tr("bookings.fields.toStop") : tr("bookings.fields.toPort"), start: tr("bookings.fields.departs"), end: tr("bookings.fields.arrives"), ref: tr("bookings.fields.ticketNumber"), refPh: "" };
     case "car":
-      return { carrier: "Company", number: "", from: "Pick-up location", to: "Drop-off location", start: "Pick-up", end: "Drop-off", ref: "Confirmation number", refPh: "" };
+      return { carrier: tr("bookings.fields.company"), number: "", from: tr("bookings.fields.pickUpLocation"), to: tr("bookings.fields.dropOffLocation"), start: tr("bookings.pickUp"), end: tr("bookings.dropOff"), ref: tr("bookings.fields.confirmationNumber"), refPh: "" };
     case "tour":
-      return { carrier: "", number: "", from: "Meeting point", to: "", start: "Starts", end: "Ends", ref: "Ticket number", refPh: "" };
+      return { carrier: "", number: "", from: tr("bookings.fields.meetingPoint"), to: "", start: tr("bookings.fields.starts"), end: tr("bookings.fields.ends"), ref: tr("bookings.fields.ticketNumber"), refPh: "" };
     case "other":
-      return { carrier: "", number: "", from: "Location", to: "", start: "Date and time", end: "", ref: "Reference", refPh: "" };
+      return { carrier: "", number: "", from: tr("bookings.fields.location"), to: "", start: tr("bookings.fields.dateAndTime"), end: "", ref: tr("bookings.fields.reference"), refPh: "" };
     default:
-      return { carrier: "", number: "", from: "", to: "Address", start: "Check-in", end: "Check-out", ref: "Confirmation number", refPh: "" };
+      return { carrier: "", number: "", from: "", to: tr("bookings.fields.address"), start: tr("bookings.checkIn"), end: tr("bookings.checkOut"), ref: tr("bookings.fields.confirmationNumber"), refPh: "" };
   }
 }
 
@@ -290,15 +290,15 @@ export function BookingDialog({
       const json = (await res.json()) as { booking?: ParsedBooking; error?: string };
       if (json.booking) {
         const n = await apply(json.booking);
-        message = n ? `Filled ${tr("units.fields", { count: n })}. Check them before saving.` : "Nothing could be read from that text.";
+        message = n ? tx("bookings.form.filledCheck", { fields: tr("units.fields", { count: n }) }) : tx("bookings.form.nothingRead");
         if (n) setPaste((p) => ({ ...p, open: false }));
       } else {
         const n = await apply(regexParse(text));
-        message = `${json.error ?? "AI couldn't read that."} ${n ? `Filled ${tr("units.fields", { count: n })} found without AI (reference, codes, dates). Check them before saving.` : "Fill in the form by hand."}`;
+        message = `${json.error ?? tx("bookings.form.aiCouldntRead")} ${n ? tx("bookings.form.filledWithoutAiCodes", { fields: tr("units.fields", { count: n }) }) : tx("bookings.form.fillByHand")}`;
       }
     } catch {
       const n = await apply(regexParse(text));
-      message = `Couldn't reach AI. ${n ? `Filled ${tr("units.fields", { count: n })} found without AI. Check them before saving.` : "Fill in the form by hand."}`;
+      message = `${tx("bookings.form.couldntReachAi")} ${n ? tx("bookings.form.filledWithoutAi", { fields: tr("units.fields", { count: n }) }) : tx("bookings.form.fillByHand")}`;
     }
     setPaste((p) => ({ ...p, busy: false, message }));
   };
@@ -316,7 +316,7 @@ export function BookingDialog({
   const addFiles = (list: File[]) => {
     const ok = list.filter((f) => /^(application\/pdf|image\/)/.test(f.type) || /\.(pdf|jpe?g|png|webp|heic)$/i.test(f.name));
     const big = ok.filter((f) => f.size > MAX_ATTACHMENT_BYTES);
-    setFileError(big.length ? `${big.map((f) => f.name).join(", ")}: files must be 10 MB or smaller` : ok.length < list.length ? "Only PDF and image files can be attached" : null);
+    setFileError(big.length ? tx("bookings.form.filesTooBig", { files: big.map((f) => f.name).join(", ") }) : ok.length < list.length ? tx("bookings.form.onlyPdfImages") : null);
     setFiles((p) => [...p, ...ok.filter((f) => f.size <= MAX_ATTACHMENT_BYTES).map((file) => ({ key: crypto.randomUUID(), file }))]);
   };
 
@@ -330,7 +330,7 @@ export function BookingDialog({
       // Upload new files first: each becomes a document of this trip, then an attachment.
       const ids = [...linked];
       for (const f of files) {
-        const created = await createDocument({ title: f.file.name.replace(/\.[^.]+$/, "") || title, type: DOC_TYPE[s.type] ?? "ticket", trip_id: s.trip_id, trip_country_id: s.trip_country_id || null, reference_no: s.confirmation_no || null, notes: `Attached to the booking “${title}”.` });
+        const created = await createDocument({ title: f.file.name.replace(/\.[^.]+$/, "") || title, type: DOC_TYPE[s.type] ?? "ticket", trip_id: s.trip_id, trip_country_id: s.trip_country_id || null, reference_no: s.confirmation_no || null, notes: tx("bookings.form.attachedNote", { title }) });
         if (!created.ok) return void toast.error(created.error);
         try {
           const uploaded = await uploadDocumentFile(ws.userId, created.data.id, f.file);
@@ -470,7 +470,7 @@ export function BookingDialog({
               ) : null}
             </div>
           ) : (
-            <Field label={label(stay ? `${BOOKING_TYPE_META[s.type].label} name` : s.type === "tour" ? "Name" : "Title", "title")} htmlFor="bk-title">
+            <Field label={label(stay ? tx("bookings.formLabels.typeName", { type: BOOKING_TYPE_META[s.type].label }) : s.type === "tour" ? tx("common.name") : tx("common.title"), "title")} htmlFor="bk-title">
               <Input id="bk-title" value={s.title} onChange={(e) => set("title", e.target.value)} placeholder={stay ? "Hotel Metropol" : s.type === "tour" ? "Kremlin guided tour" : "Bolshoi Theatre tickets"} />
             </Field>
           )}
@@ -495,7 +495,7 @@ export function BookingDialog({
               </Field>
             </div>
           ) : stay ? (
-            <Field label={label("Address", "toLabel")} htmlFor="bk-address">
+            <Field label={label(tx("bookings.fields.address"), "toLabel")} htmlFor="bk-address">
               <AddressField id="bk-address" label={tx("common.address")} value={s.toLabel} endpoint={s.to} onChange={(l, e) => (set("toLabel", l), set("to", e))} placeholder="Tverskaya 3, Moscow" />
             </Field>
           ) : (
@@ -517,7 +517,7 @@ export function BookingDialog({
           {/* When */}
           {stay ? (
             <div className="flex flex-col gap-2">
-              <Field label={label("Check-in and check-out", ["startDate", "endDate"])} htmlFor="bk-range">
+              <Field label={label(tx("bookings.form.checkInOut"), ["startDate", "endDate"])} htmlFor="bk-range">
                 <DateRangePicker
                   id="bk-range"
                   value={{ start: s.startDate, end: s.endDate }}
@@ -530,10 +530,10 @@ export function BookingDialog({
                 />
               </Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label={label("Check-in from", "startTime")} htmlFor="bk-in-time">
+                <Field label={label(tx("bookings.form.checkInFrom"), "startTime")} htmlFor="bk-in-time">
                   <Input id="bk-in-time" type="time" value={s.startTime} onChange={(e) => set("startTime", e.target.value)} />
                 </Field>
-                <Field label={label("Check-out by", "endTime")} htmlFor="bk-out-time">
+                <Field label={label(tx("bookings.form.checkOutBy"), "endTime")} htmlFor="bk-out-time">
                   <Input id="bk-out-time" type="time" value={s.endTime} onChange={(e) => set("endTime", e.target.value)} />
                 </Field>
               </div>
@@ -577,16 +577,16 @@ export function BookingDialog({
           {/* Type details */}
           {s.type === "flight" ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Field label={label("Terminal (from)", "terminal_from")} htmlFor="bk-tf">
+              <Field label={label(tx("bookings.fields.terminalFrom"), "terminal_from")} htmlFor="bk-tf">
                 <Input id="bk-tf" value={s.terminal_from} onChange={(e) => set("terminal_from", e.target.value)} />
               </Field>
-              <Field label={label("Terminal (to)", "terminal_to")} htmlFor="bk-tt">
+              <Field label={label(tx("bookings.fields.terminalTo"), "terminal_to")} htmlFor="bk-tt">
                 <Input id="bk-tt" value={s.terminal_to} onChange={(e) => set("terminal_to", e.target.value)} />
               </Field>
-              <Field label={label("Seat", "seat")} htmlFor="bk-seat">
+              <Field label={label(tx("bookings.fields.seat"), "seat")} htmlFor="bk-seat">
                 <Input id="bk-seat" value={s.seat} onChange={(e) => set("seat", e.target.value.toUpperCase())} placeholder="14C" />
               </Field>
-              <Field label={label("Baggage", "baggage")} htmlFor="bk-bag">
+              <Field label={label(tx("bookings.fields.baggage"), "baggage")} htmlFor="bk-bag">
                 <Input id="bk-bag" value={s.baggage} onChange={(e) => set("baggage", e.target.value)} placeholder={tx("bookings.form.baggagePlaceholder")} />
               </Field>
               <Field label={tx("bookings.form.checkedBaggageKg")} htmlFor="bk-bag-kg" hint={tx("bookings.form.checkedBaggageHint")}>
@@ -605,28 +605,28 @@ export function BookingDialog({
             </div>
           ) : s.type === "train" ? (
             <div className="grid grid-cols-2 gap-3">
-              <Field label={label("Car (wagon)", "car_no")} htmlFor="bk-car">
+              <Field label={label(tx("bookings.fields.carWagon"), "car_no")} htmlFor="bk-car">
                 <Input id="bk-car" value={s.car_no} onChange={(e) => set("car_no", e.target.value)} placeholder="07" />
               </Field>
-              <Field label={label("Seat", "seat")} htmlFor="bk-seat">
+              <Field label={label(tx("bookings.fields.seat"), "seat")} htmlFor="bk-seat">
                 <Input id="bk-seat" value={s.seat} onChange={(e) => set("seat", e.target.value)} placeholder="23" />
               </Field>
             </div>
           ) : s.type === "bus" || s.type === "ferry" ? (
-            <Field label={label("Seat", "seat")} htmlFor="bk-seat">
+            <Field label={label(tx("bookings.fields.seat"), "seat")} htmlFor="bk-seat">
               <Input id="bk-seat" value={s.seat} onChange={(e) => set("seat", e.target.value)} />
             </Field>
           ) : s.type === "car" ? (
-            <Field label={label("Car class", "car_class")} htmlFor="bk-class">
+            <Field label={label(tx("bookings.fields.carClass"), "car_class")} htmlFor="bk-class">
               <Input id="bk-class" value={s.car_class} onChange={(e) => set("car_class", e.target.value)} placeholder="Compact · VW Golf" />
             </Field>
           ) : s.type === "tour" ? (
-            <Field label={label("Provider", "provider")} htmlFor="bk-provider">
+            <Field label={label(tx("bookings.fields.provider"), "provider")} htmlFor="bk-provider">
               <Input id="bk-provider" value={s.provider} onChange={(e) => set("provider", e.target.value)} placeholder="GetYourGuide" />
             </Field>
           ) : stay ? (
             <div className="grid grid-cols-2 gap-3">
-              <Field label={label("Room type", "room_type")} htmlFor="bk-room" className="col-span-2">
+              <Field label={label(tx("bookings.fields.roomType"), "room_type")} htmlFor="bk-room" className="col-span-2">
                 <Input id="bk-room" value={s.room_type} onChange={(e) => set("room_type", e.target.value)} placeholder={tx("bookings.form.roomPlaceholder")} />
               </Field>
               <Field label={tx("bookings.fields.breakfastIncluded")} htmlFor="bk-breakfast">
@@ -636,7 +636,7 @@ export function BookingDialog({
                   <option value="no">{tx("common.no")}</option>
                 </NativeSelect>
               </Field>
-              <Field label={label("Guests", "guests")} htmlFor="bk-guests">
+              <Field label={label(tx("bookings.fields.guests"), "guests")} htmlFor="bk-guests">
                 <Input id="bk-guests" inputMode="numeric" value={s.guests} onChange={(e) => set("guests", e.target.value.replace(/\D/g, "").slice(0, 2))} />
               </Field>
               <Field label={tx("bookings.fields.propertyPhone")} htmlFor="bk-phone">
@@ -654,10 +654,10 @@ export function BookingDialog({
 
           {/* Money and status */}
           <div className="grid grid-cols-[1fr_110px] gap-3">
-            <Field label={label("Cost", "cost")} htmlFor="bk-cost">
+            <Field label={label(tx("bookings.form.cost"), "cost")} htmlFor="bk-cost">
               <Input id="bk-cost" inputMode="decimal" value={s.cost} onChange={(e) => set("cost", e.target.value)} />
             </Field>
-            <Field label={label("Currency", "currency")} htmlFor="bk-cur">
+            <Field label={label(tx("common.currency"), "currency")} htmlFor="bk-cur">
               <NativeSelect id="bk-cur" value={s.currency} onChange={(e) => set("currency", e.target.value)}>
                 {CURRENCIES.map((cur) => (
                   <option key={cur}>{cur}</option>

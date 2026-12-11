@@ -41,7 +41,6 @@ type In = z.input<typeof placeSchema>;
 type Out = z.output<typeof placeSchema>;
 type Saved = { id: string; name: string; city_id: string; lat: number | null; lng: number | null; status: string; address: string | null };
 
-const MIGRATION_PLANNING_NOTE = "Saved. The visit time, ticket and must-see details need one more SQL step: run supabase/migrations/020_place_planning.sql in the Supabase SQL editor, then save again.";
 
 /** The category a search result carries, in our words. */
 const categoryLabel = (r: { categories?: string[]; kind: string | null }) => {
@@ -233,7 +232,7 @@ export function PlaceDialog({
         if (!r.ok) toast.error(r.error);
       }
       toast.success(place ? t("places.form.updated") : t("places.form.added"));
-      if (res.data?.needsMigration) toast.warning(MIGRATION_PLANNING_NOTE);
+      if (res.data?.needsMigration) toast.warning(t("places.dialog.migrationPlanning", { file: "supabase/migrations/020_place_planning.sql" }));
       if (res.data?.dayError) toast.error(res.data.dayError);
       const newId = !place ? (res.data as { id?: string } | undefined)?.id : undefined;
       if (newId) {
@@ -257,10 +256,10 @@ export function PlaceDialog({
     return submit(e);
   };
 
-  const locationSummary = [filled(address) ? String(address) : "No address", pinned ? "Pinned" : "No pin"].join(" · ");
+  const locationSummary = [filled(address) ? String(address) : t("places.dialog.noAddress"), pinned ? t("places.dialog.pinned") : t("places.dialog.noPin")].join(" · ");
   const visitSummary =
-    [status === "visited" && rating ? `★ ${rating}` : null, visitMinutes ? formatDuration(Number(visitMinutes)) : null, filled(hours) ? "Hours" : null, filled(cost) ? "Cost" : null, filled(url) ? "Link" : null, filled(notes) ? "Notes" : null].filter(Boolean).join(" · ") ||
-    "Rating, opening hours, cost, link and notes";
+    [status === "visited" && rating ? `★ ${rating}` : null, visitMinutes ? formatDuration(Number(visitMinutes)) : null, filled(hours) ? t("places.dialog.summaryHours") : null, filled(cost) ? t("places.dialog.summaryCost") : null, filled(url) ? t("places.dialog.summaryLink") : null, filled(notes) ? t("places.dialog.summaryNotes") : null].filter(Boolean).join(" · ") ||
+    t("places.dialog.visitSummaryEmpty");
   const errors = formState.errors;
   const liveAmount = Number(String(cost ?? "").replace(",", "."));
   const livePart = filled(cost) && Number.isFinite(liveAmount) ? money.parts({ cost_estimate: liveAmount, cost_currency: costCur || null, country_code: city?.country_code ?? null }) : null;

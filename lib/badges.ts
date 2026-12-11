@@ -61,6 +61,26 @@ export type BadgeCategory = (typeof BADGE_CATEGORIES)[number];
 export const TIER_NAMES = ["Bronze", "Silver", "Gold", "Platinum"] as const;
 export type TierName = (typeof TIER_NAMES)[number];
 
+/** Categories and tiers are stable ids; these are their labels in the interface language. */
+const CATEGORY_LABEL: Record<BadgeCategory, () => string> = {
+  Countries: () => tr("achievements.groups.countries"),
+  Distance: () => tr("achievements.groups.distance"),
+  Time: () => tr("achievements.groups.time"),
+  "Cities & places": () => tr("achievements.groups.citiesPlaces"),
+  Collections: () => tr("achievements.groups.collections"),
+  Food: () => tr("achievements.groups.food"),
+  Money: () => tr("achievements.groups.money"),
+  Memories: () => tr("achievements.groups.memories"),
+};
+export const badgeCategoryLabel = (c: BadgeCategory) => CATEGORY_LABEL[c]();
+const TIER_LABEL: Record<TierName, () => string> = {
+  Bronze: () => tr("achievements.tiers.bronze"),
+  Silver: () => tr("achievements.tiers.silver"),
+  Gold: () => tr("achievements.tiers.gold"),
+  Platinum: () => tr("achievements.tiers.platinum"),
+};
+export const tierLabel = (t: string) => (t in TIER_LABEL ? TIER_LABEL[t as TierName]() : t);
+
 /** Azerbaijan's land neighbours. */
 export const NEIGHBOURS = ["GE", "AM", "TR", "IR", "RU"] as const;
 export const MOON_KM = 384_400;

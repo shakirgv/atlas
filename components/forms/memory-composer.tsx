@@ -175,7 +175,8 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   const city = ws.cities.find((c) => c.id === cityId) ?? null;
   const range = tripRange(tripId, ws);
   const onDate = useMemo(() => placeOnDate(date, tripId, ws.countries, ws.cities), [date, tripId, ws.countries, ws.cities]);
-  const dayNote = onDate.day ? `Day ${onDate.day}${onDate.best ? ` · ${cityName(onDate.best.cityId) ?? ws.countries.find((c) => c.id === onDate.best!.countryId)?.name ?? ""}` : ""}` : null;
+  const dayWhere = onDate.best ? (cityName(onDate.best.cityId) ?? ws.countries.find((c) => c.id === onDate.best!.countryId)?.name ?? "") : "";
+  const dayNote = onDate.day ? (dayWhere ? tx("common.dayNumberWhere", { day: onDate.day, where: dayWhere }) : tx("common.dayNumber", { day: onDate.day })) : null;
   const autoType = date ? autoMemoryType(date, range.start, range.end) : "during";
 
   const set = (name: "trip_country_id" | "city_id" | "place_id" | "itinerary_day_id" | "date" | "cover_photo_id", value: string) => setValue(name, value, { shouldDirty: true });
@@ -366,7 +367,7 @@ function MemoryForm({ memory, preset, onDone, onCancel, autoFocus }: { memory?: 
   );
 
   // The folded section says what it holds, starting with the date.
-  const summary = [date ? fmtDate(date, "EEE, d MMM yyyy") : "No date", dayNote, places.find((p) => p.id === placeId)?.name ?? cityName(cityId), tags.length ? tags.map((t) => `#${t}`).join(" ") : null].filter(Boolean).join(" · ");
+  const summary = [date ? fmtDate(date, "EEE, d MMM yyyy") : tx("memories.composer.noDate"), dayNote, places.find((p) => p.id === placeId)?.name ?? cityName(cityId), tags.length ? tags.map((t) => `#${t}`).join(" ") : null].filter(Boolean).join(" · ");
   const placeChoices = places.filter((p) => (allPlaces || !cityId ? true : p.city_id === cityId));
   const dayChoices = days.filter((d) => (countryId ? d.trip_country_id === countryId : true));
   const travelOptions = onDate.options.length > 1 ? onDate.options.filter((o) => o.cityId) : [];

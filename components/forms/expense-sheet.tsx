@@ -159,7 +159,8 @@ export function ExpenseSheet({
   const city = ws.cities.find((c) => c.id === cityId);
   const stay = city ? stayDays(city.arrive_date, city.depart_date) : null;
   const days = perDay ? (Number(watch("per_day_days")) || stay || 0) : 0;
-  const dayNote = place.day ? `Day ${place.day}${place.best ? ` · ${ws.cities.find((c) => c.id === place.best!.cityId)?.name ?? ws.countries.find((c) => c.id === place.best!.countryId)?.name ?? ""}` : ""}` : null;
+  const dayWhere = place.best ? (ws.cities.find((c) => c.id === place.best!.cityId)?.name ?? ws.countries.find((c) => c.id === place.best!.countryId)?.name ?? "") : "";
+  const dayNote = place.day ? (dayWhere ? tx("common.dayNumberWhere", { day: place.day, where: dayWhere }) : tx("common.dayNumber", { day: place.day })) : null;
 
   useEffect(() => {
     if (!open) return;
@@ -325,7 +326,7 @@ export function ExpenseSheet({
 
   const { ref: amountRegRef, ...amountReg } = register("amount");
   const where = whereOf(scope, countryId);
-  const comboLabel = (c: Combo) => [EXPENSE_CATEGORY_META[c.category]?.label, ws.cities.find((x) => x.id === c.cityId)?.name, c.payment === "cash" ? "Cash" : null].filter(Boolean).join(" · ");
+  const comboLabel = (c: Combo) => [EXPENSE_CATEGORY_META[c.category]?.label, ws.cities.find((x) => x.id === c.cityId)?.name, c.payment === "cash" ? tx("budget.payment.cash") : null].filter(Boolean).join(" · ");
 
   return (
     <ResponsiveDialog
@@ -349,7 +350,7 @@ export function ExpenseSheet({
       ) : (
         <form id="expense-form" onSubmit={onSubmit} className="flex flex-col gap-4 pb-2">
           {combos.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5" aria-label="Recent">
+            <div className="flex flex-wrap items-center gap-1.5" aria-label={tx("budget.expenseForm.recent")}>
               <span className="text-xs text-muted">{tx("budget.expenseForm.recent")}</span>
               {combos.map((c) => (
                 <button key={`${c.category}-${c.cityId}-${c.walletId}-${c.payment}`} type="button" onClick={() => applyCombo(c)} className="h-8 rounded-full border border-border px-3 text-xs font-medium text-ink/80 hover:border-ink/30">
